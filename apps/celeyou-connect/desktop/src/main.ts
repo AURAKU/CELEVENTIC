@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   CeleYouConnectAgent,
+  ManufacturerSdkAdapter,
+  NativeUsbInspectionAdapter,
   PcscNfcAdapter,
+  UsbHidNfcAdapter,
+  UsbSerialNfcAdapter,
   type CredentialVault,
   type StoredWorkstationCredentials,
 } from "@celeyou/connect-agent";
@@ -49,7 +53,13 @@ function createOsKeychainVault(): CredentialVault {
 }
 
 const agent = new CeleYouConnectAgent({
-  adapters: [new PcscNfcAdapter()],
+  adapters: [
+    new PcscNfcAdapter(),
+    new UsbHidNfcAdapter(),
+    new UsbSerialNfcAdapter(),
+    new NativeUsbInspectionAdapter(),
+    new ManufacturerSdkAdapter(),
+  ],
   vault: createOsKeychainVault(),
 });
 

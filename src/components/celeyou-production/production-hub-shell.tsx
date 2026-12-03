@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Cpu,
   CreditCard,
+  HardDrive,
   LayoutDashboard,
   Monitor,
   ScrollText,
@@ -26,6 +27,7 @@ const NAV_ITEMS: ProductionNavItem[] = [
   { href: "/admin/celeyou/production", label: "Command Center", icon: LayoutDashboard, exact: true },
   { href: "/admin/celeyou/production/workstation", label: "NFC Workstation", icon: Cpu },
   { href: "/admin/celeyou/production/workstations", label: "Workstations", icon: Monitor },
+  { href: "/admin/celeyou/production/devices", label: "Devices & Compat", icon: HardDrive },
   { href: "/admin/celeyou/production/registry", label: "Card Registry", icon: CreditCard },
   { href: "/admin/celeyou/production/audit", label: "Audit Logs", icon: ScrollText },
 ];
