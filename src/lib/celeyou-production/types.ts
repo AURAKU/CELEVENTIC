@@ -138,3 +138,17 @@ export const STANDARD_ID1_CARD_DIMENSIONS_MM = {
   heightMm: 53.98,
   cornerRadiusMm: 3.18,
 } as const;
+
+export const CHIP_TECHNOLOGIES = [
+  "NTAG213",
+  "NTAG215",
+  "NTAG216",
+  "MIFARE_ULTRALIGHT",
+  "MIFARE_ULTRALIGHT_C",
+  "NFC_TYPE_4",
+  "NFC_TYPE_5",
+  "MIFARE_CLASSIC_1K",
+  "MIFARE_CLASSIC_4K",
+  "UNKNOWN",
+] as const;
+export type ChipTechnology = (typeof CHIP_TECHNOLOGIES)[number];

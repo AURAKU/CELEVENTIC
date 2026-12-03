@@ -109,10 +109,18 @@ export function ProductionCommandCenterClient() {
       title="Production Command Center"
       subtitle="Monitor real physical smart card manufacturing throughput, connected workstations, inventory levels, and verification audit history."
       actions={
-        <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-          <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <>
+          <Button asChild size="sm" className="bg-[#0B8A83] text-white hover:bg-[#09736D]">
+            <Link href="/admin/celeyou/production/workstation">
+              <Cpu className="mr-1.5 h-3.5 w-3.5" />
+              Open NFC Workstation
+            </Link>
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </>
       }
     >
       {error ? (

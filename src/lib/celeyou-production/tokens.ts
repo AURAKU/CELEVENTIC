@@ -52,7 +52,7 @@ export function buildApprovedPhysicalNfcUrl(publicToken: string, origin?: string
   return url;
 }
 
-export function assertApprovedProductionNfcUrl(url: string): void {
+export function assertApprovedProductionNfcUrl(url: string): string {
   const trimmed = url.trim();
   if (!isCeleYouProductionGuestUrl(trimmed)) {
     throw new ProductionHubError(
@@ -75,6 +75,7 @@ export function assertApprovedProductionNfcUrl(url: string): void {
         "Physical smart cards must encode a clean permanent /n/{publicToken} destination without query parameters."
       );
     }
+    return parsed.toString();
   } catch (err) {
     if (err instanceof ProductionHubError) throw err;
     throw new ProductionHubError("DESTINATION_INVALID");

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
+  Cpu,
   CreditCard,
   LayoutDashboard,
   ScrollText,
@@ -22,6 +23,7 @@ export type ProductionNavItem = {
 
 const NAV_ITEMS: ProductionNavItem[] = [
   { href: "/admin/celeyou/production", label: "Command Center", icon: LayoutDashboard, exact: true },
+  { href: "/admin/celeyou/production/workstation", label: "NFC Workstation", icon: Cpu },
   { href: "/admin/celeyou/production/registry", label: "Card Registry", icon: CreditCard },
   { href: "/admin/celeyou/production/audit", label: "Audit Logs", icon: ScrollText },
 ];
