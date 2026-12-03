@@ -1,0 +1,63 @@
+# CeleYou Production Hub — Hardware Compatibility & Engineering Truth Ledger
+
+**Important Engineering Principle:** No software can guarantee compatibility with every USB RFID/NFC device ever manufactured. Devices vary across frequencies (125 kHz vs 13.56 MHz), modes (keyboard-emulation HID vs read-only UID vs PC/SC APDU vs proprietary vendor protocols), and driver/SDK licensing. CeleYou Production Hub never fabricates hardware support or promises compatibility for untested hardware.
+
+---
+
+## 1. Adapter Architecture
+
+| Adapter ID | Transport / API | Target Devices | Capability Truth Policy |
+|---|---|---|---|
+| `pcsc` (**Primary**) | Native OS PC/SC (`PCSC.framework` macOS, `WinSCard` Windows, `pcscd` Linux) | Standard CCID contactless smart card readers/writers (e.g., ACS ACR122U, ACR1252U, Identiv, HID OMNIKEY) | Enumerates readers, sends standard ISO/IEC 14443 / PC/SC APDUs (`FF CA` UID, `FF B0`/`FF D6` Type 2 NDEF read/write, Type 4 ISO-DEP). Marks unsupported commands honestly as `UNSUPPORTED`. |
+| `usb-hid` | `hidapi` / `node-hid` | USB HID readers & writers | Explicitly separates **Keyboard-Emulation**, **Read-Only UID**, **Bidirectional HID**, and **HID Writers**. Keyboard-emulation readers cannot write NDEF and are marked `READ_ONLY`. |
+| `usb-serial` | `serialport` | CDC/ACM / FTDI / CH340 serial NFC/RFID writers | Requires verified protocol driver definition; unknown serial devices are never sent undocumented write frames. |
+| `native-usb` | `libusb` / `usb` | Direct bulk/interrupt USB vendor devices | Explicit VID/PID allowlist & driver notice (macOS codeless kext/entitlement, Windows WinUSB/Zadig). |
+| `manufacturer-sdk` | Plugin interface (`ISdkAdapterPlugin`) | Proprietary vendor writers requiring `.dll`/`.dylib` SDKs | Versioned plugin contract; reports `SDK_REQUIRED` until vendor SDK binary + manifest are installed and verified. |
+| `browser-web` | Web NFC (Android Chrome), WebUSB, WebHID, Web Serial | Mobile Chrome NDEF write; optional desktop browser experiments | Runtime feature detection only. Never treated as universal desktop solution. |
+| `simulator` | In-memory deterministic virtual tag/reader | Dev & automated CI testing only | **Disabled when `NODE_ENV === "production"`**. Visibly labeled `SIMULATED`; never registers physical verified products. |
+
+---
+
+## 2. Compatibility Status Taxonomy
+- `VERIFIED` — Tested end-to-end with physical hardware (discover, detect, read, write, readback verify, error paths) with recorded test evidence.
+- `PARTIALLY_SUPPORTED` — Some operations verified (e.g., UID + Type 2 NTAG read/write work, Type 4 or locking untested).
+- `READ_ONLY` — Hardware can read UID/NDEF or emulate keyboard input, cannot write NDEF.
+- `DRIVER_REQUIRED` — Hardware detected via USB descriptors, OS driver/CCID/WinUSB required before adapter can communicate.
+- `SDK_REQUIRED` — Proprietary manufacturer SDK required.
+- `UNTESTED` — Known hardware family or candidate device present in registry, physical acceptance not yet executed.
+- `UNSUPPORTED` — Incompatible frequency (e.g., 125 kHz EM4100/HID Prox) or non-NDEF hardware.
+- `INCOMPATIBLE` — Known conflict or defective behavior preventing safe production use.
+
+---
+
+## 3. Initial Hardware Compatibility Matrix (Honest Current Status)
+
+> **Notice:** As of Phase 0, **zero physical USB NFC readers are connected or verified in this workspace**. Candidate devices are seeded strictly as `UNTESTED` or `READ_ONLY` (where protocol inherently read-only) until physical hardware-in-the-loop (HIL) acceptance tests pass.
+
+| Manufacturer | Model | Protocol / Adapter | Frequency | Status | Notes |
+|---|---|---|---|---|---|
+| ACS | ACR122U | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | Standard CCID reader/writer; requires HIL verification with NTAG213/215/216 on macOS & Windows. |
+| ACS | ACR1252U | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | NFC Forum certified PC/SC reader/writer; candidate for primary production workstation. |
+| Identiv | uTrust 3700 F / 4701 F | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | Standard CCID/PC/SC contactless writer. |
+| HID Global | OMNIKEY 5022 / 5427 CK | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | CCID contactless smart card reader; 5427 CK supports CCID + keyboard wedge modes. |
+| Generic | USB 13.56 MHz Keyboard Wedge | USB HID (`usb-hid`) | 13.56 MHz | **READ_ONLY** | Outputs UID as keystrokes only; cannot write NDEF URLs. |
+| Generic | 125 kHz EM4100 / TK4100 Reader | USB HID / Serial | **125 kHz** | **UNSUPPORTED** | Incompatible frequency; smartphones cannot read 125 kHz tags as NFC URLs. |
+| Generic | Vendor-Specific Chinese USB NFC Writer | USB HID / Serial / SDK | 13.56 MHz | **SDK_REQUIRED / UNTESTED** | Requires exact USB VID:PID identification and protocol documentation before write support. |
+| Android Smartphone | Chrome Web NFC (`NDEFReader`) | `browser-web` | 13.56 MHz | **UNTESTED** (HIL Pending) | Code supports Android Chrome detection; physical tag tap acceptance not yet recorded. |
+| Apple iPhone | Safari / WebKit | `browser-web` | 13.56 MHz | **UNSUPPORTED** (Write via Web) | Safari does not expose Web NFC tag writing; supported only as manual companion app fallback & tap verification target. |
+
+---
+
+## 4. NFC Tag & Chip Support Matrix
+
+| Chip / Technology | NFC Forum Type | NDEF Support | Typical Usable Bytes | Support Policy |
+|---|---|---|---|---|
+| **NTAG213** | Type 2 | Yes | ~144 bytes | **Priority Target** — fits `https://www.celeventic.com/n/{22-char-token}` (~44 bytes NDEF total) easily. |
+| **NTAG215** | Type 2 | Yes | ~504 bytes | **Priority Target**. |
+| **NTAG216** | Type 2 | Yes | ~888 bytes | **Priority Target**. |
+| **MIFARE Ultralight / EV1** | Type 2 | Partial / Capacity-Dependent | 48–128 bytes | Supported when detected capacity >= payload size and CC bytes valid. |
+| **ISO 14443-4 / DESFire / Type 4** | Type 4 | Yes (when NDEF app present) | Variable | Extensible via PC/SC ISO-DEP NDEF application (`D2760000850101`). |
+| **MIFARE Classic 1K/4K** | Proprietary | Non-standard | 716+ bytes | Treated separately; **do not assume universal iPhone/Android smartphone NDEF compatibility**. |
+| **125 kHz LF Tags** | Non-NFC | **No** | N/A | Rejected as `CARD_UNSUPPORTED`. |
+
+**Critical Capacity Rule:** The encoding engine always computes actual NDEF byte length (header + URI prefix-compressed payload + TLV terminator) against **actual detected tag memory capacity**, never assuming memory layout from product SKU alone.
