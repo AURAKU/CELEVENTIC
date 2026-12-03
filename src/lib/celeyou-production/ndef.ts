@@ -1,5 +1,5 @@
 import { ProductionHubError, type ProductionErrorCode } from "./errors";
-import { assertApprovedProductionNfcUrl } from "./tokens";
+import { assertApprovedProductionNfcUrl } from "./url-validation";
 import type { ChipTechnology } from "./types";
 
 /**

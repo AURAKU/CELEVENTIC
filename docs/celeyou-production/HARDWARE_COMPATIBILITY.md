@@ -32,7 +32,7 @@
 
 ## 3. Initial Hardware Compatibility Matrix (Honest Current Status)
 
-> **Notice:** As of Phase 0, **zero physical USB NFC readers are connected or verified in this workspace**. Candidate devices are seeded strictly as `UNTESTED` or `READ_ONLY` (where protocol inherently read-only) until physical hardware-in-the-loop (HIL) acceptance tests pass.
+> **Notice:** As of Phase 8 software completion, **zero physical USB NFC readers are connected or verified in this workspace**. Candidate devices are seeded in the live `HardwareCompatibility` registry strictly as `UNTESTED`, `READ_ONLY`, or `UNSUPPORTED` until physical hardware-in-the-loop (HIL) acceptance tests pass. Adapter A (`pcsc`), Adapter B (`usb-hid`), Adapter C (`usb-serial`), Adapter D (`native-usb`), Adapter E (`manufacturer-sdk`), Adapter F (`browser-web`), and Adapter G (`simulator`, disabled in production) are implemented, unit/integration tested, and accessible through `/admin/celeyou/production/devices`.
 
 | Manufacturer | Model | Protocol / Adapter | Frequency | Status | Notes |
 |---|---|---|---|---|---|

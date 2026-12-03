@@ -5,12 +5,20 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
+  BarChart3,
+  Boxes,
   Cpu,
   CreditCard,
   HardDrive,
+  Layers,
   LayoutDashboard,
   Monitor,
+  Printer,
+  RotateCcw,
   ScrollText,
+  Settings,
+  ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CeleYouBrandMark } from "@/components/digital-business-card/celeyou-brand-mark";
@@ -26,10 +34,18 @@ export type ProductionNavItem = {
 const NAV_ITEMS: ProductionNavItem[] = [
   { href: "/admin/celeyou/production", label: "Command Center", icon: LayoutDashboard, exact: true },
   { href: "/admin/celeyou/production/workstation", label: "NFC Workstation", icon: Cpu },
+  { href: "/admin/celeyou/production/orders", label: "Orders & Batches", icon: Layers },
+  { href: "/admin/celeyou/production/print", label: "Print Studio", icon: Printer },
+  { href: "/admin/celeyou/production/qc", label: "Quality Control", icon: ShieldCheck },
+  { href: "/admin/celeyou/production/inventory", label: "Inventory", icon: Boxes },
+  { href: "/admin/celeyou/production/dispatch", label: "Dispatch", icon: Truck },
+  { href: "/admin/celeyou/production/warranty", label: "Warranty & Track", icon: RotateCcw },
   { href: "/admin/celeyou/production/workstations", label: "Workstations", icon: Monitor },
   { href: "/admin/celeyou/production/devices", label: "Devices & Compat", icon: HardDrive },
   { href: "/admin/celeyou/production/registry", label: "Card Registry", icon: CreditCard },
+  { href: "/admin/celeyou/production/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/celeyou/production/audit", label: "Audit Logs", icon: ScrollText },
+  { href: "/admin/celeyou/production/settings", label: "Settings", icon: Settings },
 ];
 
 export function ProductionHubShell({
