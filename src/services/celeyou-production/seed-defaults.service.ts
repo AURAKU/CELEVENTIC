@@ -176,10 +176,11 @@ const DEFAULT_SKUS = [
   },
 ] as const;
 
-let baselineEnsured = false;
+let baselineEnsuredForDbUrl: string | null = null;
 
 export async function ensureProductionHubBaselineDefaults() {
-  if (baselineEnsured) return;
+  const currentUrl = process.env.DATABASE_URL ?? "__default__";
+  if (baselineEnsuredForDbUrl === currentUrl) return;
   for (const hw of CANDIDATE_HARDWARE) {
     await prisma.hardwareCompatibility.upsert({
       where: {
@@ -224,5 +225,5 @@ export async function ensureProductionHubBaselineDefaults() {
       create: { ...sku, currency: "GHS", isActive: true },
     });
   }
-  baselineEnsured = true;
+  baselineEnsuredForDbUrl = currentUrl;
 }
