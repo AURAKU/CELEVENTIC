@@ -124,27 +124,61 @@ export class AdminService {
     });
   }
 
-  async deleteUser(userId: string) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: { _count: { select: { events: true } } },
-    });
-    if (!user) throw new Error("User not found");
-    if (user.role === "SUPER_ADMIN") {
-      const superAdmins = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
-      if (superAdmins <= 1) throw new Error("Cannot delete the last super admin");
-    }
-    if (user._count.events > 0) {
-      return prisma.user.update({
-        where: { id: userId },
-        data: { status: "SUSPENDED" },
-      });
-    }
+  async deleteUser(userId: string, actorId?: string | null) {
     const { holdUsernamesForDeletedAccount } = await import(
       "@/services/digital-business-card/username.service"
     );
-    await holdUsernamesForDeletedAccount(userId, userId).catch(() => undefined);
-    return prisma.user.delete({ where: { id: userId } });
+
+    return prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        include: {
+          _count: {
+            select: {
+              events: true,
+              payments: true,
+              invitationOrders: true,
+              ticketOrders: true,
+              digitalBusinessCards: true,
+              physicalCardsCustomer: true,
+              productionOrdersCustomer: true,
+              productionJobsCustomer: true,
+            },
+          },
+        },
+      });
+      if (!user) throw new Error("User not found");
+      if (user.role === "SUPER_ADMIN") {
+        const superAdmins = await tx.user.count({ where: { role: "SUPER_ADMIN" } });
+        if (superAdmins <= 1) throw new Error("Cannot delete the last super admin");
+      }
+
+      if (user._count.events > 0) {
+        return tx.user.update({
+          where: { id: userId },
+          data: { status: "SUSPENDED", sessionInvalidatedAt: new Date() },
+        });
+      }
+
+      const protectedCount =
+        user._count.digitalBusinessCards +
+        user._count.physicalCardsCustomer +
+        user._count.productionOrdersCustomer +
+        user._count.productionJobsCustomer +
+        user._count.payments +
+        user._count.invitationOrders +
+        user._count.ticketOrders;
+
+      if (protectedCount > 0) {
+        throw new Error(
+          "Account has active CeleYou digital/physical cards, manufacturing orders, or financial records and cannot be deleted. Suspend or transfer ownership first."
+        );
+      }
+
+      // Hold usernames atomically inside the same transaction so any failed delete rolls back cleanly.
+      await holdUsernamesForDeletedAccount(userId, actorId ?? userId, tx);
+      return tx.user.delete({ where: { id: userId } });
+    });
   }
 
   async getPayments(page = 1, limit = 20, status?: string) {

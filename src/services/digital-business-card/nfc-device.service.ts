@@ -59,56 +59,94 @@ function toOwnerDevice(
   };
 }
 
+function deviceStatusFromPhysicalLifecycle(
+  deviceStatus: string,
+  physicalLifecycleStatus?: string | null,
+  revokedAt?: Date | null
+): string {
+  const life = (physicalLifecycleStatus ?? "").toUpperCase();
+  if (life === "REPLACED") return "REPLACED";
+  if (life === "LOST" || life === "STOLEN") return "LOST";
+  if (life === "SUSPENDED" || life === "DEFECTIVE" || life === "RETIRED") return "DISABLED";
+  if (revokedAt) return "LOST";
+  return deviceStatus;
+}
+
 /** One findUnique per request. Metadata and the tap page share this. Never keyed by hardware UID. */
 const loadNfcDeviceByPublicToken = cache(async (publicToken: string) => {
-  return prisma.smartCardNfcDevice.findUnique({
+  const device = await prisma.smartCardNfcDevice.findUnique({
     where: { publicToken },
-    include: { card: true },
+    include: {
+      card: true,
+      physicalCard: { select: { id: true, lifecycleStatus: true, revokedAt: true } },
+    },
   });
+  if (device) return { kind: "device" as const, device, physicalCard: device.physicalCard };
+
+  const physicalCard = await prisma.physicalCard.findUnique({
+    where: { publicToken },
+    include: { digitalCard: true },
+  });
+  if (physicalCard?.digitalCard) {
+    return { kind: "physical" as const, device: null, physicalCard };
+  }
+  return null;
 });
 
-/** Read-only NFC lookup. Never records a tap. Used for OG unfurl. */
+/** Read-only NFC lookup. Never records a tap. Used for OG unfurl & destination checks. */
 export async function peekNfcDeviceCard(publicToken: string) {
-  const device = await loadNfcDeviceByPublicToken(publicToken);
-  return device?.card ?? null;
+  const loaded = await loadNfcDeviceByPublicToken(publicToken);
+  if (!loaded) return null;
+  if (loaded.kind === "device") return loaded.device.card ?? null;
+  return loaded.physicalCard.digitalCard ?? null;
 }
 
 export async function resolveNfcDeviceTap(
   publicToken: string,
   input?: { viewerUserId?: string | null; userAgent?: string | null }
 ): Promise<NfcTapResolution> {
-  const device = await loadNfcDeviceByPublicToken(publicToken);
-  if (!device?.card) return { outcome: "unknown" };
+  const loaded = await loadNfcDeviceByPublicToken(publicToken);
+  if (!loaded) return { outcome: "unknown" };
+
+  const card = loaded.kind === "device" ? loaded.device.card : loaded.physicalCard.digitalCard;
+  if (!card) return { outcome: "unknown" };
+
+  const rawDeviceStatus = loaded.kind === "device" ? loaded.device.status : "ACTIVE";
+  const effectiveStatus = deviceStatusFromPhysicalLifecycle(
+    rawDeviceStatus,
+    loaded.physicalCard?.lifecycleStatus,
+    loaded.physicalCard?.revokedAt
+  );
 
   const policy = await getCeleCardLifecyclePolicy();
   const share = resolveCeleYouPublicShare({
-    card: device.card,
+    card,
     channel: "nfc",
-    nfc: { deviceStatus: device.status },
+    nfc: { deviceStatus: effectiveStatus },
     policy,
   });
   const outcome = share.nfcOutcome ?? "unknown";
 
   if (outcome === "open") {
     const record = shouldCountCeleYouGuestStat({
-      ownerUserId: device.card.userId,
+      ownerUserId: card.userId,
       viewerUserId: input?.viewerUserId,
       userAgent: input?.userAgent,
     });
-    if (record) {
+    if (record && loaded.kind === "device") {
       await prisma.smartCardNfcDevice.update({
-        where: { id: device.id },
+        where: { id: loaded.device.id },
         data: { tapCount: { increment: 1 }, lastTapAt: new Date() },
       });
       await prisma.smartCardInteraction
         .create({
           data: {
-            cardId: device.cardId,
-            campaignId: device.campaignId,
+            cardId: loaded.device.cardId,
+            campaignId: loaded.device.campaignId,
             kind: "nfc_tap",
             meta: {
-              deviceId: device.id,
-              deviceType: device.deviceType,
+              deviceId: loaded.device.id,
+              deviceType: loaded.device.deviceType,
               attribution: "nfc",
               outcome: "completed",
             },
@@ -116,11 +154,11 @@ export async function resolveNfcDeviceTap(
         })
         .catch(() => undefined);
     }
-    return { outcome: "open", slug: device.card.slug };
+    return { outcome: "open", slug: card.slug };
   }
 
   if (outcome === "profile") {
-    return { outcome: "profile", slug: device.card.slug };
+    return { outcome: "profile", slug: card.slug };
   }
 
   return { outcome };

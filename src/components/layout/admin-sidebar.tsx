@@ -7,6 +7,7 @@ import {
   LayoutDashboard, Users, CreditCard, Settings, Shield,
   BarChart3, Palette, Globe, Key, ScrollText, Eye, Calendar, X,
   Mail, Layers, Star, FileText, Phone, RefreshCw, Store, Music, Sparkles, LogOut, BookOpen,
+  Cpu,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/layout/logo";
@@ -56,6 +57,7 @@ const adminSections: NavSection[] = [
       { href: "/admin/packages", label: "Event Packages", icon: Layers },
       { href: "/admin/payments", label: "Payments", icon: CreditCard },
       { href: "/admin/celecard", label: "CeleYou services", icon: CeleYouMarkIcon },
+      { href: "/admin/celeyou/production", label: "CeleYou Production Hub", icon: Cpu },
       { href: "/admin/celecard/concierge", label: "CeleYou concierge", icon: Sparkles },
       { href: "/admin/music", label: "Music Library", icon: Music },
       { href: "/admin/revisions", label: "Revisions", icon: RefreshCw },

@@ -211,6 +211,9 @@ export function CeleYouAdminServicesDesk({ canEditPrices = false }: { canEditPri
         </div>
         <div className="action-row">
           <Button asChild>
+            <Link href="/admin/celeyou/production">Production Hub</Link>
+          </Button>
+          <Button asChild variant="outline">
             <Link href="/admin/celecard/new">Create CeleYou</Link>
           </Button>
           <Button asChild variant="outline">

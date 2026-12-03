@@ -123,7 +123,7 @@ export async function DELETE(req: Request) {
     if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
     assertUserModificationAllowed(session.user.role as UserRole, target.role);
 
-    const result = await adminService.deleteUser(id);
+    const result = await adminService.deleteUser(id, session.user.id);
     await createAuditLog({
       userId: session.user.id,
       action: "DELETE",
@@ -132,6 +132,8 @@ export async function DELETE(req: Request) {
     });
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Delete failed" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Delete failed";
+    const status = /cannot be deleted|not found/i.test(message) ? 409 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }
