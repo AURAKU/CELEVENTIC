@@ -106,6 +106,16 @@ function commandSigningSecret(): string {
   return "celeyou-dev-command-signing-secret-do-not-use-in-prod";
 }
 
+/**
+ * Derives a workstation-scoped HMAC command verification key without persisting
+ * plaintext signing secrets in the database. Returned once at pairing over TLS.
+ */
+export function deriveWorkstationCommandKey(credentialHash: string): string {
+  return createHmac("sha256", commandSigningSecret())
+    .update(`ws-cmd-key-v1:${credentialHash}`)
+    .digest("hex");
+}
+
 function canonicalCommandString(input: SignedCommandEnvelopeInput): string {
   return JSON.stringify([
     input.commandId,

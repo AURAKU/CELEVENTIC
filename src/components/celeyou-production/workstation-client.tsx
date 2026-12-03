@@ -502,6 +502,45 @@ export function WorkstationClient() {
     }
   }
 
+  async function handleHardwareCommand(operation: "READ" | "WRITE" | "REWRITE" | "VERIFY" | "FORMAT") {
+    if (!onlineWorkstation || !onlineHardwareReader || !activePhysicalCard) return;
+    setBusyAction(`cmd_${operation}`);
+    setStatusBanner(null);
+    try {
+      const res = await fetch("/api/admin/celeyou/production/workstations/commands", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workstationId: onlineWorkstation.id,
+          deviceId: onlineHardwareReader.id,
+          operation,
+          physicalCardId: activePhysicalCard.id,
+          jobId: selectedJobId || null,
+          chipTechnology: selectedChip,
+          allowOverwrite: operation === "REWRITE",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `Failed to dispatch ${operation} command.`);
+      }
+      setStatusBanner({
+        tone: "ok",
+        text: `Authorized ${operation} command (${json.data.id}) sent to ${onlineWorkstation.code}. Refreshing readback status...`,
+      });
+      playSubtleTone(soundEnabled, "ok");
+      setTimeout(() => void loadContext(), 1500);
+    } catch (err) {
+      setStatusBanner({
+        tone: "err",
+        text: err instanceof Error ? err.message : `Command ${operation} failed.`,
+      });
+      playSubtleTone(soundEnabled, "warn");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleVerifyQr() {
     if (!activePhysicalCard || !qrDestinationUrl) return;
     setBusyAction("qr");
@@ -1203,8 +1242,10 @@ export function WorkstationClient() {
               ) : (
                 <p className="mt-2 text-slate-600">
                   No verified USB NFC reader is currently reporting online. Direct USB read/write remains disabled until{" "}
-                  <strong>CeleYou Connect</strong> (Phase 3) is paired — never simulated as connected. Use{" "}
-                  <strong>Manual Fallback &amp; Attest</strong> below when encoding with a smartphone or external manufacturer utility.
+                  <strong>CeleYou Connect</strong> is paired — never simulated as connected.{" "}
+                  <Link href="/admin/celeyou/production/workstations" className="font-semibold text-[#0B8A83] hover:underline">
+                    Pair a workstation →
+                  </Link>
                 </p>
               )}
             </div>
@@ -1291,7 +1332,8 @@ export function WorkstationClient() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={!onlineHardwareReader || !activePhysicalCard}
+                  onClick={() => void handleHardwareCommand("WRITE")}
+                  disabled={!onlineHardwareReader || !activePhysicalCard || busyAction !== null}
                   title={
                     onlineHardwareReader
                       ? "Write NDEF URI and read back verify on connected reader"
@@ -1328,7 +1370,8 @@ export function WorkstationClient() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={!onlineHardwareReader}
+                  onClick={() => void handleHardwareCommand("READ")}
+                  disabled={!onlineHardwareReader || !activePhysicalCard || busyAction !== null}
                   title="Requires connected CeleYou Connect hardware reader"
                 >
                   <Cpu className="mr-1.5 h-3.5 w-3.5" />

@@ -1,0 +1,501 @@
+import os from "node:os";
+import { extractPrimaryUriFromType2Memory, bytesToHex } from "../ndef-codec";
+import type {
+  AdapterDiagnostics,
+  CardPresence,
+  ChipTechnology,
+  DeviceDescriptor,
+  HardwareCapabilities,
+  INfcAdapter,
+  ReadNdefOutput,
+  WriteNdefOutput,
+} from "./types";
+
+/**
+ * Pure PC/SC APDU Command Builders (ISO/IEC 14443-3 / CCID)
+ * Exported so unit tests can verify exact APDU framing without requiring a reader attached.
+ */
+export const PcscApdu = {
+  getUid(): Buffer {
+    return Buffer.from([0xff, 0xca, 0x00, 0x00, 0x00]);
+  },
+  readBinaryBlocks(startPage: number, byteLength: number): Buffer {
+    return Buffer.from([0xff, 0xb0, 0x00, startPage & 0xff, byteLength & 0xff]);
+  },
+  updateBinaryPage4Bytes(page: number, data4Bytes: Uint8Array): Buffer {
+    if (data4Bytes.length !== 4) {
+      throw new Error("Type 2 PC/SC page write requires exactly 4 bytes.");
+    }
+    return Buffer.from([
+      0xff,
+      0xd6,
+      0x00,
+      page & 0xff,
+      0x04,
+      data4Bytes[0],
+      data4Bytes[1],
+      data4Bytes[2],
+      data4Bytes[3],
+    ]);
+  },
+  checkApduSuccess(response: Buffer): { ok: boolean; swHex: string; data: Buffer } {
+    if (response.length < 2) {
+      return { ok: false, swHex: "0000", data: Buffer.alloc(0) };
+    }
+    const sw1 = response[response.length - 2];
+    const sw2 = response[response.length - 1];
+    const swHex = `${sw1.toString(16).padStart(2, "0")}${sw2.toString(16).padStart(2, "0")}`.toUpperCase();
+    return {
+      ok: sw1 === 0x90 && sw2 === 0x00,
+      swHex,
+      data: response.subarray(0, response.length - 2),
+    };
+  },
+};
+
+type PcscReaderHandle = {
+  name: string;
+  state: number;
+  SCARD_SHARE_SHARED: number;
+  SCARD_PROTOCOL_T0: number;
+  SCARD_PROTOCOL_T1: number;
+  SCARD_LEAVE_CARD: number;
+  connect: (
+    opts: { share_mode: number; preferred_protocol?: number },
+    cb: (err: Error | null, protocol?: number) => void
+  ) => void;
+  disconnect: (disposition: number, cb: (err?: Error | null) => void) => void;
+  transmit: (
+    data: Buffer,
+    resLen: number,
+    protocol: number,
+    cb: (err: Error | null, res?: Buffer) => void
+  ) => void;
+};
+
+const PCSC_CAPABILITIES: HardwareCapabilities = {
+  discover: "SUPPORTED",
+  connect: "SUPPORTED",
+  disconnect: "SUPPORTED",
+  deviceInfo: "SUPPORTED",
+  detectCardPresence: "SUPPORTED",
+  detectCardRemoval: "SUPPORTED",
+  identifyChip: "SUPPORTED",
+  readUid: "SUPPORTED",
+  readMemoryInfo: "SUPPORTED",
+  readNdef: "SUPPORTED",
+  writeNdef: "SUPPORTED",
+  verifyNdef: "SUPPORTED",
+  formatCard: "SUPPORTED",
+  lockCard: "UNKNOWN",
+  cancel: "SUPPORTED",
+  reset: "SUPPORTED",
+  diagnostics: "SUPPORTED",
+};
+
+function inferManufacturerAndVidPid(readerName: string): {
+  manufacturer: string;
+  model: string;
+  vendorId: string | null;
+  productId: string | null;
+} {
+  const lower = readerName.toLowerCase();
+  if (lower.includes("acr1252")) {
+    return { manufacturer: "ACS", model: "ACR1252U", vendorId: "072f", productId: "223b" };
+  }
+  if (lower.includes("acr122")) {
+    return { manufacturer: "ACS", model: "ACR122U", vendorId: "072f", productId: "2200" };
+  }
+  if (lower.includes("identiv") || lower.includes("utrust")) {
+    return { manufacturer: "Identiv", model: readerName, vendorId: "04e6", productId: "5816" };
+  }
+  if (lower.includes("omnikey")) {
+    return { manufacturer: "HID Global", model: readerName, vendorId: "076b", productId: "5022" };
+  }
+  return { manufacturer: "PC/SC Generic", model: readerName, vendorId: null, productId: null };
+}
+
+export class PcscNfcAdapter implements INfcAdapter {
+  readonly adapterType = "pcsc" as const;
+  readonly adapterVersion = "1.0.0";
+  readonly isSimulated = false;
+
+  private readers = new Map<string, PcscReaderHandle>();
+  private readerAtrs = new Map<string, string>();
+  private lastKnownUid = new Map<string, string>();
+  private cancelledTransports = new Set<string>();
+  private initError: string | null = null;
+  private initialized = false;
+  private pcscliteContext: unknown = null;
+
+  private async ensurePcscInitialized(): Promise<boolean> {
+    if (this.initialized) return this.pcscliteContext !== null;
+    this.initialized = true;
+    try {
+      // Optional native PC/SC driver binding; never crash or fake if unavailable
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require("@pokusew/pcsclite");
+      const factory = typeof mod === "function" ? mod : mod.default;
+      const pcsc = factory();
+      this.pcscliteContext = pcsc;
+      pcsc.on("reader", (reader: PcscReaderHandle & { on: (ev: string, cb: (...args: unknown[]) => void) => void }) => {
+        this.readers.set(reader.name, reader);
+        reader.on("status", (status: unknown) => {
+          const st = status as { state?: number; atr?: Buffer };
+          if (st?.atr && st.atr.length > 0) {
+            this.readerAtrs.set(reader.name, bytesToHex(st.atr));
+          } else {
+            this.readerAtrs.delete(reader.name);
+          }
+        });
+        reader.on("end", () => {
+          this.readers.delete(reader.name);
+          this.readerAtrs.delete(reader.name);
+        });
+      });
+      pcsc.on("error", (err: Error) => {
+        this.initError = err.message;
+      });
+      // Give pcscd/OS smart card daemon brief moment to emit initial readers
+      await new Promise((r) => setTimeout(r, 150));
+      return true;
+    } catch (err) {
+      this.initError =
+        err instanceof Error
+          ? `PC/SC native binding unavailable (${err.message}). Install @pokusew/pcsclite & OS PC/SC daemon.`
+          : "PC/SC native binding unavailable.";
+      return false;
+    }
+  }
+
+  async discoverDevices(): Promise<DeviceDescriptor[]> {
+    const ok = await this.ensurePcscInitialized();
+    if (!ok) return [];
+    const list: DeviceDescriptor[] = [];
+    for (const [name] of this.readers) {
+      const meta = inferManufacturerAndVidPid(name);
+      list.push({
+        transportId: name,
+        adapterType: "pcsc",
+        adapterVersion: this.adapterVersion,
+        manufacturer: meta.manufacturer,
+        model: meta.model,
+        vendorId: meta.vendorId,
+        productId: meta.productId,
+        connectionProtocol: "PC/SC CCID",
+        compatibilityStatus: "UNTESTED",
+        capabilities: { ...PCSC_CAPABILITIES },
+        isSimulated: false,
+      });
+    }
+    return list;
+  }
+
+  async connectDevice(transportId: string): Promise<void> {
+    await this.ensurePcscInitialized();
+    if (!this.readers.has(transportId)) {
+      throw new Error(`DEVICE_NOT_FOUND: PC/SC reader "${transportId}" is not attached.`);
+    }
+  }
+
+  async disconnectDevice(_transportId: string): Promise<void> {
+    // Card-level sessions are opened/closed per operation safely
+  }
+
+  async getDeviceCapabilities(_transportId: string): Promise<HardwareCapabilities> {
+    return { ...PCSC_CAPABILITIES };
+  }
+
+  private async withCardSession<T>(
+    transportId: string,
+    fn: (
+      transmit: (apdu: Buffer) => Promise<{ ok: boolean; swHex: string; data: Buffer }>
+    ) => Promise<T>
+  ): Promise<T> {
+    this.cancelledTransports.delete(transportId);
+    const reader = this.readers.get(transportId);
+    if (!reader) {
+      throw new Error(`DEVICE_DISCONNECTED: Reader "${transportId}" disconnected.`);
+    }
+
+    const protocol = await new Promise<number>((resolve, reject) => {
+      reader.connect(
+        {
+          share_mode: reader.SCARD_SHARE_SHARED,
+          preferred_protocol: reader.SCARD_PROTOCOL_T0 | reader.SCARD_PROTOCOL_T1,
+        },
+        (err, proto) => {
+          if (err || proto === undefined) {
+            reject(new Error(`CARD_NOT_PRESENT: ${err?.message ?? "No smart card on reader."}`));
+          } else {
+            resolve(proto);
+          }
+        }
+      );
+    });
+
+    const transmit = (apdu: Buffer) =>
+      new Promise<{ ok: boolean; swHex: string; data: Buffer }>((resolve, reject) => {
+        if (this.cancelledTransports.has(transportId)) {
+          reject(new Error("OPERATION_TIMEOUT: Operation cancelled by operator."));
+          return;
+        }
+        reader.transmit(apdu, 256, protocol, (err, res) => {
+          if (err || !res) {
+            reject(new Error(`CARD_REMOVED: ${err?.message ?? "Card removed during APDU exchange."}`));
+            return;
+          }
+          resolve(PcscApdu.checkApduSuccess(res));
+        });
+      });
+
+    try {
+      return await fn(transmit);
+    } finally {
+      await new Promise<void>((resolve) => {
+        reader.disconnect(reader.SCARD_LEAVE_CARD, () => resolve());
+      });
+    }
+  }
+
+  async detectCardPresence(transportId: string): Promise<CardPresence> {
+    const atr = this.readerAtrs.get(transportId) ?? null;
+    if (!atr) {
+      return { present: false, atrHex: null, uidHex: null };
+    }
+    try {
+      const uidHex = await this.readCardUid(transportId);
+      const prev = this.lastKnownUid.get(transportId) ?? null;
+      if (uidHex) this.lastKnownUid.set(transportId, uidHex);
+      return {
+        present: true,
+        atrHex: atr,
+        uidHex,
+        chipTechnology: "UNKNOWN",
+        removedSinceLastOperation: prev !== null && uidHex !== prev,
+      };
+    } catch {
+      return { present: false, atrHex: null, uidHex: null };
+    }
+  }
+
+  async detectCardRemoval(
+    transportId: string,
+    previousUidHex?: string | null
+  ): Promise<{ removed: boolean }> {
+    const pres = await this.detectCardPresence(transportId);
+    if (!pres.present) return { removed: true };
+    if (previousUidHex && pres.uidHex && pres.uidHex !== previousUidHex) {
+      return { removed: true };
+    }
+    return { removed: false };
+  }
+
+  async readCardUid(transportId: string): Promise<string | null> {
+    return this.withCardSession(transportId, async (tx) => {
+      const res = await tx(PcscApdu.getUid());
+      if (!res.ok) return null;
+      return bytesToHex(res.data).toUpperCase();
+    });
+  }
+
+  async readNdef(transportId: string): Promise<ReadNdefOutput> {
+    return this.withCardSession(transportId, async (tx) => {
+      const uidRes = await tx(PcscApdu.getUid());
+      const uidHex = uidRes.ok ? bytesToHex(uidRes.data).toUpperCase() : null;
+
+      // Read Type 2 pages 3..6 (CC + start of TLV) in 16 bytes
+      const head = await tx(PcscApdu.readBinaryBlocks(3, 16));
+      if (!head.ok || head.data.length < 4) {
+        throw new Error(`NDEF_READ_FAILED: Could not read Capability Container (SW=${head.swHex}).`);
+      }
+
+      const cc = head.data.subarray(0, 4);
+      const isFormatted = cc[0] === 0xe1 && (cc[1] & 0xf0) === 0x10;
+      const capacityBytes = isFormatted ? cc[2] * 8 : null;
+      const isLocked = isFormatted && (cc[3] & 0x0f) === 0x0f;
+      const chipTechnology: ChipTechnology =
+        capacityBytes === 144
+          ? "NTAG213"
+          : capacityBytes === 504
+            ? "NTAG215"
+            : capacityBytes === 888
+              ? "NTAG216"
+              : capacityBytes === 48
+                ? "MIFARE_ULTRALIGHT"
+                : "UNKNOWN";
+
+      // Read user pages 4..39 (up to 144 bytes initially; extend if larger NDEF)
+      const chunks: Buffer[] = [];
+      const pagesToRead = Math.min(200, Math.ceil((capacityBytes ?? 144) / 4));
+      for (let p = 0; p < pagesToRead; p += 4) {
+        const len = Math.min(16, (pagesToRead - p) * 4);
+        const block = await tx(PcscApdu.readBinaryBlocks(4 + p, len));
+        if (!block.ok) break;
+        chunks.push(block.data);
+        if (block.data.includes(0xfe)) break;
+      }
+
+      const userMem = new Uint8Array(Buffer.concat(chunks));
+      const primaryUri = extractPrimaryUriFromType2Memory(userMem);
+
+      return {
+        uidHex,
+        chipTechnology,
+        detectedCapacityBytes: capacityBytes,
+        tagState: isLocked
+          ? "LOCKED"
+          : !isFormatted
+            ? "UNFORMATTED"
+            : primaryUri
+              ? "ENCODED_CONFLICTING"
+              : "FORMATTED_EMPTY",
+        primaryUri,
+        isLocked,
+        isPasswordProtected: false,
+      };
+    });
+  }
+
+  async writeAndVerifyNdef(input: {
+    transportId: string;
+    expectedUrl: string;
+    tlvBytes: Uint8Array;
+    allowOverwrite?: boolean;
+  }): Promise<WriteNdefOutput> {
+    let writeIssued = false;
+    try {
+      const existing = await this.readNdef(input.transportId);
+      if (existing.isLocked) {
+        return {
+          writeCommandIssued: false,
+          readbackVerified: false,
+          uidHex: existing.uidHex,
+          chipTechnology: existing.chipTechnology,
+          detectedCapacityBytes: existing.detectedCapacityBytes,
+          observedPrimaryUri: existing.primaryUri,
+          errorCode: "CARD_LOCKED",
+          message: "Physical card is read-only / locked.",
+        };
+      }
+      if (
+        existing.primaryUri &&
+        !input.allowOverwrite &&
+        existing.primaryUri !== input.expectedUrl
+      ) {
+        return {
+          writeCommandIssued: false,
+          readbackVerified: false,
+          uidHex: existing.uidHex,
+          chipTechnology: existing.chipTechnology,
+          detectedCapacityBytes: existing.detectedCapacityBytes,
+          observedPrimaryUri: existing.primaryUri,
+          errorCode: "CARD_CONTENT_CONFLICT",
+          message: `Card already contains "${existing.primaryUri}" and overwrite was not authorized.`,
+        };
+      }
+      if (
+        existing.detectedCapacityBytes !== null &&
+        input.tlvBytes.length > existing.detectedCapacityBytes
+      ) {
+        return {
+          writeCommandIssued: false,
+          readbackVerified: false,
+          uidHex: existing.uidHex,
+          chipTechnology: existing.chipTechnology,
+          detectedCapacityBytes: existing.detectedCapacityBytes,
+          observedPrimaryUri: existing.primaryUri,
+          errorCode: "CARD_MEMORY_INSUFFICIENT",
+          message: `Required ${input.tlvBytes.length} bytes exceeds card capacity ${existing.detectedCapacityBytes} bytes.`,
+        };
+      }
+
+      // Pad TLV to 4-byte Type 2 page boundary and write starting at page 4
+      const paddedLen = Math.ceil(input.tlvBytes.length / 4) * 4;
+      const padded = new Uint8Array(paddedLen);
+      padded.set(input.tlvBytes);
+
+      await this.withCardSession(input.transportId, async (tx) => {
+        for (let offset = 0; offset < padded.length; offset += 4) {
+          const page = 4 + offset / 4;
+          writeIssued = true;
+          const res = await tx(
+            PcscApdu.updateBinaryPage4Bytes(page, padded.slice(offset, offset + 4))
+          );
+          if (!res.ok) {
+            throw new Error(`NDEF_WRITE_FAILED: Page ${page} write rejected (SW=${res.swHex}).`);
+          }
+        }
+      });
+
+      // Mandatory readback verification
+      const readback = await this.readNdef(input.transportId);
+      const matched = readback.primaryUri === input.expectedUrl;
+      return {
+        writeCommandIssued: writeIssued,
+        readbackVerified: matched,
+        uidHex: readback.uidHex,
+        chipTechnology: readback.chipTechnology,
+        detectedCapacityBytes: readback.detectedCapacityBytes,
+        observedPrimaryUri: readback.primaryUri,
+        errorCode: matched ? null : "NDEF_VERIFICATION_FAILED",
+        message: matched
+          ? "NDEF URI written and readback verified."
+          : `Readback "${readback.primaryUri ?? "empty"}" did not match expected destination.`,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "PC/SC write failed.";
+      return {
+        writeCommandIssued: writeIssued,
+        readbackVerified: false,
+        chipTechnology: "UNKNOWN",
+        detectedCapacityBytes: null,
+        observedPrimaryUri: null,
+        errorCode: writeIssued ? "WRITE_OUTCOME_UNKNOWN" : "NDEF_WRITE_FAILED",
+        message: msg,
+      };
+    }
+  }
+
+  async formatCard(transportId: string): Promise<void> {
+    await this.withCardSession(transportId, async (tx) => {
+      const emptyTlv = new Uint8Array([0x03, 0x00, 0xfe, 0x00]);
+      const res = await tx(PcscApdu.updateBinaryPage4Bytes(4, emptyTlv));
+      if (!res.ok) {
+        throw new Error(`NDEF_WRITE_FAILED: Format failed (SW=${res.swHex}).`);
+      }
+    });
+  }
+
+  async lockCard(): Promise<void> {
+    throw new Error(
+      "DEVICE_UNSUPPORTED: Permanent PC/SC lock requires verified chip-specific lock-byte verification."
+    );
+  }
+
+  async cancelOperation(transportId: string): Promise<void> {
+    this.cancelledTransports.add(transportId);
+  }
+
+  async resetDevice(transportId: string): Promise<void> {
+    this.cancelledTransports.delete(transportId);
+  }
+
+  async getDiagnostics(): Promise<AdapterDiagnostics> {
+    const ok = await this.ensurePcscInitialized();
+    return {
+      adapterType: "pcsc",
+      adapterVersion: this.adapterVersion,
+      transportAvailable: ok,
+      runtimeMessage: ok
+        ? `PC/SC daemon active; ${this.readers.size} reader(s) attached.`
+        : this.initError ?? "PC/SC unavailable.",
+      platform: os.platform(),
+      arch: os.arch(),
+      discoveredCount: this.readers.size,
+      warnings: ok ? [] : [this.initError ?? "PC/SC driver not active"],
+      driverRequirements: "macOS native CCID; Windows PC/SC smart card service; Linux pcscd",
+      timestampIso: new Date().toISOString(),
+    };
+  }
+}

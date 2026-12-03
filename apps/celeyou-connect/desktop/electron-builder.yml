@@ -1,0 +1,34 @@
+appId: com.celeventic.celeyou.connect
+productName: CeleYou Connect
+copyright: Copyright © 2026 Celeventic / CeleYou
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+mac:
+  category: public.app-category.utilities
+  # Signing & notarization require valid Apple Developer ID certificates (BLOCKED until supplied)
+  identity: null
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+win:
+  # Windows Authenticode signing requires EV/OV certificate (BLOCKED until supplied)
+  verifyUpdateCodeSignature: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+linux:
+  category: Utility
+  target:
+    - AppImage
+    - deb

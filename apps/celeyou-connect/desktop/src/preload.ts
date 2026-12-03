@@ -1,0 +1,15 @@
+import { contextBridge, ipcRenderer } from "electron";
+
+contextBridge.exposeInMainWorld("celeYouConnect", {
+  getStatus: () => ipcRenderer.invoke("celeyou:get-status"),
+  discover: () => ipcRenderer.invoke("celeyou:discover"),
+  pair: (payload: { serverBaseUrl: string; workstationCode: string; pairingCode: string }) =>
+    ipcRenderer.invoke("celeyou:pair", payload),
+  unpair: () => ipcRenderer.invoke("celeyou:unpair"),
+  exportDiagnostics: () => ipcRenderer.invoke("celeyou:export-diagnostics"),
+  onStatusChange: (cb: (snap: unknown) => void) => {
+    const handler = (_ev: unknown, snap: unknown) => cb(snap);
+    ipcRenderer.on("celeyou:status", handler);
+    return () => ipcRenderer.removeListener("celeyou:status", handler);
+  },
+});
