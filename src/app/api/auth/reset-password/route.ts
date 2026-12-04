@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { PASSWORD_RESET_MIN_LENGTH } from "@/lib/auth/password-reset";
 import { requestClientIp } from "@/lib/http/client-ip";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { consumePasswordReset } from "@/services/auth/password-reset.service";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +29,14 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = requestClientIp(req);
-  const limited = await rateLimit(`password-reset-consume:${ip}`, 20, 3600);
+  const limited = await rateLimitHighRisk(`password-reset-consume:${ip}`, 20, 3600);
   if (!limited.success) {
+    if (limited.failClosed) {
+      return NextResponse.json(
+        { error: "Password reset service is temporarily unavailable. Please retry shortly." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Too many reset attempts. Try again later." }, { status: 429 });
   }
 

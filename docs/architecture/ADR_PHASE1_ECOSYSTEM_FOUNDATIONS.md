@@ -178,4 +178,21 @@
 - **Phase 10.1 Continuity:** `CeleMe` branding is adopted additively across messaging UIs and signed public CeleYou profile actions while reusing existing conversation/message tables, event chat, notifications, and permissions with zero schema breakage.
 - **Phase 10.5 Migration Path:** Normalized CeleMe conversation tables (`CeleMeConversation`, `CeleMeParticipant`, `CeleMeMessage`, `CeleMeMessageRequest`) will be introduced additively in Phase 10.5 alongside a read-through adapter for legacy event messages, cursor-paginated delivery, and outbox-backed real-time fan-out, ensuring zero history loss during cutover.
 
+---
+
+## ADR-017: Encryption Deployment Preflight, Key Rotation & Rollback Playbook (Phase 10.1B)
+
+- **No Uncontrolled Startup Crash:** Missing `ENCRYPTION_KEY` does not crash Next.js process boot or public read routes. Instead, sensitive cryptographic operations (`encryptForDomain`, `decryptForDomain`) fail closed in `NODE_ENV=production`, and `getEncryptionPreflightStatus()` exposes non-throwing deployment readiness telemetry.
+- **Deployment Preflight Checklist:**
+  1. Provision a 256-bit random `ENCRYPTION_KEY` (minimum 32 chars) in the deployment secret manager.
+  2. Set `ENCRYPTION_KEY_VERSION=k1` (increment to `k2`, `k3` on rotation).
+  3. Verify `REDIS_URL` is reachable for high-risk rate-limited auth/2FA/recovery routes (`rateLimitHighRisk()`).
+  4. For existing deployments upgrading from pre-Phase-10.1 `NEXTAUTH_SECRET` ciphertexts, set `ENCRYPTION_KEY_PREVIOUS=<previous-nextauth-secret>` during the controlled migration window so all legacy secrets decrypt cleanly while new writes use the dedicated `ENCRYPTION_KEY`.
+- **Zero-Downtime Key Rotation:**
+  1. Move current `ENCRYPTION_KEY` into `ENCRYPTION_KEY_PREVIOUS`.
+  2. Set new `ENCRYPTION_KEY` and increment `ENCRYPTION_KEY_VERSION`.
+  3. Run controlled batch re-encryption (e.g. `reencryptLegacyPayoutDestination()`) verifying row counts and zero errors before retiring `ENCRYPTION_KEY_PREVIOUS`.
+- **Rollback Safety:** Retaining the previous key in `ENCRYPTION_KEY_PREVIOUS` allows immediate application rollback without data loss for any envelope written under `k1` or legacy v1 formats.
+
+
 

@@ -311,10 +311,52 @@ test("Phase 10.1B Regression: Username reservation followed by failed user delet
     const anonUser = await prisma.user.findUnique({ where: { id: victim.id } });
     assert.equal(anonUser?.name, "Anonymized User");
     assert.ok(anonUser?.email?.endsWith("@anonymized.celeventic.invalid"));
-  } finally {
+  }   finally {
     await prisma.celeYouUsernameEvent.deleteMany({ where: { username } }).catch(() => {});
     await prisma.celeYouUsernameRecord.deleteMany({ where: { normalized: username } }).catch(() => {});
     await prisma.auditLog.deleteMany({ where: { entityId: victim.id } }).catch(() => {});
     await prisma.user.deleteMany({ where: { id: { in: [victim.id, actor.id] } } }).catch(() => {});
+  }
+});
+
+test("Phase 10.1B Concurrency: Two simultaneous 2FA backup-code verifications allow at most ONE consumption", async () => {
+  const { prisma } = await import("@/lib/prisma");
+  const { twoFactorService } = await import("@/services/auth/two-factor.service");
+  const { encrypt } = await import("@/lib/encryption");
+
+  const tag = randomUUID().slice(0, 8);
+  const user = await prisma.user.create({
+    data: {
+      email: `2fa-race-${tag}@celeventic.test`,
+      name: "2FA Concurrency User",
+      role: "ORGANIZER",
+      status: "ACTIVE",
+    },
+  });
+
+  const oneTimeCode = "RACE9988";
+  await prisma.twoFactorAuth.create({
+    data: {
+      userId: user.id,
+      secret: encrypt("JBSWY3DPEHPK3PXP"),
+      isEnabled: true,
+      backupCodes: [hashBackupCode(oneTimeCode), hashBackupCode("OTHER7766")],
+    },
+  });
+
+  try {
+    const [r1, r2] = await Promise.all([
+      twoFactorService.verify(user.id, oneTimeCode),
+      twoFactorService.verify(user.id, oneTimeCode),
+    ]);
+    const successes = [r1, r2].filter(Boolean).length;
+    assert.equal(successes, 1, "Concurrent replay of one backup code MUST succeed at most once");
+
+    // Subsequent replay MUST fail
+    const replay = await twoFactorService.verify(user.id, oneTimeCode);
+    assert.equal(replay, false);
+  } finally {
+    await prisma.twoFactorAuth.deleteMany({ where: { userId: user.id } }).catch(() => {});
+    await prisma.user.deleteMany({ where: { id: user.id } }).catch(() => {});
   }
 });
