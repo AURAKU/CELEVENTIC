@@ -8,6 +8,7 @@ import type {
   ReadNdefOutput,
   WriteNdefOutput,
 } from "./types";
+import { diagnoseNativeLoadFailure, formatNativeLoadDiagnosis } from "../native-runtime";
 
 const NATIVE_DISCOVERY_CAPS: HardwareCapabilities = {
   discover: "SUPPORTED",
@@ -61,10 +62,7 @@ export class NativeUsbInspectionAdapter implements INfcAdapter {
       return mod;
     } catch (err) {
       this.usbAvailable = false;
-      this.runtimeMessage =
-        err instanceof Error
-          ? `Optional usb (libusb) binding not installed (${err.message}).`
-          : "libusb unavailable.";
+      this.runtimeMessage = formatNativeLoadDiagnosis(diagnoseNativeLoadFailure("usb", err));
       return null;
     }
   }

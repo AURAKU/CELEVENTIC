@@ -10,6 +10,7 @@ import type {
   ReadNdefOutput,
   WriteNdefOutput,
 } from "./types";
+import { diagnoseNativeLoadFailure, formatNativeLoadDiagnosis } from "../native-runtime";
 
 /**
  * Pure PC/SC APDU Command Builders (ISO/IEC 14443-3 / CCID)
@@ -160,11 +161,22 @@ export class PcscNfcAdapter implements INfcAdapter {
       await new Promise((r) => setTimeout(r, 150));
       return true;
     } catch (err) {
-      this.initError =
-        err instanceof Error
-          ? `PC/SC native binding unavailable (${err.message}). Install @pokusew/pcsclite & OS PC/SC daemon.`
-          : "PC/SC native binding unavailable.";
+      this.initError = formatNativeLoadDiagnosis(diagnoseNativeLoadFailure("@pokusew/pcsclite", err));
       return false;
+    }
+  }
+
+  /** Close the PC/SC context: its native listener otherwise keeps the process alive after the agent stops. */
+  async dispose(): Promise<void> {
+    const ctx = this.pcscliteContext as { close?: () => void } | null;
+    this.pcscliteContext = null;
+    this.initialized = false; // a later discover re-initialises cleanly
+    this.readers.clear();
+    this.readerAtrs.clear();
+    try {
+      ctx?.close?.();
+    } catch {
+      /* already closed */
     }
   }
 

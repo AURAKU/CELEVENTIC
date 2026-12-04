@@ -14,6 +14,7 @@ import {
 import { ProductionHubShell } from "./production-hub-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { describeReaderStatus } from "@/lib/celeyou-production/reader-classification";
 import {
   detectBrowserHardwareCapabilities,
   type BrowserHardwareCapabilities,
@@ -336,8 +337,9 @@ export function DevicesClient() {
                     ) : null}
                     {!canWrite ? (
                       <div className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900">
-                        ⚠ Compatibility Warning ({d.compatibilityStatus}):{" "}
-                        {diag.driverGuidance ||
+                        ⚠ {describeReaderStatus(d.compatibilityStatus).label}:{" "}
+                        {describeReaderStatus(d.compatibilityStatus).detail ||
+                          diag.driverGuidance ||
                           d.compatibility?.knownLimitations ||
                           "Device is not verified or ready to write NDEF URLs."}
                       </div>

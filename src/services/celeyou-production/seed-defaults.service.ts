@@ -132,19 +132,12 @@ const CANDIDATE_HARDWARE = [
     vendorId: "0416",
     productId: "8020",
     driverRequirements:
-      "macOS AppleUserUSBHostHIDDevice active (no CCID interface). Requires proprietary manufacturer vendor HID SDK plugin (not available on macOS); use ACS ACR1252U / ACR122U PC/SC CCID writer for NDEF encoding.",
-    osSupportJson: JSON.stringify(["windows-x64"]),
-    connectionProtocol: "USB HID Vendor Frame (64-byte Interrupt IN/OUT, Non-CCID)",
+      "No documented protocol or manufacturer SDK is available to CeleYou for this device. macOS enumerates it as a generic HID device with no PC/SC CCID interface. A vendor protocol specification or SDK is required before any NFC capability can be evaluated.",
+    // Deliberately empty: OS support and chip support are unverified and must not be inferred from USB descriptors.
+    osSupportJson: JSON.stringify([]),
+    connectionProtocol: "USB HID (vendor-defined reports; protocol undocumented; no CCID interface observed)",
     adapterType: "usb-hid",
-    supportedChipsJson: JSON.stringify([
-      "EM4100",
-      "T5557",
-      "EM4305",
-      "HitagS",
-      "FDX-A",
-      "FDX-B",
-      "MIFARE_CLASSIC_1K",
-    ]),
+    supportedChipsJson: JSON.stringify([]),
     canRead: false,
     canWrite: false,
     canNdef: false,
@@ -152,7 +145,7 @@ const CANDIDATE_HARDWARE = [
     canLock: false,
     compatibilityStatus: "SDK_REQUIRED",
     knownLimitations:
-      "Proprietary HID RFID duplicator (no PC/SC CCID interface). Does not support ISO/IEC 14443-4 APDUs or smartphone-compatible NFC Forum Type 2 (NTAG213/215/216) NDEF writing on macOS.",
+      "SDK_REQUIRED — NFC capabilities unverified. USB descriptors only show that the OS detects a HID device; they do not establish RF technology, supported chips, or read/write capability. No NFC capability of this reader has been verified and none is assumed. Use a verified PC/SC CCID writer for NDEF encoding, or supply a documented protocol/SDK for this device.",
   },
 ] as const;
 
@@ -240,6 +233,23 @@ export async function ensureProductionHubBaselineDefaults() {
       },
       update: {},
       create: { ...hw },
+    });
+  }
+
+  // Databases seeded before the claims were corrected still carry inferred chip/OS claims for this reader.
+  // Refresh only the descriptive claim fields, and only while the row is still SDK_REQUIRED (an administrator
+  // who has verified or reclassified it is never overwritten).
+  const nuvoton = CANDIDATE_HARDWARE.find((h) => "productId" in h && h.productId === "8020");
+  if (nuvoton) {
+    await prisma.hardwareCompatibility.updateMany({
+      where: { vendorId: "0416", productId: "8020", compatibilityStatus: "SDK_REQUIRED" },
+      data: {
+        driverRequirements: nuvoton.driverRequirements,
+        osSupportJson: nuvoton.osSupportJson,
+        connectionProtocol: nuvoton.connectionProtocol,
+        supportedChipsJson: nuvoton.supportedChipsJson,
+        knownLimitations: nuvoton.knownLimitations,
+      },
     });
   }
 

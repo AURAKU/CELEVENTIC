@@ -1,6 +1,7 @@
 "use client";
 
 import { describeVerification } from "@/lib/celeyou-production/verification-display";
+import { describeReaderStatus } from "@/lib/celeyou-production/reader-classification";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -451,14 +452,7 @@ export function WorkstationClient() {
     if (onlineHardwareReader.compatibilityStatus === "READ_ONLY" || (readerSupportsRead && !readerSupportsWrite)) {
       return "Read-Only Reader";
     }
-    if (
-      onlineHardwareReader.compatibilityStatus === "UNSUPPORTED" ||
-      onlineHardwareReader.compatibilityStatus === "SDK_REQUIRED" ||
-      onlineHardwareReader.compatibilityStatus === "DRIVER_REQUIRED"
-    ) {
-      return `Unsupported Reader (${onlineHardwareReader.compatibilityStatus})`;
-    }
-    return onlineHardwareReader.compatibilityStatus;
+    return describeReaderStatus(onlineHardwareReader.compatibilityStatus).label;
   }, [onlineHardwareReader, readerSupportsWrite, readerSupportsRead]);
 
   const copyToClipboard = useCallback(
@@ -1296,6 +1290,10 @@ export function WorkstationClient() {
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
                     <CheckCircle2 className="h-3 w-3" /> Workstation online ({onlineWorkstation.code})
                   </span>
+                ) : !context ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                    <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" /> Checking workstation…
+                  </span>
                 ) : !anyRegisteredWorkstation || !anyActiveWorkstation ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                     <WifiOff className="h-3 w-3" /> Workstation not paired
@@ -1392,7 +1390,9 @@ export function WorkstationClient() {
                 </div>
               ) : (
                 <p className="mt-2 text-slate-600">
-                  {!anyRegisteredWorkstation || !anyActiveWorkstation
+                  {!context
+                    ? "Checking workstation status… Hardware actions stay disabled until it is known."
+                    : !anyRegisteredWorkstation || !anyActiveWorkstation
                     ? "Workstation not paired yet. Generate a single-use pairing code in Workstations and pair CeleYou Connect."
                     : "CeleYou Connect application unavailable (no recent heartbeat). Ensure CeleYou Connect is running on the encoding workstation."}{" "}
                   Direct USB read/write remains disabled — never simulated as connected.{" "}

@@ -25,7 +25,9 @@ const reconcileSchema = z.object({
   ]),
   observedNdefUrl: z.string().max(500).nullable().optional(),
   observedChipUid: z.string().max(64).nullable().optional(),
-  verificationSource: z.enum(["HARDWARE_READBACK", "OPERATOR_ATTESTED"]).default("OPERATOR_ATTESTED"),
+  // Accepted for backwards compatibility but ignored: reconciliation is always OPERATOR_ATTESTED.
+  // Only a hardware result reported by the workstation agent can produce AUTO_VERIFIED.
+  verificationSource: z.enum(["HARDWARE_READBACK", "OPERATOR_ATTESTED"]).optional(),
   notes: z.string().min(5).max(1000),
   quarantineOnMismatch: z.boolean().optional(),
 });

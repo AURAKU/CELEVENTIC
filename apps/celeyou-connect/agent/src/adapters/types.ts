@@ -147,5 +147,7 @@ export interface INfcAdapter {
 
   cancelOperation(transportId: string): Promise<void>;
   resetDevice(transportId: string): Promise<void>;
+  /** Release native handles (e.g. the PC/SC context) so the process can exit. Must be safe to call twice. */
+  dispose?(): Promise<void>;
   getDiagnostics(): Promise<AdapterDiagnostics>;
 }

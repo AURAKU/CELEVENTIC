@@ -41,6 +41,9 @@ describe("Phase 3/4: CeleYou Connect Agent, PC/SC APDU, Simulator & Security Pro
     assert.equal(typeof diag.transportAvailable, "boolean");
     const devices = await pcsc.discoverDevices();
     assert.ok(Array.isArray(devices));
+    // Without this the PC/SC native listener keeps the test process alive forever when the module loads.
+    await pcsc.dispose();
+    await pcsc.dispose(); // idempotent
   });
 
   it("blocks SimulatorNfcAdapter instantiation when NODE_ENV === production", () => {

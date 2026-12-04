@@ -8,3 +8,6 @@ export * from "./adapters/simulator-adapter";
 export * from "./agent-client";
 export * from "./ndef-codec";
 export * from "./protocol";
+export * from "./native-runtime";
+export * from "./server-url";
+export * from "./capability-gate";

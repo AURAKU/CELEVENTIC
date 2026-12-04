@@ -1,6 +1,6 @@
-# Generated dependencies & Electron build artifacts inside CeleYou Connect.
-# Lockfiles (agent/package-lock.json, desktop/package-lock.json) are intentionally TRACKED for reproducible builds.
+# Generated / machine-local artifacts. Lockfiles (agent + desktop package-lock.json) are intentionally TRACKED.
 */node_modules/
+agent/dist/
 desktop/dist/
 desktop/release/
 *.log

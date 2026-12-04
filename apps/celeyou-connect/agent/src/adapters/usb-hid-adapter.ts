@@ -8,6 +8,7 @@ import type {
   ReadNdefOutput,
   WriteNdefOutput,
 } from "./types";
+import { diagnoseNativeLoadFailure, formatNativeLoadDiagnosis } from "../native-runtime";
 
 export type HidReaderProfileKind =
   | "KEYBOARD_WEDGE"
@@ -60,15 +61,14 @@ const KNOWN_HID_PROFILES: KnownHidSignature[] = [
     profileKind: "PROPRIETARY_VENDOR_HID",
     connectionProtocol: "USB HID Vendor 64-byte Interrupt IN/OUT (0x03, Non-CCID)",
     driverGuidance:
-      "macOS AppleUserUSBHostHIDDevice active, but device exposes NO PC/SC CCID interface and uses a proprietary 64-byte vendor HID frame protocol. Cannot write or verify smartphone-compatible NTAG213/215/216 NDEF URLs without a manufacturer SDK.",
+      "SDK_REQUIRED — NFC capabilities unverified. The OS detects this HID device, but it exposes no PC/SC CCID interface and no documented protocol or manufacturer SDK is available to CeleYou. RF technology, chip support, read, write and readback are unverified, so card operations are disabled.",
     knownChipCompatibility: [
-      "125 kHz LF / Legacy ID (EM4100, T5557, EM4305, HitagS, FDX-A/B) & IC via vendor Windows utility",
-      "NOT verified for ISO/IEC 14443-4 or NFC Forum Type 2 (NTAG213/215/216) NDEF URL encoding",
+      "Unverified — no chip technology is inferred from USB descriptors",
     ],
     missingDriversOrSdks: [
-      "Missing PC/SC CCID interface (pcsctest reports 0 readers)",
-      "Missing proprietary manufacturer macOS HID SDK / protocol plugin",
-      "Recommended hardware for CeleYou NDEF production: ACS ACR1252U (072f:223b) or ACS ACR122U (072f:2200)",
+      "No PC/SC CCID interface observed (pcsctest reports 0 readers)",
+      "No documented protocol or manufacturer SDK available to CeleYou",
+      "For NDEF production use a verified PC/SC CCID writer (e.g. ACS ACR1252U 072f:223b or ACR122U 072f:2200) once physically accepted",
     ],
   },
 ];
@@ -136,16 +136,16 @@ export function classifyHidDevice(vendorIdHex: string, productIdHex: string): {
         connect: "UNSUPPORTED",
         disconnect: "SUPPORTED",
         deviceInfo: "SUPPORTED",
-        detectCardPresence: "UNSUPPORTED",
-        detectCardRemoval: "UNSUPPORTED",
-        identifyChip: "UNSUPPORTED",
-        readUid: "UNSUPPORTED",
-        readMemoryInfo: "UNSUPPORTED",
-        readNdef: "UNSUPPORTED",
-        writeNdef: "UNSUPPORTED",
-        verifyNdef: "UNSUPPORTED",
-        formatCard: "UNSUPPORTED",
-        lockCard: "UNSUPPORTED",
+        detectCardPresence: "UNKNOWN",
+        detectCardRemoval: "UNKNOWN",
+        identifyChip: "UNKNOWN",
+        readUid: "UNKNOWN",
+        readMemoryInfo: "UNKNOWN",
+        readNdef: "UNKNOWN",
+        writeNdef: "UNKNOWN",
+        verifyNdef: "UNKNOWN",
+        formatCard: "UNKNOWN",
+        lockCard: "UNKNOWN",
         cancel: "UNSUPPORTED",
         reset: "UNSUPPORTED",
         diagnostics: "SUPPORTED",
@@ -219,10 +219,7 @@ export class UsbHidNfcAdapter implements INfcAdapter {
       return mod;
     } catch (err) {
       this.hidBindingAvailable = false;
-      this.runtimeMessage =
-        err instanceof Error
-          ? `node-hid optional native binding not installed (${err.message}).`
-          : "node-hid unavailable.";
+      this.runtimeMessage = formatNativeLoadDiagnosis(diagnoseNativeLoadFailure("node-hid", err));
       return null;
     }
   }

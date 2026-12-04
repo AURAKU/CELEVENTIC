@@ -1,3 +1,5 @@
+import { checkDeviceCanPerform } from "./capability-gate";
+import { validateServerBaseUrl } from "./server-url";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -59,6 +61,7 @@ export class CeleYouConnectAgent {
   private running = false;
   private backoffMs = 2000;
   private requestTimeoutMs: number;
+  private allowInsecureLocalhost: boolean;
   private timer: NodeJS.Timeout | null = null;
   private status: AgentStatusSnapshot = {
     connectionState: "UNPAIRED",
@@ -72,7 +75,14 @@ export class CeleYouConnectAgent {
   };
   private listeners = new Set<(snap: AgentStatusSnapshot) => void>();
 
-  constructor(opts: { adapters: INfcAdapter[]; vault: CredentialVault; requestTimeoutMs?: number }) {
+  constructor(opts: {
+    adapters: INfcAdapter[];
+    vault: CredentialVault;
+    requestTimeoutMs?: number;
+    /** Development only: permit plain HTTP to loopback hosts when pairing. Defaults to false (HTTPS only). */
+    allowInsecureLocalhost?: boolean;
+  }) {
+    this.allowInsecureLocalhost = opts.allowInsecureLocalhost ?? false;
     this.requestTimeoutMs = opts.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     this.adapters = opts.adapters;
     this.vault = opts.vault;
@@ -115,7 +125,7 @@ export class CeleYouConnectAgent {
     pairingCode: string;
     appVersion?: string;
   }): Promise<StoredWorkstationCredentials> {
-    const base = input.serverBaseUrl.replace(/\/+$/, "");
+    const base = validateServerBaseUrl(input.serverBaseUrl, { allowInsecureLocalhost: this.allowInsecureLocalhost });
     const res = await fetch(`${base}/api/celeyou/connect-agent/pair`, {
       method: "POST",
       signal: AbortSignal.timeout(this.requestTimeoutMs),
@@ -366,8 +376,9 @@ export class CeleYouConnectAgent {
     }
 
     const transportId =
-      typeof cmd.payload?.transportId === "string" ? cmd.payload.transportId : devices[0]?.transportId;
-    const targetDevice = devices.find((d) => d.transportId === transportId) ?? devices[0];
+      typeof cmd.payload?.transportId === "string" && cmd.payload.transportId ? cmd.payload.transportId : undefined;
+    // Strict selection: a command bound to one reader must never run on a different one.
+    const targetDevice = transportId ? devices.find((d) => d.transportId === transportId) : undefined;
     const adapter = targetDevice
       ? this.adapters.find((a) => a.adapterType === targetDevice.adapterType)
       : undefined;
@@ -377,6 +388,20 @@ export class CeleYouConnectAgent {
         outcome: "FAILED",
         errorCode: "DEVICE_NOT_FOUND",
         message: "No compatible NFC reader attached to execute command.",
+      });
+      return;
+    }
+
+    // Fail closed against the reader's LIVE capabilities, regardless of what the Hub believed when it queued the command.
+    const gate = checkDeviceCanPerform(cmd.operation, targetDevice);
+    if (!gate.ok) {
+      await this.reportResult(creds, cmd.commandId, {
+        outcome: "FAILED",
+        adapterType: adapter.adapterType,
+        adapterVersion: adapter.adapterVersion,
+        isSimulated: adapter.isSimulated,
+        errorCode: gate.errorCode,
+        message: gate.message,
       });
       return;
     }
@@ -508,5 +533,11 @@ export class CeleYouConnectAgent {
       clearTimeout(this.timer);
       this.timer = null;
     }
+  }
+
+  /** Stop and release native adapter handles (PC/SC context etc.) so the host process can exit cleanly. */
+  async dispose(): Promise<void> {
+    this.stop();
+    await Promise.all(this.adapters.map((a) => a.dispose?.().catch(() => undefined)));
   }
 }

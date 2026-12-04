@@ -5,20 +5,27 @@
   "description": "CeleYou Connect cross-platform USB NFC/RFID hardware agent core",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
     "test": "tsx --test src/__tests__/*.test.ts"
   },
   "dependencies": {},
   "optionalDependencies": {
-    "@pokusew/pcsclite": "^0.6.0",
-    "node-hid": "^3.4.0",
-    "serialport": "^13.0.0",
-    "usb": "^2.14.0"
+    "@pokusew/pcsclite": "0.6.0",
+    "node-hid": "3.4.0",
+    "serialport": "13.0.0",
+    "usb": "2.19.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.29",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22 <25"
   }
 }

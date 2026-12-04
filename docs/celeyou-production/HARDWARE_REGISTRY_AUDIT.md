@@ -15,7 +15,10 @@ anything other than the exact string `"SUPPORTED"` (including `UNKNOWN`, `UNAVAI
 
 ## 2. Enforcement (default-deny) — `src/lib/celeyou-production/device-gate.ts`
 
-Called by `POST /api/admin/celeyou/production/workstations/commands` before any command is queued.
+Called at **three** server points, not one: the command route (before an encoding operation is created), `createSignedWorkstationCommand`
+(defence in depth) and `pollNextWorkstationCommand` (re-validation against the reader's *current* state; a queued command whose reader was
+since unplugged or reclassified is marked `FAILED`, audited, and never dispatched). The agent re-checks the live descriptor again
+(`agent/src/capability-gate.ts`) with strict transport binding (no fallback to "the first reader"), and the adapters refuse on their own.
 
 | Condition | Result |
 |---|---|
@@ -28,7 +31,7 @@ Called by `POST /api/admin/celeyou/production/workstations/commands` before any 
 | FORMAT / LOCK | require `formatCard` / `lockCard` = `SUPPORTED`; LOCK additionally needs the `LOCK_PERMANENTLY` confirmation phrase |
 | DISCOVER / RESET | Not card-touching → not gated |
 
-Covered by 10 tests in `src/lib/celeyou-production/__tests__/device-gate.test.ts` (all passing). The UI mirrors the gate
+Covered by `device-gate.test.ts` (10), `phase9-capability-enforcement.integration.test.ts` (13: service refusals, cross-workstation device, dispatch re-gate after reclassification/disconnect, stale heartbeat) and agent `capability-enforcement.test.ts` (13). Live HTTP attempts: see `PHASE9_ACCEPTANCE_REPORT.md`. The UI mirrors the gate
 (`readerSupportsWrite`) but is not the enforcement point.
 
 ## 3. Display honesty
@@ -43,7 +46,7 @@ Covered by 10 tests in `src/lib/celeyou-production/__tests__/device-gate.test.ts
 
 | Model | VID:PID | Status | Evidence |
 |---|---|---|---|
-| Nuvoton/generic RFID Reader/Copier | `0416:8020` | SDK_REQUIRED | **Physically enumerated** (this phase) |
+| Nuvoton/generic HID RFID reader | `0416:8020` | SDK_REQUIRED — NFC capabilities unverified | **Physically enumerated** (OS detection + HID transport only); `osSupportJson` and `supportedChipsJson` deliberately **empty** — unverified claims removed in Phase 9 |
 | ACS ACR122U | `072f:2200` | UNTESTED | none — candidate |
 | ACS ACR1252U | `072f:223b` | UNTESTED | none — candidate |
 | ACS ACR1552U | `072f:?` | UNTESTED | none — candidate (**added Phase 9**; PID recorded at first enumeration, not guessed) |
@@ -64,7 +67,9 @@ Zero rows are `VERIFIED`.
 | 4 | Candidate seed rows declare `canLock: true` while `UNTESTED` (e.g. ACR1252U) | Low (not used for enforcement, but could mislead) | Open — recommend `false` until a lock test is recorded. New ACR1552U row is seeded with `canLock:false`. |
 | 5 | ACR1552U absent | Low | **Fixed** (Phase 9) |
 | 6 | Registry could not tell "detected" from "supported" in one place | Medium | **Mitigated**: per-device status + gate; registry statuses unchanged |
-| 7 | 0416:8020 `osSupportJson` says `["windows-x64"]` (vendor SDK platform), unverified | Low | Documented; treat as claim, not evidence |
+| 7 | 0416:8020 carried inferred claims (`windows-x64`, a list of LF/HF chips, "duplicator") not backed by evidence | Medium | **Fixed** (Phase 9): claims emptied/reworded; existing rows still `SDK_REQUIRED` are refreshed by the baseline seed; live capabilities are `UNKNOWN`, not `UNSUPPORTED` (unverified ≠ impossible) |
+| 8 | Reconciliation endpoint accepted a caller-asserted `HARDWARE_READBACK`, which minted `AUTO_VERIFIED` without hardware | **High** | **Fixed** (Phase 9): reconciliation is always `OPERATOR_ATTESTED`; only an agent-reported readback can produce `AUTO_VERIFIED` |
+| 9 | Queued commands were not re-validated at dispatch; the agent fell back to the first reader when the target transport was missing | High | **Fixed** (Phase 9) with tests |
 
 ## 6. Proposed extension (additive; NOT migrated)
 

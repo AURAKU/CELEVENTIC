@@ -162,8 +162,29 @@ describe("Phase 3 & 4 Integration: Workstation Pairing, Agent Auth, Signed Comma
       workstationId: paired.workstationId,
     });
 
+    // A WRITE command may only exist against a connected reader that explicitly reports SUPPORTED capabilities
+    // (enforced in the command service, below the API route) and a workstation with a fresh heartbeat.
+    await prisma.productionWorkstation.update({
+      where: { id: paired.workstationId },
+      data: { lastHeartbeatAt: new Date() },
+    });
+    const writer = await prisma.hardwareDevice.create({
+      data: {
+        workstationId: paired.workstationId,
+        adapterType: "pcsc",
+        transportId: "pcsc://phase3-test-writer",
+        manufacturer: "Test",
+        model: "Phase3 PC/SC writer (test fixture)",
+        compatibilityStatus: "SUPPORTED",
+        capabilitiesJson: JSON.stringify({ readNdef: "SUPPORTED", writeNdef: "SUPPORTED", verifyNdef: "SUPPORTED" }),
+        isConnected: true,
+        lastSeenAt: new Date(),
+      },
+    });
+
     const cmd = await createSignedWorkstationCommand({
       workstationId: paired.workstationId,
+      deviceId: writer.id,
       physicalCardId: card.id,
       encodingOpId: op.id,
       operatorUserId: adminUserId,
@@ -222,6 +243,7 @@ describe("Phase 3 & 4 Integration: Workstation Pairing, Agent Auth, Signed Comma
     });
     const cmd2 = await createSignedWorkstationCommand({
       workstationId: paired.workstationId,
+      deviceId: writer.id,
       physicalCardId: card2.id,
       encodingOpId: op2.id,
       operatorUserId: adminUserId,

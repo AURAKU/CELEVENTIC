@@ -21,6 +21,11 @@ import type {
   PhysicalCardLifecycleStatus,
   ProductionJobStatus,
 } from "@/lib/celeyou-production/types";
+import {
+  assertDeviceCanPerform,
+  CARD_TOUCHING_OPERATIONS,
+  type GatedOperation,
+} from "@/lib/celeyou-production/device-gate";
 import { recordProductionAuditEvent } from "./audit.service";
 import { ensureProductionHubBaselineDefaults } from "./seed-defaults.service";
 
@@ -663,6 +668,19 @@ export async function createSignedWorkstationCommand(input: {
     );
   }
 
+  // Defence in depth: the service refuses unsafe hardware commands even if a caller skipped the route-level gate.
+  if (CARD_TOUCHING_OPERATIONS.has(input.operation as GatedOperation)) {
+    const device = input.deviceId
+      ? await prisma.hardwareDevice.findUnique({ where: { id: input.deviceId } })
+      : null;
+    assertDeviceCanPerform({
+      operation: input.operation as GatedOperation,
+      workstationId: ws.id,
+      device,
+      workstation: { status: ws.status, lastHeartbeatAt: ws.lastHeartbeatAt },
+    });
+  }
+
   const commandId = `cmd_${randomUUID().replace(/-/g, "")}`;
   const nonce = generateCommandNonce();
   const ttlMs = Math.max(15, Math.min(300, input.ttlSeconds ?? 90)) * 1000;
@@ -719,14 +737,84 @@ export async function pollNextWorkstationCommand(workstationId: string) {
       data: { status: "EXPIRED", errorCode: "OPERATION_TIMEOUT" },
     });
 
-    const next = await tx.workstationCommand.findFirst({
-      where: {
-        workstationId,
-        status: "AUTHORIZED",
-        expiresAt: { gt: now },
-      },
-      orderBy: { createdAt: "asc" },
-    });
+    // Re-validate against the reader's CURRENT state: a command that was legitimate when queued must not be
+    // dispatched if the reader was since disconnected, reclassified, or lost a capability.
+    let next = null as Awaited<ReturnType<typeof tx.workstationCommand.findFirst>>;
+    for (let attempts = 0; attempts < 25; attempts++) {
+      const candidate = await tx.workstationCommand.findFirst({
+        where: {
+          workstationId,
+          status: "AUTHORIZED",
+          expiresAt: { gt: now },
+        },
+        orderBy: { createdAt: "asc" },
+      });
+      if (!candidate) return null;
+
+      let refusal: ProductionHubError | null = null;
+      if (CARD_TOUCHING_OPERATIONS.has(candidate.operation as GatedOperation)) {
+        const device = candidate.deviceId
+          ? await tx.hardwareDevice.findUnique({ where: { id: candidate.deviceId } })
+          : null;
+        const wsRow = await tx.productionWorkstation.findUnique({
+          where: { id: workstationId },
+          select: { status: true, lastHeartbeatAt: true },
+        });
+        try {
+          assertDeviceCanPerform({
+            operation: candidate.operation as GatedOperation,
+            workstationId,
+            device,
+            workstation: wsRow,
+            now,
+          });
+        } catch (e) {
+          if (!(e instanceof ProductionHubError)) throw e;
+          refusal = e;
+        }
+      }
+
+      if (!refusal) {
+        next = candidate;
+        break;
+      }
+
+      await tx.workstationCommand.update({
+        where: { id: candidate.id },
+        data: {
+          status: "FAILED",
+          errorCode: refusal.code,
+          completedAt: now,
+          resultJson: JSON.stringify({ rejectedAtDispatch: true, message: refusal.message }),
+        },
+      });
+      if (candidate.encodingOpId) {
+        await tx.encodingOperation.updateMany({
+          where: { id: candidate.encodingOpId, status: { in: ["AUTHORIZING", "AUTHORIZED", "DISPATCHED", "IN_PROGRESS"] } },
+          data: {
+            status: "FAILED",
+            errorCode: refusal.code,
+            errorMessage: `Refused at dispatch: ${refusal.message}`,
+            finishedAt: now,
+          },
+        });
+      }
+      await recordProductionAuditEvent(
+        {
+          operatorUserId: candidate.operatorUserId,
+          workstationId,
+          deviceId: candidate.deviceId,
+          physicalCardId: candidate.physicalCardId,
+          jobId: candidate.jobId,
+          operationType: `WORKSTATION_CMD_${candidate.operation}_REFUSED_AT_DISPATCH`,
+          resultingState: "FAILED",
+          errorCode: refusal.code,
+          summary: `Queued ${candidate.operation} command refused at dispatch: ${refusal.message}`,
+          mirrorPlatformAudit: true,
+        },
+        tx
+      );
+    }
     if (!next) return null;
 
     const claimed = await tx.workstationCommand.updateMany({

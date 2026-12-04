@@ -62,3 +62,36 @@ Operational presets (`ProductionManager`, `NfcOperator`, `PrintOperator`, `Quali
 - **Workstation Credential:** 256-bit CSPRNG secret (`randomBytes(32).toString("base64url")`) stored hashed (`SHA-256`) in `ProductionWorkstation.credentialHash`.
 - **Command Grant Signature:** HMAC-SHA256 keyed by `CELEYOU_COMMAND_SIGNING_SECRET` (with fallback derived safely from `NEXTAUTH_SECRET` in dev only; distinct secret recommended in production) signing canonical JSON payload + `nonce` + `expiresAt`.
 - **URL Validation:** Only `https://` URLs matching `isCeleYouProductionGuestUrl` on approved Celeventic domains are signable and writable.
+
+---
+
+## 5. CeleYou Connect desktop — Phase 9 security review (2026-12-04)
+
+Reviewed `desktop/src/{main,preload}.ts`, `renderer/{index.html,renderer.js}` and the agent. Findings are recorded as found.
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| 1 | Renderer built device rows with `innerHTML` from **unescaped USB descriptor strings** (manufacturer, model, serial, driver text): a malicious USB device could inject markup into the privileged window | High | All interpolations escaped (`esc()`); verified live over CDP with hostile strings (0 injected elements, no script execution) |
+| 2 | No Content-Security-Policy | Medium | `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'`; verified live (inline handler injection does not run) |
+| 3 | Unpackaged builds shared the generic `Electron` data directory (and keychain entry) with every other Electron app | Medium | Dedicated name/data directory `CeleYou Connect`, `appId com.celeventic.celeyou.connect`; vault encrypted with `safeStorage`, file mode `0600`. Legacy dev vault migration is best-effort (not decryptable under the new identity → re-pair once; the old file is left untouched) |
+| 4 | Live server URL hard-coded as the form default; plain HTTP to any host was possible | Medium | Default comes from the main process: installed builds → production HTTPS; development builds → `http://localhost:3000`. The **agent** enforces the policy on every pair (`server-url.ts`): HTTPS only, loopback HTTP only when `!app.isPackaged`, no embedded credentials / query / hash. Verified: `http://example.com` refused in the real window |
+| 5 | IPC handlers did not validate payloads or sender | Medium | `ipcMain.handle` wrapper accepts only the bundled `index.html` frame; pairing payload shape/length/charset validated |
+| 6 | No navigation/popup/permission restrictions; no single-instance lock | Medium | `setWindowOpenHandler → deny`, `will-navigate`/`will-redirect`/`will-attach-webview` prevented, all permission requests/checks denied, `webviewTag:false`; single-instance lock (two agents would race). Verified: `window.open` → blocked, `location.href` change → stays on the app |
+| 7 | `before-quit` stopped polling but never released the PC/SC context | Low | `agent.dispose()` closes adapter handles (also fixed a test-process hang) |
+
+Already in place and re-verified: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`; the renderer sees only
+`getStatus/getConfig/discover/pair/unpair/exportDiagnostics/onStatusChange` (no `require`/`process`/`Buffer`); no production secrets in the package
+(803-entry `app.asar` scan); credentials and pairing codes are redacted from diagnostics.
+
+**Residual / release-blocking (documented, not hidden):**
+- **Electron 35.7.5 is out of support** with 45 open advisories (12 high). Not changed in this checkpoint (uncontrolled major upgrade was prohibited);
+  a controlled upgrade is shown feasible in `RELEASE_ENGINEERING.md` §3. **Do not distribute** until done.
+- Windows/Linux not tested; no code signing/notarization (procedure only); `--remote-debugging-port` is accepted by Electron if an operator passes it
+  (used for acceptance automation) — installed builds are launched by the OS without it.
+- `style-src 'unsafe-inline'` remains because the status badges use inline `style` attributes; scripts are strictly `'self'`.
+
+## 6. Hardware capability enforcement (defence in depth)
+
+See `CONNECT_SETUP_AND_OPERATIONS.md` §1. Principle: a command is only ever as authorized as the reader's *current, live* capability report, checked
+at the route, the command service, dispatch and the agent. Verification states cannot be forged from the API: `AUTO_VERIFIED` is reachable
+only through an agent-reported readback; reconciliation and manual attestation always record `OPERATOR_ATTESTED`.

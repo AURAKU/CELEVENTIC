@@ -1,6 +1,7 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, safeStorage, dialog, nativeImage } from "electron";
+import { app, BrowserWindow, Tray, Menu, ipcMain, safeStorage, dialog, nativeImage, session, type IpcMainInvokeEvent } from "electron";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   CeleYouConnectAgent,
   ManufacturerSdkAdapter,
@@ -24,6 +25,23 @@ function desktopVersion(): string {
   return app.getVersion();
 }
 
+const APP_DISPLAY_NAME = "CeleYou Connect";
+const APP_ID = "com.celeventic.celeyou.connect";
+/** Development builds may pair with a plain-HTTP loopback server; packaged builds are HTTPS-only. */
+const IS_DEV_BUILD = !app.isPackaged;
+const PRODUCTION_SERVER_URL = "https://www.celeventic.com";
+const DEV_SERVER_URL = "http://localhost:3000";
+
+// Dedicated identity: own name, own data directory (and therefore its own OS-keychain entry and credential vault).
+// Without this an unpackaged build would share the generic "Electron" directory with every other Electron app.
+app.setName(APP_DISPLAY_NAME);
+app.setPath("userData", path.join(app.getPath("appData"), APP_DISPLAY_NAME));
+if (process.platform === "win32") app.setAppUserModelId(APP_ID);
+
+// Two agents on one workstation would race on heartbeats and commands.
+const GOT_SINGLE_INSTANCE_LOCK = app.requestSingleInstanceLock();
+if (!GOT_SINGLE_INSTANCE_LOCK) app.exit(0);
+
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
@@ -32,11 +50,30 @@ function vaultFilePath(): string {
   return path.join(app.getPath("userData"), "celeyou-workstation-vault.bin");
 }
 
+/**
+ * Development only: earlier unpackaged builds stored the vault under the generic "Electron" data directory.
+ * Best effort: if the OS keychain can still decrypt it, move it to the dedicated directory so pairing survives.
+ * If it cannot be decrypted (different keychain entry), the operator simply pairs again; nothing is deleted.
+ */
+function migrateLegacyDevVault(target: string): StoredWorkstationCredentials | null {
+  if (!IS_DEV_BUILD) return null;
+  try {
+    const legacy = path.join(app.getPath("appData"), "Electron", "celeyou-workstation-vault.bin");
+    if (!fs.existsSync(legacy) || !safeStorage.isEncryptionAvailable()) return null;
+    const creds = JSON.parse(safeStorage.decryptString(fs.readFileSync(legacy))) as StoredWorkstationCredentials;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, safeStorage.encryptString(JSON.stringify(creds)), { mode: 0o600 });
+    return creds;
+  } catch {
+    return null;
+  }
+}
+
 function createOsKeychainVault(): CredentialVault {
   return {
     async load(): Promise<StoredWorkstationCredentials | null> {
       const p = vaultFilePath();
-      if (!fs.existsSync(p)) return null;
+      if (!fs.existsSync(p)) return migrateLegacyDevVault(p);
       try {
         const raw = fs.readFileSync(p);
         if (!safeStorage.isEncryptionAvailable()) {
@@ -55,6 +92,7 @@ function createOsKeychainVault(): CredentialVault {
         );
       }
       const encrypted = safeStorage.encryptString(JSON.stringify(creds));
+      fs.mkdirSync(path.dirname(vaultFilePath()), { recursive: true });
       fs.writeFileSync(vaultFilePath(), encrypted, { mode: 0o600 });
     },
     async clear(): Promise<void> {
@@ -73,6 +111,7 @@ const agent = new CeleYouConnectAgent({
     new ManufacturerSdkAdapter(),
   ],
   vault: createOsKeychainVault(),
+  allowInsecureLocalhost: IS_DEV_BUILD,
 });
 
 function createWindow() {
@@ -88,8 +127,18 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      spellcheck: false,
     },
   });
+
+  // Local, static UI only: never navigate away, never open child windows, never host <webview>.
+  const wc = mainWindow.webContents;
+  wc.setWindowOpenHandler(() => ({ action: "deny" }));
+  wc.on("will-navigate", (ev) => ev.preventDefault());
+  wc.on("will-redirect", (ev) => ev.preventDefault());
+  wc.on("will-attach-webview", (ev) => ev.preventDefault());
 
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
 
@@ -132,7 +181,31 @@ function createTray() {
   tray.on("click", () => mainWindow?.show());
 }
 
+function parsePairPayload(raw: unknown): { serverBaseUrl: string; workstationCode: string; pairingCode: string } {
+  if (!raw || typeof raw !== "object") throw new Error("Invalid pairing request.");
+  const r = raw as Record<string, unknown>;
+  const str = (k: string, max: number, re: RegExp) => {
+    const v = typeof r[k] === "string" ? (r[k] as string).trim() : "";
+    if (!v || v.length > max || !re.test(v)) throw new Error(`Invalid ${k}.`);
+    return v;
+  };
+  return {
+    serverBaseUrl: str("serverBaseUrl", 300, /^https?:\/\/\S+$/i), // full policy enforced by the agent (HTTPS-only, dev loopback exception)
+    workstationCode: str("workstationCode", 60, /^[A-Za-z0-9._-]+$/),
+    pairingCode: str("pairingCode", 80, /^[A-Za-z0-9._-]+$/),
+  };
+}
+
+app.on("second-instance", () => {
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+});
+
 app.whenReady().then(async () => {
+  if (!GOT_SINGLE_INSTANCE_LOCK) return;
   await agent.initialize();
   createWindow();
   createTray();
@@ -144,27 +217,41 @@ app.whenReady().then(async () => {
     }
   });
 
-  ipcMain.handle("celeyou:get-status", () => agent.getStatus());
-  ipcMain.handle("celeyou:discover", () => agent.discoverAllDevices());
-  ipcMain.handle(
-    "celeyou:pair",
-    async (_ev, payload: { serverBaseUrl: string; workstationCode: string; pairingCode: string }) => {
-      const creds = await agent.pair({
-        ...payload,
-        appVersion: desktopVersion(),
-      });
-      agent.start(desktopVersion());
-      return {
-        workstationCode: creds.workstationCode,
-        workstationName: creds.workstationName,
-      };
-    }
-  );
-  ipcMain.handle("celeyou:unpair", async () => {
+  // No renderer permission (camera, notifications, USB, etc.) is ever granted.
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
+  const trustedRendererUrl = pathToFileURL(path.join(__dirname, "renderer", "index.html")).href;
+  /** Only our own bundled page may call privileged IPC. */
+  const handle = <A extends unknown[], R>(channel: string, fn: (...args: A) => R | Promise<R>) =>
+    ipcMain.handle(channel, (ev: IpcMainInvokeEvent, ...args: unknown[]) => {
+      if (ev.senderFrame?.url !== trustedRendererUrl) {
+        throw new Error("Blocked: IPC call from an untrusted frame.");
+      }
+      return fn(...(args as A));
+    });
+
+  handle("celeyou:get-status", () => agent.getStatus());
+  handle("celeyou:get-config", () => ({
+    isDevelopmentBuild: IS_DEV_BUILD,
+    defaultServerUrl: IS_DEV_BUILD ? DEV_SERVER_URL : PRODUCTION_SERVER_URL,
+    appVersion: desktopVersion(),
+  }));
+  handle("celeyou:discover", () => agent.discoverAllDevices());
+  handle("celeyou:pair", async (payload: unknown) => {
+    const p = parsePairPayload(payload);
+    const creds = await agent.pair({ ...p, appVersion: desktopVersion() });
+    agent.start(desktopVersion());
+    return {
+      workstationCode: creds.workstationCode,
+      workstationName: creds.workstationName,
+    };
+  });
+  handle("celeyou:unpair", async () => {
     await agent.unpair();
     return true;
   });
-  ipcMain.handle("celeyou:export-diagnostics", async () => {
+  handle("celeyou:export-diagnostics", async () => {
     const diag = await agent.collectRedactedDiagnostics();
     const res = await dialog.showSaveDialog({
       title: "Export Redacted Diagnostics",
@@ -181,5 +268,5 @@ app.whenReady().then(async () => {
 
 app.on("before-quit", () => {
   isQuitting = true;
-  agent.stop();
+  void agent.dispose(); // stops polling and releases the PC/SC context
 });

@@ -6,7 +6,9 @@
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/renderer','dist/renderer',{recursive:true})\"",
-    "sync-agent": "npm --prefix ../agent run build && npm install --no-audit --no-fund",
+    "rebuild:native": "electron-builder install-app-deps",
+    "verify:native": "node scripts/verify-native-runtime.cjs",
+    "sync-agent": "node -e \"require('fs').rmSync('node_modules/@celeyou',{recursive:true,force:true})\" && npm install --no-audit --no-fund",
     "dev": "npm run build && electron .",
     "package:mac": "npm run build && electron-builder --mac",
     "package:win": "npm run build && electron-builder --win",
@@ -17,8 +19,11 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.29",
-    "electron": "^35.0.0",
-    "electron-builder": "^26.0.12",
+    "electron": "35.7.5",
+    "electron-builder": "26.18.0",
     "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22 <25"
   }
 }

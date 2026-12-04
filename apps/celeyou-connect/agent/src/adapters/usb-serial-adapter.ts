@@ -8,6 +8,7 @@ import type {
   ReadNdefOutput,
   WriteNdefOutput,
 } from "./types";
+import { diagnoseNativeLoadFailure, formatNativeLoadDiagnosis } from "../native-runtime";
 
 const SERIAL_UNKNOWN_CAPS: HardwareCapabilities = {
   discover: "SUPPORTED",
@@ -83,10 +84,7 @@ export class UsbSerialNfcAdapter implements INfcAdapter {
       return mod;
     } catch (err) {
       this.serialAvailable = false;
-      this.runtimeMessage =
-        err instanceof Error
-          ? `serialport optional binding not installed (${err.message}).`
-          : "serialport unavailable.";
+      this.runtimeMessage = formatNativeLoadDiagnosis(diagnoseNativeLoadFailure("serialport", err));
       return null;
     }
   }

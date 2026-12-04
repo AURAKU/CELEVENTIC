@@ -248,7 +248,8 @@ describe("Phase 2 Integration: Workstation Context, Manual Fallback, Journal & R
     assert.equal(okRec.outcome, "VERIFIED");
     const card2After = await client.physicalCard.findUnique({ where: { id: card2.id } });
     assert.equal(card2After?.encodingStatus, "VERIFIED");
-    assert.equal(card2After?.verificationStatus, "AUTO_VERIFIED");
+    // Reconciliation is a human inspection: even when the caller asserts HARDWARE_READBACK it is attested, never auto-verified.
+    assert.equal(card2After?.verificationStatus, "OPERATOR_ATTESTED");
     assert.equal(card2After?.lifecycleStatus, "PRODUCED");
   });
 });

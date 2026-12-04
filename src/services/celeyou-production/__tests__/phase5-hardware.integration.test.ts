@@ -52,8 +52,11 @@ describe("Phase 5 — Multi-Protocol Adapters & Compatibility Registry", () => {
     const classifiedProprietary = classifyHidDevice("0416", "8020");
     assert.equal(classifiedProprietary.profileKind, "PROPRIETARY_VENDOR_HID");
     assert.equal(classifiedProprietary.compatibilityStatus, "SDK_REQUIRED");
-    assert.equal(classifiedProprietary.capabilities.writeNdef, "UNSUPPORTED");
-    assert.equal(classifiedProprietary.capabilities.readNdef, "UNSUPPORTED");
+    // Unverified, not proven unsupported: nothing may be inferred about NFC capability from USB descriptors,
+    // yet the default-deny gate still refuses anything that is not exactly "SUPPORTED".
+    assert.equal(classifiedProprietary.capabilities.writeNdef, "UNKNOWN");
+    assert.equal(classifiedProprietary.capabilities.readNdef, "UNKNOWN");
+    assert.notEqual(classifiedProprietary.capabilities.writeNdef, "SUPPORTED");
     assert.ok(classifiedProprietary.missingDriversOrSdks.length >= 2);
 
     const adapter = new UsbHidNfcAdapter();

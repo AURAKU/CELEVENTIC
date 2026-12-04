@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 
 contextBridge.exposeInMainWorld("celeYouConnect", {
   getStatus: () => ipcRenderer.invoke("celeyou:get-status"),
+  getConfig: () => ipcRenderer.invoke("celeyou:get-config"),
   discover: () => ipcRenderer.invoke("celeyou:discover"),
   pair: (payload: { serverBaseUrl: string; workstationCode: string; pairingCode: string }) =>
     ipcRenderer.invoke("celeyou:pair", payload),

@@ -737,7 +737,8 @@ export async function reconcileEncodingOperation(input: {
   observedTagState: TagContentState;
   observedNdefUrl?: string | null;
   observedChipUid?: string | null;
-  verificationSource: "HARDWARE_READBACK" | "OPERATOR_ATTESTED";
+  /** @deprecated Ignored. A reconciliation is a human inspection and is always recorded as OPERATOR_ATTESTED. */
+  verificationSource?: "HARDWARE_READBACK" | "OPERATOR_ATTESTED";
   notes: string;
   quarantineOnMismatch?: boolean;
   correlationId?: string;
@@ -793,8 +794,10 @@ export async function reconcileEncodingOperation(input: {
       ]).matched;
 
     const now = new Date();
-    const verificationMethod: VerificationStatus =
-      input.verificationSource === "HARDWARE_READBACK" ? "AUTO_VERIFIED" : "OPERATOR_ATTESTED";
+    // AUTO_VERIFIED may only come from a hardware readback result reported by CeleYou Connect
+    // (submitWorkstationCommandResult). Anything entered through reconciliation is operator-supplied,
+    // so a caller-asserted "HARDWARE_READBACK" must never be able to mint it.
+    const verificationMethod: VerificationStatus = "OPERATOR_ATTESTED";
 
     if (matched) {
       const updatedOp = await tx.encodingOperation.update({
@@ -813,8 +816,7 @@ export async function reconcileEncodingOperation(input: {
         data: {
           operationId: op.id,
           physicalCardId: op.physicalCardId,
-          verificationMethod:
-            input.verificationSource === "HARDWARE_READBACK" ? "AUTO_READBACK" : "OPERATOR_ATTESTED",
+          verificationMethod: "OPERATOR_ATTESTED",
           expectedDestination: expectedUrl,
           actualDestination: actualUrl,
           payloadMatched: true,
