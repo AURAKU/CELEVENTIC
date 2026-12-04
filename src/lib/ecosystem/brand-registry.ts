@@ -132,7 +132,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "wallet",
     serviceDomain: "financial",
     iconId: "wallet",
-    primaryRoute: "/dashboard/wallet",
+    primaryRoute: "/dashboard/celewallet",
     featureFlag: "sandboxWallet",
     availability: "SANDBOX_GATED",
     requiredPermissions: ["financial:wallet:read"],

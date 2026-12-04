@@ -418,7 +418,7 @@ export async function listWalletTransactionsCursor(
 
   if (input.cursor) {
     const decoded = decodeCursor(input.cursor);
-    if (!decoded) {
+    if (!decoded || decoded.kind !== "ts_id") {
       throw new CeleWalletError("VALIDATION_ERROR", "Invalid or tampered pagination cursor.", 400);
     }
     cursorDate = new Date(decoded.ts);
@@ -486,7 +486,7 @@ export async function listWalletTransactionsCursor(
   const tail = pageRows[pageRows.length - 1];
   const nextCursor =
     hasMore && tail
-      ? encodeCursor({ id: tail.id, ts: tail.created_at.toISOString() })
+      ? encodeCursor({ kind: "ts_id", id: tail.id, ts: tail.created_at.toISOString() })
       : null;
 
   return {

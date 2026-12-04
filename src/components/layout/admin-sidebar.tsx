@@ -56,6 +56,7 @@ const adminSections: NavSection[] = [
       { href: "/admin/commerce", label: "Packages & Add-ons", icon: Settings },
       { href: "/admin/packages", label: "Event Packages", icon: Layers },
       { href: "/admin/payments", label: "Payments", icon: CreditCard },
+      { href: "/admin/celewallet", label: "CeleWallet Financial Command", icon: Shield },
       { href: "/admin/celecard", label: "CeleYou services", icon: CeleYouMarkIcon },
       { href: "/admin/celeyou/production", label: "CeleYou Production Hub", icon: Cpu },
       { href: "/admin/celecard/concierge", label: "CeleYou concierge", icon: Sparkles },

@@ -98,6 +98,12 @@ export async function resolveWalletRecipient(input: {
         },
       });
       targetUser = card?.user ?? null;
+      if (!targetUser && parsedQr.namespace === "personal_receive") {
+        targetUser = await prisma.user.findFirst({
+          where: { id: parsedQr.token, status: "ACTIVE" },
+          select: { id: true, name: true, username: true, phone: true, phoneVerified: true, status: true, role: true },
+        });
+      }
     } else if (parsedQr.namespace === "merchant_receive") {
       method = "MERCHANT_QR";
       accountType = "VERIFIED_MERCHANT";
