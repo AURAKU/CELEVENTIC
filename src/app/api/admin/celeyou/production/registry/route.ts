@@ -6,6 +6,7 @@ import { requireProductionPermission } from "@/lib/require-admin";
 import { toProductionErrorPayload } from "@/lib/celeyou-production/errors";
 import {
   listPhysicalCards,
+  listPhysicalCardsCursor,
   registerPhysicalCardForDigitalCard,
 } from "@/services/celeyou-production/registry.service";
 
@@ -18,14 +19,37 @@ export async function GET(req: NextRequest) {
   }
   try {
     const { searchParams } = new URL(req.url);
-    const data = await listPhysicalCards({
-      page: searchParams.get("page"),
-      limit: searchParams.get("limit"),
+    const trackerParam = searchParams.get("trackerCapable");
+    const filters = {
       search: searchParams.get("search"),
       lifecycleStatus: searchParams.get("lifecycleStatus"),
       encodingStatus: searchParams.get("encodingStatus"),
+      verificationStatus: searchParams.get("verificationStatus"),
       qualityStatus: searchParams.get("qualityStatus"),
+      productClass: searchParams.get("productClass"),
+      chipset: searchParams.get("chipset"),
+      manufacturer: searchParams.get("manufacturer"),
+      supplierId: searchParams.get("supplierId"),
+      batchId: searchParams.get("batchId"),
+      authenticityStatus: searchParams.get("authenticityStatus"),
+      trackerCapable:
+        trackerParam === "true" ? true : trackerParam === "false" ? false : null,
       includeSimulated: searchParams.get("includeSimulated") === "true",
+    };
+
+    if (searchParams.get("pagination") === "cursor" || searchParams.has("cursor")) {
+      const data = await listPhysicalCardsCursor({
+        ...filters,
+        cursor: searchParams.get("cursor"),
+        limit: searchParams.get("limit"),
+      });
+      return NextResponse.json({ success: true, data });
+    }
+
+    const data = await listPhysicalCards({
+      ...filters,
+      page: searchParams.get("page"),
+      limit: searchParams.get("limit"),
     });
     return NextResponse.json({ success: true, data });
   } catch (error) {

@@ -103,3 +103,15 @@
 | API list queries | Bounded `<= 100` items/page (`clampCursorLimit`) | Contract enforcement |
 | SSE concurrent streams per user | Hard cap `5` | `acquireUserStreamSlot` |
 | Map / media heavy bundles | Lazy-loaded, zero upfront impact on `/dashboard` | Route-level dynamic import policy |
+
+---
+
+## ADR-011: Physical Product Classification (`CELEYOU_STANDARD` vs `CELEYOU_FIND`), Chip Authenticity Separation & Backward Compatibility
+
+- **Product Classes:** `ProductSku.productClass` and `PhysicalCard.productClass` distinguish `CELEYOU_STANDARD` (passive NFC business card with zero powered tracking hardware) from `CELEYOU_FIND` (optional tracking-enabled accessory with independently verified tracking hardware). Product display names remain configurable in the admin catalog.
+- **Non-Simultaneous Tracking Networks:** `validateTrackingNetworkCompatibility()` prohibits assuming Apple Find My and Google Find Hub operate simultaneously on the same `CELEYOU_FIND` hardware unless independent dual-certification evidence exists.
+- **10 Independent Verification Dimensions & Authenticity Separation:** `HardwareVerificationMatrix` (`src/lib/ecosystem/device-capabilities.ts`) tracks chip identification, manufacturer originality signature (`VERIFIED | INVALID_SIGNATURE | UNVERIFIED | UNSUPPORTED`), NFC readability, NDEF compatibility, NFC writability, auto write/readback verification, QR verification, smartphone compatibility, tracking-network certification, and hardware QC approval independently. `INVALID_SIGNATURE` does not automatically fail NFC functionality, and functional NFC never certifies genuine NXP hardware — commercial release under a genuine NXP spec requires secondary inspection.
+- **CeleFind Passive Recovery Eligibility:** `resolveCeleFindUiFeatures()` grants `CELEYOU_STANDARD` cards all 10 passive recovery capabilities (`device_registration`, `lost_mode`, `anonymous_finder_contact`, `voluntary_finder_location`, `notify_when_found`, `mark_as_recovered`, `nfc_token_revocation`, `replacement_request`, `ownership_transfer`, `recovery_history`) while strictly blocking fabricated live GPS, battery percentage, Bluetooth connectivity, proximity distance, and silent tap location capture.
+- **Backward Compatibility & Direct-Profile URLs:** Existing direct-profile NFC cards (`/u/{username}` or `/card/{slug}`) remain 100% functional and MUST NOT be automatically rewritten. `classifyNfcDestinationMode()` documents that direct-profile URLs cannot provide independent physical-card revocation or per-device recovery identification unless migrated to a permanent per-device `/n/{token}` architecture.
+- **Restricted Physical Evidence:** Administrator physical inspection telemetry (UIDs, customer URLs) is stored strictly in `docs/celeyou-production/PHYSICAL_HARDWARE_INSPECTION_LOG.md` and never hardcoded in `src/`.
+

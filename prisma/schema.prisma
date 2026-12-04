@@ -7213,15 +7213,21 @@ model ProductSku {
   variant          String?
   material         String?
   color            String?
-  chipSpec         String?
-  unitCostMinor    Int      @default(0)
-  retailPriceMinor Int      @default(0)
-  currency         String   @default("GHS")
-  reorderThreshold Int      @default(25)
-  trackerCapable   Boolean  @default(false)
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  chipSpec               String?
+  manufacturer           String?
+  /// CELEYOU_STANDARD | CELEYOU_FIND (configurable in admin catalog)
+  productClass           String   @default("CELEYOU_STANDARD")
+  /// NONE | APPLE_FIND_MY | GOOGLE_FIND_HUB | MANUFACTURER_NETWORK
+  trackingNetwork        String   @default("NONE")
+  capabilityManifestJson String?
+  unitCostMinor          Int      @default(0)
+  retailPriceMinor       Int      @default(0)
+  currency               String   @default("GHS")
+  reorderThreshold       Int      @default(25)
+  trackerCapable         Boolean  @default(false)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   inventoryLots      InventoryLot[]
   inventoryMovements InventoryMovement[]
@@ -7231,6 +7237,7 @@ model ProductSku {
   physicalCards      PhysicalCard[]
 
   @@index([category, isActive])
+  @@index([productClass, isActive])
   @@map("production_skus")
 }
 
@@ -7675,9 +7682,17 @@ model PhysicalCard {
   detectedCapacityBytes  Int?
   nfcDestinationUrl      String
   printedQrDestinationUrl String?
-  encodingStatus         String    @default("NOT_STARTED")
-  verificationStatus     String    @default("UNVERIFIED")
-  qualityStatus          String    @default("PENDING")
+  encodingStatus             String    @default("NOT_STARTED")
+  verificationStatus         String    @default("UNVERIFIED")
+  /// Independent chip originality status: VERIFIED | INVALID_SIGNATURE | UNVERIFIED | UNSUPPORTED
+  authenticityStatus         String    @default("UNVERIFIED")
+  /// CELEYOU_STANDARD | CELEYOU_FIND
+  productClass               String    @default("CELEYOU_STANDARD")
+  /// PERMANENT_DEVICE_TOKEN | LEGACY_DIRECT_PROFILE
+  destinationMode            String    @default("PERMANENT_DEVICE_TOKEN")
+  /// Independent 10-dimension verification matrix JSON
+  verificationDimensionsJson String?
+  qualityStatus              String    @default("PENDING")
   lifecycleStatus        String    @default("IN_STOCK")
   productionOperatorId   String?
   workstationId          String?
@@ -7721,6 +7736,7 @@ model PhysicalCard {
   @@index([customerUserId, lifecycleStatus])
   @@index([lifecycleStatus, createdAt])
   @@index([encodingStatus, verificationStatus])
+  @@index([productClass, authenticityStatus, verificationStatus, qualityStatus])
   @@index([nfcUid])
   @@map("production_physical_cards")
 }

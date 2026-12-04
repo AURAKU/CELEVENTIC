@@ -3,6 +3,12 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sha256Hex } from "@/lib/crypto/sha256-hex";
 import { parsePaginationInput, paginatedResult, ADMIN_TABLE_LIMIT } from "@/lib/pagination";
+import {
+  buildCursorPage,
+  clampCursorLimit,
+  decodeCursor,
+  type CursorPage,
+} from "@/lib/ecosystem/cursor-pagination";
 import { ProductionHubError } from "@/lib/celeyou-production/errors";
 import { assertCardLifecycleTransition } from "@/lib/celeyou-production/state-machine";
 import {
@@ -13,19 +19,25 @@ import {
 import type { PhysicalCardLifecycleStatus } from "@/lib/celeyou-production/types";
 import { recordProductionAuditEvent } from "./audit.service";
 
-export async function listPhysicalCards(input: {
-  page?: number | string | null;
-  limit?: number | string | null;
+export interface PhysicalCardInventoryFilters {
   search?: string | null;
   lifecycleStatus?: string | null;
   encodingStatus?: string | null;
+  verificationStatus?: string | null;
   qualityStatus?: string | null;
+  productClass?: string | null;
+  chipset?: string | null;
+  manufacturer?: string | null;
+  supplierId?: string | null;
+  batchId?: string | null;
+  authenticityStatus?: string | null;
+  trackerCapable?: boolean | null;
   includeSimulated?: boolean;
-}) {
-  const { page, limit, skip } = parsePaginationInput(
-    { page: input.page, limit: input.limit },
-    { limit: ADMIN_TABLE_LIMIT }
-  );
+}
+
+export function buildPhysicalCardFilterWhere(
+  input: PhysicalCardInventoryFilters
+): Prisma.PhysicalCardWhereInput {
   const where: Prisma.PhysicalCardWhereInput = {};
   if (!input.includeSimulated) {
     where.isSimulatedData = false;
@@ -36,9 +48,34 @@ export async function listPhysicalCards(input: {
   if (input.encodingStatus && input.encodingStatus !== "all") {
     where.encodingStatus = input.encodingStatus;
   }
+  if (input.verificationStatus && input.verificationStatus !== "all") {
+    where.verificationStatus = input.verificationStatus;
+  }
   if (input.qualityStatus && input.qualityStatus !== "all") {
     where.qualityStatus = input.qualityStatus;
   }
+  if (input.productClass && input.productClass !== "all") {
+    where.productClass = input.productClass;
+  }
+  if (input.chipset && input.chipset !== "all") {
+    where.chipTechnology = { contains: input.chipset.trim() };
+  }
+  if (input.manufacturer && input.manufacturer !== "all") {
+    where.chipManufacturer = { contains: input.manufacturer.trim() };
+  }
+  if (input.supplierId && input.supplierId !== "all") {
+    where.inventoryLot = { supplierId: input.supplierId };
+  }
+  if (input.batchId && input.batchId !== "all") {
+    where.productionBatchId = input.batchId;
+  }
+  if (input.authenticityStatus && input.authenticityStatus !== "all") {
+    where.authenticityStatus = input.authenticityStatus;
+  }
+  if (typeof input.trackerCapable === "boolean") {
+    where.sku = { trackerCapable: input.trackerCapable };
+  }
+
   const q = (input.search ?? "").trim();
   if (q) {
     where.OR = [
@@ -51,11 +88,25 @@ export async function listPhysicalCards(input: {
       { customerUser: { email: { contains: q } } },
     ];
   }
+  return where;
+}
+
+export async function listPhysicalCards(
+  input: PhysicalCardInventoryFilters & {
+    page?: number | string | null;
+    limit?: number | string | null;
+  }
+) {
+  const { page, limit, skip } = parsePaginationInput(
+    { page: input.page, limit: input.limit },
+    { limit: ADMIN_TABLE_LIMIT }
+  );
+  const where = buildPhysicalCardFilterWhere(input);
 
   const [rows, total] = await Promise.all([
     prisma.physicalCard.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take: limit,
       include: {
@@ -70,7 +121,25 @@ export async function listPhysicalCards(input: {
           },
         },
         customerUser: { select: { id: true, name: true, email: true } },
-        sku: { select: { id: true, skuCode: true, name: true, category: true } },
+        sku: {
+          select: {
+            id: true,
+            skuCode: true,
+            name: true,
+            category: true,
+            productClass: true,
+            trackerCapable: true,
+            trackingNetwork: true,
+          },
+        },
+        inventoryLot: {
+          select: {
+            id: true,
+            lotCode: true,
+            supplierId: true,
+            supplier: { select: { id: true, name: true, code: true } },
+          },
+        },
         workstation: { select: { id: true, code: true, name: true } },
         nfcDevice: { select: { id: true, status: true, tapCount: true, lastTapAt: true } },
       },
@@ -98,6 +167,85 @@ export async function listPhysicalCards(input: {
     page,
     limit
   );
+}
+
+/**
+ * Bounded cursor-paginated physical card inventory query supporting all 9
+ * Production Hub filter dimensions (category/productClass, chipset,
+ * manufacturer, supplier, batch, authenticity, NFC verification, tracking
+ * capabilities, and QC status).
+ */
+export async function listPhysicalCardsCursor(
+  input: PhysicalCardInventoryFilters & {
+    cursor?: string | null;
+    limit?: number | string | null;
+  },
+  db = prisma
+): Promise<CursorPage<Record<string, unknown>>> {
+  const limit = clampCursorLimit(input.limit ?? ADMIN_TABLE_LIMIT);
+  const baseWhere = buildPhysicalCardFilterWhere(input);
+  const decoded = decodeCursor(input.cursor);
+
+  const where: Prisma.PhysicalCardWhereInput =
+    decoded && decoded.kind === "ts_id"
+      ? {
+          AND: [
+            baseWhere,
+            {
+              OR: [
+                { createdAt: { lt: new Date(decoded.ts) } },
+                { createdAt: new Date(decoded.ts), id: { lt: decoded.id } },
+              ],
+            },
+          ],
+        }
+      : baseWhere;
+
+  const rows = await db.physicalCard.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    include: {
+      digitalCard: {
+        select: { id: true, displayName: true, slug: true, isPublished: true },
+      },
+      sku: {
+        select: {
+          id: true,
+          skuCode: true,
+          name: true,
+          category: true,
+          productClass: true,
+          trackerCapable: true,
+          trackingNetwork: true,
+        },
+      },
+      inventoryLot: {
+        select: {
+          id: true,
+          lotCode: true,
+          supplierId: true,
+          supplier: { select: { id: true, name: true, code: true } },
+        },
+      },
+    },
+  });
+
+  const serialized = rows.map((card) => ({
+    ...card,
+    encodedAt: card.encodedAt?.toISOString() ?? null,
+    verifiedAt: card.verifiedAt?.toISOString() ?? null,
+    deliveredAt: card.deliveredAt?.toISOString() ?? null,
+    revokedAt: card.revokedAt?.toISOString() ?? null,
+    createdAt: card.createdAt.toISOString(),
+    updatedAt: card.updatedAt.toISOString(),
+  }));
+
+  return buildCursorPage(serialized, limit, (item) => ({
+    kind: "ts_id",
+    ts: item.createdAt,
+    id: item.id,
+  }));
 }
 
 export async function getPhysicalCardDetail(id: string) {
