@@ -172,4 +172,87 @@ describe("Phase 3/4: CeleYou Connect Agent, PC/SC APDU, Simulator & Security Pro
     assert.equal(redacted.workstationSecret, "[REDACTED]");
     assert.equal(redacted.authHeader, "Bearer [REDACTED]");
   });
+
+  it("reports accurate waiting-for-device state when no USB reader is connected", async () => {
+    const { CeleYouConnectAgent } = await import("../agent-client");
+    const emptyAdapter = {
+      adapterType: "pcsc" as const,
+      isSimulated: false,
+      async getDiagnostics() {
+        return {
+          adapterType: "pcsc" as const,
+          transportAvailable: true,
+          details: "0 readers attached",
+        };
+      },
+      async discoverDevices() {
+        return [];
+      },
+    };
+    let stored: unknown = null;
+    const agent = new CeleYouConnectAgent({
+      adapters: [emptyAdapter],
+      vault: {
+        async load() {
+          return stored as never;
+        },
+        async save(c) {
+          stored = c;
+        },
+        async clear() {
+          stored = null;
+        },
+      },
+    });
+    await agent.initialize();
+    const devices = await agent.discoverAllDevices();
+    const snap = agent.getStatus();
+    assert.equal(devices.length, 0);
+    assert.deepEqual(snap.devices, []);
+    assert.equal(snap.connectionState, "UNPAIRED");
+    assert.equal(snap.workstationCode, null);
+  });
+
+  it("does not hang forever when the server accepts a heartbeat but never responds", async () => {
+    const http = await import("node:http");
+    const { CeleYouConnectAgent } = await import("../agent-client");
+    const sockets = new Set<import("node:net").Socket>();
+    const server = http.createServer(() => {
+      /* never respond */
+    });
+    server.on("connection", (s) => sockets.add(s));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as import("node:net").AddressInfo).port;
+
+    const creds = {
+      serverBaseUrl: `http://127.0.0.1:${port}`,
+      workstationId: "ws_hang",
+      workstationCode: "WS-HANG",
+      workstationName: "Hang test",
+      workstationSecret: "secret",
+      sessionToken: "token",
+      commandSigningKey: "key",
+      pairedAtIso: new Date().toISOString(),
+    };
+    const agent = new CeleYouConnectAgent({
+      adapters: [],
+      vault: {
+        async load() {
+          return creds;
+        },
+        async save() {},
+        async clear() {},
+      },
+      requestTimeoutMs: 300,
+    });
+    await agent.initialize();
+    const started = Date.now();
+    try {
+      await assert.rejects(() => agent.tickOnce("test"));
+      assert.ok(Date.now() - started < 3000, "tickOnce must fail fast instead of hanging");
+    } finally {
+      for (const s of sockets) s.destroy();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });

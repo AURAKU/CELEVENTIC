@@ -8,6 +8,9 @@ import {
   type SignedCommandEnvelope,
 } from "./protocol";
 
+/** Every network call is bounded so a hung server can never freeze the agent loop. */
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
 export type StoredWorkstationCredentials = {
   serverBaseUrl: string;
   workstationId: string;
@@ -43,6 +46,7 @@ export class CeleYouConnectAgent {
   private seenNonces = new Set<string>();
   private running = false;
   private backoffMs = 2000;
+  private requestTimeoutMs: number;
   private timer: NodeJS.Timeout | null = null;
   private status: AgentStatusSnapshot = {
     connectionState: "UNPAIRED",
@@ -56,7 +60,8 @@ export class CeleYouConnectAgent {
   };
   private listeners = new Set<(snap: AgentStatusSnapshot) => void>();
 
-  constructor(opts: { adapters: INfcAdapter[]; vault: CredentialVault }) {
+  constructor(opts: { adapters: INfcAdapter[]; vault: CredentialVault; requestTimeoutMs?: number }) {
+    this.requestTimeoutMs = opts.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     this.adapters = opts.adapters;
     this.vault = opts.vault;
   }
@@ -101,6 +106,7 @@ export class CeleYouConnectAgent {
     const base = input.serverBaseUrl.replace(/\/+$/, "");
     const res = await fetch(`${base}/api/celeyou/connect-agent/pair`, {
       method: "POST",
+      signal: AbortSignal.timeout(this.requestTimeoutMs),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         workstationCode: input.workstationCode,
@@ -164,16 +170,36 @@ export class CeleYouConnectAgent {
   }
 
   async discoverAllDevices(): Promise<DeviceDescriptor[]> {
-    const out: DeviceDescriptor[] = [];
+    const raw: DeviceDescriptor[] = [];
     for (const adapter of this.adapters) {
       if (adapter.isSimulated && process.env.NODE_ENV === "production") continue;
       try {
         const list = await adapter.discoverDevices();
-        out.push(...list);
+        raw.push(...list);
       } catch {
         // Adapter diagnostic captures runtime discovery failures honestly
       }
     }
+
+    const richHidVidPids = new Set(
+      raw
+        .filter((d) => d.adapterType === "usb-hid" && d.vendorId && d.productId)
+        .map((d) => `${d.vendorId!.toLowerCase()}:${d.productId!.toLowerCase()}`)
+    );
+    const richSerialVidPids = new Set(
+      raw
+        .filter((d) => d.adapterType === "usb-serial" && d.vendorId && d.productId)
+        .map((d) => `${d.vendorId!.toLowerCase()}:${d.productId!.toLowerCase()}`)
+    );
+
+    const out = raw.filter((d) => {
+      if (d.adapterType !== "native-usb" || !d.vendorId || !d.productId) return true;
+      const key = `${d.vendorId.toLowerCase()}:${d.productId.toLowerCase()}`;
+      if (d.connectionProtocol.includes("0x03") && richHidVidPids.has(key)) return false;
+      if (d.connectionProtocol.includes("0x02") && richSerialVidPids.has(key)) return false;
+      return true;
+    });
+
     this.emitStatus({ devices: out });
     return out;
   }
@@ -200,12 +226,13 @@ export class CeleYouConnectAgent {
   }
 
   async tickOnce(appVersion = "1.0.0"): Promise<void> {
+    const devices = await this.discoverAllDevices();
     if (!this.creds) return;
     const creds = this.creds;
-    const devices = await this.discoverAllDevices();
 
     const hbRes = await fetch(`${creds.serverBaseUrl}/api/celeyou/connect-agent/heartbeat`, {
       method: "POST",
+      signal: AbortSignal.timeout(this.requestTimeoutMs),
       headers: this.authHeaders(creds),
       body: JSON.stringify({
         osPlatform: os.platform(),
@@ -222,6 +249,11 @@ export class CeleYouConnectAgent {
           serialNumber: d.serialNumber ?? null,
           firmwareVersion: d.firmwareVersion ?? null,
           capabilities: d.capabilities,
+          diagnostics: {
+            connectionProtocol: d.connectionProtocol,
+            driverGuidance: d.driverGuidance ?? null,
+            ...(d.diagnostics ?? {}),
+          },
           isSimulated: Boolean(d.isSimulated),
         })),
       }),
@@ -248,6 +280,7 @@ export class CeleYouConnectAgent {
     // Poll for next authorized command
     const pollRes = await fetch(`${creds.serverBaseUrl}/api/celeyou/connect-agent/commands/poll`, {
       method: "POST",
+      signal: AbortSignal.timeout(this.requestTimeoutMs),
       headers: this.authHeaders(creds),
     });
     if (!pollRes.ok) return;
@@ -421,6 +454,7 @@ export class CeleYouConnectAgent {
   ) {
     await fetch(`${creds.serverBaseUrl}/api/celeyou/connect-agent/commands/${commandId}/result`, {
       method: "POST",
+      signal: AbortSignal.timeout(this.requestTimeoutMs),
       headers: this.authHeaders(creds),
       body: JSON.stringify(payload),
     });

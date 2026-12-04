@@ -78,7 +78,7 @@
     "test:admission": "tsx --test src/lib/admission/__tests__/*.test.ts src/lib/admission-identity/__tests__/*.test.ts src/lib/vendor-pass/__tests__/*.test.ts src/lib/invitation/__tests__/*.test.ts",
     "test:integrations": "tsx --test src/lib/integrations/__tests__/*.test.ts",
     "test:admission-passes": "tsx --test --test-concurrency=1 src/services/admission/__tests__/*.test.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
     "admission:identity:audit": "tsx scripts/audit-admission-identity.ts --dry-run",
     "audit:party-isolation": "tsx scripts/audit-party-isolation-live.ts --dry-run",
     "audit:party-isolation:json": "tsx scripts/audit-party-isolation-live.ts --dry-run --json",

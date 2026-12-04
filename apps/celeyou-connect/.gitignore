@@ -1,0 +1,6 @@
+# Generated dependencies, lockfiles & Electron build artifacts inside CeleYou Connect
+*/node_modules/
+*/package-lock.json
+desktop/dist/
+desktop/release/
+*.log

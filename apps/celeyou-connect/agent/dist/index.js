@@ -16,6 +16,10 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./adapters/types"), exports);
 __exportStar(require("./adapters/pcsc-adapter"), exports);
+__exportStar(require("./adapters/usb-hid-adapter"), exports);
+__exportStar(require("./adapters/usb-serial-adapter"), exports);
+__exportStar(require("./adapters/native-usb-adapter"), exports);
+__exportStar(require("./adapters/manufacturer-sdk-adapter"), exports);
 __exportStar(require("./adapters/simulator-adapter"), exports);
 __exportStar(require("./agent-client"), exports);
 __exportStar(require("./ndef-codec"), exports);

@@ -49,6 +49,13 @@ describe("Phase 5 — Multi-Protocol Adapters & Compatibility Registry", () => {
     assert.equal(classifiedUnknown.profileKind, "UNKNOWN_HID");
     assert.equal(classifiedUnknown.capabilities.writeNdef, "UNSUPPORTED");
 
+    const classifiedProprietary = classifyHidDevice("0416", "8020");
+    assert.equal(classifiedProprietary.profileKind, "PROPRIETARY_VENDOR_HID");
+    assert.equal(classifiedProprietary.compatibilityStatus, "SDK_REQUIRED");
+    assert.equal(classifiedProprietary.capabilities.writeNdef, "UNSUPPORTED");
+    assert.equal(classifiedProprietary.capabilities.readNdef, "UNSUPPORTED");
+    assert.ok(classifiedProprietary.missingDriversOrSdks.length >= 2);
+
     const adapter = new UsbHidNfcAdapter();
     const res = await adapter.writeAndVerifyNdef();
     assert.equal(res.writeCommandIssued, false);

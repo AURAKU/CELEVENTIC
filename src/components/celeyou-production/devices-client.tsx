@@ -48,7 +48,22 @@ type AttachedDevice = {
   model: string;
   vendorId: string | null;
   productId: string | null;
+  serialNumber: string | null;
   compatibilityStatus: string;
+  capabilities: Record<string, string>;
+  diagnostics?: {
+    connectionProtocol?: string | null;
+    driverGuidance?: string | null;
+    driverStatus?: string | null;
+    interfaces?: string[];
+    compatibleAdapters?: string[];
+    knownChipCompatibility?: string[];
+    missingDriversOrSdks?: string[];
+  };
+  compatibility?: {
+    knownLimitations: string | null;
+    driverRequirements: string | null;
+  } | null;
   isConnected: boolean;
   lastSeenAt: string | null;
   workstation: { id: string; code: string; name: string; status: string };
@@ -86,8 +101,8 @@ export function DevicesClient() {
     setBrowserCaps(detectBrowserHardwareCapabilities());
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true);
     setError(null);
     try {
       const qs = new URLSearchParams({
@@ -113,6 +128,14 @@ export function DevicesClient() {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      void load({ silent: true });
+    }, 5000);
+    return () => clearInterval(id);
   }, [load]);
 
   async function handleTriage(e: React.FormEvent) {
@@ -258,36 +281,97 @@ export function DevicesClient() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Usb className="h-4 w-4 text-[#0B8A83]" />
-          Reported Workstation Hardware ({devices.length})
+          Connected Workstation Hardware ({devices.filter((d) => d.isConnected).length})
         </div>
-        {devices.length ? (
-          <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
-            {devices.map((d) => (
-              <div key={d.id} className="rounded-xl border border-slate-200 p-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-900">
-                    {d.manufacturer} {d.model}
-                  </span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                      d.isConnected ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {d.isConnected ? "ONLINE" : "OFFLINE"}
-                  </span>
+        {devices.some((d) => d.isConnected) ? (
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {devices.filter((d) => d.isConnected).map((d) => {
+              const diag = d.diagnostics ?? {};
+              const canWrite = d.capabilities?.writeNdef === "SUPPORTED";
+              return (
+                <div key={d.id} className="rounded-xl border border-slate-200 p-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {d.manufacturer} {d.model}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        d.isConnected
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          : "border-slate-200 bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {d.isConnected ? "CONNECTED" : "DISCONNECTED"}
+                    </span>
+                  </div>
+                  <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+                    <div>
+                      Bench: <strong>{d.workstation.code}</strong> · VID:PID{" "}
+                      <span className="font-mono font-semibold">
+                        {d.vendorId || "—"}:{d.productId || "—"}
+                      </span>
+                      {d.serialNumber ? <> · Serial: <span className="font-mono">{d.serialNumber}</span></> : null}
+                    </div>
+                    <div>
+                      Adapter: <strong>{d.adapterType}</strong> · Compatibility:{" "}
+                      <strong>{d.compatibilityStatus}</strong> · Write:{" "}
+                      <strong>{d.capabilities?.writeNdef ?? "UNKNOWN"}</strong> · Read:{" "}
+                      <strong>{d.capabilities?.readNdef ?? "UNKNOWN"}</strong>
+                    </div>
+                    {diag.driverStatus ? <div>Driver: {diag.driverStatus}</div> : null}
+                    {Array.isArray(diag.interfaces) && diag.interfaces.length > 0 ? (
+                      <div>Interfaces: {diag.interfaces.join(", ")}</div>
+                    ) : null}
+                    {diag.connectionProtocol ? (
+                      <div>Protocol: {diag.connectionProtocol}</div>
+                    ) : null}
+                    {Array.isArray(diag.compatibleAdapters) && diag.compatibleAdapters.length > 0 ? (
+                      <div>Adapters: {diag.compatibleAdapters.join(" · ")}</div>
+                    ) : null}
+                    {Array.isArray(diag.knownChipCompatibility) && diag.knownChipCompatibility.length > 0 ? (
+                      <div>Known Chips: {diag.knownChipCompatibility.join(" · ")}</div>
+                    ) : null}
+                    {Array.isArray(diag.missingDriversOrSdks) && diag.missingDriversOrSdks.length > 0 ? (
+                      <div>Missing Drivers / SDKs: {diag.missingDriversOrSdks.join(" · ")}</div>
+                    ) : null}
+                    {!canWrite ? (
+                      <div className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900">
+                        ⚠ Compatibility Warning ({d.compatibilityStatus}):{" "}
+                        {diag.driverGuidance ||
+                          d.compatibility?.knownLimitations ||
+                          "Device is not verified or ready to write NDEF URLs."}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="mt-1 text-slate-600">
-                  Bench: <strong>{d.workstation.code}</strong> · Adapter: {d.adapterType} · Compatibility:{" "}
-                  <strong>{d.compatibilityStatus}</strong>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="mt-2 text-xs text-slate-500">
-            No USB hardware readers have connected through CeleYou Connect yet.
+            {devices.length
+              ? "No hardware reader is currently connected. Previously seen devices are listed below."
+              : "No USB hardware readers have connected through CeleYou Connect yet."}
           </p>
         )}
+        {devices.some((d) => !d.isConnected) ? (
+          <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+            <summary className="cursor-pointer font-semibold text-slate-700">
+              Previously seen / disconnected ({devices.filter((d) => !d.isConnected).length})
+            </summary>
+            <ul className="mt-2 space-y-1">
+              {devices
+                .filter((d) => !d.isConnected)
+                .map((d) => (
+                  <li key={d.id}>
+                    {d.manufacturer} {d.model} · <span className="font-mono">{d.vendorId || "—"}:{d.productId || "—"}</span>{" "}
+                    · {d.adapterType} · {d.workstation.code} · last seen{" "}
+                    {d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString() : "unknown"}
+                  </li>
+                ))}
+            </ul>
+          </details>
+        ) : null}
       </div>
 
       {/* Compatibility Registry Table */}

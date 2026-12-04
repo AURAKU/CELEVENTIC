@@ -106,6 +106,34 @@ const CANDIDATE_HARDWARE = [
     compatibilityStatus: "UNSUPPORTED",
     knownLimitations: "125 kHz RFID tags are incompatible with smartphone 13.56 MHz NFC tapping.",
   },
+  {
+    manufacturer: "Nuvoton / Generic",
+    model: "HID Multi-Frequency RFID Reader/Copier (RFID Reader)",
+    vendorId: "0416",
+    productId: "8020",
+    driverRequirements:
+      "macOS AppleUserUSBHostHIDDevice active (no CCID interface). Requires proprietary manufacturer vendor HID SDK plugin (not available on macOS); use ACS ACR1252U / ACR122U PC/SC CCID writer for NDEF encoding.",
+    osSupportJson: JSON.stringify(["windows-x64"]),
+    connectionProtocol: "USB HID Vendor Frame (64-byte Interrupt IN/OUT, Non-CCID)",
+    adapterType: "usb-hid",
+    supportedChipsJson: JSON.stringify([
+      "EM4100",
+      "T5557",
+      "EM4305",
+      "HitagS",
+      "FDX-A",
+      "FDX-B",
+      "MIFARE_CLASSIC_1K",
+    ]),
+    canRead: false,
+    canWrite: false,
+    canNdef: false,
+    canFormat: false,
+    canLock: false,
+    compatibilityStatus: "SDK_REQUIRED",
+    knownLimitations:
+      "Proprietary HID RFID duplicator (no PC/SC CCID interface). Does not support ISO/IEC 14443-4 APDUs or smartphone-compatible NFC Forum Type 2 (NTAG213/215/216) NDEF writing on macOS.",
+  },
 ] as const;
 
 const DEFAULT_SKUS = [

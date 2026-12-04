@@ -13,16 +13,30 @@ function render(snap) {
   const devicesEl = document.getElementById("devicesList");
   if (!snap.devices || snap.devices.length === 0) {
     devicesEl.textContent =
-      "No compatible USB NFC readers detected. Connect a PC/SC CCID reader (ACR122U / ACR1252U / Identiv / OMNIKEY) and click Scan Readers.";
+      "No compatible USB NFC readers detected. Connect a USB reader and click Scan Readers (automatic polling runs every 2s).";
   } else {
     devicesEl.innerHTML = snap.devices
-      .map(
-        (d) =>
-          `<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+      .map((d) => {
+        const canWrite = d.capabilities && d.capabilities.writeNdef === "SUPPORTED";
+        const diag = d.diagnostics || {};
+        const interfacesText = Array.isArray(diag.interfaces) ? diag.interfaces.join(", ") : d.connectionProtocol || "—";
+        const adaptersText = Array.isArray(diag.compatibleAdapters) ? diag.compatibleAdapters.join(" · ") : d.adapterType;
+        const chipsText = Array.isArray(diag.knownChipCompatibility) ? diag.knownChipCompatibility.join(" · ") : "Unverified";
+        const missingText = Array.isArray(diag.missingDriversOrSdks) ? diag.missingDriversOrSdks.join(" · ") : "None";
+        const warnText = !canWrite
+          ? `<div style="margin-top:6px;padding:7px 9px;border-radius:6px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:12px;">⚠ <strong>Incompatible / Not Ready to Write (${d.compatibilityStatus}):</strong> ${d.driverGuidance || "Read-only or undocumented USB protocol."}</div>`
+          : `<div style="margin-top:6px;padding:7px 9px;border-radius:6px;background:#dcfce7;border:1px solid #22c55e;color:#166534;font-size:12px;">✓ NDEF Read/Write interface detected (${d.connectionProtocol})</div>`;
+        return `<div style="padding:10px 0;border-bottom:1px solid #f1f5f9;">
             <strong>${d.manufacturer} ${d.model}</strong> (${d.adapterType}) · Status: <em>${d.compatibilityStatus}</em>
-            <div class="muted">Write NDEF: ${d.capabilities.writeNdef} · Read NDEF: ${d.capabilities.readNdef} · VID/PID: ${d.vendorId || "—"}:${d.productId || "—"}</div>
-          </div>`
-      )
+            <div class="muted">VID:PID <strong>${d.vendorId || "—"}:${d.productId || "—"}</strong> · Serial: ${d.serialNumber || "—"} · Driver: ${diag.driverStatus || "OS detected"}</div>
+            <div class="muted">Interfaces &amp; Protocols: ${interfacesText} · ${d.connectionProtocol || "—"}</div>
+            <div class="muted">Capabilities: Read NDEF=${d.capabilities?.readNdef || "UNKNOWN"} · Write NDEF=${d.capabilities?.writeNdef || "UNKNOWN"} · Read UID=${d.capabilities?.readUid || "UNKNOWN"}</div>
+            <div class="muted">Adapters: ${adaptersText}</div>
+            <div class="muted">Known Chips: ${chipsText}</div>
+            <div class="muted">Missing Drivers / SDKs: ${missingText}</div>
+            ${warnText}
+          </div>`;
+      })
       .join("");
   }
 }

@@ -31,12 +31,14 @@ export declare class CeleYouConnectAgent {
     private seenNonces;
     private running;
     private backoffMs;
+    private requestTimeoutMs;
     private timer;
     private status;
     private listeners;
     constructor(opts: {
         adapters: INfcAdapter[];
         vault: CredentialVault;
+        requestTimeoutMs?: number;
     });
     onStatus(cb: (snap: AgentStatusSnapshot) => void): () => void;
     getStatus(): AgentStatusSnapshot;

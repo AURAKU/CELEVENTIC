@@ -70,42 +70,87 @@ export class NativeUsbInspectionAdapter implements INfcAdapter {
   }
 
   async discoverDevices(): Promise<DeviceDescriptor[]> {
-    const usb = this.loadLibUsb();
-    if (!usb) {
+    try {
+      const usb = this.loadLibUsb();
+      if (!usb) {
+        this.lastDevices = [];
+        return [];
+      }
+      const raw = usb.getDeviceList();
+      const out: DeviceDescriptor[] = [];
+      for (const dev of raw) {
+        const vidNum = dev.deviceDescriptor.idVendor;
+        const pidNum = dev.deviceDescriptor.idProduct;
+        // Skip root hubs and Apple internal system buses
+        if (vidNum === 0x05ac || vidNum === 0x0000) continue;
+
+        const vid = vidNum.toString(16).padStart(4, "0");
+        const pid = pidNum.toString(16).padStart(4, "0");
+        const classes = new Set<number>();
+        for (const ifaceGroup of dev.configDescriptor?.interfaces ?? []) {
+          for (const alt of ifaceGroup) classes.add(alt.bInterfaceClass);
+        }
+        // Skip pure USB hubs (0x09), audio (0x01), video (0x0E), printers (0x07), mass storage (0x08)
+        if (classes.has(0x09) && classes.size === 1) continue;
+        const isInteresting =
+          classes.has(0x0b) || // CCID Smart Card
+          classes.has(0xff) || // Vendor-Specific
+          classes.has(0x03) || // HID (RFID keyboard wedge / vendor HID)
+          classes.has(0x02) || // CDC Serial
+          classes.has(0x0a) || // CDC Data
+          classes.size === 0;
+        if (!isInteresting) continue;
+
+        let protocolLabel = `USB Class [${[...classes].map((c) => `0x${c.toString(16).padStart(2, "0")}`).join(", ")}]`;
+        let compatibilityStatus: DeviceDescriptor["compatibilityStatus"] = "UNTESTED";
+        let driverGuidance =
+          "Unverified external USB device detected via libusb descriptor triage; non-destructive discovery only.";
+
+        if (classes.has(0x0b)) {
+          protocolLabel = "USB CCID Interface (0x0B)";
+          compatibilityStatus = "DRIVER_REQUIRED";
+          driverGuidance =
+            "Device exposes CCID smart card interface; verify via PC/SC adapter with OS CCID driver.";
+        } else if (classes.has(0x03)) {
+          protocolLabel = "USB HID Interface (0x03)";
+          compatibilityStatus = "READ_ONLY";
+          driverGuidance =
+            "USB HID interface detected. Standard HID readers are read-only UID / keyboard-wedge unless backed by a verified bidirectional writer protocol.";
+        } else if (classes.has(0x02) || classes.has(0x0a)) {
+          protocolLabel = "USB CDC/Serial Interface (0x02)";
+          compatibilityStatus = "SDK_REQUIRED";
+          driverGuidance =
+            "USB Serial interface detected; requires a documented manufacturer serial protocol plugin before writes are allowed.";
+        } else if (classes.has(0xff)) {
+          protocolLabel = "Vendor USB Interface (0xFF)";
+          compatibilityStatus = "SDK_REQUIRED";
+          driverGuidance =
+            "Vendor-specific USB class requires documented manufacturer SDK plugin.";
+        }
+
+        out.push({
+          transportId: `usb://${dev.busNumber}:${dev.deviceAddress}:${vid}:${pid}`,
+          adapterType: "native-usb",
+          adapterVersion: this.adapterVersion,
+          manufacturer: `USB Vendor ${vid}`,
+          model: `${protocolLabel} (${vid}:${pid})`,
+          vendorId: vid,
+          productId: pid,
+          connectionProtocol: protocolLabel,
+          compatibilityStatus,
+          capabilities: { ...NATIVE_DISCOVERY_CAPS },
+          isSimulated: false,
+          driverGuidance,
+        });
+      }
+      this.lastDevices = out;
+      return out;
+    } catch (err) {
+      this.runtimeMessage =
+        err instanceof Error ? `Native USB discovery failed: ${err.message}` : "Native USB error.";
       this.lastDevices = [];
       return [];
     }
-    const raw = usb.getDeviceList();
-    const out: DeviceDescriptor[] = [];
-    for (const dev of raw) {
-      const vid = dev.deviceDescriptor.idVendor.toString(16).padStart(4, "0");
-      const pid = dev.deviceDescriptor.idProduct.toString(16).padStart(4, "0");
-      const classes = new Set<number>();
-      for (const ifaceGroup of dev.configDescriptor?.interfaces ?? []) {
-        for (const alt of ifaceGroup) classes.add(alt.bInterfaceClass);
-      }
-      // Report Smart Card CCID (0x0B) or Vendor-Specific (0xFF) for triage
-      if (!classes.has(0x0b) && !classes.has(0xff)) continue;
-
-      out.push({
-        transportId: `usb://${dev.busNumber}:${dev.deviceAddress}:${vid}:${pid}`,
-        adapterType: "native-usb",
-        adapterVersion: this.adapterVersion,
-        manufacturer: `USB Vendor ${vid}`,
-        model: classes.has(0x0b) ? `CCID Smart Card USB (${vid}:${pid})` : `Vendor USB (${vid}:${pid})`,
-        vendorId: vid,
-        productId: pid,
-        connectionProtocol: classes.has(0x0b) ? "USB CCID Interface (0x0B)" : "Vendor USB (0xFF)",
-        compatibilityStatus: classes.has(0x0b) ? "DRIVER_REQUIRED" : "SDK_REQUIRED",
-        capabilities: { ...NATIVE_DISCOVERY_CAPS },
-        isSimulated: false,
-        driverGuidance: classes.has(0x0b)
-          ? "Device exposes CCID smart card interface; route through PC/SC adapter with OS CCID driver."
-          : "Vendor-specific USB class requires manufacturer SDK plugin.",
-      });
-    }
-    this.lastDevices = out;
-    return out;
   }
 
   async connectDevice(): Promise<void> {

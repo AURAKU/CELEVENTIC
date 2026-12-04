@@ -123,11 +123,19 @@ export async function listWorkstations(input: {
           model: d.model,
           vendorId: d.vendorId,
           productId: d.productId,
+          serialNumber: d.serialNumber,
           firmwareVersion: d.firmwareVersion,
           compatibilityStatus: d.compatibilityStatus,
           capabilities: (() => {
             try {
               return JSON.parse(d.capabilitiesJson);
+            } catch {
+              return {};
+            }
+          })(),
+          diagnostics: (() => {
+            try {
+              return JSON.parse(d.diagnosticsJson);
             } catch {
               return {};
             }

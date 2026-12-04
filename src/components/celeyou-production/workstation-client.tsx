@@ -135,7 +135,13 @@ type WorkstationInfo = {
     adapterType: string;
     manufacturer: string;
     model: string;
+    vendorId?: string | null;
+    productId?: string | null;
+    serialNumber?: string | null;
     compatibilityStatus: string;
+    capabilitiesJson?: string;
+    diagnosticsJson?: string;
+    lastSeenAt?: string | null;
   }>;
 };
 
@@ -231,6 +237,7 @@ export function WorkstationClient() {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   // Right-panel controls & modals
+  const [selectedReaderId, setSelectedReaderId] = useState<string>("");
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [showManualFallback, setShowManualFallback] = useState(false);
@@ -261,11 +268,11 @@ export function WorkstationClient() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const loadContext = useCallback(async () => {
+  const loadContext = useCallback(async (opts?: { silent?: boolean }) => {
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    setLoading(true);
+    if (!opts?.silent) setLoading(true);
     setError(null);
 
     try {
@@ -317,6 +324,16 @@ export function WorkstationClient() {
   useEffect(() => {
     void loadContext();
   }, [loadContext]);
+
+  // Keep CeleYou Connect workstation heartbeat & device status current in the UI
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      if (busyAction !== null) return;
+      void loadContext({ silent: true });
+    }, 5000);
+    return () => clearInterval(id);
+  }, [loadContext, busyAction]);
 
   const selectedCard = useMemo(() => {
     if (!context) return null;
@@ -383,9 +400,65 @@ export function WorkstationClient() {
   }, [context]);
 
   const onlineHardwareReader = useMemo(() => {
-    if (!onlineWorkstation) return null;
+    if (!onlineWorkstation || onlineWorkstation.devices.length === 0) return null;
+    if (selectedReaderId) {
+      const matched = onlineWorkstation.devices.find((d) => d.id === selectedReaderId);
+      if (matched) return matched;
+    }
     return onlineWorkstation.devices[0] ?? null;
-  }, [onlineWorkstation]);
+  }, [onlineWorkstation, selectedReaderId]);
+
+  const readerCaps = useMemo(() => {
+    if (!onlineHardwareReader?.capabilitiesJson) return {} as Record<string, string>;
+    try {
+      return JSON.parse(onlineHardwareReader.capabilitiesJson) as Record<string, string>;
+    } catch {
+      return {} as Record<string, string>;
+    }
+  }, [onlineHardwareReader]);
+
+  const readerDiag = useMemo(() => {
+    if (!onlineHardwareReader?.diagnosticsJson) return {} as Record<string, unknown>;
+    try {
+      return JSON.parse(onlineHardwareReader.diagnosticsJson) as Record<string, unknown>;
+    } catch {
+      return {} as Record<string, unknown>;
+    }
+  }, [onlineHardwareReader]);
+
+  const readerSupportsWrite = readerCaps.writeNdef === "SUPPORTED";
+  const readerSupportsRead = readerCaps.readNdef === "SUPPORTED";
+  const anyRegisteredWorkstation = (context?.workstations.length ?? 0) > 0;
+  const anyActiveWorkstation = context?.workstations.some((w) => w.status === "ACTIVE") ?? false;
+  const latestCardOperation = useMemo(() => {
+    if (!context) return null;
+    if (activePhysicalCard) {
+      const cardOp = context.operations.items.find((op) => op.physicalCard.id === activePhysicalCard.id);
+      if (cardOp) return cardOp;
+    }
+    return context.operations.items[0] ?? null;
+  }, [context, activePhysicalCard]);
+  const latestHardwareFailure =
+    latestCardOperation &&
+    (latestCardOperation.status === "FAILED" || latestCardOperation.status === "RECONCILIATION_REQUIRED")
+      ? latestCardOperation
+      : null;
+
+  const readerClassificationLabel = useMemo(() => {
+    if (!onlineHardwareReader) return null;
+    if (readerSupportsWrite) return "Compatible NFC Writer";
+    if (onlineHardwareReader.compatibilityStatus === "READ_ONLY" || (readerSupportsRead && !readerSupportsWrite)) {
+      return "Read-Only Reader";
+    }
+    if (
+      onlineHardwareReader.compatibilityStatus === "UNSUPPORTED" ||
+      onlineHardwareReader.compatibilityStatus === "SDK_REQUIRED" ||
+      onlineHardwareReader.compatibilityStatus === "DRIVER_REQUIRED"
+    ) {
+      return `Unsupported Reader (${onlineHardwareReader.compatibilityStatus})`;
+    }
+    return onlineHardwareReader.compatibilityStatus;
+  }, [onlineHardwareReader, readerSupportsWrite, readerSupportsRead]);
 
   const copyToClipboard = useCallback(
     async (text: string, label: string) => {
@@ -1216,38 +1289,143 @@ export function WorkstationClient() {
 
             {/* Honest Workstation & Hardware Connection Card */}
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-800">CeleYou Connect Workstation</span>
                 {onlineWorkstation ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3 w-3" /> Online ({onlineWorkstation.code})
+                    <CheckCircle2 className="h-3 w-3" /> Workstation online ({onlineWorkstation.code})
+                  </span>
+                ) : !anyRegisteredWorkstation || !anyActiveWorkstation ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                    <WifiOff className="h-3 w-3" /> Workstation not paired
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                    <WifiOff className="h-3 w-3" /> Not Paired / Offline
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                    <WifiOff className="h-3 w-3" /> Connect application unavailable
                   </span>
                 )}
               </div>
 
               {onlineHardwareReader ? (
-                <div className="mt-2 space-y-1 text-slate-700">
+                <div className="mt-2 space-y-1.5 text-slate-700">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-600">Reader connected</span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        readerSupportsWrite
+                          ? "bg-emerald-100 text-emerald-800"
+                          : readerSupportsRead
+                            ? "bg-sky-100 text-sky-800"
+                            : "bg-amber-100 text-amber-900"
+                      }`}
+                    >
+                      {readerClassificationLabel}
+                    </span>
+                  </div>
+                  {onlineWorkstation && onlineWorkstation.devices.length > 1 ? (
+                    <select
+                      aria-label="Select connected reader"
+                      value={onlineHardwareReader.id}
+                      onChange={(e) => setSelectedReaderId(e.target.value)}
+                      className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                    >
+                      {onlineWorkstation.devices.map((dev) => (
+                        <option key={dev.id} value={dev.id}>
+                          {dev.manufacturer} {dev.model} ({dev.adapterType} · {dev.compatibilityStatus})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div>
+                      Reader: <strong>{onlineHardwareReader.manufacturer} {onlineHardwareReader.model}</strong>
+                    </div>
+                  )}
                   <div>
-                    Reader: <strong>{onlineHardwareReader.manufacturer} {onlineHardwareReader.model}</strong>
+                    VID:PID{" "}
+                    <span className="font-mono font-semibold">
+                      {onlineHardwareReader.vendorId ?? "—"}:{onlineHardwareReader.productId ?? "—"}
+                    </span>
+                    {onlineHardwareReader.serialNumber ? (
+                      <> · Serial: <span className="font-mono">{onlineHardwareReader.serialNumber}</span></>
+                    ) : null}
                   </div>
                   <div>
                     Adapter: {onlineHardwareReader.adapterType} · Compatibility:{" "}
-                    <strong>{onlineHardwareReader.compatibilityStatus}</strong>
+                    <strong>{onlineHardwareReader.compatibilityStatus}</strong> · Write:{" "}
+                    <strong>{readerCaps.writeNdef ?? "UNKNOWN"}</strong> · Read:{" "}
+                    <strong>{readerCaps.readNdef ?? "UNKNOWN"}</strong>
                   </div>
+                  {readerSupportsWrite ? (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-900">
+                      {busyAction?.startsWith("cmd_")
+                        ? "Hardware operation dispatched — awaiting physical card readback..."
+                        : activePhysicalCard
+                          ? `Waiting for physical card — place card ${activePhysicalCard.serialNumber} on reader and click Read Card or Write & Verify.`
+                          : "Compatible NFC writer ready — assign a physical card serial, then place physical card on reader."}
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+                      <AlertTriangle className="mr-1 inline h-3 w-3" />
+                      <strong>
+                        {onlineHardwareReader.compatibilityStatus === "READ_ONLY" || (readerSupportsRead && !readerSupportsWrite)
+                          ? "Read-Only Reader:"
+                          : `Unsupported Reader (${onlineHardwareReader.compatibilityStatus}):`}
+                      </strong>{" "}
+                      {typeof readerDiag.driverGuidance === "string" && readerDiag.driverGuidance
+                        ? readerDiag.driverGuidance
+                        : "Connected device cannot write standard NDEF URLs. Use a verified PC/SC CCID writer or Manual Fallback."}
+                    </div>
+                  )}
+                </div>
+              ) : onlineWorkstation ? (
+                <div className="mt-2 space-y-1.5 text-slate-600">
+                  <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800">
+                    No reader connected — <strong>{onlineWorkstation.code}</strong> is online and waiting for a USB RFID/NFC reader.
+                  </div>
+                  <p className="text-[11px]">
+                    Direct USB read/write stays disabled until a verified reader is attached (never simulated).{" "}
+                    <Link href="/admin/celeyou/production/devices" className="font-semibold text-[#0B8A83] hover:underline">
+                      View hardware compatibility →
+                    </Link>
+                  </p>
                 </div>
               ) : (
                 <p className="mt-2 text-slate-600">
-                  No verified USB NFC reader is currently reporting online. Direct USB read/write remains disabled until{" "}
-                  <strong>CeleYou Connect</strong> is paired — never simulated as connected.{" "}
+                  {!anyRegisteredWorkstation || !anyActiveWorkstation
+                    ? "Workstation not paired yet. Generate a single-use pairing code in Workstations and pair CeleYou Connect."
+                    : "CeleYou Connect application unavailable (no recent heartbeat). Ensure CeleYou Connect is running on the encoding workstation."}{" "}
+                  Direct USB read/write remains disabled — never simulated as connected.{" "}
                   <Link href="/admin/celeyou/production/workstations" className="font-semibold text-[#0B8A83] hover:underline">
-                    Pair a workstation →
+                    Manage workstations →
                   </Link>
                 </p>
               )}
+
+              {latestHardwareFailure ? (
+                <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong>
+                      Hardware communication failure ({latestHardwareFailure.status})
+                    </strong>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReconcileOp(latestHardwareFailure);
+                        setReconcileObservedUrl(latestHardwareFailure.expectedUrl ?? "");
+                      }}
+                      className="font-semibold underline"
+                    >
+                      Reconcile
+                    </button>
+                  </div>
+                  <div className="mt-0.5 text-rose-800">
+                    {latestHardwareFailure.errorMessage ||
+                      latestHardwareFailure.reconciliationNotes ||
+                      latestHardwareFailure.errorCode ||
+                      "Hardware operation did not complete with verified readback."}
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             {/* Selected Physical Card Records for this Digital Card */}
@@ -1333,11 +1511,13 @@ export function WorkstationClient() {
                   size="sm"
                   variant="outline"
                   onClick={() => void handleHardwareCommand("WRITE")}
-                  disabled={!onlineHardwareReader || !activePhysicalCard || busyAction !== null}
+                  disabled={!onlineHardwareReader || !readerSupportsWrite || !activePhysicalCard || busyAction !== null}
                   title={
-                    onlineHardwareReader
-                      ? "Write NDEF URI and read back verify on connected reader"
-                      : "Hardware write unavailable: no verified USB reader connected"
+                    !onlineHardwareReader
+                      ? "Hardware write unavailable: no USB reader connected"
+                      : !readerSupportsWrite
+                        ? `Device ${onlineHardwareReader.compatibilityStatus} does not support NDEF writes`
+                        : "Write NDEF URI and read back verify on connected reader"
                   }
                 >
                   <Nfc className="mr-1.5 h-3.5 w-3.5" />
@@ -1371,8 +1551,14 @@ export function WorkstationClient() {
                   size="sm"
                   variant="outline"
                   onClick={() => void handleHardwareCommand("READ")}
-                  disabled={!onlineHardwareReader || !activePhysicalCard || busyAction !== null}
-                  title="Requires connected CeleYou Connect hardware reader"
+                  disabled={!onlineHardwareReader || !readerSupportsRead || !activePhysicalCard || busyAction !== null}
+                  title={
+                    !onlineHardwareReader
+                      ? "Requires connected CeleYou Connect hardware reader"
+                      : !readerSupportsRead
+                        ? "Connected device does not support NDEF reading"
+                        : "Read NDEF content from card on connected reader"
+                  }
                 >
                   <Cpu className="mr-1.5 h-3.5 w-3.5" />
                   Read Card

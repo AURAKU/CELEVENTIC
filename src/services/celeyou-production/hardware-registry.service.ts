@@ -50,6 +50,15 @@ export async function listHardwareCompatibilityAndDevices(input: {
       take: 40,
       include: {
         workstation: { select: { id: true, code: true, name: true, status: true } },
+        compatibility: {
+          select: {
+            id: true,
+            compatibilityStatus: true,
+            knownLimitations: true,
+            driverRequirements: true,
+            supportedChipsJson: true,
+          },
+        },
       },
     }),
   ]);
@@ -85,6 +94,13 @@ export async function listHardwareCompatibilityAndDevices(input: {
       capabilities: (() => {
         try {
           return JSON.parse(d.capabilitiesJson) as Record<string, string>;
+        } catch {
+          return {};
+        }
+      })(),
+      diagnostics: (() => {
+        try {
+          return JSON.parse(d.diagnosticsJson) as Record<string, unknown>;
         } catch {
           return {};
         }

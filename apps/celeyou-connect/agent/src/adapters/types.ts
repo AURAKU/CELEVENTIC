@@ -67,6 +67,15 @@ export type DeviceDescriptor = {
   capabilities: HardwareCapabilities;
   isSimulated?: boolean;
   driverGuidance?: string | null;
+  diagnostics?: {
+    driverStatus?: string;
+    interfaces?: string[];
+    supportedProtocols?: string[];
+    compatibleAdapters?: string[];
+    knownChipCompatibility?: string[];
+    missingDriversOrSdks?: string[];
+    endpoints?: string[];
+  };
 };
 
 export type CardPresence = {
