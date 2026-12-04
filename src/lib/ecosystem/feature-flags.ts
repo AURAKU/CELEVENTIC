@@ -20,6 +20,7 @@ export type EcosystemFeatureKey =
   | "celeBusinessPreview"
   | "celeRewardsPreview"
   | "celePassPreview"
+  | "celeaiPreview"
   | "liveWallet"
   | "liveInternalTransfers"
   | "liveExternalRails"
@@ -121,6 +122,13 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     defaultEnabled: false,
     regulatedFinancialGate: false,
     description: "CelePass tickets and digital membership pass hub.",
+  },
+  celeaiPreview: {
+    key: "celeaiPreview",
+    envVar: "NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW",
+    defaultEnabled: false,
+    regulatedFinancialGate: false,
+    description: "CeleAI shared intelligence & agent orchestration preview (working name, gated to AI Foundation workstream).",
   },
   liveWallet: {
     key: "liveWallet",

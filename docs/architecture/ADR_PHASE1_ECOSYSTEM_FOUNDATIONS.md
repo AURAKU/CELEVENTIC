@@ -115,3 +115,67 @@
 - **Backward Compatibility & Direct-Profile URLs:** Existing direct-profile NFC cards (`/u/{username}` or `/card/{slug}`) remain 100% functional and MUST NOT be automatically rewritten. `classifyNfcDestinationMode()` documents that direct-profile URLs cannot provide independent physical-card revocation or per-device recovery identification unless migrated to a permanent per-device `/n/{token}` architecture.
 - **Restricted Physical Evidence:** Administrator physical inspection telemetry (UIDs, customer URLs) is stored strictly in `docs/celeyou-production/PHYSICAL_HARDWARE_INSPECTION_LOG.md` and never hardcoded in `src/`.
 
+---
+
+## ADR-012: Double-Entry Financial Ledger Accounting Classifications, Balance Policies & Phase 10.2 Concurrency Model (Phase 10.0 Amendment)
+
+- **Five Accounting Classifications (`LedgerAccountClass`):** `ASSET`, `LIABILITY`, `EQUITY`, `REVENUE`, and `EXPENSE`, each with an explicit normal balance (`DEBIT` for `ASSET`/`EXPENSE`; `CREDIT` for `LIABILITY`/`EQUITY`/`REVENUE`) enforced via `getNormalBalanceForAccountClass()`.
+- **No Universal Non-Negative Constraint:** A blanket `balance >= 0` rule across all GL accounts is accounting-invalid (contra, clearing, adjustment, and equity/margin accounts may legitimately move below zero depending on normal balance semantics). Instead, each account purpose carries an explicit `AccountBalancePolicy`:
+  - `NON_NEGATIVE_SPENDABLE`: Strictly enforced for customer and merchant spendable buckets (`USER_AVAILABLE`, `USER_PENDING`, `USER_RESERVED`, `MERCHANT_AVAILABLE`, `MERCHANT_PENDING`, `MERCHANT_SETTLEMENT`).
+  - `ALLOW_NEGATIVE_CONTRA`: Permitted for authorized clearing, settlement, suspense, and equity/contra GL accounts with reconciliation controls.
+- **Immutability, Reversals & Concurrency (Phase 10.2 PostgreSQL Spec):**
+  - Posted journals are strictly immutable (`UPDATE`/`DELETE` prohibited at DB privilege/trigger level); corrections MUST be posted as linked reversal entries (`reversesEntryId`).
+  - Atomic balanced posting acquires deterministic row-level locks (`SELECT ... FOR UPDATE` ordered by `accountId ASC` to prevent deadlocks), enforces single-currency isolation and `SANDBOX` vs `LIVE` environment isolation, verifies spendable balance constraints inside the transaction, and updates authoritative balance projections in the same transaction.
+  - Periodic and on-demand reconciliation (`reconcileBalanceFromJournalLines()`) asserts that projected balances equal the signed sum of posted journal lines.
+
+---
+
+## ADR-013: Durable Real-Time Event Persistence, Replay & Resynchronization (Phase 10.0 Amendment)
+
+- **Why Pub/Sub Alone Is Insufficient:** Redis Pub/Sub is fire-and-forget and drops events during reconnects, mobile network handoffs (Ghana 3G/4G edge conditions), or server restarts.
+- **Durable Architecture:** All real-time events are written atomically to `EcosystemOutboxEvent` with a monotonic `streamSeq` identifier and unique `idempotencyKey` (duplicate suppression). Redis Pub/Sub serves strictly as a low-latency wake-up/fan-out transport.
+- **Reconnect Recovery:** SSE clients reconnect with `Last-Event-ID` (or `?afterSeq=`) and replay missed events ordered by `streamSeq > cursor` directly from durable storage.
+- **Redis Streams vs DB Outbox Evaluation:** Phase 10.1 uses DB-backed transactional outbox (`EcosystemOutboxEvent`) + optional Redis Pub/Sub wake-up so event persistence shares the exact ACID transaction with domain writes. At higher regional scale (Stage 2+), Redis Streams (`XADD`/`XREADGROUP`) may be layered as a hot fan-out buffer fed by the transactional outbox relay while retaining DB outbox as the authoritative replay window (7-day hot retention; cursor gaps older than retention return a `RESYNC_REQUIRED` control frame triggering a bounded cursor refetch).
+
+---
+
+## ADR-014: Account Lifecycle Separation & Lawful Anonymization (Phase 10.0 Amendment)
+
+- **Five Distinct Account Lifecycle Operations (`src/services/ecosystem/account-lifecycle.service.ts`):**
+  1. **Suspend (`SUSPEND`):** Reversible administrative/security lock (`status = SUSPENDED`, `sessionInvalidatedAt = now()`). Preserves data and username ownership.
+  2. **Deactivate (`DEACTIVATE`):** User- or admin-initiated reversible deactivation (`status = INACTIVE`, `sessionInvalidatedAt = now()`).
+  3. **Restore (`RESTORE`):** Explicit reactivation to `ACTIVE` with audit record.
+  4. **Anonymize (`ANONYMIZE`):** Lawful privacy fulfillment when financial, dispute, tax, or event-record retention prohibits hard deletion — strips direct PII (`name`, `email`, `phone`, `bio`, `avatarUrl`), revokes active sessions, preserves immutable financial ledger/payment/audit integrity under restricted retention, and records an accurate audit entry.
+  5. **Permanent Delete (`PERMANENT_DELETE`):** Allowed ONLY after preflight confirms zero blocking financial, dispute, event, card, accessory, subscription, or organization foreign-key obligations. Username reservation (`holdUsernamesForDeletedAccount`) and user deletion execute inside a single atomic DB transaction — usernames are NEVER mutated before confirming permanent deletion can complete safely.
+
+---
+
+## ADR-015: Infrastructure Cost Assumptions & Non-Speculative Capacity Governance (Phase 10.0 Amendment)
+
+- **Planning Assumptions Only:** All infrastructure cost figures are planning assumptions subject to vendor pricing, FX volatility (GHS/USD), and usage telemetry.
+- **Mandatory Cost Line Items (15 Categories):**
+  1. AI inference (tokens / embeddings / vision)
+  2. AI agent execution & orchestration compute
+  3. SMS & OTP delivery (local Ghanaian telco routes + global fallback)
+  4. Push notifications (APNs / FCM / Web Push)
+  5. Transactional & campaign email
+  6. KYC & KYB identity/business verification providers
+  7. Voice & video calling (LiveKit / WebRTC media servers)
+  8. TURN relay bandwidth
+  9. Private & public object storage
+  10. CDN egress traffic
+  11. Commercial map tile data & geocoding (MapLibre-compatible provider)
+  12. Encrypted database backups & point-in-time recovery storage
+  13. Observability, APM, log retention & alerting
+  14. Security infrastructure (WAF, KMS/HSM, malware scanning, DDoS protection)
+  15. Payment provider transaction & settlement charges (Paystack, MoMo rails, card rails)
+- **Non-Speculative Capacity Rule:** Engineering reports MUST NOT claim specific concurrent-user or transactions-per-second capacities without representative load-test evidence (e.g., k6 / staging soak test metrics).
+
+---
+
+## ADR-016: CeleMe Continuity & Phase 10.5 Normalized Messaging Migration Path
+
+- **Phase 10.1 Continuity:** `CeleMe` branding is adopted additively across messaging UIs and signed public CeleYou profile actions while reusing existing conversation/message tables, event chat, notifications, and permissions with zero schema breakage.
+- **Phase 10.5 Migration Path:** Normalized CeleMe conversation tables (`CeleMeConversation`, `CeleMeParticipant`, `CeleMeMessage`, `CeleMeMessageRequest`) will be introduced additively in Phase 10.5 alongside a read-through adapter for legacy event messages, cursor-paginated delivery, and outbox-backed real-time fan-out, ensuring zero history loss during cutover.
+
+

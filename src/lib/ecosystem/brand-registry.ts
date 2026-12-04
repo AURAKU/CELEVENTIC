@@ -3,27 +3,37 @@ import type { ServiceDomain } from "./identity-contracts";
 
 export type EcosystemProductId =
   | "celeventic"
+  | "celeid"
   | "celeyou"
   | "celeme"
   | "celewallet"
   | "celepay"
   | "celefind"
+  | "celeai"
   | "celeyou-connect"
   | "celebusiness"
   | "celerewards"
-  | "celepass";
+  | "celepass"
+  | "studio"
+  | "marketplace"
+  | "memory-vault";
 
 export type EcosystemIconId =
   | "brand-logo"
+  | "identity-shield"
   | "contact-card"
   | "celeme-bubble"
   | "wallet"
   | "pay-qr"
   | "find-radar"
+  | "ai-spark"
   | "nfc-usb"
   | "storefront"
   | "reward-star"
-  | "digital-ticket";
+  | "digital-ticket"
+  | "studio-pen"
+  | "marketplace-bag"
+  | "memory-vault";
 
 export type ProductAvailabilityStage =
   | "ACTIVE"
@@ -35,6 +45,8 @@ export type ProductAvailabilityStage =
 export interface EcosystemProductDescriptor {
   id: EcosystemProductId;
   displayName: string;
+  /** True when the display name is a configurable working name rather than finalized public branding. */
+  isWorkingName?: boolean;
   tagline: string;
   description: string;
   /** Internal code/DB namespace preserved for backward compatibility. */
@@ -205,6 +217,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
   {
     id: "celerewards",
     displayName: "CeleRewards",
+    isWorkingName: true,
     tagline: "Value for everyday utility.",
     description: "Loyalty programmes, rewards and transparent ecosystem incentives.",
     internalNamespace: "rewards",
@@ -235,6 +248,97 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     tokens: {
       accentHex: "#1E293B",
       surfaceTintClass: "bg-slate-100 dark:bg-slate-900/60",
+      badgeTextClass: "text-slate-700 dark:text-slate-300",
+    },
+  },
+  {
+    id: "celeid",
+    displayName: "CeleID",
+    tagline: "Universal identity & security.",
+    description: "Shared authentication, 2FA, session controls, privacy governance and account lifecycle protection.",
+    internalNamespace: "auth",
+    serviceDomain: "identity",
+    iconId: "identity-shield",
+    primaryRoute: "/dashboard/privacy-center",
+    featureFlag: null,
+    availability: "ACTIVE",
+    requiredPermissions: ["identity:profile:read"],
+    tokens: {
+      accentHex: "#0B8A83",
+      surfaceTintClass: "bg-teal-50 dark:bg-teal-950/40",
+      badgeTextClass: "text-teal-700 dark:text-teal-300",
+    },
+  },
+  {
+    id: "celeai",
+    displayName: "CeleAI",
+    isWorkingName: true,
+    tagline: "Ecosystem-wide intelligent orchestration.",
+    description: "Permission-aware AI orchestration and specialized agents across Celeventic (working name, separately gated).",
+    internalNamespace: "celeai",
+    serviceDomain: "identity",
+    iconId: "ai-spark",
+    primaryRoute: "/dashboard/ecosystem#celeai",
+    featureFlag: "celeaiPreview",
+    availability: "PLANNED",
+    requiredPermissions: ["identity:profile:read"],
+    tokens: {
+      accentHex: "#0D9488",
+      surfaceTintClass: "bg-teal-50 dark:bg-teal-950/40",
+      badgeTextClass: "text-teal-700 dark:text-teal-300",
+    },
+  },
+  {
+    id: "studio",
+    displayName: "Celeventic Studio",
+    tagline: "Creative tools and templates.",
+    description: "Design Studio for custom invitations, flyers, event graphics and card themes.",
+    internalNamespace: "design-studio",
+    serviceDomain: "events",
+    iconId: "studio-pen",
+    primaryRoute: "/dashboard/design-studio",
+    featureFlag: null,
+    availability: "ACTIVE",
+    requiredPermissions: ["events:read"],
+    tokens: {
+      accentHex: "#0F766E",
+      surfaceTintClass: "bg-emerald-50 dark:bg-emerald-950/40",
+      badgeTextClass: "text-emerald-700 dark:text-emerald-300",
+    },
+  },
+  {
+    id: "marketplace",
+    displayName: "Celeventic Marketplace",
+    tagline: "Products, vendors and services.",
+    description: "Discover vetted Ghanaian & global event vendors, venues, bookings and quotes.",
+    internalNamespace: "marketplace",
+    serviceDomain: "commerce",
+    iconId: "marketplace-bag",
+    primaryRoute: "/marketplace",
+    featureFlag: null,
+    availability: "ACTIVE",
+    requiredPermissions: ["commerce:merchant:read"],
+    tokens: {
+      accentHex: "#B45309",
+      surfaceTintClass: "bg-amber-50 dark:bg-amber-950/40",
+      badgeTextClass: "text-amber-700 dark:text-amber-300",
+    },
+  },
+  {
+    id: "memory-vault",
+    displayName: "Memory Vault",
+    tagline: "Digital memories preserved.",
+    description: "Private and shared event galleries, tributes and milestone collections.",
+    internalNamespace: "memory",
+    serviceDomain: "events",
+    iconId: "memory-vault",
+    primaryRoute: "/dashboard/memory",
+    featureFlag: null,
+    availability: "ACTIVE",
+    requiredPermissions: ["events:read"],
+    tokens: {
+      accentHex: "#334155",
+      surfaceTintClass: "bg-slate-100 dark:bg-slate-800/60",
       badgeTextClass: "text-slate-700 dark:text-slate-300",
     },
   },

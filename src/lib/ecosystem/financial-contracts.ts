@@ -10,7 +10,14 @@ const ZERO = BigInt(0);
 const HALF_BPS_ROUND = BigInt(5000);
 const BPS_DENOM = BigInt(10000);
 
-export type LedgerAccountClass = "ASSET" | "LIABILITY" | "REVENUE" | "EXPENSE";
+export type LedgerAccountClass = "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE";
+
+export type LedgerNormalBalance = "DEBIT" | "CREDIT";
+
+export type AccountBalancePolicy =
+  | "NON_NEGATIVE_SPENDABLE"
+  | "ALLOW_NEGATIVE_CONTRA"
+  | "RECONCILIATION_ONLY";
 
 export type LedgerAccountPurpose =
   | "USER_AVAILABLE"
@@ -26,10 +33,104 @@ export type LedgerAccountPurpose =
   | "PROVIDER_SANDBOX"
   | "PLATFORM_FEE_REVENUE"
   | "PROVIDER_FEE_EXPENSE"
+  | "PLATFORM_EQUITY_RESERVE"
   | "DISPUTE_HOLD"
   | "REFUND_CLEARING";
 
 export type LedgerEntryDirection = "DEBIT" | "CREDIT";
+
+/**
+ * Standard accounting normal balance per GL account class:
+ * - ASSET & EXPENSE carry a normal DEBIT balance
+ * - LIABILITY, EQUITY & REVENUE carry a normal CREDIT balance
+ */
+export function getNormalBalanceForAccountClass(accountClass: LedgerAccountClass): LedgerNormalBalance {
+  return accountClass === "ASSET" || accountClass === "EXPENSE" ? "DEBIT" : "CREDIT";
+}
+
+/**
+ * Account-specific balance enforcement policy.
+ * Customer & merchant spendable buckets strictly enforce non-negative balances,
+ * while contra/clearing/equity/reconciliation GL accounts are NOT forced into a
+ * blanket non-negative constraint without accounting justification.
+ */
+export function getBalancePolicyForPurpose(purpose: LedgerAccountPurpose): AccountBalancePolicy {
+  switch (purpose) {
+    case "USER_AVAILABLE":
+    case "USER_PENDING":
+    case "USER_RESERVED":
+    case "MERCHANT_AVAILABLE":
+    case "MERCHANT_PENDING":
+    case "MERCHANT_SETTLEMENT":
+      return "NON_NEGATIVE_SPENDABLE";
+    case "PROVIDER_CLEARING":
+    case "PROVIDER_SETTLEMENT":
+    case "PROVIDER_SANDBOX":
+    case "EVENT_PROCEEDS_CLEARING":
+    case "REFUND_CLEARING":
+    case "PLATFORM_EQUITY_RESERVE":
+      return "ALLOW_NEGATIVE_CONTRA";
+    default:
+      return "RECONCILIATION_ONLY";
+  }
+}
+
+/**
+ * Computes signed delta for an account given its normal balance and posting direction.
+ */
+export function signedMinorDelta(
+  accountClass: LedgerAccountClass,
+  direction: LedgerEntryDirection,
+  amountMinor: bigint
+): bigint {
+  const normal = getNormalBalanceForAccountClass(accountClass);
+  return direction === normal ? amountMinor : -amountMinor;
+}
+
+/**
+ * Validates whether applying a line to an account obeys that account's balance policy.
+ */
+export function validateAccountBalanceChange(input: {
+  accountClass: LedgerAccountClass;
+  purpose: LedgerAccountPurpose;
+  currentBalanceMinor: bigint;
+  direction: LedgerEntryDirection;
+  amountMinor: bigint;
+}): { allowed: boolean; nextBalanceMinor: bigint; error?: string } {
+  const delta = signedMinorDelta(input.accountClass, input.direction, input.amountMinor);
+  const nextBalanceMinor = input.currentBalanceMinor + delta;
+  const policy = getBalancePolicyForPurpose(input.purpose);
+
+  if (policy === "NON_NEGATIVE_SPENDABLE" && nextBalanceMinor < ZERO) {
+    return {
+      allowed: false,
+      nextBalanceMinor,
+      error: `Insufficient spendable balance on ${input.purpose}: resulting balance (${nextBalanceMinor}) cannot be negative.`,
+    };
+  }
+
+  return { allowed: true, nextBalanceMinor };
+}
+
+/**
+ * Reconciles an authoritative balance projection against immutable posted journal lines.
+ */
+export function reconcileBalanceFromJournalLines(
+  accountClass: LedgerAccountClass,
+  lines: readonly Pick<LedgerJournalLineDraft, "direction" | "amountMinor">[],
+  projectedBalanceMinor: bigint
+): { reconciled: boolean; computedBalanceMinor: bigint; driftMinor: bigint } {
+  let computedBalanceMinor = ZERO;
+  for (const line of lines) {
+    computedBalanceMinor += signedMinorDelta(accountClass, line.direction, line.amountMinor);
+  }
+  const driftMinor = projectedBalanceMinor - computedBalanceMinor;
+  return {
+    reconciled: driftMinor === ZERO,
+    computedBalanceMinor,
+    driftMinor,
+  };
+}
 
 export interface LedgerJournalLineDraft {
   accountId: string;

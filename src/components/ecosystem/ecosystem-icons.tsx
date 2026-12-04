@@ -130,5 +130,46 @@ export function EcosystemProductIcon({
           <path d="M10 6v12" strokeDasharray="2 2" />
         </svg>
       );
+
+    case "identity-shield":
+      return (
+        <svg {...common}>
+          <path d="M12 3.2 5 6.2v5.4c0 4.4 2.9 7.8 7 9.2 4.1-1.4 7-4.8 7-9.2V6.2L12 3.2Z" />
+          <path d="m9.2 12.1 1.9 1.9 3.8-4.1" />
+        </svg>
+      );
+
+    case "ai-spark":
+      return (
+        <svg {...common}>
+          <path d="M12 3.2 14 9l5.8 2-5.8 2-2 5.8-2-5.8L4.2 11 10 9l2-5.8Z" />
+          <circle cx="18.2" cy="5.8" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
+    case "studio-pen":
+      return (
+        <svg {...common}>
+          <path d="m14.8 5.2 4 4L9.2 18.8H5.2v-4L14.8 5.2Z" />
+          <path d="m12.8 7.2 4 4" />
+        </svg>
+      );
+
+    case "marketplace-bag":
+      return (
+        <svg {...common}>
+          <path d="M5.5 8.5h13l-1 11.2a1.6 1.6 0 0 1-1.6 1.3H8.1a1.6 1.6 0 0 1-1.6-1.3l-1-11.2Z" />
+          <path d="M8.8 8.5V6.8a3.2 3.2 0 1 1 6.4 0v1.7" />
+        </svg>
+      );
+
+    case "memory-vault":
+      return (
+        <svg {...common}>
+          <rect x="3.5" y="5" width="17" height="14" rx="2.6" />
+          <circle cx="8.8" cy="10" r="1.5" />
+          <path d="m6 17 4.4-4.4 2.8 2.8 2.4-2.4L18.5 16" />
+        </svg>
+      );
   }
 }

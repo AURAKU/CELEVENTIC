@@ -31,10 +31,28 @@
 | Password protection | No |
 | NFC counter | Inactive |
 | NFC Forum tag type | NFC Forum Type 2 |
-| NDEF record type | Well Known URI record |
+| NDEF record type | Well Known URI record — Type `U` (`0x55`) |
 | URI identifier prefix | `0x02` (`https://www.`) |
+| NDEF URI payload size | 31 bytes |
 | Current destination | `https://www.celeventic.com/u/owuraku-afari` |
-| Originality signature | `INVALID` (as reported by scanning application) |
+| Originality signature | `INVALID` (as reported by scanning application — requires investigation) |
+| iPhone NFC read | Verified through administrator-provided screenshots |
+| Android physical acceptance | Pending |
+| Desktop encoding | Unverified (pending approved PC/SC reader acceptance on disposable test stock) |
+| Bluetooth / GPS / Apple Find My / Google Find Hub | Unsupported |
+| Wireless charging | Not applicable to this passive NFC product |
+
+### Seven-Classification Hardware Status Summary (Phase 10.0 Review)
+
+| Classification | Status | Notes |
+| --- | --- | --- |
+| 1. Chip family reported | `NXP NTAG213` (Reported) | Consistent with 13.56 MHz / ISO 14443-3A / Type 2 / 180 B memory; pending independent silicon verification |
+| 2. NFC functional compatibility | `VERIFIED (READ)` | iPhone NFC read verified by supplied screenshots; suitable for continued NFC compatibility testing |
+| 3. Originality signature verification | `INVALID_SIGNATURE` | Reported `INVALID` by scanning app; **do NOT represent as confirmed genuine NXP silicon, and do NOT classify as counterfeit solely from the app screenshot** |
+| 4. Physical write verification | `UNVERIFIED` | Writable reported `Yes`, password protection `No`; must test ONLY on disposable or explicitly authorized test cards |
+| 5. Physical readback verification | `UNVERIFIED` | Pending approved desktop PC/SC reader (`ACS ACR1252U`) acceptance |
+| 6. Smartphone interoperability | `PARTIAL` | iPhone NFC read verified; Android physical acceptance pending |
+| 7. Production quality approval | `PENDING` | Blocked for commercial genuine-NXP release until supplier originality investigation completes |
 
 ### Independent 10-Dimension Verification Assessment
 

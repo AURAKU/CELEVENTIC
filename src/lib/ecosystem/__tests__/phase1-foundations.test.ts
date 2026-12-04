@@ -128,13 +128,16 @@ test("2FA backup codes use salted scrypt hashing while supporting legacy plainte
   assert.equal(verifyBackupCode("LEGACY99", "LEGACY99"), true);
 });
 
-test("Product-brand registry covers all 10 products and CeleMe preserves internal celeconnect namespace", () => {
-  assert.equal(ECOSYSTEM_PRODUCTS.length, 10);
+test("Product-brand registry covers all 15 ecosystem domains, marks working names, and CeleMe preserves internal celeconnect namespace", () => {
+  assert.equal(ECOSYSTEM_PRODUCTS.length, 15);
   const celeme = getEcosystemProduct("celeme");
   assert.equal(celeme.displayName, "CeleMe");
   assert.equal(celeme.internalNamespace, "celeconnect");
   assert.equal(getEcosystemProduct("celeyou-connect").displayName, "CeleYou Connect");
   assert.equal(getEcosystemProduct("celefind").serviceDomain, "location");
+  assert.equal(getEcosystemProduct("celeid").displayName, "CeleID");
+  assert.equal(getEcosystemProduct("celeai").isWorkingName, true);
+  assert.equal(getEcosystemProduct("celerewards").isWorkingName, true);
 });
 
 test("Live real-money feature flags fail closed without explicit regulatory clearance", () => {
