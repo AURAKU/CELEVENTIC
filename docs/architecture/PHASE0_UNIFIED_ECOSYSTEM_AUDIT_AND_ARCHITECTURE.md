@@ -4,6 +4,7 @@
 - **Integration Branch:** `feature/celeventic-unified-ecosystem` (branched from `feature/celeyou-production-hub` @ `dcac58fc`)
 - **Repository Snapshot:** Next.js `15.3.3` · React `19.1.0` · Prisma `6.9.0` · `prisma/schema.prisma` (**7,932 lines · 260 models · 131 enums · 37 SQLite migrations**)
 - **Governance Status:** **Phase 0 Complete — Architecture & Audit Documented.** Zero production data modified, zero live financial operations enabled, zero existing functionality altered.
+- **Cross-Cutting Standard:** Supplemented by [`CELEVENTIC_GLOBAL_SUPER_APP_DIRECTIVE.md`](./CELEVENTIC_GLOBAL_SUPER_APP_DIRECTIVE.md) (mobile-first product engineering, universal search/scan, PWA/Ghana low-data performance budgets, route-scoped `Permissions-Policy`, and the modular `CeleAI` foundation workstream).
 
 ---
 
@@ -53,6 +54,8 @@ One shared **`CeleID` (`User`)** identity underpins all modules without duplicat
 2. **Plaintext 2FA Backup Codes (`src/services/auth/two-factor.service.ts:35–58`):** `backupCodes` are stored as plaintext strings in JSON. Must store salted hashes only.
 3. **Encryption Utility Hardening (`src/lib/encryption.ts`):** Uses `NEXTAUTH_SECRET` fallback, 16-byte IVs instead of standard 12-byte GCM nonces, and has no key-versioning (`v2:`) or HKDF domain separation (distinct keys for API secrets vs payout destinations vs CeleFind coordinates vs CeleMe payloads).
 4. **OAuth Account Linking & Rate Limit Fallback (`src/lib/auth.ts:81`, `src/lib/rate-limit.ts`):** `GoogleProvider` sets `allowDangerousEmailAccountLinking: true` (ATO risk for financial accounts), and rate limiting silently degrades to per-process memory when `REDIS_URL` is absent.
+5. **Global Search User Enumeration (`src/services/workspace/global-search.service.ts:22–26`):** `/api/search/global` matches any `User` by raw `email` or `phone` substring for any authenticated caller without privacy opt-in, active-status filtering, or rate limiting.
+6. **Global `Permissions-Policy` Blocking Future Features (`next.config.ts:75`):** `microphone=()` and `geolocation=()` are globally disabled; must be route-scoped to CeleMe / CeleFind / recovery routes while keeping public CeleYou profiles hard-blocked from geolocation.
 
 ---
 
