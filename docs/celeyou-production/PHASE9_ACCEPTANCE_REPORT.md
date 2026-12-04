@@ -195,5 +195,5 @@ Not run / not passing: full-repository ESLint (changed files only), Windows/Linu
 
 1. **Physical hot-plug disconnect/reconnect acceptance:** Unplug `0416:8020` when ready, confirm removal in Connect + Hub, then replug (and optionally repeat 2× + quit Connect > 90 s).
 2. **Passive HID Stages 2 & 3:** Place a spare NTAG213 card flat on `0416:8020` for 20 s (read-only), then remove for 20 s to complete the passive HID observation.
-3. **Hardware procurement decision:** Authorize a standard PC/SC CCID 13.56 MHz writer (e.g., **ACS ACR1252U**) to unblock automatic desktop NTAG213 encoding and physical readback acceptance.
+3. **Hardware procurement decision:** **APPROVED (2026-12-04)** — Administrator approved **ACS ACR1252U** (`072f:223b`) as the replacement PC/SC CCID 13.56 MHz writer. Automatic desktop NTAG213 encoding and physical readback acceptance remain **PENDING** hardware delivery and physical verification.
 
