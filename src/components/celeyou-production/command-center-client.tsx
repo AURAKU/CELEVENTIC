@@ -24,6 +24,8 @@ type OverviewPayload = {
     currentlyEncoding: number;
     awaitingQualityInspection: number;
     producedToday: number;
+    autoVerifiedToday: number;
+    operatorAttestedToday: number;
     totalProduced: number;
     failedProductionJobs: number;
     reconciliationRequired: number;
@@ -155,11 +157,11 @@ export function ProductionCommandCenterClient() {
 
           <section aria-label="Production KPIs" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Produced Today", value: `${data.metrics.producedToday} / ${data.metrics.dailyTarget}`, hint: "Verified physical cards today" },
+              { label: "Completed Today", value: `${data.metrics.producedToday} / ${data.metrics.dailyTarget}`, hint: `Auto-verified ${data.metrics.autoVerifiedToday} · Operator-attested ${data.metrics.operatorAttestedToday}` },
               { label: "Awaiting Encoding", value: data.metrics.awaitingEncoding, hint: "Queued & ready jobs" },
               { label: "Encoding Now", value: data.metrics.currentlyEncoding, hint: "Active workstation writes" },
               { label: "Awaiting QC", value: data.metrics.awaitingQualityInspection, hint: "Encoded & pending inspection" },
-              { label: "Total Produced", value: data.metrics.totalProduced, hint: "Verified live physical cards" },
+              { label: "Total Completed", value: data.metrics.totalProduced, hint: "Live cards: auto-verified + operator-attested" },
               { label: "Failed Jobs", value: data.metrics.failedProductionJobs, hint: "Require inspection or retry" },
               { label: "Available Stock", value: data.metrics.availableStock, hint: `${data.metrics.lowStockAlertCount} low-stock SKUs` },
               { label: "Workstations Online", value: `${data.metrics.connectedWorkstationsCount} / ${data.metrics.totalWorkstationsCount}`, hint: "Active 90s heartbeat" },

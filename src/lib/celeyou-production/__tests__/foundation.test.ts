@@ -145,8 +145,8 @@ describe("Phase 1: State Machines & Verification Gates", () => {
 });
 
 describe("Phase 1: Error Normalization & Secret Redaction", () => {
-  it("defines complete metadata for all 28 standardized error codes", () => {
-    assert.equal(PRODUCTION_ERROR_CODES.length, 28);
+  it("defines complete metadata for all 31 standardized error codes", () => {
+    assert.equal(PRODUCTION_ERROR_CODES.length, 31);
     for (const code of PRODUCTION_ERROR_CODES) {
       const meta = PRODUCTION_ERROR_CATALOG[code];
       assert.ok(meta.message.length > 10);

@@ -1,9 +1,12 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, safeStorage, dialog, nativeImage, session, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, Tray, Menu, ipcMain, safeStorage, dialog, nativeImage, session, shell, type IpcMainInvokeEvent } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   CeleYouConnectAgent,
+  ConnectUserError,
+  toPairFailure,
+  type PairResult,
   ManufacturerSdkAdapter,
   NativeUsbInspectionAdapter,
   PcscNfcAdapter,
@@ -182,11 +185,11 @@ function createTray() {
 }
 
 function parsePairPayload(raw: unknown): { serverBaseUrl: string; workstationCode: string; pairingCode: string } {
-  if (!raw || typeof raw !== "object") throw new Error("Invalid pairing request.");
+  if (!raw || typeof raw !== "object") throw new ConnectUserError("INVALID_INPUT");
   const r = raw as Record<string, unknown>;
   const str = (k: string, max: number, re: RegExp) => {
     const v = typeof r[k] === "string" ? (r[k] as string).trim() : "";
-    if (!v || v.length > max || !re.test(v)) throw new Error(`Invalid ${k}.`);
+    if (!v || v.length > max || !re.test(v)) throw new ConnectUserError("INVALID_INPUT");
     return v;
   };
   return {
@@ -238,28 +241,69 @@ app.whenReady().then(async () => {
     appVersion: desktopVersion(),
   }));
   handle("celeyou:discover", () => agent.discoverAllDevices());
-  handle("celeyou:pair", async (payload: unknown) => {
-    const p = parsePairPayload(payload);
-    const creds = await agent.pair({ ...p, appVersion: desktopVersion() });
-    agent.start(desktopVersion());
-    return {
-      workstationCode: creds.workstationCode,
-      workstationName: creds.workstationName,
-    };
+  // IPC returns plain result objects instead of throwing: a thrown Error would reach the renderer wrapped in Electron's
+  // "Error invoking remote method ..." text. Only vetted, operator-worded messages cross this boundary.
+  handle("celeyou:pair", async (payload: unknown): Promise<PairResult> => {
+    try {
+      const p = parsePairPayload(payload);
+      const creds = await agent.pair({ ...p, appVersion: desktopVersion() });
+      // Restart the loop immediately (a loop slowed by an earlier rejection must not delay the first heartbeat).
+      agent.reconnectNow(desktopVersion());
+      return { ok: true, workstationCode: creds.workstationCode, workstationName: creds.workstationName };
+    } catch (err) {
+      return toPairFailure(err);
+    }
   });
-  handle("celeyou:unpair", async () => {
+  handle("celeyou:reconnect", (): { ok: true } | { ok: false; message: string } => {
+    try {
+      agent.reconnectNow(desktopVersion());
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err instanceof ConnectUserError ? err.message : "Reconnect failed." };
+    }
+  });
+  // Unpairing is destructive (deletes the stored credentials), so the confirmation is a native dialog owned by the
+  // main process: a compromised or buggy renderer cannot skip it by calling the IPC directly.
+  handle("celeyou:unpair", async (): Promise<{ ok: true; unpaired: boolean }> => {
+    const st = agent.getStatus();
+    if (!st.workstationCode) return { ok: true, unpaired: false };
+    const opts = {
+      type: "warning" as const,
+      buttons: ["Cancel", "Unpair"],
+      defaultId: 0,
+      cancelId: 0,
+      title: "Unpair workstation",
+      message: `Unpair ${st.workstationCode}?`,
+      detail:
+        "This computer will stop sending hardware status and will not receive production commands. To connect it again you will need a NEW single-use pairing code from Celeventic Admin.",
+    };
+    const choice = mainWindow && !mainWindow.isDestroyed() ? await dialog.showMessageBox(mainWindow, opts) : await dialog.showMessageBox(opts);
+    if (choice.response !== 1) return { ok: true, unpaired: false };
     await agent.unpair();
-    return true;
+    return { ok: true, unpaired: true };
+  });
+  // Opens the Production Hub of the SERVER THIS WORKSTATION IS PAIRED TO. The renderer supplies no URL.
+  handle("celeyou:open-hub", async (): Promise<{ ok: boolean; message?: string }> => {
+    const base = agent.getStatus().serverBaseUrl;
+    if (!base) return { ok: false, message: "Pair this workstation first." };
+    try {
+      const u = new URL("/admin/celeyou/production/workstations", base);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return { ok: false, message: "Unsupported server address." };
+      await shell.openExternal(u.toString());
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "Could not open the Production Hub." };
+    }
   });
   handle("celeyou:export-diagnostics", async () => {
-    const diag = await agent.collectRedactedDiagnostics();
+    const diag = await agent.collectRedactedDiagnostics({ appVersion: desktopVersion() });
     const res = await dialog.showSaveDialog({
       title: "Export Redacted Diagnostics",
-      defaultPath: `celeyou-connect-diagnostics-${Date.now()}.json`,
+      defaultPath: `celeyou-connect-diagnostics-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
       filters: [{ name: "JSON", extensions: ["json"] }],
     });
     if (!res.canceled && res.filePath) {
-      fs.writeFileSync(res.filePath, JSON.stringify(diag, null, 2), "utf8");
+      fs.writeFileSync(res.filePath, JSON.stringify(diag, null, 2), { encoding: "utf8", mode: 0o600 });
       return { saved: true, path: res.filePath };
     }
     return { saved: false };

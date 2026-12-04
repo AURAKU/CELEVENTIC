@@ -12,14 +12,15 @@
     "dev": "npm run build && electron .",
     "package:mac": "npm run build && electron-builder --mac",
     "package:win": "npm run build && electron-builder --win",
-    "package:linux": "npm run build && electron-builder --linux"
+    "package:linux": "npm run build && electron-builder --linux",
+    "test": "node --test src/__tests__/*.test.cjs"
   },
   "dependencies": {
     "@celeyou/connect-agent": "file:../agent"
   },
   "devDependencies": {
     "@types/node": "^22.15.29",
-    "electron": "35.7.5",
+    "electron": "43.9.1",
     "electron-builder": "26.18.0",
     "typescript": "^5.8.3"
   },

@@ -7,6 +7,7 @@ import {
 } from "@/lib/celeyou-production/permissions";
 import { ProductionHubError } from "@/lib/celeyou-production/errors";
 import { recordProductionAuditEvent } from "./audit.service";
+import { categorizeCard } from "@/lib/celeyou-production/verification-metrics";
 
 const WORKSTATION_ONLINE_WINDOW_MS = 90_000;
 
@@ -20,7 +21,7 @@ export async function getProductionCommandCenterOverview() {
     awaitingEncoding,
     currentlyEncoding,
     awaitingQc,
-    producedToday,
+    verifiedTodayCards,
     totalProduced,
     failedJobs,
     reconciliationRequired,
@@ -38,10 +39,18 @@ export async function getProductionCommandCenterOverview() {
     prisma.productionJob.count({
       where: { status: { in: ["VERIFIED", "AWAITING_QUALITY_CONTROL"] } },
     }),
-    prisma.physicalCard.count({
+    prisma.physicalCard.findMany({
       where: {
         isSimulatedData: false,
         verifiedAt: { gte: dayStart },
+      },
+      select: {
+        verificationStatus: true,
+        encodingStatus: true,
+        qualityStatus: true,
+        lifecycleStatus: true,
+        revokedAt: true,
+        adapterUsed: true,
       },
     }),
     prisma.physicalCard.count({
@@ -113,6 +122,12 @@ export async function getProductionCommandCenterOverview() {
     }
   }
 
+  // Verification evidence strengths are reported separately; revoked/rejected cards are excluded from both.
+  const todayCats = verifiedTodayCards.map(categorizeCard);
+  const autoVerifiedToday = todayCats.filter((c) => c === "autoVerified").length;
+  const operatorAttestedToday = todayCats.filter((c) => c === "operatorAttested").length;
+  const producedToday = autoVerifiedToday + operatorAttestedToday;
+
   const connectedWorkstations = workstations.filter(
     (w) => w.status === "ACTIVE" && w.lastHeartbeatAt && w.lastHeartbeatAt >= onlineSince
   );
@@ -126,7 +141,9 @@ export async function getProductionCommandCenterOverview() {
       awaitingEncoding,
       currentlyEncoding,
       awaitingQualityInspection: awaitingQc,
-      producedToday,
+      producedToday, // completed production today = auto-verified + operator-attested (NOT hardware verification)
+      autoVerifiedToday,
+      operatorAttestedToday,
       totalProduced,
       failedProductionJobs: failedJobs,
       reconciliationRequired,

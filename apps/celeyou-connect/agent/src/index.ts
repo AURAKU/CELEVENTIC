@@ -11,3 +11,5 @@ export * from "./protocol";
 export * from "./native-runtime";
 export * from "./server-url";
 export * from "./capability-gate";
+export * from "./diagnostics-report";
+export * from "./pairing-errors";

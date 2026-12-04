@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("celeYouConnect", {
   discover: () => ipcRenderer.invoke("celeyou:discover"),
   pair: (payload: { serverBaseUrl: string; workstationCode: string; pairingCode: string }) =>
     ipcRenderer.invoke("celeyou:pair", payload),
+  reconnect: () => ipcRenderer.invoke("celeyou:reconnect"),
+  openHub: () => ipcRenderer.invoke("celeyou:open-hub"),
   unpair: () => ipcRenderer.invoke("celeyou:unpair"),
   exportDiagnostics: () => ipcRenderer.invoke("celeyou:export-diagnostics"),
   onStatusChange: (cb: (snap: unknown) => void) => {

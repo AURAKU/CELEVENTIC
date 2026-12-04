@@ -6,6 +6,11 @@ import { ADMIN_TABLE_LIMIT, parsePaginationInput, paginatedResult } from "@/lib/
 import { ProductionHubError, redactSensitiveDiagnosticData } from "@/lib/celeyou-production/errors";
 import { compareExpectedAndActualNdef } from "@/lib/celeyou-production/ndef";
 import {
+  dedupeReportedDevices,
+  isStableTransportId,
+  selectSupersededDeviceIds,
+} from "@/lib/celeyou-production/device-identity";
+import {
   assertCardCanBeMarkedProduced,
   assertCardLifecycleTransition,
   assertJobTransition,
@@ -378,19 +383,17 @@ export async function pairWorkstationWithCode(input: {
         { httpStatus: 401 }
       );
     }
-    if (!ws.pairingCodeHash || ws.pairingCodeHash !== pairingHash) {
-      throw new ProductionHubError(
-        "WORKSTATION_UNAUTHORIZED",
-        "Invalid workstation pairing code.",
-        { httpStatus: 401 }
-      );
+    // Distinct, secure outcomes. "Not active" depends only on server state (never on whether the guess matched), and
+    // "expired" is only revealed to a caller who presented the correct code, so neither is an oracle for code values.
+    // Revoked / suspended / unknown workstations stay deliberately indistinguishable (above).
+    if (!ws.pairingCodeHash) {
+      throw new ProductionHubError("PAIRING_CODE_NOT_ACTIVE", undefined, { httpStatus: 401 });
+    }
+    if (ws.pairingCodeHash !== pairingHash) {
+      throw new ProductionHubError("PAIRING_CODE_INVALID", undefined, { httpStatus: 401 });
     }
     if (!ws.pairingCodeExpiresAt || ws.pairingCodeExpiresAt.getTime() <= Date.now()) {
-      throw new ProductionHubError(
-        "WORKSTATION_UNAUTHORIZED",
-        "Pairing code has expired; ask an administrator to generate a new code.",
-        { httpStatus: 401 }
-      );
+      throw new ProductionHubError("PAIRING_CODE_EXPIRED", undefined, { httpStatus: 401 });
     }
 
     const workstationSecret = generateWorkstationSecret();
@@ -539,6 +542,9 @@ export async function processAgentHeartbeat(input: {
 }) {
   const now = new Date();
   const activeTransports = new Set<string>();
+  // Duplicate prevention: one physical reader may be enumerated via several OS
+  // paths; only its stable identity is registered (see device-identity.ts).
+  const reportedDevices = dedupeReportedDevices(input.devices);
 
   await prisma.$transaction(async (tx) => {
     await tx.productionWorkstation.update({
@@ -557,7 +563,7 @@ export async function processAgentHeartbeat(input: {
       },
     });
 
-    for (const dev of input.devices) {
+    for (const dev of reportedDevices) {
       if (dev.isSimulated && process.env.NODE_ENV === "production") {
         continue; // Never register simulated devices in production
       }
@@ -635,13 +641,28 @@ export async function processAgentHeartbeat(input: {
         data: { isConnected: false },
       });
     }
+
+    // Retire legacy rows for the same reader that were registered under an
+    // unstable transport id. Linked commands/operations keep their history
+    // (FKs are ON DELETE SET NULL; the audit trail is untouched).
+    const stableReported = reportedDevices.filter((d) => !d.isSimulated);
+    if (stableReported.some((d) => isStableTransportId(d.transportId))) {
+      const storedRows = await tx.hardwareDevice.findMany({
+        where: { workstationId: input.workstationId, isConnected: false },
+        select: { id: true, adapterType: true, transportId: true, vendorId: true, productId: true, isConnected: true },
+      });
+      const supersededIds = selectSupersededDeviceIds(storedRows, stableReported);
+      if (supersededIds.length > 0) {
+        await tx.hardwareDevice.deleteMany({ where: { id: { in: supersededIds } } });
+      }
+    }
   });
 
   return {
     ok: true,
     serverTimeIso: now.toISOString(),
     protocolVersion: CELEYOU_CONNECT_PROTOCOL_VERSION,
-    connectedDevicesCount: input.devices.length,
+    connectedDevicesCount: reportedDevices.length,
   };
 }
 

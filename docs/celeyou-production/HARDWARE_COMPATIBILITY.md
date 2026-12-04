@@ -52,16 +52,57 @@ Adapters A (`pcsc`), B (`usb-hid`), C (`usb-serial`), D (`native-usb`), E (`manu
 
 ---
 
-## 4. NFC Tag & Chip Support Matrix
+## 4. Confirmed Physical CeleYou Card Intelligence & NFC Tag Support Matrix
 
-| Chip / Technology | NFC Forum Type | NDEF Support | Typical Usable Bytes | Support Policy |
+### 4.1 Confirmed Manufactured CeleYou Card Evidence (iPhone NFC Tools Inspection, 2026-12-04)
+
+Real smartphone-derived physical hardware evidence was collected from a manufactured CeleYou card (non-destructive read only; card preserved unmodified):
+
+| Parameter | Observed Physical Evidence |
+|---|---|
+| Manufacturer / Chip | **NXP Semiconductors — NTAG213** |
+| RF Frequency & Standard | **13.56 MHz**, **ISO/IEC 14443-3A**, **NFC Type A**, **NFC Forum Type 2** |
+| ATQA / SAK | `0x0044` / `0x00` |
+| Physical Memory | **180 bytes** (45 pages × 4 bytes) — *never used as available NDEF capacity* |
+| User Memory | **144 bytes** (pages 4–39) |
+| Available NDEF Capacity | **137 bytes** (reported by NFC Tools) |
+| Password Protection / NFC Counter | None / Inactive |
+| Originality Signature | Reported valid by NFC Tools against NXP public key |
+| Writable Status | Reported writable by NFC Tools |
+| Existing NDEF Record | Active CeleYou `/u/{slug}` profile URI (29 bytes used) — preserved unmodified |
+
+**Registry Classification for This Inspection:**
+- Physical card technology: **VERIFIED** (`NTAG213` — proposed standard CeleYou physical card chip)
+- Smartphone NFC reading: **VERIFIED**
+- Existing NDEF URL reading: **VERIFIED**
+- Writable status: **REPORTED BY NFC TOOLS**
+- NXP originality signature: **REPORTED VALID**
+- USB reader `0416:8020` NTAG213 compatibility: **UNVERIFIED** (`SDK_REQUIRED`)
+- Automatic desktop encoding: **BLOCKED**
+- Physical desktop readback: **BLOCKED**
+
+> **Important:** Smartphone inspection is **not** CeleYou Connect automatic verification (`AUTO_VERIFIED`). Chip UIDs are never treated as secrets, authentication credentials, or definitive proof of card ownership. Existing `/u/` and `/c/` profile URLs remain supported alongside the permanent `/n/{token}` physical-card resolver.
+
+### 4.2 NFC Tag & Chip Support Matrix
+
+| Chip / Technology | NFC Forum Type | NDEF Support | Physical / User / Available NDEF Bytes | Support Policy |
 |---|---|---|---|---|
-| **NTAG213** | Type 2 | Yes | ~144 bytes | **Priority Target** — fits `https://www.celeventic.com/n/{22-char-token}` (~44 bytes NDEF total) easily. |
-| **NTAG215** | Type 2 | Yes | ~504 bytes | **Priority Target**. |
-| **NTAG216** | Type 2 | Yes | ~888 bytes | **Priority Target**. |
-| **MIFARE Ultralight / EV1** | Type 2 | Partial / Capacity-Dependent | 48–128 bytes | Supported when detected capacity >= payload size and CC bytes valid. |
+| **NTAG213** *(Proposed CeleYou Standard)* | Type 2 (ISO 14443-3A, 13.56 MHz) | Yes | 180 B / 144 B / **137 B** | **Confirmed Standard** — fits `https://www.celeventic.com/n/{22-char-token}` (~33–44 bytes NDEF TLV) with >90 B headroom. |
+| **NTAG215** | Type 2 (ISO 14443-3A, 13.56 MHz) | Yes | 540 B / 504 B / **492 B** | Extensible supported standard. |
+| **NTAG216** | Type 2 (ISO 14443-3A, 13.56 MHz) | Yes | 924 B / 888 B / **868 B** | Extensible supported standard. |
+| **MIFARE Ultralight / EV1** | Type 2 | Partial / Capacity-Dependent | 64 B / 48 B / **41 B** | Supported when available NDEF capacity ≥ payload size and CC bytes valid. |
 | **ISO 14443-4 / DESFire / Type 4** | Type 4 | Yes (when NDEF app present) | Variable | Extensible via PC/SC ISO-DEP NDEF application (`D2760000850101`). |
-| **MIFARE Classic 1K/4K** | Proprietary | Non-standard | 716+ bytes | Treated separately; **do not assume universal iPhone/Android smartphone NDEF compatibility**. |
+| **MIFARE Classic 1K/4K** | Proprietary | Non-standard | 1024–4096 B / N/A | Treated separately; **do not assume universal iPhone/Android smartphone NDEF compatibility**. |
 | **125 kHz LF Tags** | Non-NFC | **No** | N/A | Rejected as `CARD_UNSUPPORTED`. |
 
-**Critical Capacity Rule:** The encoding engine always computes actual NDEF byte length (header + URI prefix-compressed payload + TLV terminator) against **actual detected tag memory capacity**, never assuming memory layout from product SKU alone.
+**Critical Capacity & Safety Rules:**
+1. The encoding engine always validates actual **available NDEF capacity** (e.g. **137 B** on NTAG213), never total physical EEPROM memory (180 B).
+2. Pre-write validation checks: available NDEF capacity, existing NDEF content, writable/formatted CC status, static/dynamic lock bits, `CFG0.AUTH0` password protection, destination URL length & valid NDEF URI encoding, exact physical readback, and card identity consistency across pre-write and readback.
+3. Permanent locking and password protection are **never** automatically enabled.
+
+### 4.3 Targeted SDK Verdict for USB Reader `0416:8020` Against NTAG213
+
+- **Compatible documented public SDK for NTAG213 over `0416:8020`:** **None found.** `0416` is Nuvoton Technology Corp. (MCU vendor); this device exposes only a 64-byte vendor-defined USB HID interface (`bInterfaceClass=0x03`, `usagePage=0x01`) with no PC/SC CCID interface and no documented public NTAG213 / ISO 14443-3A / Type 2 NDEF protocol or cross-platform SDK.
+- **Can `0416:8020` communicate with NTAG213?** **Unverified.** Passive HID observation is used to check for unsolicited input reports only; CeleYou Connect will not send undocumented HID output/feature reports.
+- **Can a manufacturer-specific adapter be implemented?** **Only if the vendor provides documented protocol specs or a signed SDK** (plugs into existing `ManufacturerSdkAdapter` / `IManufacturerSdkPlugin`).
+- **Is replacement hardware necessary for automatic desktop NTAG213 encoding?** **Yes — recommended.** A standard PC/SC CCID 13.56 MHz reader/writer (e.g., **ACS ACR1252U** `072f:223b`, **ACS ACR122U** `072f:2200`, **ACS ACR1552U**, or **Identiv uTrust 3700 F**) works directly with the existing `PcscNfcAdapter` using documented ISO/IEC 14443-3A / PC/SC 2.01 APDUs.

@@ -10,10 +10,15 @@ type AnalyticsPayload = {
   dataScope: string;
   summary: {
     totalPhysicalCards: number;
-    verifiedCards: number;
-    autoVerifiedCards?: number;
-    operatorAttestedCards?: number;
-    verificationFailedCards?: number;
+    autoVerifiedCards: number;
+    operatorAttestedCards: number;
+    verificationPendingCards: number;
+    verificationFailedCards: number;
+    encodingFailedCards: number;
+    revokedOrRejectedCards: number;
+    completedProductionCards: number;
+    manualAttestationOperations: number;
+    hardwareEncodingAttempts: number;
     defectiveOrQuarantinedCards: number;
     defectiveRatePct: number;
     totalEncodingOperations: number;
@@ -34,7 +39,15 @@ type AnalyticsPayload = {
     totalRevenueMinor: number;
     grossProfitMinor: number;
   };
-  dailySeries: Array<{ date: string; produced: number; verified: number; failedOps: number }>;
+  dailySeries: Array<{
+    date: string;
+    produced: number;
+    autoVerified: number;
+    operatorAttested: number;
+    completedProduction: number;
+    verificationFailed: number;
+    failedOps: number;
+  }>;
   workstationUtilization: Array<{
     workstationId: string;
     code: string;
@@ -139,20 +152,35 @@ export function AnalyticsClient() {
                 {data.summary.totalPhysicalCards}
               </div>
               <div className="text-xs text-emerald-700">
-                Auto-verified (read-back): {data.summary.autoVerifiedCards ?? 0}
+                Auto-verified (hardware read-back): {data.summary.autoVerifiedCards}
               </div>
-              <div className="text-xs text-teal-700">Operator-attested (manual): {data.summary.operatorAttestedCards ?? 0}</div>
-              {(data.summary.verificationFailedCards ?? 0) > 0 ? (
+              <div className="text-xs text-teal-700">
+                Operator-attested (manual, not machine-verified): {data.summary.operatorAttestedCards}
+              </div>
+              <div className="text-xs text-slate-600">
+                Completed production (auto + attested): {data.summary.completedProductionCards}
+              </div>
+              <div className="text-xs text-slate-500">Verification pending: {data.summary.verificationPendingCards}</div>
+              {data.summary.verificationFailedCards > 0 ? (
                 <div className="text-xs text-rose-700">Verification failed: {data.summary.verificationFailedCards}</div>
+              ) : null}
+              {data.summary.encodingFailedCards > 0 ? (
+                <div className="text-xs text-rose-700">Encoding failed: {data.summary.encodingFailedCards}</div>
+              ) : null}
+              {data.summary.revokedOrRejectedCards > 0 ? (
+                <div className="text-xs text-slate-500">Revoked / rejected: {data.summary.revokedOrRejectedCards}</div>
               ) : null}
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-500">Encoding Success Rate</div>
+              <div className="text-xs text-slate-500">Hardware Encoding Success Rate</div>
               <div className="mt-1 text-2xl font-bold text-slate-900">
                 {data.summary.encodingSuccessRatePct}%
               </div>
               <div className="text-xs text-slate-500">
                 Avg Write: {data.summary.avgEncodingMs} ms
+              </div>
+              <div className="text-xs text-slate-400">
+                Per card, hardware only ({data.summary.hardwareEncodingAttempts} attempts); manual attestations excluded
               </div>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -190,8 +218,8 @@ export function AnalyticsClient() {
                       <div key={d.date} className="flex justify-between rounded border border-slate-100 px-2.5 py-1.5">
                         <span className="font-mono">{d.date}</span>
                         <span>
-                          Produced <strong>{d.produced}</strong> · Verified <strong>{d.verified}</strong> ·
-                          Failed Ops <strong>{d.failedOps}</strong>
+                          Produced <strong>{d.produced}</strong> · Auto-verified <strong>{d.autoVerified}</strong> ·
+                          Attested <strong>{d.operatorAttested}</strong> · Failed Ops <strong>{d.failedOps}</strong>
                         </span>
                       </div>
                     ))}

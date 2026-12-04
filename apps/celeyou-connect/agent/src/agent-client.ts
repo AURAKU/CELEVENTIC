@@ -1,4 +1,7 @@
 import { checkDeviceCanPerform } from "./capability-gate";
+import { buildDiagnosticsReport } from "./diagnostics-report";
+import { ConnectUserError, networkError, pairingErrorFromResponse } from "./pairing-errors";
+import { getNativeRuntimeInfo } from "./native-runtime";
 import { validateServerBaseUrl } from "./server-url";
 import fs from "node:fs";
 import os from "node:os";
@@ -119,62 +122,103 @@ export class CeleYouConnectAgent {
     }
   }
 
+  /** True while a pairing request is on the wire; guards against repeated clicks / double submission. */
+  private pairingInFlight = false;
+
+  /** Paired with credentials the server has not rejected. Pairing again would only burn a pairing code. */
+  isAuthenticated(): boolean {
+    return Boolean(this.creds) && this.status.connectionState !== "UNAUTHORIZED";
+  }
+
   async pair(input: {
     serverBaseUrl: string;
     workstationCode: string;
     pairingCode: string;
     appVersion?: string;
   }): Promise<StoredWorkstationCredentials> {
-    const base = validateServerBaseUrl(input.serverBaseUrl, { allowInsecureLocalhost: this.allowInsecureLocalhost });
-    const res = await fetch(`${base}/api/celeyou/connect-agent/pair`, {
-      method: "POST",
-      signal: AbortSignal.timeout(this.requestTimeoutMs),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        workstationCode: input.workstationCode,
-        pairingCode: input.pairingCode,
-        hostname: os.hostname(),
-        osPlatform: os.platform(),
-        osArch: os.arch(),
-        appVersion: input.appVersion ?? "1.0.0",
-      }),
-    });
-    const json = (await res.json()) as {
-      success?: boolean;
-      error?: string;
-      data?: {
-        workstationId: string;
-        workstationCode: string;
-        workstationName: string;
-        workstationSecret: string;
-        sessionToken: string;
-        commandSigningKey: string;
-      };
-    };
-    if (!res.ok || !json.success || !json.data) {
-      throw new Error(json.error ?? "Pairing failed.");
-    }
+    // Refuse BEFORE any network call so a redundant attempt can never consume a single-use code, and a failure can
+    // never touch the credentials that are already working.
+    if (this.pairingInFlight) throw new ConnectUserError("PAIRING_IN_PROGRESS");
+    if (this.isAuthenticated()) throw new ConnectUserError("ALREADY_PAIRED");
+    this.pairingInFlight = true;
+    try {
+      let base: string;
+      try {
+        base = validateServerBaseUrl(input.serverBaseUrl, { allowInsecureLocalhost: this.allowInsecureLocalhost });
+      } catch (err) {
+        throw new ConnectUserError("SERVER_URL_REJECTED", err instanceof Error ? err.message : undefined);
+      }
+      if (!input.workstationCode?.trim() || !input.pairingCode?.trim()) throw new ConnectUserError("INVALID_INPUT");
 
-    const creds: StoredWorkstationCredentials = {
-      serverBaseUrl: base,
-      workstationId: json.data.workstationId,
-      workstationCode: json.data.workstationCode,
-      workstationName: json.data.workstationName,
-      workstationSecret: json.data.workstationSecret,
-      sessionToken: json.data.sessionToken,
-      commandSigningKey: json.data.commandSigningKey,
-      pairedAtIso: new Date().toISOString(),
-    };
-    await this.vault.save(creds);
-    this.creds = creds;
-    this.emitStatus({
-      connectionState: "ONLINE",
-      serverBaseUrl: creds.serverBaseUrl,
-      workstationCode: creds.workstationCode,
-      workstationName: creds.workstationName,
-      lastError: null,
-    });
-    return creds;
+      let res: Response;
+      try {
+        res = await fetch(`${base}/api/celeyou/connect-agent/pair`, {
+          method: "POST",
+          signal: AbortSignal.timeout(this.requestTimeoutMs),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workstationCode: input.workstationCode.trim(),
+            pairingCode: input.pairingCode.trim(),
+            hostname: os.hostname(),
+            osPlatform: os.platform(),
+            osArch: os.arch(),
+            appVersion: input.appVersion ?? "1.0.0",
+          }),
+        });
+      } catch {
+        throw networkError();
+      }
+      const json = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        data?: {
+          workstationId: string;
+          workstationCode: string;
+          workstationName: string;
+          workstationSecret: string;
+          sessionToken: string;
+          commandSigningKey: string;
+        };
+      } | null;
+      if (!res.ok || !json?.success || !json.data) {
+        throw pairingErrorFromResponse(res.status, json);
+      }
+
+      const creds: StoredWorkstationCredentials = {
+        serverBaseUrl: base,
+        workstationId: json.data.workstationId,
+        workstationCode: json.data.workstationCode,
+        workstationName: json.data.workstationName,
+        workstationSecret: json.data.workstationSecret,
+        sessionToken: json.data.sessionToken,
+        commandSigningKey: json.data.commandSigningKey,
+        pairedAtIso: new Date().toISOString(),
+      };
+      // Only replace stored credentials after the server has accepted the new pairing.
+      await this.vault.save(creds);
+      this.creds = creds;
+      this.emitStatus({
+        connectionState: "ONLINE",
+        serverBaseUrl: creds.serverBaseUrl,
+        workstationCode: creds.workstationCode,
+        workstationName: creds.workstationName,
+        lastError: null,
+      });
+      return creds;
+    } finally {
+      this.pairingInFlight = false;
+    }
+  }
+
+  /**
+   * Controlled reconnect using the credentials already stored in the vault. Never contacts the pairing endpoint and
+   * never needs a pairing code. If the server rejects the credentials the state becomes UNAUTHORIZED (re-pair needed).
+   */
+  reconnectNow(appVersion = "1.0.0"): void {
+    if (!this.creds) throw new ConnectUserError("NOT_PAIRED");
+    this.stop();
+    this.backoffMs = 2000;
+    this.emitStatus({ connectionState: "CONNECTING", lastError: null });
+    this.start(appVersion);
   }
 
   async unpair(): Promise<void> {
@@ -226,15 +270,23 @@ export class CeleYouConnectAgent {
     return out;
   }
 
-  async collectRedactedDiagnostics() {
+  async collectRedactedDiagnostics(opts: { appVersion?: string } = {}) {
     const adapters = await Promise.all(this.adapters.map((a) => a.getDiagnostics()));
-    return redactAgentDiagnosticPayload({
-      status: this.getStatus(),
-      platform: os.platform(),
-      arch: os.arch(),
-      nodeVersion: process.version,
+    const st = this.getStatus();
+    return buildDiagnosticsReport({
+      appVersion: opts.appVersion ?? getAgentVersion(),
+      agentVersion: getAgentVersion(),
+      protocolVersion: st.protocolVersion,
+      runtime: getNativeRuntimeInfo(),
+      connection: {
+        state: st.connectionState,
+        workstationCode: st.workstationCode,
+        serverBaseUrl: st.serverBaseUrl,
+        lastHeartbeatAtIso: st.lastHeartbeatAtIso,
+        lastError: st.lastError,
+      },
+      devices: st.devices,
       adapters,
-      timestampIso: new Date().toISOString(),
     });
   }
 
@@ -291,6 +343,9 @@ export class CeleYouConnectAgent {
     });
 
     if (hbRes.status === 401 || hbRes.status === 403) {
+      // Rejected credentials will not start working by retrying every 2 s: slow down (an operator Reconnect or
+      // re-pair resets this) instead of hammering the server.
+      this.backoffMs = 30_000;
       this.emitStatus({
         connectionState: "UNAUTHORIZED",
         lastError: "Workstation credentials rejected or revoked.",

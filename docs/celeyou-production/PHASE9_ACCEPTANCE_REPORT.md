@@ -138,3 +138,59 @@ Not run / not passing: full-repository ESLint (changed files only), Windows/Linu
 - The hot-plug evidence covers one reader on macOS; one short USB glitch was not reflected in the Hub.
 - `next build` needs ~3 GB of free disk and a raised Node heap on this machine; the development workstation's data volume is 97 % full.
 - The legacy dev vault could not be migrated to the new app identity; the dev workstation was re-paired once (a fresh single-use code against the local dev DB).
+
+---
+
+## Phase 9.1 Checkpoint Addendum (2026-12-04 16:35 UTC)
+
+### 1. Closed P0 & P1 Defects
+
+| Item | Resolution & Verification |
+|---|---|
+| **P0.1 Verification Analytics Separation** | Created `src/lib/celeyou-production/verification-metrics.ts`; updated `analytics.service.ts`, `batch.service.ts`, `overview.service.ts`, and Hub UI (`analytics-client.tsx`, `command-center-client.tsx`, `qc-client.tsx`). `AUTO_VERIFIED` and `OPERATOR_ATTESTED` are strictly separated across all KPIs, daily series, batch reports, and overview cards; 6 mutually exclusive categories sum to `totalPhysicalCards`; unbacked `AUTO_VERIFIED` claims lacking a hardware adapter are downgraded; hardware encoding success is per-card and hardware-only with named denominators. Verified by **16/16** unit + **11/11** integration tests. |
+| **P0.2 Electron Security Upgrade** | Upgraded `apps/celeyou-connect/desktop` from `electron@35.7.5` (45 advisories / 12 high + 2 transitive `extract-zip` high) to **`electron@43.9.1`** (Node 24.23.0, ABI `148`, darwin-arm64). Rebuilt `@pokusew/pcsclite` for ABI 148; `npm run verify:native` passed (`@pokusew/pcsclite`, `node-hid`, `serialport`, `usb` all `OK`); `npm audit` confirms **0 Electron advisories** (remaining 7 items are build-time `electron-builder`/`tar`/`minimatch` devDependencies only). Relaunched live on `43.9.1`, paired `WS-MAC-01` (`ONLINE`), and confirmed `hid://0416:8020:HF5259855F` (`SDK_REQUIRED`) detection. |
+| **P0.3 NFC Destination Lifecycle & Resolver (15 Scenarios)** | Added `phase91-nfc-lifecycle-and-faults.integration.test.ts` on isolated SQLite DB verifying active card/subscription, expiry, renewal, suspension, reactivation, username/slug rename, card redesign, authorized & unauthorized transfer, replacement, lost, stolen/revoked (blocks resurrection), deleted profile, and concurrent atomic transitions. Permanent `/n/{token}` stays stable across all profile changes; `/u/` and `/c/` remain preserved. |
+| **P0.4 Interrupted Write Fault Injection (SIMULATED)** | Automated isolated fault-injection test (explicitly labelled **SIMULATED**) verifies mid-write interruption records `WRITE_OUTCOME_UNKNOWN` / `OUTCOME_UNKNOWN` and never marks the card `AUTO_VERIFIED`. Real physical interrupted-write acceptance remains pending compatible PC/SC hardware. |
+| **Pairing Lifecycle & Desktop UX** | Fixed `Error invoking remote method 'celeyou:pair'` by returning structured `PairResult` objects across IPC, hiding `#pairCard` when paired, displaying `#connectedCard` (workstation name, status, server, last heartbeat, hardware count, Reconnect, Open Production Hub, Unpair… with native main-process confirmation dialog), single-flight duplicate-click protection, pre-network `ALREADY_PAIRED` refusal, distinct `PAIRING_CODE_INVALID` / `PAIRING_CODE_EXPIRED` / `PAIRING_CODE_NOT_ACTIVE` server codes (preserving single-use, 15-min expiry, and revoked/unknown indistinguishability). Verified by **21/21** agent, **14/14** desktop view-model, **7/7** server integration tests, and live CDP check. |
+| **Duplicate Device Prevention & Redacted Diagnostics v2** | Added `src/lib/celeyou-production/device-identity.ts` (8/8 tests) and `apps/celeyou-connect/agent/src/diagnostics-report.ts` (schema v2, mode `0o600`, full secret/path redaction). Live `WS-MAC-01` collapsed from 5 legacy rows to **1** row (`hid://0416:8020:HF5259855F`, `SDK_REQUIRED`, `isConnected=1`). |
+| **P1.8 Manual NFC Workflow** | Verified via isolated integration test that manual operator attestation + smartphone evidence produces `OPERATOR_ATTESTED` and **never** `AUTO_VERIFIED`. |
+
+### 2. Confirmed Physical Card Intelligence & Targeted SDK Research (`0416:8020` vs NTAG213)
+
+- **Physical Card (iPhone NFC Tools scan, 2026-12-04):** Confirmed **NXP NTAG213** (13.56 MHz, ISO/IEC 14443-3A, NFC Forum Type 2, ATQA `0x0044`, SAK `0x00`, 180 B physical / 144 B user / **137 B available NDEF capacity**, NXP originality signature reported valid, writable, no password protection). Customer UID and URL are not hardcoded in production code; existing card preserved unmodified.
+- **NTAG213 Standard Enforced:** `STANDARD_PRODUCTION_NFC_CHIP = "NTAG213"` with extensible `CHIP_MEMORY_PROFILES` (`NTAG213/215/216`, Ultralight, Type 4/5) in `src/lib/celeyou-production/ndef.ts` and upgraded `PcscNfcAdapter` (`pcsc-adapter.ts`) validating available NDEF capacity (137 B, never 180 B physical), existing content, CC writability, static/dynamic lock bits, `CFG0.AUTH0` password protection, pre-write URI decode, exact readback, and card identity consistency.
+- **English & Chinese OEM SDK Research (`VID 0416`, `PID 8020`):**
+  - `0416` is Winbond / Nuvoton Technology Corp. (MCU vendor). `0416:8020` is **not** registered in the Linux USB ID Repository as a standard NFC/RFID reader and has **no official OEM SDK, no documented HID protocol, no macOS Apple Silicon driver/library, and no verified open-source NTAG213/NDEF integration** in English or Chinese technical/OEM repositories.
+  - **Verdict:** No compatible documented SDK exists; a manufacturer-specific adapter cannot be safely implemented without official vendor protocol specs or a signed SDK; NTAG213 NDEF read/write/readback on `0416:8020` remains **UNVERIFIED / BLOCKED**.
+  - **Recommended Replacement Hardware:** Standard **PC/SC CCID 13.56 MHz** writer — **ACS ACR1252U** (`072f:223b`, primary), **ACS ACR1552U**, **ACS ACR122U** (`072f:2200`), **Identiv uTrust 3700 F**, or **HID OMNIKEY 5022** — all natively compatible with macOS Apple Silicon, Windows, and CeleYou Connect's existing `PcscNfcAdapter`.
+- **Passive HID Observation (`0416:8020`):**
+  - **Stage 1 (30 s, no card, `14:30:47Z → 14:31:17Z`):** `0` unsolicited HID input reports, `0` output/feature reports sent, `0` errors.
+  - **Stages 2 & 3 (20 s card present + 20 s removed):** Pending administrator physical card placement.
+
+### 3. Resource Efficiency Telemetry (1,863 samples, `13:55:54Z → 16:31:18Z`)
+
+- **Idle (USB absent, n=138):** Median RSS **146.4 MB** (min 108.2, max 238.6), median CPU **1.40%**.
+- **Connected (USB present, n=1719):** Median RSS **159.0 MB** (min 82.7, max 361.7), median CPU **0.80%**.
+- **Cadence evaluation:** 2 s heartbeat/poll cadence (~60 req/min/workstation) is lightweight for 1–10 workstations; idle backoff to 5–10 s is recommended only when scaling beyond ~20 concurrent workstations.
+
+### 4. Phase 9.1 Verification Gates (2026-12-04 16:35 UTC)
+
+| Gate | Result |
+|---|---|
+| Hub lib unit tests (`src/lib/celeyou-production/__tests__/*.test.ts`) | **62 / 62 passed** |
+| Phase 9 & 9.1 Hub integration tests (isolated SQLite DBs) | **39 / 39 passed** |
+| Connect agent tests (`apps/celeyou-connect/agent`) | **69 / 69 passed** |
+| Connect desktop view-model tests (`apps/celeyou-connect/desktop`) | **14 / 14 passed** |
+| `NODE_OPTIONS=--max-old-space-size=5120 npx tsc --noEmit` | **Exit 0** (0 errors) |
+| ESLint (11 changed Hub TS/TSX files) | **Exit 0** (0 errors, 0 warnings) |
+| `migrations:validate:sqlite` & `migrations:test:sqlite` | **Pass** (37 migrations) |
+| Desktop `verify:native` (Electron `43.9.1`, ABI `148`, darwin-arm64) | **NATIVE RUNTIME OK** (all 4 modules) |
+| Desktop `npm audit` | **0 Electron advisories** (0 runtime vulns) |
+| Isolated `next build` (`NODE_OPTIONS=--max-old-space-size=5120`, dev DB) | **Exit 0** |
+
+### 5. Remaining Physical Actions Required from Administrator
+
+1. **Physical hot-plug disconnect/reconnect acceptance:** Unplug `0416:8020` when ready, confirm removal in Connect + Hub, then replug (and optionally repeat 2× + quit Connect > 90 s).
+2. **Passive HID Stages 2 & 3:** Place a spare NTAG213 card flat on `0416:8020` for 20 s (read-only), then remove for 20 s to complete the passive HID observation.
+3. **Hardware procurement decision:** Authorize a standard PC/SC CCID 13.56 MHz writer (e.g., **ACS ACR1252U**) to unblock automatic desktop NTAG213 encoding and physical readback acceptance.
+

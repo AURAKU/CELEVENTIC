@@ -19,16 +19,49 @@ api.getConfig().then((cfg) => {
   if (mode) mode.textContent = cfg.isDevelopmentBuild ? `Development build v${cfg.appVersion} — localhost allowed` : `v${cfg.appVersion}`;
 });
 
-function render(snap) {
-  const badge = document.getElementById("statusBadge");
-  badge.textContent = snap.connectionState;
-  badge.className = `badge ${snap.connectionState}`;
+const VM = window.ConnectViewModel;
+const $ = (id) => document.getElementById(id);
+let lastSnap = null;
+let pairingBusy = false;
 
-  const wsMeta = document.getElementById("wsMeta");
-  wsMeta.textContent = snap.workstationCode
-    ? `Workstation: ${snap.workstationCode} (${snap.workstationName || ""}) · Last heartbeat: ${snap.lastHeartbeatAtIso || "pending"}${snap.lastError ? ` · Error: ${snap.lastError}` : ""}`
+function setBusy(busy) {
+  pairingBusy = busy;
+  $("btnPair").disabled = busy;
+  $("pairSpinner").hidden = !busy;
+  $("pairLabel").textContent = busy ? "Pairing…" : "Pair & Connect";
+  for (const id of ["serverUrl", "wsCode", "pairingCode"]) $(id).disabled = busy;
+}
+
+function render(snap) {
+  lastSnap = snap;
+  const v = VM.deriveView(snap, Date.now());
+
+  const badge = $("statusBadge");
+  badge.textContent = v.statusLabel;
+  badge.className = `badge ${v.badge}`;
+
+  // The pairing form is HIDDEN while paired; the Pair action cannot be reached at all.
+  $("pairCard").hidden = !v.showPairForm;
+  $("connectedCard").hidden = !v.showConnectedPanel;
+  $("reauthBanner").hidden = !v.showReauthBanner;
+  $("wsMeta").textContent = v.workstationCode
+    ? `${v.workstationName} · ${v.statusLabel}`
     : "Not paired. Mint a 15-minute single-use pairing code in Celeventic Admin → Production Hub → Workstations.";
 
+  if (v.showConnectedPanel) {
+    $("cWsName").textContent = v.workstationName;
+    $("cStatus").textContent = v.statusLabel;
+    $("cServer").textContent = v.server;
+    $("cHeartbeat").textContent = v.lastHeartbeatIso ? `${v.lastHeartbeat} (${v.lastHeartbeatIso})` : "pending";
+    $("cHardware").textContent = String(v.hardwareCount);
+    const prob = $("cProblem");
+    prob.hidden = !v.connectionProblem;
+    prob.textContent = v.connectionProblem || "";
+    $("btnReconnect").disabled = !v.canReconnect;
+  }
+  if (v.showPairForm && v.prefillWorkstationCode && !$("wsCode").value) $("wsCode").value = v.prefillWorkstationCode;
+
+  // Hardware section: NFC reader state only. Workstation/authentication problems are never shown here.
   const devicesEl = document.getElementById("devicesList");
   if (!snap.devices || snap.devices.length === 0) {
     devicesEl.textContent =
@@ -60,25 +93,78 @@ function render(snap) {
   }
 }
 
-document.getElementById("pairForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const msg = document.getElementById("pairMsg");
-  msg.textContent = "Pairing...";
+const submitPairing = VM.singleFlight(async () => {
+  const msg = $("pairMsg");
+  if (VM.deriveMode(lastSnap) === "CONNECTED") {
+    msg.textContent = "Already paired and connected. Your pairing code was not used.";
+    $("pairingCode").value = "";
+    return;
+  }
+  setBusy(true);
+  msg.textContent = "Pairing…";
   try {
     const out = await api.pair({
-      serverBaseUrl: document.getElementById("serverUrl").value,
-      workstationCode: document.getElementById("wsCode").value,
-      pairingCode: document.getElementById("pairingCode").value,
+      serverBaseUrl: $("serverUrl").value,
+      workstationCode: $("wsCode").value,
+      pairingCode: $("pairingCode").value,
     });
-    msg.textContent = `Paired with ${out.workstationCode}. Credentials stored in OS keychain.`;
-  } catch (err) {
-    msg.textContent = err.message || "Pairing failed.";
+    if (out && out.ok) {
+      $("pairingCode").value = ""; // a consumed code is never kept or shown again
+      msg.textContent = `Paired with ${out.workstationCode}. Credentials stored in the OS keychain.`;
+    } else {
+      const f = VM.describePairFailure(out);
+      if (f.clearCode) $("pairingCode").value = "";
+      msg.textContent = f.text;
+    }
+  } catch {
+    msg.textContent = "Pairing could not be completed. Try again or contact your administrator.";
+  } finally {
+    setBusy(false);
   }
 });
 
-document.getElementById("btnDiscover").addEventListener("click", () => api.discover());
-document.getElementById("btnDiag").addEventListener("click", () => api.exportDiagnostics());
-document.getElementById("btnUnpair").addEventListener("click", () => api.unpair());
+$("pairForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (pairingBusy) return;
+  void submitPairing();
+});
+
+const reconnect = VM.singleFlight(async () => {
+  const msg = $("cMsg");
+  $("btnReconnect").disabled = true;
+  msg.textContent = "Reconnecting with saved credentials…";
+  try {
+    const r = await api.reconnect();
+    msg.textContent = r && r.ok ? "Reconnecting — status will update in a moment." : (r && r.message) || "Reconnect failed.";
+  } catch {
+    msg.textContent = "Reconnect failed.";
+  } finally {
+    setTimeout(() => { if (lastSnap) render(lastSnap); }, 1500);
+  }
+});
+$("btnReconnect").addEventListener("click", () => void reconnect());
+
+$("btnOpenHub").addEventListener("click", async () => {
+  const r = await api.openHub().catch(() => ({ ok: false }));
+  $("cMsg").textContent = r && r.ok ? "Opened the Production Hub in your browser." : (r && r.message) || "Could not open the Production Hub.";
+});
+
+// The confirmation is a native dialog shown by the main process (cannot be bypassed from here).
+const unpair = VM.singleFlight(async () => {
+  const r = await api.unpair().catch(() => ({ ok: false }));
+  if (r && r.ok && r.unpaired) {
+    $("pairMsg").textContent = "Unpaired. Enter a NEW pairing code to connect again.";
+    $("pairingCode").value = "";
+  } else if (r && r.ok) {
+    $("cMsg").textContent = "Unpair cancelled. Still connected.";
+  }
+});
+$("btnUnpair").addEventListener("click", () => void unpair());
+
+$("btnDiscover").addEventListener("click", () => api.discover());
+$("btnDiag").addEventListener("click", () => api.exportDiagnostics());
 
 api.onStatusChange(render);
 api.getStatus().then(render);
+// Keep the relative "last heartbeat" text fresh without any network traffic.
+setInterval(() => { if (lastSnap) render(lastSnap); }, 5000);

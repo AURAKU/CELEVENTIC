@@ -45,18 +45,309 @@ export const NDEF_URI_PREFIX_TABLE: readonly string[] = [
   "urn:nfc:", // 0x23
 ];
 
+/**
+ * Standard physical NFC chip for CeleYou cards (verified via physical NFC Forum Type 2 inspection),
+ * while retaining extensible support for NTAG215, NTAG216, and other verified NFC technologies.
+ */
+export const STANDARD_PRODUCTION_NFC_CHIP: ChipTechnology = "NTAG213";
+
+export type ChipMemoryProfile = {
+  chipTechnology: ChipTechnology;
+  nfcForumType: "Type 2" | "Type 4" | "Type 5" | "Proprietary" | "Unknown";
+  isoStandard: string;
+  rfFrequencyMhz: number | null;
+  atqaHex: string | null;
+  sakHex: string | null;
+  /** Total physical EEPROM bytes (NEVER use this as available NDEF capacity). */
+  physicalMemoryBytes: number | null;
+  /** User-writable data area bytes (e.g., pages 4..39 = 144 bytes on NTAG213). */
+  userMemoryBytes: number | null;
+  /**
+   * Actual available NDEF capacity in bytes after Type 2 TLV / header overhead
+   * (e.g., 137 bytes on NTAG213, matching NXP NTAG213 datasheet & NFC Tools).
+   */
+  availableNdefCapacityBytes: number | null;
+  pageSizeBytes: number | null;
+  totalPages: number | null;
+  firstUserPage: number | null;
+  lastUserPage: number | null;
+  dynamicLockPage: number | null;
+  cfg0Page: number | null;
+  cfg1Page: number | null;
+};
+
+export const CHIP_MEMORY_PROFILES: Record<ChipTechnology, ChipMemoryProfile> = {
+  NTAG213: {
+    chipTechnology: "NTAG213",
+    nfcForumType: "Type 2",
+    isoStandard: "ISO/IEC 14443-3A",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0044",
+    sakHex: "0x00",
+    physicalMemoryBytes: 180,
+    userMemoryBytes: 144,
+    availableNdefCapacityBytes: 137,
+    pageSizeBytes: 4,
+    totalPages: 45,
+    firstUserPage: 4,
+    lastUserPage: 39,
+    dynamicLockPage: 40,
+    cfg0Page: 41,
+    cfg1Page: 42,
+  },
+  NTAG215: {
+    chipTechnology: "NTAG215",
+    nfcForumType: "Type 2",
+    isoStandard: "ISO/IEC 14443-3A",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0044",
+    sakHex: "0x00",
+    physicalMemoryBytes: 540,
+    userMemoryBytes: 504,
+    availableNdefCapacityBytes: 492,
+    pageSizeBytes: 4,
+    totalPages: 135,
+    firstUserPage: 4,
+    lastUserPage: 129,
+    dynamicLockPage: 130,
+    cfg0Page: 131,
+    cfg1Page: 132,
+  },
+  NTAG216: {
+    chipTechnology: "NTAG216",
+    nfcForumType: "Type 2",
+    isoStandard: "ISO/IEC 14443-3A",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0044",
+    sakHex: "0x00",
+    physicalMemoryBytes: 924,
+    userMemoryBytes: 888,
+    availableNdefCapacityBytes: 868,
+    pageSizeBytes: 4,
+    totalPages: 231,
+    firstUserPage: 4,
+    lastUserPage: 225,
+    dynamicLockPage: 226,
+    cfg0Page: 227,
+    cfg1Page: 228,
+  },
+  MIFARE_ULTRALIGHT: {
+    chipTechnology: "MIFARE_ULTRALIGHT",
+    nfcForumType: "Type 2",
+    isoStandard: "ISO/IEC 14443-3A",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0044",
+    sakHex: "0x00",
+    physicalMemoryBytes: 64,
+    userMemoryBytes: 48,
+    availableNdefCapacityBytes: 41,
+    pageSizeBytes: 4,
+    totalPages: 16,
+    firstUserPage: 4,
+    lastUserPage: 15,
+    dynamicLockPage: null,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+  MIFARE_ULTRALIGHT_C: {
+    chipTechnology: "MIFARE_ULTRALIGHT_C",
+    nfcForumType: "Type 2",
+    isoStandard: "ISO/IEC 14443-3A",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0044",
+    sakHex: "0x00",
+    physicalMemoryBytes: 192,
+    userMemoryBytes: 144,
+    availableNdefCapacityBytes: 137,
+    pageSizeBytes: 4,
+    totalPages: 48,
+    firstUserPage: 4,
+    lastUserPage: 39,
+    dynamicLockPage: 40,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+  NFC_TYPE_4: {
+    chipTechnology: "NFC_TYPE_4",
+    nfcForumType: "Type 4",
+    isoStandard: "ISO/IEC 14443-4",
+    rfFrequencyMhz: 13.56,
+    atqaHex: null,
+    sakHex: null,
+    physicalMemoryBytes: null,
+    userMemoryBytes: 2048,
+    availableNdefCapacityBytes: 2040,
+    pageSizeBytes: null,
+    totalPages: null,
+    firstUserPage: null,
+    lastUserPage: null,
+    dynamicLockPage: null,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+  NFC_TYPE_5: {
+    chipTechnology: "NFC_TYPE_5",
+    nfcForumType: "Type 5",
+    isoStandard: "ISO/IEC 15693",
+    rfFrequencyMhz: 13.56,
+    atqaHex: null,
+    sakHex: null,
+    physicalMemoryBytes: null,
+    userMemoryBytes: 256,
+    availableNdefCapacityBytes: 248,
+    pageSizeBytes: 4,
+    totalPages: null,
+    firstUserPage: null,
+    lastUserPage: null,
+    dynamicLockPage: null,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+  MIFARE_CLASSIC_1K: {
+    chipTechnology: "MIFARE_CLASSIC_1K",
+    nfcForumType: "Proprietary",
+    isoStandard: "ISO/IEC 14443-3A (Proprietary Crypto1)",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0004",
+    sakHex: "0x08",
+    physicalMemoryBytes: 1024,
+    userMemoryBytes: null,
+    availableNdefCapacityBytes: null,
+    pageSizeBytes: null,
+    totalPages: null,
+    firstUserPage: null,
+    lastUserPage: null,
+    dynamicLockPage: null,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+  MIFARE_CLASSIC_4K: {
+    chipTechnology: "MIFARE_CLASSIC_4K",
+    nfcForumType: "Proprietary",
+    isoStandard: "ISO/IEC 14443-3A (Proprietary Crypto1)",
+    rfFrequencyMhz: 13.56,
+    atqaHex: "0x0002",
+    sakHex: "0x18",
+    physicalMemoryBytes: 4096,
+    userMemoryBytes: null,
+    availableNdefCapacityBytes: null,
+    pageSizeBytes: null,
+    totalPages: null,
+    firstUserPage: null,
+    lastUserPage: null,
+    dynamicLockPage: null,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+  UNKNOWN: {
+    chipTechnology: "UNKNOWN",
+    nfcForumType: "Unknown",
+    isoStandard: "Unknown",
+    rfFrequencyMhz: null,
+    atqaHex: null,
+    sakHex: null,
+    physicalMemoryBytes: null,
+    userMemoryBytes: null,
+    availableNdefCapacityBytes: null,
+    pageSizeBytes: null,
+    totalPages: null,
+    firstUserPage: null,
+    lastUserPage: null,
+    dynamicLockPage: null,
+    cfg0Page: null,
+    cfg1Page: null,
+  },
+};
+
 export const CHIP_DEFAULT_USER_BYTES: Record<ChipTechnology, number | null> = {
-  NTAG213: 144,
-  NTAG215: 504,
-  NTAG216: 888,
-  MIFARE_ULTRALIGHT: 48,
-  MIFARE_ULTRALIGHT_C: 144,
-  NFC_TYPE_4: 2048,
-  NFC_TYPE_5: 256,
+  NTAG213: CHIP_MEMORY_PROFILES.NTAG213.availableNdefCapacityBytes,
+  NTAG215: CHIP_MEMORY_PROFILES.NTAG215.availableNdefCapacityBytes,
+  NTAG216: CHIP_MEMORY_PROFILES.NTAG216.availableNdefCapacityBytes,
+  MIFARE_ULTRALIGHT: CHIP_MEMORY_PROFILES.MIFARE_ULTRALIGHT.availableNdefCapacityBytes,
+  MIFARE_ULTRALIGHT_C: CHIP_MEMORY_PROFILES.MIFARE_ULTRALIGHT_C.availableNdefCapacityBytes,
+  NFC_TYPE_4: CHIP_MEMORY_PROFILES.NFC_TYPE_4.availableNdefCapacityBytes,
+  NFC_TYPE_5: CHIP_MEMORY_PROFILES.NFC_TYPE_5.availableNdefCapacityBytes,
   MIFARE_CLASSIC_1K: null,
   MIFARE_CLASSIC_4K: null,
   UNKNOWN: null,
 };
+
+/**
+ * Inspects NTAG21x (NTAG213/215/216) lock and password-protection state from
+ * Capability Container (page 3), static lock bytes (page 2 bytes 2..3),
+ * dynamic lock bytes (e.g. page 40 bytes 0..2 on NTAG213), and CFG0.AUTH0 (e.g. page 41 byte 3).
+ * Follows NXP NTAG213/215/216 Datasheet §8.5.
+ */
+export function evaluateNtag21xProtection(input: {
+  chipTechnology: ChipTechnology;
+  capabilityContainer?: Uint8Array | null;
+  page2Bytes?: Uint8Array | null;
+  dynamicLockPageBytes?: Uint8Array | null;
+  cfg0PageBytes?: Uint8Array | null;
+}): {
+  isLocked: boolean;
+  isPasswordProtected: boolean;
+  isWritable: boolean;
+  auth0Page: number | null;
+  reasons: string[];
+} {
+  const profile = CHIP_MEMORY_PROFILES[input.chipTechnology];
+  const reasons: string[] = [];
+  let isLocked = false;
+  let isPasswordProtected = false;
+  let auth0Page: number | null = null;
+
+  if (input.capabilityContainer && input.capabilityContainer.length >= 4) {
+    const cc = parseType2CapabilityContainer(input.capabilityContainer);
+    if (!cc.valid) {
+      reasons.push("Capability Container (page 3) is not valid NFC Forum Type 2.");
+    } else if (cc.isReadOnly) {
+      isLocked = true;
+      reasons.push("Capability Container write-access nibble is 0xF (read-only).");
+    }
+  }
+
+  if (input.page2Bytes && input.page2Bytes.length >= 4) {
+    const lock0 = input.page2Bytes[2];
+    const lock1 = input.page2Bytes[3];
+    // Bits 3..7 of lock0 lock pages 3..7; all 8 bits of lock1 lock pages 8..15.
+    if ((lock0 & 0xf8) !== 0 || lock1 !== 0) {
+      isLocked = true;
+      reasons.push(
+        `Static lock bits set on page 2 (0x${lock0.toString(16).padStart(2, "0")} 0x${lock1.toString(16).padStart(2, "0")}).`
+      );
+    }
+  }
+
+  if (input.dynamicLockPageBytes && input.dynamicLockPageBytes.length >= 3) {
+    if (
+      input.dynamicLockPageBytes[0] !== 0 ||
+      input.dynamicLockPageBytes[1] !== 0 ||
+      input.dynamicLockPageBytes[2] !== 0
+    ) {
+      isLocked = true;
+      reasons.push("Dynamic lock bits are set in user memory.");
+    }
+  }
+
+  if (input.cfg0PageBytes && input.cfg0PageBytes.length >= 4 && profile.lastUserPage !== null) {
+    auth0Page = input.cfg0PageBytes[3];
+    // AUTH0 defines the first page from which password verification is required.
+    // On NTAG213 (lastUserPage=39 / 0x27), any AUTH0 <= 0x27 protects user memory.
+    if (auth0Page <= profile.lastUserPage) {
+      isPasswordProtected = true;
+      reasons.push(
+        `Password protection active (CFG0.AUTH0=0x${auth0Page.toString(16).padStart(2, "0")} <= user page 0x${profile.lastUserPage.toString(16).padStart(2, "0")}).`
+      );
+    }
+  }
+
+  const ccValid =
+    !input.capabilityContainer ||
+    parseType2CapabilityContainer(input.capabilityContainer).valid;
+  const isWritable = ccValid && !isLocked && !isPasswordProtected;
+  return { isLocked, isPasswordProtected, isWritable, auth0Page, reasons };
+}
 
 export type NdefRecordKind = "URI" | "TEXT" | "MIME" | "EXTERNAL" | "EMPTY" | "UNKNOWN";
 

@@ -1,4 +1,10 @@
 import { prisma } from "@/lib/prisma";
+import {
+  categorizeCard,
+  classifyOperation,
+  computeCardVerificationBreakdown,
+  computeOperationMetrics,
+} from "@/lib/celeyou-production/verification-metrics";
 
 export async function getProductionAnalytics(input: {
   fromIso?: string | null;
@@ -43,6 +49,8 @@ export async function getProductionAnalytics(input: {
         encodedAt: true,
         verifiedAt: true,
         createdAt: true,
+        revokedAt: true,
+        adapterUsed: true,
       },
     }),
     prisma.encodingOperation.findMany({
@@ -52,6 +60,9 @@ export async function getProductionAnalytics(input: {
       },
       select: {
         id: true,
+        physicalCardId: true,
+        operationType: true,
+        reconciliationNotes: true,
         status: true,
         adapterType: true,
         operatorUserId: true,
@@ -101,33 +112,14 @@ export async function getProductionAnalytics(input: {
   ]);
 
   const totalCards = cards.length;
-  const verifiedCards = cards.filter(
-    (c) =>
-      c.verificationStatus === "AUTO_VERIFIED" ||
-      c.verificationStatus === "OPERATOR_ATTESTED"
-  ).length;
-  // Machine read-back and human attestation are different strengths of evidence; never merge them silently.
-  const autoVerifiedCards = cards.filter((c) => c.verificationStatus === "AUTO_VERIFIED").length;
-  const operatorAttestedCards = cards.filter((c) => c.verificationStatus === "OPERATOR_ATTESTED").length;
-  const verificationFailedCards = cards.filter((c) => c.verificationStatus === "VERIFICATION_FAILED").length;
+  // One shared classifier (see verification-metrics.ts): every card is in exactly one category, so the pieces always
+  // reconcile with the card total and auto / attested evidence can never be merged.
+  const verification = computeCardVerificationBreakdown(cards);
   const defectiveCards = cards.filter(
     (c) => c.qualityStatus === "QUARANTINED" || c.lifecycleStatus === "DEFECTIVE"
   ).length;
 
-  const totalOps = operations.length;
-  const succeededOps = operations.filter((o) => o.status === "SUCCEEDED").length;
-  const failedOps = operations.filter(
-    (o) => o.status === "FAILED" || o.status === "RECONCILIATION_REQUIRED"
-  ).length;
-
-  const encodingDurationsMs = operations
-    .filter((o) => o.finishedAt)
-    .map((o) => o.finishedAt!.getTime() - o.startedAt.getTime())
-    .filter((ms) => ms >= 0);
-
-  const avgEncodingMs = encodingDurationsMs.length
-    ? Math.round(encodingDurationsMs.reduce((a, b) => a + b, 0) / encodingDurationsMs.length)
-    : 0;
+  const opMetrics = computeOperationMetrics(operations);
 
   const prodDurationsMs = jobs
     .filter((j) => j.startedAt && j.completedAt)
@@ -138,24 +130,41 @@ export async function getProductionAnalytics(input: {
     ? Math.round(prodDurationsMs.reduce((a, b) => a + b, 0) / prodDurationsMs.length)
     : 0;
 
-  // Daily throughput buckets
-  const dailyMap = new Map<string, { date: string; produced: number; verified: number; failedOps: number }>();
+  // Daily throughput buckets (card creation day). Auto-verified and operator-attested are separate series.
+  type Day = {
+    date: string;
+    produced: number;
+    autoVerified: number;
+    operatorAttested: number;
+    completedProduction: number;
+    verificationFailed: number;
+    failedOps: number;
+  };
+  const emptyDay = (date: string): Day => ({
+    date,
+    produced: 0,
+    autoVerified: 0,
+    operatorAttested: 0,
+    completedProduction: 0,
+    verificationFailed: 0,
+    failedOps: 0,
+  });
+  const dailyMap = new Map<string, Day>();
   for (const c of cards) {
     const day = c.createdAt.toISOString().slice(0, 10);
-    const cur = dailyMap.get(day) ?? { date: day, produced: 0, verified: 0, failedOps: 0 };
+    const cur = dailyMap.get(day) ?? emptyDay(day);
     cur.produced += 1;
-    if (
-      c.verificationStatus === "AUTO_VERIFIED" ||
-      c.verificationStatus === "OPERATOR_ATTESTED"
-    ) {
-      cur.verified += 1;
-    }
+    const cat = categorizeCard(c);
+    if (cat === "autoVerified") cur.autoVerified += 1;
+    if (cat === "operatorAttested") cur.operatorAttested += 1;
+    if (cat === "autoVerified" || cat === "operatorAttested") cur.completedProduction += 1;
+    if (cat === "verificationFailed") cur.verificationFailed += 1;
     dailyMap.set(day, cur);
   }
   for (const o of operations) {
-    if (o.status === "FAILED" || o.status === "RECONCILIATION_REQUIRED") {
+    if (classifyOperation(o) === "HARDWARE" && (o.status === "FAILED" || o.status === "RECONCILIATION_REQUIRED")) {
       const day = o.startedAt.toISOString().slice(0, 10);
-      const cur = dailyMap.get(day) ?? { date: day, produced: 0, verified: 0, failedOps: 0 };
+      const cur = dailyMap.get(day) ?? emptyDay(day);
       cur.failedOps += 1;
       dailyMap.set(day, cur);
     }
@@ -174,17 +183,25 @@ export async function getProductionAnalytics(input: {
     operationsCount: wsMap.get(ws.id) ?? 0,
   }));
 
-  // Operator productivity
-  const opMap = new Map<string, { operatorUserId: string; ops: number; succeeded: number }>();
+  // Operator productivity: hardware successes and manual attestations are reported separately.
+  const opMap = new Map<
+    string,
+    { operatorUserId: string; ops: number; succeeded: number; hardwareSucceeded: number; manualAttestations: number }
+  >();
   for (const o of operations) {
     if (!o.operatorUserId) continue;
     const cur = opMap.get(o.operatorUserId) ?? {
       operatorUserId: o.operatorUserId,
       ops: 0,
       succeeded: 0,
+      hardwareSucceeded: 0,
+      manualAttestations: 0,
     };
+    const kind = classifyOperation(o);
     cur.ops += 1;
     if (o.status === "SUCCEEDED") cur.succeeded += 1;
+    if (kind === "HARDWARE" && o.status === "SUCCEEDED") cur.hardwareSucceeded += 1;
+    if (kind === "MANUAL_ATTESTATION") cur.manualAttestations += 1;
     opMap.set(o.operatorUserId, cur);
   }
 
@@ -201,18 +218,27 @@ export async function getProductionAnalytics(input: {
     dataScope: input.includeSimulated ? "INCLUDES_SIMULATED_TEST_RECORDS" : "REAL_PRODUCTION_ONLY",
     summary: {
       totalPhysicalCards: totalCards,
-      verifiedCards,
-      autoVerifiedCards,
-      operatorAttestedCards,
-      verificationFailedCards,
+      // Mutually exclusive categories that always sum to totalPhysicalCards.
+      autoVerifiedCards: verification.autoVerified,
+      operatorAttestedCards: verification.operatorAttested,
+      verificationPendingCards: verification.verificationPending,
+      verificationFailedCards: verification.verificationFailed,
+      encodingFailedCards: verification.encodingFailed,
+      revokedOrRejectedCards: verification.revokedOrRejected,
+      // Combined metric: explicitly NOT automatic hardware verification.
+      completedProductionCards: verification.completedProduction,
+      completedProductionLabel: verification.completedProductionLabel,
       defectiveOrQuarantinedCards: defectiveCards,
       defectiveRatePct: totalCards > 0 ? Number(((defectiveCards / totalCards) * 100).toFixed(2)) : 0,
-      totalEncodingOperations: totalOps,
-      encodingSuccessRatePct:
-        totalOps > 0 ? Number(((succeededOps / totalOps) * 100).toFixed(2)) : 0,
-      verificationFailureRatePct:
-        totalOps > 0 ? Number(((failedOps / totalOps) * 100).toFixed(2)) : 0,
-      avgEncodingMs,
+      totalEncodingOperations: opMetrics.totalOperations,
+      hardwareEncodingAttempts: opMetrics.hardwareEncodingAttempts,
+      manualAttestationOperations: opMetrics.manualAttestationOperations,
+      operatorReconciledOperations: opMetrics.operatorReconciledOperations,
+      // Hardware encoding only, per distinct card (retries do not dilute it; attestations are not counted).
+      encodingSuccessRatePct: opMetrics.percentages.hardwareEncodingSuccessPctOfCardsAttempted.value ?? 0,
+      // Cards whose verification was attempted and did not match, over cards that reached a verification outcome.
+      verificationFailureRatePct: verification.percentages.verificationFailurePctOfVerificationAttempted.value ?? 0,
+      avgEncodingMs: opMetrics.avgEncodingMs,
       avgProductionMs,
       inventoryConsumedUnits: Math.abs(inventoryConsumed._sum.quantityDelta ?? 0),
       dispatchedCount: dispatches.filter(
@@ -223,6 +249,18 @@ export async function getProductionAnalytics(input: {
       replacementCount,
       replacementRatePct:
         totalCards > 0 ? Number(((replacementCount / totalCards) * 100).toFixed(2)) : 0,
+    },
+    verification,
+    operations: opMetrics,
+    reportVersion: 2,
+    metricDefinitions: {
+      autoVerifiedCards: "Cards verified by an independent hardware read-back from a supported reader (AUTO_VERIFIED backed by a hardware adapter).",
+      operatorAttestedCards: "Cards a person attests were checked (manual tap, reconciliation). Human evidence; NEVER counted as automatic verification.",
+      completedProductionCards: "autoVerifiedCards + operatorAttestedCards. A production-completion metric, NOT automatic hardware verification.",
+      encodingSuccessRatePct: "Distinct cards with a successful HARDWARE encoding / distinct cards with a hardware encoding attempt. Manual attestations and operator reconciliations are excluded; retries do not change the denominator.",
+      verificationFailureRatePct: "verificationFailedCards / (completedProductionCards + verificationFailedCards).",
+      revokedOrRejectedCards: "Revoked, lost/stolen/defective/replaced/retired, or QC failed/quarantined cards. Excluded from every verified/attested count; prior verification is kept in verification.revokedOrRejectedPriorVerification.",
+      categories: "autoVerified + operatorAttested + verificationPending + verificationFailed + encodingFailed + revokedOrRejected = totalPhysicalCards (each card is in exactly one).",
     },
     financials: {
       currency: orders[0]?.currency ?? "GHS",

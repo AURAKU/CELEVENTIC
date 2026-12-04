@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { computeCardVerificationBreakdown } from "@/lib/celeyou-production/verification-metrics";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_TABLE_LIMIT, parsePaginationInput, paginatedResult } from "@/lib/pagination";
@@ -588,6 +589,8 @@ export async function getBatchCompletionReport(batchId: string) {
               verificationStatus: true,
               qualityStatus: true,
               lifecycleStatus: true,
+              revokedAt: true,
+              adapterUsed: true,
             },
           },
         },
@@ -606,11 +609,11 @@ export async function getBatchCompletionReport(batchId: string) {
   return {
     batch,
     statusBreakdown: counts,
-    verifiedCount: batch.jobs.filter(
-      (j) =>
-        j.physicalCard?.verificationStatus === "AUTO_VERIFIED" ||
-        j.physicalCard?.verificationStatus === "OPERATOR_ATTESTED"
-    ).length,
+    // Auto-verified (hardware read-back) and operator-attested are reported separately; never merged into "verified".
+    verification: computeCardVerificationBreakdown(
+      batch.jobs.flatMap((j) => (j.physicalCard ? [j.physicalCard] : []))
+    ),
+    jobsWithoutPhysicalCard: batch.jobs.filter((j) => !j.physicalCard).length,
     quarantinedOrFailedCount: batch.jobs.filter(
       (j) => j.status === "FAILED" || j.status === "QUARANTINED"
     ).length,

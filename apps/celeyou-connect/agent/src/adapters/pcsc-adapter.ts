@@ -316,30 +316,72 @@ export class PcscNfcAdapter implements INfcAdapter {
       const uidRes = await tx(PcscApdu.getUid());
       const uidHex = uidRes.ok ? bytesToHex(uidRes.data).toUpperCase() : null;
 
-      // Read Type 2 pages 3..6 (CC + start of TLV) in 16 bytes
-      const head = await tx(PcscApdu.readBinaryBlocks(3, 16));
-      if (!head.ok || head.data.length < 4) {
-        throw new Error(`NDEF_READ_FAILED: Could not read Capability Container (SW=${head.swHex}).`);
+      // Read Type 2 pages 2..5 (page 2 = static lock bytes, page 3 = Capability Container, pages 4..5 = start of TLV)
+      const head = await tx(PcscApdu.readBinaryBlocks(2, 16));
+      if (!head.ok || head.data.length < 8) {
+        throw new Error(`NDEF_READ_FAILED: Could not read Type 2 header/CC (SW=${head.swHex}).`);
       }
 
-      const cc = head.data.subarray(0, 4);
+      const page2 = head.data.subarray(0, 4);
+      const cc = head.data.subarray(4, 8);
       const isFormatted = cc[0] === 0xe1 && (cc[1] & 0xf0) === 0x10;
-      const capacityBytes = isFormatted ? cc[2] * 8 : null;
-      const isLocked = isFormatted && (cc[3] & 0x0f) === 0x0f;
+      const userMemoryBytes = isFormatted ? cc[2] * 8 : null;
+      const ccReadOnly = isFormatted && (cc[3] & 0x0f) === 0x0f;
+      const staticLocked = (page2[2] & 0xf8) !== 0 || page2[3] !== 0;
+
       const chipTechnology: ChipTechnology =
-        capacityBytes === 144
+        userMemoryBytes === 144
           ? "NTAG213"
-          : capacityBytes === 504
+          : userMemoryBytes === 504
             ? "NTAG215"
-            : capacityBytes === 888
+            : userMemoryBytes === 888
               ? "NTAG216"
-              : capacityBytes === 48
+              : userMemoryBytes === 48
                 ? "MIFARE_ULTRALIGHT"
                 : "UNKNOWN";
 
-      // Read user pages 4..39 (up to 144 bytes initially; extend if larger NDEF)
+      // Available NDEF capacity (never total physical memory):
+      // NTAG213 has 180B physical / 144B user / 137B available NDEF capacity (7B Type 2 TLV/overhead margin).
+      const availableNdefCapacityBytes =
+        userMemoryBytes === 144
+          ? 137
+          : userMemoryBytes === 504
+            ? 492
+            : userMemoryBytes === 888
+              ? 868
+              : userMemoryBytes !== null
+                ? Math.max(0, userMemoryBytes - 7)
+                : null;
+
+      // For NTAG213/215/216, inspect dynamic lock + CFG0.AUTH0 pages per NXP NTAG21x datasheet §8.5
+      let dynamicLocked = false;
+      let isPasswordProtected = false;
+      const ntagCfgPages =
+        chipTechnology === "NTAG213"
+          ? { dynLock: 40, cfg0: 41, lastUserPage: 39 }
+          : chipTechnology === "NTAG215"
+            ? { dynLock: 130, cfg0: 131, lastUserPage: 129 }
+            : chipTechnology === "NTAG216"
+              ? { dynLock: 226, cfg0: 227, lastUserPage: 225 }
+              : null;
+
+      if (ntagCfgPages) {
+        const cfgBlock = await tx(PcscApdu.readBinaryBlocks(ntagCfgPages.dynLock, 12));
+        if (cfgBlock.ok && cfgBlock.data.length >= 8) {
+          const dynLockBytes = cfgBlock.data.subarray(0, 3);
+          dynamicLocked = dynLockBytes[0] !== 0 || dynLockBytes[1] !== 0 || dynLockBytes[2] !== 0;
+          const auth0 = cfgBlock.data[7]; // byte 3 of CFG0 page
+          if (auth0 <= ntagCfgPages.lastUserPage) {
+            isPasswordProtected = true;
+          }
+        }
+      }
+
+      const isLocked = ccReadOnly || staticLocked || dynamicLocked;
+
+      // Read user pages starting at page 4
       const chunks: Buffer[] = [];
-      const pagesToRead = Math.min(200, Math.ceil((capacityBytes ?? 144) / 4));
+      const pagesToRead = Math.min(222, Math.ceil((userMemoryBytes ?? 144) / 4));
       for (let p = 0; p < pagesToRead; p += 4) {
         const len = Math.min(16, (pagesToRead - p) * 4);
         const block = await tx(PcscApdu.readBinaryBlocks(4 + p, len));
@@ -354,17 +396,19 @@ export class PcscNfcAdapter implements INfcAdapter {
       return {
         uidHex,
         chipTechnology,
-        detectedCapacityBytes: capacityBytes,
+        detectedCapacityBytes: availableNdefCapacityBytes,
         tagState: isLocked
           ? "LOCKED"
-          : !isFormatted
-            ? "UNFORMATTED"
-            : primaryUri
-              ? "ENCODED_CONFLICTING"
-              : "FORMATTED_EMPTY",
+          : isPasswordProtected
+            ? "PASSWORD_PROTECTED"
+            : !isFormatted
+              ? "UNFORMATTED"
+              : primaryUri
+                ? "ENCODED_CONFLICTING"
+                : "FORMATTED_EMPTY",
         primaryUri,
         isLocked,
-        isPasswordProtected: false,
+        isPasswordProtected,
       };
     });
   }
@@ -377,7 +421,22 @@ export class PcscNfcAdapter implements INfcAdapter {
   }): Promise<WriteNdefOutput> {
     let writeIssued = false;
     try {
+      // 1. Validate that the supplied TLV bytes actually decode to expectedUrl before touching hardware.
+      const encodedPrimaryUri = extractPrimaryUriFromType2Memory(input.tlvBytes);
+      if (!encodedPrimaryUri || encodedPrimaryUri !== input.expectedUrl) {
+        return {
+          writeCommandIssued: false,
+          readbackVerified: false,
+          chipTechnology: "UNKNOWN",
+          detectedCapacityBytes: null,
+          observedPrimaryUri: null,
+          errorCode: "DESTINATION_INVALID",
+          message: "Prepared NDEF URI payload failed pre-write encoding verification.",
+        };
+      }
+
       const existing = await this.readNdef(input.transportId);
+      // 2. Lock check
       if (existing.isLocked) {
         return {
           writeCommandIssued: false,
@@ -390,6 +449,33 @@ export class PcscNfcAdapter implements INfcAdapter {
           message: "Physical card is read-only / locked.",
         };
       }
+      // 3. Password protection check
+      if (existing.isPasswordProtected) {
+        return {
+          writeCommandIssued: false,
+          readbackVerified: false,
+          uidHex: existing.uidHex,
+          chipTechnology: existing.chipTechnology,
+          detectedCapacityBytes: existing.detectedCapacityBytes,
+          observedPrimaryUri: existing.primaryUri,
+          errorCode: "CARD_PASSWORD_PROTECTED",
+          message: "Physical card is password-protected and cannot be written without authorization.",
+        };
+      }
+      // 4. Writable / Type 2 Capability Container check
+      if (existing.tagState === "UNFORMATTED") {
+        return {
+          writeCommandIssued: false,
+          readbackVerified: false,
+          uidHex: existing.uidHex,
+          chipTechnology: existing.chipTechnology,
+          detectedCapacityBytes: existing.detectedCapacityBytes,
+          observedPrimaryUri: existing.primaryUri,
+          errorCode: "CARD_UNSUPPORTED",
+          message: "Physical card is not NDEF-formatted (invalid Capability Container).",
+        };
+      }
+      // 5. Existing NDEF content check (protects cards with existing CeleYou URLs)
       if (
         existing.primaryUri &&
         !input.allowOverwrite &&
@@ -406,6 +492,7 @@ export class PcscNfcAdapter implements INfcAdapter {
           message: `Card already contains "${existing.primaryUri}" and overwrite was not authorized.`,
         };
       }
+      // 6. Actual available NDEF capacity check (never uses total physical memory)
       if (
         existing.detectedCapacityBytes !== null &&
         input.tlvBytes.length > existing.detectedCapacityBytes
@@ -418,11 +505,12 @@ export class PcscNfcAdapter implements INfcAdapter {
           detectedCapacityBytes: existing.detectedCapacityBytes,
           observedPrimaryUri: existing.primaryUri,
           errorCode: "CARD_MEMORY_INSUFFICIENT",
-          message: `Required ${input.tlvBytes.length} bytes exceeds card capacity ${existing.detectedCapacityBytes} bytes.`,
+          message: `Required ${input.tlvBytes.length} bytes exceeds available NDEF capacity (${existing.detectedCapacityBytes} bytes).`,
         };
       }
 
       // Pad TLV to 4-byte Type 2 page boundary and write starting at page 4
+      // (Never modifies lock bytes on page 2/40 or password/CFG pages 41/42.)
       const paddedLen = Math.ceil(input.tlvBytes.length / 4) * 4;
       const padded = new Uint8Array(paddedLen);
       padded.set(input.tlvBytes);
@@ -440,8 +528,21 @@ export class PcscNfcAdapter implements INfcAdapter {
         }
       });
 
-      // Mandatory readback verification
+      // 7. Mandatory physical readback + card identity consistency check
       const readback = await this.readNdef(input.transportId);
+      if (existing.uidHex && readback.uidHex && existing.uidHex !== readback.uidHex) {
+        return {
+          writeCommandIssued: writeIssued,
+          readbackVerified: false,
+          uidHex: readback.uidHex,
+          chipTechnology: readback.chipTechnology,
+          detectedCapacityBytes: readback.detectedCapacityBytes,
+          observedPrimaryUri: readback.primaryUri,
+          errorCode: "CARD_REMOVED",
+          message: "Card identity changed between pre-write inspection and readback verification.",
+        };
+      }
+
       const matched = readback.primaryUri === input.expectedUrl;
       return {
         writeCommandIssued: writeIssued,

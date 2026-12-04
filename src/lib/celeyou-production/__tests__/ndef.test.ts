@@ -4,12 +4,15 @@ import {
   buildType2CapabilityContainer,
   calculateNdefUriFootprint,
   checkCapacityForChip,
+  CHIP_MEMORY_PROFILES,
   compareExpectedAndActualNdef,
   decodeNdefMessage,
   encodeNdefUriMessage,
+  evaluateNtag21xProtection,
   extractNdefFromType2Tlv,
   formatType2BlankNdefTlv,
   inspectTagState,
+  STANDARD_PRODUCTION_NFC_CHIP,
   wrapNdefInType2Tlv,
 } from "../ndef";
 
@@ -146,5 +149,53 @@ describe("Phase 2: Standard NFC Forum NDEF Encoding & Inspection Engine", () => 
     });
     assert.equal(damaged.tagState, "DAMAGED");
     assert.equal(damaged.errorCode, "NDEF_READ_FAILED");
+  });
+
+  it("enforces NTAG213 production standard (137B available NDEF capacity, never 180B physical) and lock/password checks", () => {
+    assert.equal(STANDARD_PRODUCTION_NFC_CHIP, "NTAG213");
+    const ntag213 = CHIP_MEMORY_PROFILES.NTAG213;
+    assert.equal(ntag213.physicalMemoryBytes, 180);
+    assert.equal(ntag213.userMemoryBytes, 144);
+    assert.equal(ntag213.availableNdefCapacityBytes, 137);
+    assert.equal(ntag213.totalPages, 45);
+    assert.equal(ntag213.pageSizeBytes, 4);
+    assert.equal(ntag213.rfFrequencyMhz, 13.56);
+    assert.equal(ntag213.atqaHex, "0x0044");
+    assert.equal(ntag213.sakHex, "0x00");
+
+    // 137 bytes fits; 140 bytes (between 137B usable and 144B user / 180B physical) MUST NOT fit.
+    assert.equal(checkCapacityForChip(137, "NTAG213").fits, true);
+    assert.equal(checkCapacityForChip(138, "NTAG213").fits, false);
+    assert.equal(checkCapacityForChip(180, "NTAG213").fits, false);
+
+    // Clean unlocked, unprotected NTAG213 (AUTH0=0xFF)
+    const clean = evaluateNtag21xProtection({
+      chipTechnology: "NTAG213",
+      capabilityContainer: new Uint8Array([0xe1, 0x10, 0x12, 0x00]),
+      page2Bytes: new Uint8Array([0x00, 0x00, 0x00, 0x00]),
+      dynamicLockPageBytes: new Uint8Array([0x00, 0x00, 0x00, 0xbd]),
+      cfg0PageBytes: new Uint8Array([0x04, 0x00, 0x00, 0xff]),
+    });
+    assert.equal(clean.isWritable, true);
+    assert.equal(clean.isLocked, false);
+    assert.equal(clean.isPasswordProtected, false);
+
+    // Static lock bit set on page 2
+    const staticLocked = evaluateNtag21xProtection({
+      chipTechnology: "NTAG213",
+      capabilityContainer: new Uint8Array([0xe1, 0x10, 0x12, 0x00]),
+      page2Bytes: new Uint8Array([0x00, 0x00, 0x10, 0x00]),
+    });
+    assert.equal(staticLocked.isLocked, true);
+    assert.equal(staticLocked.isWritable, false);
+
+    // Password protection active (AUTH0=0x04 <= lastUserPage 0x27)
+    const pwdProtected = evaluateNtag21xProtection({
+      chipTechnology: "NTAG213",
+      capabilityContainer: new Uint8Array([0xe1, 0x10, 0x12, 0x00]),
+      cfg0PageBytes: new Uint8Array([0x04, 0x00, 0x00, 0x04]),
+    });
+    assert.equal(pwdProtected.isPasswordProtected, true);
+    assert.equal(pwdProtected.isWritable, false);
   });
 });

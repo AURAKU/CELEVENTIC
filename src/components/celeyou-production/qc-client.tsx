@@ -116,7 +116,7 @@ export function QualityControlClient() {
   return (
     <ProductionHubShell
       title="Quality Control & Quarantine"
-      subtitle="Structured physical inspection gates, verified NFC readback enforcement, optional real iPhone/Android tap attestations, and defective card quarantine."
+      subtitle="Structured physical inspection gates, enforcement that a card is verified (hardware read-back or operator-attested) before QC passes, optional real iPhone/Android tap attestations, and defective card quarantine."
       actions={
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
