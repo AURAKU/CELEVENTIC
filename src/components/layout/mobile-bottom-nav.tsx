@@ -23,7 +23,7 @@ const LEGACY_NAV_ITEMS = [
 const UNIFIED_NAV_ITEMS = [
   { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
   { href: "/marketplace", labelKey: "ecosystem.nav_discover", fallback: "Discover", icon: Compass, exact: false },
-  { href: "/dashboard/ecosystem#scanner", labelKey: "ecosystem.nav_scan", fallback: "Scan", icon: ScanLine, exact: false },
+  { href: "/dashboard/scan", labelKey: "ecosystem.nav_scan", fallback: "Scan", icon: ScanLine, exact: false },
   { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
   { href: "/dashboard/ecosystem", labelKey: "ecosystem.nav_you", fallback: "You", icon: UserCircle, exact: false },
 ] as const;
@@ -110,7 +110,7 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
       data-tucked={tucked ? "true" : "false"}
       onFocusCapture={() => setTucked(false)}
     >
-      <div className="pointer-events-auto mx-auto flex h-11 max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/92 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+      <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/95 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
         {navItems.map((item) => {
           const active = isActive(item.href.split("#")[0], item.exact);
           const Icon = item.icon;
@@ -121,13 +121,16 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex h-11 flex-1 flex-col items-center justify-center gap-0 px-1 text-[10px] font-semibold leading-none transition-colors touch-manipulation",
-                active ? "text-brand-700" : "text-slate-600 hover:text-slate-800"
+                "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold leading-none transition-colors motion-reduce:transition-none touch-manipulation",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B8A83]",
+                active
+                  ? "text-[#0B8A83] dark:text-[#2DD4BF]"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               )}
               aria-current={active ? "page" : undefined}
             >
-              <Icon className={cn("h-4 w-4", active && "text-brand-600")} strokeWidth={active ? 2.4 : 2} />
-              <span className="mt-0.5 max-w-full truncate whitespace-nowrap">{label}</span>
+              <Icon className={cn("h-5 w-5", active && "text-[#0B8A83] dark:text-[#2DD4BF]")} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <span className="max-w-full truncate whitespace-nowrap">{label}</span>
             </Link>
           );
         })}

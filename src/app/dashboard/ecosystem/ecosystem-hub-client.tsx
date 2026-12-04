@@ -13,6 +13,8 @@ import {
   type QrNamespacePolicy,
 } from "@/lib/ecosystem/qr-namespaces";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import { IntelligentHomeDock } from "@/components/dashboard/intelligent-home-dock";
+import type { IntelligentHomeSummary } from "@/lib/ecosystem/intelligent-home";
 
 interface EcosystemHubClientProps {
   user: {
@@ -21,6 +23,7 @@ interface EcosystemHubClientProps {
     email: string | null;
     role: string;
   };
+  homeSummary: IntelligentHomeSummary;
   products: readonly EcosystemProductDescriptor[];
   featureFlags: Record<EcosystemFeatureKey, boolean>;
   initialPrivacy: PrivacyConsentPreferences;
@@ -56,6 +59,7 @@ const AVAILABILITY_BADGE: Record<
 
 export function EcosystemHubClient({
   user,
+  homeSummary,
   products,
   featureFlags,
   initialPrivacy,
@@ -168,7 +172,10 @@ export function EcosystemHubClient({
         </div>
       </section>
 
-      {/* 10-Product Brand Registry Grid */}
+      {/* Intelligent Home Foundation (Modular, Capability-Aware, Zero Fabricated Metrics) */}
+      <IntelligentHomeDock summary={homeSummary} featureFlags={featureFlags} />
+
+      {/* Product Brand Registry Grid */}
       <section className="space-y-4">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
