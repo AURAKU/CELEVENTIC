@@ -52,10 +52,10 @@ export default async function EcosystemHubPage() {
         .count({ where: { event: { organizerId: userId } } })
         .catch(() => 0),
       prisma.ticketOrder
-        .count({ where: { buyerId: userId } })
+        .count({ where: { userId } })
         .catch(() => 0),
       prisma.userMessage
-        .count({ where: { receiverId: userId, isRead: false } })
+        .count({ where: { recipientId: userId, isRead: false } })
         .catch(() => null),
       prisma.digitalBusinessCard
         .findFirst({

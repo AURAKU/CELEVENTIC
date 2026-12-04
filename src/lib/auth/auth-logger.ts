@@ -7,6 +7,7 @@ export type AuthLogEvent =
   | "jwt_sync"
   | "jwt_invalidated"
   | "admin_verify"
+  | "oauth_signin_blocked"
   | "startup_check";
 
 export function authLog(

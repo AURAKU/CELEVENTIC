@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     prisma.digitalBusinessCard
       .findMany({
         where: {
-          isPublic: true,
+          isPublished: true,
           deletedAt: null,
           OR: [{ displayName: { contains: q } }, { slug: { contains: q } }],
         },
