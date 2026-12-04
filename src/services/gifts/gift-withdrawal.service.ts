@@ -39,6 +39,10 @@ export function encryptPayoutDestination(payload: Record<string, string>): strin
   return encryptForDomain("payouts", JSON.stringify(payload));
 }
 
+export function isLegacyPayoutDestination(encoded: string): boolean {
+  return Boolean(encoded) && !encoded.startsWith("v2:");
+}
+
 export function decryptPayoutDestination(encoded: string): Record<string, string> {
   if (encoded.startsWith("v2:")) {
     return JSON.parse(decryptForDomain("payouts", encoded)) as Record<string, string>;
@@ -48,6 +52,38 @@ export function decryptPayoutDestination(encoded: string): Record<string, string
     payload?: Record<string, string>;
   };
   return parsed.payload ?? {};
+}
+
+/**
+ * Controlled migration helper: upgrades a legacy v1 base64url payout record
+ * into an authenticated v2 AES-256-GCM envelope without discarding existing data.
+ */
+export function reencryptLegacyPayoutDestination(encoded: string): {
+  migrated: boolean;
+  ciphertext: string;
+} {
+  if (!isLegacyPayoutDestination(encoded)) {
+    return { migrated: false, ciphertext: encoded };
+  }
+  const plain = decryptPayoutDestination(encoded);
+  return { migrated: true, ciphertext: encryptPayoutDestination(plain) };
+}
+
+/**
+ * Safe redacted representation of payout destination metadata for logs/audits.
+ */
+export function redactPayoutDestinationForLogs(payload: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, val] of Object.entries(payload)) {
+    if (/phone|momo|mobile/i.test(key)) {
+      out[key] = maskPhone(val);
+    } else if (/account|iban|card/i.test(key)) {
+      out[key] = maskBankAccount(val);
+    } else {
+      out[key] = val.length <= 4 ? "****" : `${val.slice(0, 2)}***${val.slice(-2)}`;
+    }
+  }
+  return out;
 }
 
 export interface RequestWithdrawalInput {

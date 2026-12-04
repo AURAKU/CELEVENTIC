@@ -125,71 +125,51 @@ export class AdminService {
   }
 
   async deleteUser(userId: string, actorId?: string | null) {
-    const { holdUsernamesForDeletedAccount } = await import(
-      "@/services/digital-business-card/username.service"
+    const {
+      preflightAccountLifecycle,
+      suspendAccount,
+      permanentlyDeleteAccount,
+    } = await import("@/services/ecosystem/account-lifecycle.service");
+
+    const preflight = await preflightAccountLifecycle(userId);
+    if (!preflight.exists) throw new Error("User not found");
+    if (preflight.isLastSuperAdmin) throw new Error("Cannot delete the last super admin");
+
+    // Preserve legacy behavior for event owners: suspend safely instead of partial destructive delete.
+    if (
+      preflight.dependencies.ownedEvents > 0 &&
+      preflight.dependencies.digitalBusinessCards === 0 &&
+      preflight.dependencies.physicalCardsAndAccessories === 0 &&
+      preflight.dependencies.financialRecords === 0
+    ) {
+      const suspended = await suspendAccount(
+        userId,
+        actorId ?? userId,
+        "Suspended instead of hard delete because account owns events"
+      );
+      return {
+        id: userId,
+        status: suspended.status,
+        lifecycleAction: suspended.actionPerformed,
+      };
+    }
+
+    if (!preflight.canPermanentlyDelete) {
+      throw new Error(
+        `Account has active CeleYou digital/physical cards, manufacturing orders, or financial records and cannot be deleted. Suspend, anonymize, or transfer ownership first. (${preflight.blockingReasons.join(" ")})`
+      );
+    }
+
+    const deleted = await permanentlyDeleteAccount(
+      userId,
+      actorId ?? userId,
+      "Admin user deletion"
     );
-
-    return prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({
-        where: { id: userId },
-        include: {
-          _count: {
-            select: {
-              events: true,
-              payments: true,
-              invitationOrders: true,
-              ticketOrders: true,
-              digitalBusinessCards: true,
-              physicalCardsCustomer: true,
-              productionOrdersCustomer: true,
-              productionJobsCustomer: true,
-              privateMediaAssets: true,
-            },
-          },
-        },
-      });
-      if (!user) throw new Error("User not found");
-      if (user.role === "SUPER_ADMIN") {
-        const superAdmins = await tx.user.count({ where: { role: "SUPER_ADMIN" } });
-        if (superAdmins <= 1) throw new Error("Cannot delete the last super admin");
-      }
-
-      if (user._count.events > 0) {
-        return tx.user.update({
-          where: { id: userId },
-          data: { status: "SUSPENDED", sessionInvalidatedAt: new Date() },
-        });
-      }
-
-      const [ledgerRefs, withdrawalRefs] = await Promise.all([
-        tx.eventWalletLedgerEntry.count({ where: { createdById: userId } }),
-        tx.eventWalletWithdrawalRequest.count({
-          where: { OR: [{ requestedById: userId }, { reviewedById: userId }] },
-        }),
-      ]);
-
-      const protectedCount =
-        user._count.digitalBusinessCards +
-        user._count.physicalCardsCustomer +
-        user._count.productionOrdersCustomer +
-        user._count.productionJobsCustomer +
-        user._count.payments +
-        user._count.invitationOrders +
-        user._count.ticketOrders +
-        user._count.privateMediaAssets +
-        ledgerRefs +
-        withdrawalRefs;
-
-      if (protectedCount > 0) {
-        throw new Error(
-          "Account has active CeleYou digital/physical cards, manufacturing orders, or financial records and cannot be deleted. Suspend or transfer ownership first."
-        );
-      }
-
-      // Hold usernames atomically inside the same transaction so any failed delete rolls back cleanly.
-      await holdUsernamesForDeletedAccount(userId, actorId ?? userId, tx);
-      return tx.user.delete({ where: { id: userId } });
-    });
+    return {
+      id: userId,
+      status: deleted.status,
+      lifecycleAction: deleted.actionPerformed,
+    };
   }
 
   async getPayments(page = 1, limit = 20, status?: string) {

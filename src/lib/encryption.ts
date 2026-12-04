@@ -35,18 +35,65 @@ function resolveMasterMaterial(envVar: "ENCRYPTION_KEY" | "ENCRYPTION_KEY_PREVIO
   const primary = process.env.ENCRYPTION_KEY?.trim();
   if (primary) return primary;
 
-  // Backward-compatible fallback for existing deployments that only set NEXTAUTH_SECRET.
-  // Domain-separated HKDF still isolates derived subkeys per domain.
-  const nextAuthFallback = process.env.NEXTAUTH_SECRET?.trim();
-  if (nextAuthFallback) return nextAuthFallback;
-
+  // In production, fail closed unless explicit controlled migration fallback is enabled.
   if (process.env.NODE_ENV === "production") {
+    if (process.env.ALLOW_NEXTAUTH_ENCRYPTION_FALLBACK === "true") {
+      const migrationFallback = process.env.NEXTAUTH_SECRET?.trim();
+      if (migrationFallback) return migrationFallback;
+    }
     throw new Error(
-      "ENCRYPTION_KEY is required in production to encrypt sensitive records at rest."
+      "ENCRYPTION_KEY is required in production to encrypt or decrypt sensitive records at rest."
     );
   }
 
+  const nextAuthFallback = process.env.NEXTAUTH_SECRET?.trim();
+  if (nextAuthFallback) return nextAuthFallback;
+
   return FALLBACK_DEV_KEY;
+}
+
+export interface EncryptionPreflightStatus {
+  configured: boolean;
+  productionReady: boolean;
+  usingFallback: boolean;
+  keyVersion: string;
+  hasRotationKey: boolean;
+  environment: string;
+  warnings: string[];
+}
+
+/**
+ * Non-throwing deployment preflight inspection for encryption readiness.
+ * Never crashes unrelated startup routes; callers can check `productionReady`
+ * during deployment preflight or health checks.
+ */
+export function getEncryptionPreflightStatus(): EncryptionPreflightStatus {
+  const env = process.env.NODE_ENV ?? "development";
+  const hasPrimary = Boolean(process.env.ENCRYPTION_KEY?.trim());
+  const hasPrev = Boolean(process.env.ENCRYPTION_KEY_PREVIOUS?.trim());
+  const hasFallback = Boolean(process.env.NEXTAUTH_SECRET?.trim());
+  const warnings: string[] = [];
+
+  if (!hasPrimary) {
+    if (env === "production") {
+      warnings.push("ENCRYPTION_KEY is not configured; sensitive encryption operations will fail closed.");
+    } else {
+      warnings.push("ENCRYPTION_KEY is not set; using non-production fallback key.");
+    }
+  }
+  if (hasPrimary && (process.env.ENCRYPTION_KEY?.trim().length ?? 0) < 32) {
+    warnings.push("ENCRYPTION_KEY should be at least 32 characters (256 bits of entropy recommended).");
+  }
+
+  return {
+    configured: hasPrimary || (env !== "production" && hasFallback),
+    productionReady: hasPrimary && (process.env.ENCRYPTION_KEY?.trim().length ?? 0) >= 32,
+    usingFallback: !hasPrimary,
+    keyVersion: activeEncryptionKeyVersion(),
+    hasRotationKey: hasPrev,
+    environment: env,
+    warnings,
+  };
 }
 
 export function activeEncryptionKeyVersion(): string {

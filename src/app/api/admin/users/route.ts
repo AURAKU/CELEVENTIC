@@ -124,11 +124,19 @@ export async function DELETE(req: Request) {
     assertUserModificationAllowed(session.user.role as UserRole, target.role);
 
     const result = await adminService.deleteUser(id, session.user.id);
+    const actualAction =
+      result && "lifecycleAction" in result && result.lifecycleAction === "SUSPENDED"
+        ? "UPDATE"
+        : "DELETE";
     await createAuditLog({
       userId: session.user.id,
-      action: "DELETE",
+      action: actualAction,
       entity: "user",
       entityId: id,
+      details: {
+        lifecycleAction:
+          result && "lifecycleAction" in result ? result.lifecycleAction : "PERMANENTLY_DELETED",
+      },
     });
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
