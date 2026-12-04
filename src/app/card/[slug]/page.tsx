@@ -28,6 +28,7 @@ import {
 import { resolveCeleCardGrant } from "@/services/digital-business-card/celecard-access.service";
 import { CELECARD_DUMMY_LIVE_FALLBACK, viewerMayOpenDummyLive } from "@/lib/digital-business-card/demo-live-access";
 import { celeYouGuestShareUsername } from "@/services/digital-business-card/username.service";
+import { resolvePublicProfileActionsForUser } from "@/services/ecosystem/public-profile-actions.service";
 
 export const dynamic = "force-dynamic";
 
@@ -99,8 +100,11 @@ export default async function DigitalBusinessCardPage({
   }
 
   const jar = await cookies();
-  const grant = await resolveCeleCardGrant(card.id, jar.get(celeCardGrantCookieName(card.id))?.value);
-  const shareUsername = await celeYouGuestShareUsername(card);
+  const [grant, shareUsername, publicActions] = await Promise.all([
+    resolveCeleCardGrant(card.id, jar.get(celeCardGrantCookieName(card.id))?.value),
+    celeYouGuestShareUsername(card),
+    resolvePublicProfileActionsForUser(card.userId),
+  ]);
 
   return (
     <DigitalCardPublicView
@@ -109,6 +113,7 @@ export default async function DigitalBusinessCardPage({
         username: shareUsername,
       }}
       origin={celeYouGuestOrigin(await getServerAppUrl())}
+      publicActions={publicActions}
     />
   );
 }

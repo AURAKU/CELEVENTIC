@@ -166,3 +166,27 @@ test("Global search service source does not query user email or phone substrings
   assert.ok(!src.includes("phone: { contains"), "must not enumerate users by phone substring");
   assert.ok(src.includes('status: "ACTIVE"'), "must restrict user search to ACTIVE accounts");
 });
+
+test("CeleMe public profile integration enforces privacy gating, custom SVG icon, and fail-closed financial actions", () => {
+  const cardViewSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/digital-business-card/digital-card-public-view.tsx"),
+    "utf8"
+  );
+  assert.ok(cardViewSrc.includes('iconId="celeme-bubble"'), "public CeleYou profile must use custom CeleMe SVG icon");
+  assert.ok(cardViewSrc.includes("/api/v2/celeme/profile-action"), "public profile Message action must route through validated profile-action gateway");
+
+  const actionsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/services/ecosystem/public-profile-actions.service.ts"),
+    "utf8"
+  );
+  assert.ok(actionsSrc.includes('messagingPolicy !== "NOBODY"'), "must respect recipient NOBODY privacy policy");
+  assert.ok(actionsSrc.includes('isEcosystemFeatureEnabled("liveInternalTransfers")'), "Send Money must remain feature-gated");
+
+  const messagesSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/dashboard/messages/messages-client.tsx"),
+    "utf8"
+  );
+  assert.ok(messagesSrc.includes("CeleMe"), "customer-facing messaging header must adopt CeleMe brand");
+  assert.ok(messagesSrc.includes('iconId="celeme-bubble"'), "CeleMe header must render original custom SVG icon");
+  assert.ok(messagesSrc.includes("/api/messages"), "must preserve legacy messaging history and threads");
+});

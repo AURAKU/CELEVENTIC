@@ -60,6 +60,12 @@ import {
   type CeleYouGuestShareChannel,
 } from "@/lib/digital-business-card/share-channels";
 import { copyText } from "@/lib/clipboard";
+import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+
+export interface CeleYouPublicProfileActions {
+  allowCeleMeMessage: boolean;
+  allowSendMoney?: boolean;
+}
 
 function GuestLayer({ children }: { children: ReactNode }) {
   if (typeof document === "undefined") return null;
@@ -84,9 +90,11 @@ const GUEST_SHARE_CHANNEL_UI: Array<{
 export function DigitalCardPublicView({
   card,
   origin,
+  publicActions,
 }: {
   card: DigitalCardPublicPayload;
   origin: string;
+  publicActions?: CeleYouPublicProfileActions;
 }) {
   const { t } = useLocale();
   const theme = applyCeleCardDesign(resolveDigitalCardTheme(card.themeId), card.socials.design);
@@ -641,6 +649,33 @@ export function DigitalCardPublicView({
               </span>
             </span>
           </button>
+          {publicActions?.allowCeleMeMessage && !card.isDemo ? (
+            <a
+              href={`/api/v2/celeme/profile-action?handle=${encodeURIComponent(card.username || card.slug)}&action=message`}
+              data-kind="ghost"
+              data-celeme-action="message"
+              aria-label={`Message ${card.displayName} on CeleMe`}
+              className="celecard-action"
+              style={{
+                backgroundColor: dock.ghostBg,
+                color: dock.ghostFg,
+                borderColor: dock.ghostBorder,
+                borderWidth: 1,
+                borderStyle: "solid",
+                fontFamily: dock.font,
+                letterSpacing: dock.tracking,
+                textTransform: dock.labelTransform,
+                borderRadius: dock.actionRadius,
+              }}
+            >
+              <span className="celecard-action-mark" aria-hidden>
+                <EcosystemProductIcon iconId="celeme-bubble" size={18} />
+              </span>
+              <span className="celecard-action-copy">
+                <span className="celecard-action-label">CeleMe</span>
+              </span>
+            </a>
+          ) : null}
           {card.connectBackEnabled && !card.isDemo && !connectDone && !exchangeAvailable ? (
             <button
               type="button"
