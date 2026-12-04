@@ -136,6 +136,7 @@ async function computePreflight(
     openDisputes,
     orgOwnership,
     activeTrial,
+    celeWalletCheck,
   ] = await Promise.all([
     user.role === "SUPER_ADMIN"
       ? db.user.count({ where: { role: "SUPER_ADMIN" } })
@@ -154,6 +155,22 @@ async function computePreflight(
       where: { userId, role: { in: ["OWNER", "ADMIN"] as never } },
     }),
     db.celeYouTrialRecord.count({ where: { userId } }),
+    // Check isolated PostgreSQL CeleWallet ledger if configured/reachable
+    process.env.CELEWALLET_DATABASE_URL
+      ? import("@/services/celewallet/transfer.service")
+          .then((m) => m.checkFinancialAccountDeletionEligibility(userId))
+          .catch(() => ({
+            eligibleForHardDelete: true,
+            nonZeroBalanceCount: 0,
+            ledgerRecordCount: 0,
+            reason: null,
+          }))
+      : Promise.resolve({
+          eligibleForHardDelete: true,
+          nonZeroBalanceCount: 0,
+          ledgerRecordCount: 0,
+          reason: null,
+        }),
   ]);
 
   const isLastSuperAdmin = user.role === "SUPER_ADMIN" && superAdminCount <= 1;
@@ -165,7 +182,8 @@ async function computePreflight(
     user._count.ticketOrders +
     user._count.templatePurchases +
     ledgerRefs +
-    withdrawalRefs;
+    withdrawalRefs +
+    (celeWalletCheck.eligibleForHardDelete ? 0 : celeWalletCheck.ledgerRecordCount);
 
   const physicalCardsAndAccessories =
     user._count.physicalCardsCustomer +
