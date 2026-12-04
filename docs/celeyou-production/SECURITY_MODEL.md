@@ -84,7 +84,7 @@ Already in place and re-verified: `contextIsolation: true`, `nodeIntegration: fa
 (803-entry `app.asar` scan); credentials and pairing codes are redacted from diagnostics.
 
 **Residual / release-blocking (documented, not hidden):**
-- **Electron 35.7.5 is out of support** with 45 open advisories (12 high). Not changed in this checkpoint (uncontrolled major upgrade was prohibited);
+- **Resolved in Phase 9.1:** Electron 35.7.5 (out of support, 45 advisories) was upgraded to **43.9.1** (0 Electron advisories). Historical note: it was not changed in the original checkpoint (uncontrolled major upgrade was prohibited);
   a controlled upgrade is shown feasible in `RELEASE_ENGINEERING.md` §3. **Do not distribute** until done.
 - Windows/Linux not tested; no code signing/notarization (procedure only); `--remote-debugging-port` is accepted by Electron if an operator passes it
   (used for acceptance automation) — installed builds are launched by the OS without it.

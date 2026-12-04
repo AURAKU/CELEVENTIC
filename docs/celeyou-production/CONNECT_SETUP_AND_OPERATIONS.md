@@ -110,7 +110,7 @@ are ABI-stable. The two runtimes get **separate dependency trees**, so one build
 | Runtime | Tree | ABI (this repo) | How it is built |
 |---|---|---|---|
 | Standalone agent (Node) | `agent/node_modules` | Node 24 → 137 | `cd agent && npm ci` (install scripts compile for the running Node) |
-| Desktop app (Electron 35.7.5) | `desktop/node_modules` (its own copy of the agent) | Electron → 133 | `cd desktop && npm ci && npm run rebuild:native` |
+| Desktop app (Electron 43.9.1) | `desktop/node_modules` (its own copy of the agent) | Electron → 148 | `cd desktop && npm ci && npm run rebuild:native` |
 | Packaged installer | inside the `.app`/installer | 133, **per CPU architecture** | `electron-builder` (`npmRebuild: true`, `asarUnpack: **/*.node`) |
 
 ```bash
@@ -211,7 +211,7 @@ encoding disabled → replug → rediscovery with no duplicate device row → no
 |---|---|
 | Apple Developer ID certificate + notarization credentials | Missing |
 | Windows Authenticode certificate (EV recommended) | Missing |
-| **Electron upgrade** (35.7.5 is out of support, with open advisories) and re-acceptance | Required — feasibility confirmed, not applied |
+| **Electron upgrade** (35.7.5 → 43.9.1) | **Done in Phase 9.1** — 0 Electron advisories; natives verified (dev and packaged `.app`, ABI 148) |
 | At least one reader physically verified (PC/SC CCID writer) | None verified |
 | Windows and Linux builds exercised | Not tested |
 | Staging pairing of a packaged build | Not done |

@@ -22,7 +22,7 @@ readers), which is why it is `SDK_REQUIRED`.
 | Format | same | Implemented, **gated**; not exercised |
 | Permanent lock | same | Capability `UNKNOWN` — never advertised as supported; blocked by gate |
 | Backend default-deny gate, signed commands, replay protection | `device-gate.ts`, agent client | Implemented + tested |
-| Native module load (Node 24 isolated; Electron ABI 133 in-repo) | `@pokusew/pcsclite@0.6.0` | Verified to load; **no reader attached** |
+| Native module load (Node 24 isolated; Electron 43.9.1 ABI 148 in-repo) | `@pokusew/pcsclite@0.6.0` | Verified to load; **no reader attached** |
 | Packaged unsigned macOS arm64 app with unpacked `pcsclite.node` | `electron-builder.yml` | Built; not launched |
 
 ## 3. Platform notes
@@ -39,7 +39,7 @@ First plug-in may show no permission prompt for CCID; if the OS has claimed the 
 
 ## 4. Electron / native dependency concerns
 
-- `pcsclite` is a node-gyp addon: it is tied to the **Electron** ABI (133 for Electron 35.7.5). Upgrading Electron requires rebuilding and re-running acceptance.
+- `pcsclite` is a node-gyp addon: it is tied to the **Electron** ABI (148 for Electron 43.9.1; the earlier 35.7.5 / ABI 133 line is retired). Upgrading Electron requires rebuilding and re-running acceptance.
 - Heartbeat reports agent version, Electron version and ABI so a mismatch is visible in the Hub.
 - A repository path **with spaces** breaks `node-gyp`; package from a space-free checkout.
 - Do not ship dev `node_modules` symlinks (`file:../agent`); `install-links=true` copies the agent for packaging.

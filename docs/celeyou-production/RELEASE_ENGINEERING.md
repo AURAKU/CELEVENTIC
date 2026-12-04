@@ -31,20 +31,20 @@ is machine-local and invisible to reviewers; it must not be used to hide require
 | `node-hid` | 3.4.0 | N-API prebuilds | ABI-stable across Node/Electron. |
 | `serialport` | 13.0.0 | N-API prebuilds | ABI-stable. |
 | `usb` | 2.19.2 | N-API prebuilds | ABI-stable. |
-| `electron` | 35.7.5 (exact) | — | Node 22.16.0, ABI 133. **Out of support — see §3.** |
+| `electron` | 43.9.1 (exact) | — | Node 24.23.0, ABI 148. Supported line (upgraded from 35.7.5 in Phase 9.1 — see §3). |
 | `electron-builder` | 26.18.0 (exact) | — | build-time only |
 
 `engines`: Node `>=22 <25` for both packages. `agent/package.json` has `files: ["dist/**/*"]` and `prepare: npm run build`, so
 `dist` is a generated product (untracked) that is rebuilt on install of the `file:` dependency.
 
-**Isolation rule.** The standalone agent (Node 24, ABI 137) and the Electron app (ABI 133) have **separate `node_modules`
+**Isolation rule.** The standalone agent (Node 24, ABI 137) and the Electron app (ABI 148) have **separate `node_modules`
 trees**; `desktop` installs its own *copy* of the agent (`install-links=true`). Rebuilding `pcsclite` for Electron touches only
 `desktop/node_modules`, so it cannot break the agent, and `npm ci` in the agent cannot break Electron.
 
 | Runtime | Built by | Proof |
 |---|---|---|
 | Agent under Node | `cd agent && npm ci` | `require()` of all four modules under Node 24 (ABI 137) |
-| Electron (development) | `cd desktop && npm ci && npm run rebuild:native` | `npm run verify:native` (loads modules under Electron's runtime, ABI 133) |
+| Electron (development) | `cd desktop && npm ci && npm run rebuild:native` | `npm run verify:native` (loads modules under Electron's runtime, ABI 148) |
 | Installer | `electron-builder` (`npmRebuild: true`, `asarUnpack: **/*.node`) | `npm run verify:native -- --packaged <app>` (also checks CPU architecture) |
 
 A fresh `npm ci` in `desktop` leaves `pcsclite` built for the *host Node* ABI; `verify:native` **correctly fails** until
@@ -66,7 +66,9 @@ Update process (also in `CONNECT_SETUP_AND_OPERATIONS.md` §5): change exact pin
 | `desktop` production dependencies (`--omit=dev`) | **0 vulnerabilities** |
 | `desktop` all dependencies | 9 findings (6 moderate, 3 high): `electron` (direct), `extract-zip` (via electron), `tar` (build tooling), and the `electron-builder` family (moderate) |
 
-### Electron — RELEASE-BLOCKING for distribution (not for local development acceptance)
+### Electron — historical blocker, RESOLVED in Phase 9.1 (upgraded to 43.9.1)
+
+> **Update (Phase 9.1):** `electron` is now pinned to **43.9.1** (Node 24.23.0, ABI 148); `npm audit` shows 0 Electron advisories; natives verified in development and in an unsigned packaged `.app` (`verify:native -- --packaged`, all four modules OK, arm64). The text below is the original analysis and is kept for the record.
 
 - Installed: **35.7.5**. The supported lines on 2026-12-04 are the newest three majors: **43.9.1, 44.12.1, 45.6.1**
   (`npm view electron versions`). 35.x receives no security fixes.

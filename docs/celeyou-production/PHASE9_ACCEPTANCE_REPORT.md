@@ -1,6 +1,6 @@
 # Phase 9 — Hardware Compatibility, Hardening & Local Acceptance: Engineering Report
 
-Date: 2026-12-04 · Branch `feature/celeyou-production-hub` · Baseline `458a4b94` · Dev workstation: macOS (Darwin, arm64), Node 24.21.0 (ABI 137), Electron 35.7.5 (ABI 133)
+Date: 2026-12-04 · Branch `feature/celeyou-production-hub` · Baseline `458a4b94` · Dev workstation: macOS (Darwin, arm64), Node 24.21.0 (ABI 137), Electron 43.9.1 (ABI 148; upgraded from 35.7.5 in Phase 9.1)
 
 Scope guardrails honoured: `main` untouched · `prisma/production.db` does not exist here and was never accessed · no production credentials · the dev workstation was paired
 only to `http://localhost:3000` (isolated dev DB) · nothing deployed, merged or pushed · no simulator in the acceptance flow · **no physical NFC card was encoded, formatted or locked** ·
@@ -17,8 +17,8 @@ Classification legend: **COMPLETE — VERIFIED** · **IMPLEMENTED — TESTING PE
 |---|---|---|---|
 | 1 | Diff review (unintended changes, duplication, secrets, artifacts, impact) | **COMPLETE — VERIFIED** | Full diff scanned for credentials/tokens/keys/production-DB references: none added. No db files tracked. `agent/dist` (generated) untracked. Two real defects found in review and fixed (reconcile forgery, dispatch re-gate — below). |
 | 2 | Dependency reproducibility | **COMPLETE — VERIFIED** (macOS arm64) | Lockfiles tracked and consistent; exact pins for Electron/electron-builder/native modules; `engines`; clean-room `npm ci` OK for both packages. No lockfile exclusion remains in `.gitignore` or `.git/info/exclude`. |
-| 3 | Deterministic native ABI strategy | **COMPLETE — VERIFIED** (macOS arm64) | Separate trees per runtime; `verify:native` (tripwire fails before rebuild, passes after; agent tree unaffected); packaged `.app` verified (Mach-O arm64, ABI 133); actionable `[CATEGORY]` diagnostics. Windows/Linux **not tested**. |
-| 4 | Desktop identity & security review | **COMPLETE — VERIFIED** (software) / **BLOCKED** (Electron 35.7.5 out of support) | 7 findings fixed and verified live in the real Electron window (`SECURITY_MODEL.md` §5). Electron upgrade is **release-blocking for distribution**; feasibility measured (43.9.1 and 45.6.1 rebuild and load all natives), not applied by design. |
+| 3 | Deterministic native ABI strategy | **COMPLETE — VERIFIED** (macOS arm64) | Separate trees per runtime; `verify:native` (tripwire fails before rebuild, passes after; agent tree unaffected); packaged `.app` verified (Mach-O arm64; ABI 133 originally, re-verified on Electron 43.9.1 / ABI 148 in Phase 9.1); actionable `[CATEGORY]` diagnostics. Windows/Linux **not tested**. |
+| 4 | Desktop identity & security review | **COMPLETE — VERIFIED** (software); Electron out-of-support blocker **RESOLVED** (43.9.1) | 7 findings fixed and verified live in the real Electron window (`SECURITY_MODEL.md` §5). Electron upgrade is **release-blocking for distribution**; feasibility measured (43.9.1 and 45.6.1 rebuild and load all natives), not applied by design. |
 | 5 | USB hot-plug acceptance | **PARTIALLY IMPLEMENTED** (PHYSICAL, core path verified) | Removal and re-plug captured at 11:00 UTC; second removal at 13:35:59 UTC captured and the Hub's disconnected state verified (below). A short 7 s glitch at 13:24 was **not** reflected in the Hub. Second reconnect, 3× repeat, open-job and Connect-offline cases not yet exercised. |
 | 6 | `0416:8020` classification | **COMPLETE — VERIFIED** (software) | **SDK_REQUIRED — NFC capabilities unverified**; no RF/chip/write capability inferred; live capabilities `UNKNOWN` (not "unsupported"); chip/OS claims removed from seed and agent; seven-rung evidence ladder documented. Passive card observation **not run** (needs the administrator + spare card). |
 | 7 | Manual fallback | **IMPLEMENTED — TESTING PENDING** | UI renders the approved destination and the attestation form (button disabled until attested); server compares the pasted URL and refuses mismatches; four states distinct. **No attestation was submitted** and no physical encoding happened. |
@@ -99,8 +99,8 @@ A passive Interrupt-IN observation with a spare card (`agent/tools/passive-hid-o
 ## Desktop security and Electron
 
 Seven findings fixed and verified in the real Electron window (CSP active, hostile USB strings inert, popups/navigation blocked, HTTP to a remote host refused, `require/process/Buffer` absent
-in the renderer, vault in the dedicated `CeleYou Connect` data directory). Electron **35.7.5 is out of support (supported: 43/44/45) with 45 advisories (12 high)**; the upgrade was deliberately **not**
-performed. A throwaway-copy trial showed 43.9.1 and 45.6.1 both rebuild and load all four native modules. **Release-blocking for distribution; not blocking local development acceptance.**
+in the renderer, vault in the dedicated `CeleYou Connect` data directory). Electron **35.7.5 was out of support (supported: 43/44/45) with 45 advisories (12 high)**; the upgrade was deliberately **not**
+performed in the original checkpoint and **was completed in Phase 9.1 (43.9.1, 0 Electron advisories)**. A throwaway-copy trial showed 43.9.1 and 45.6.1 both rebuild and load all four native modules. **Release-blocking for distribution; not blocking local development acceptance.**
 Details: `SECURITY_MODEL.md` §5, `RELEASE_ENGINEERING.md` §3.
 
 ## Gate results (2026-12-04)
@@ -161,6 +161,7 @@ Not run / not passing: full-repository ESLint (changed files only), Windows/Linu
 - **NTAG213 Standard Enforced:** `STANDARD_PRODUCTION_NFC_CHIP = "NTAG213"` with extensible `CHIP_MEMORY_PROFILES` (`NTAG213/215/216`, Ultralight, Type 4/5) in `src/lib/celeyou-production/ndef.ts` and upgraded `PcscNfcAdapter` (`pcsc-adapter.ts`) validating available NDEF capacity (137 B, never 180 B physical), existing content, CC writability, static/dynamic lock bits, `CFG0.AUTH0` password protection, pre-write URI decode, exact readback, and card identity consistency.
 - **English & Chinese OEM SDK Research (`VID 0416`, `PID 8020`):**
   - `0416` is Winbond / Nuvoton Technology Corp. (MCU vendor). `0416:8020` is **not** registered in the Linux USB ID Repository as a standard NFC/RFID reader and has **no official OEM SDK, no documented HID protocol, no macOS Apple Silicon driver/library, and no verified open-source NTAG213/NDEF integration** in English or Chinese technical/OEM repositories.
+  - **Evidence basis (read carefully):** *Verified on this hardware:* `0416:8020` enumerates as a single 64-byte vendor-defined HID IN/OUT pipe with **no CCID/smart-card interface**, so macOS PC/SC (`pcscd`) cannot see it; Stage 1 passive observation produced no unsolicited reports. *Established by research, not by an exhaustive proof:* no official SDK, protocol document or verified open-source NTAG213/NDEF integration was **found**. Absence of a public SDK cannot be proven; the only way to obtain one is to contact the reader's seller/OEM (see next action). The registry therefore keeps this device as `SDK_REQUIRED` (not permanently "unsupported").
   - **Verdict:** No compatible documented SDK exists; a manufacturer-specific adapter cannot be safely implemented without official vendor protocol specs or a signed SDK; NTAG213 NDEF read/write/readback on `0416:8020` remains **UNVERIFIED / BLOCKED**.
   - **Recommended Replacement Hardware:** Standard **PC/SC CCID 13.56 MHz** writer — **ACS ACR1252U** (`072f:223b`, primary), **ACS ACR1552U**, **ACS ACR122U** (`072f:2200`), **Identiv uTrust 3700 F**, or **HID OMNIKEY 5022** — all natively compatible with macOS Apple Silicon, Windows, and CeleYou Connect's existing `PcscNfcAdapter`.
 - **Passive HID Observation (`0416:8020`):**
@@ -186,6 +187,8 @@ Not run / not passing: full-repository ESLint (changed files only), Windows/Linu
 | `migrations:validate:sqlite` & `migrations:test:sqlite` | **Pass** (37 migrations) |
 | Desktop `verify:native` (Electron `43.9.1`, ABI `148`, darwin-arm64) | **NATIVE RUNTIME OK** (all 4 modules) |
 | Desktop `npm audit` | **0 Electron advisories** (0 runtime vulns) |
+| Packaged unsigned `.app` (Electron 43.9.1, arm64, built from a `/tmp` copy; `verify-native-runtime.cjs --packaged`) | **NATIVE RUNTIME OK** (`@pokusew/pcsclite`, `node-hid`, `serialport`, `usb`) |
+| Standalone agent `pcsclite` (Node 24, ABI 137) and desktop (Electron, ABI 148) | Both load (separate trees; agent ABI mismatch found and rebuilt) |
 | Isolated `next build` (`NODE_OPTIONS=--max-old-space-size=5120`, dev DB) | **Exit 0** |
 
 ### 5. Remaining Physical Actions Required from Administrator
