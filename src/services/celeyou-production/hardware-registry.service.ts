@@ -1,7 +1,14 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_TABLE_LIMIT, parsePaginationInput, paginatedResult } from "@/lib/pagination";
-import { ProductionHubError, redactSensitiveDiagnosticData } from "@/lib/celeyou-production/errors";
+import {
+  ADMIN_TABLE_LIMIT,
+  parsePaginationInput,
+  paginatedResult,
+} from "@/lib/pagination";
+import {
+  ProductionHubError,
+  redactSensitiveDiagnosticData,
+} from "@/lib/celeyou-production/errors";
 import type { HardwareCompatibilityStatus } from "@/lib/celeyou-production/types";
 import { recordProductionAuditEvent } from "./audit.service";
 import { ensureProductionHubBaselineDefaults } from "./seed-defaults.service";
@@ -16,7 +23,7 @@ export async function listHardwareCompatibilityAndDevices(input: {
   await ensureProductionHubBaselineDefaults();
   const { page, limit, skip } = parsePaginationInput(
     { page: input.page, limit: input.limit },
-    { limit: ADMIN_TABLE_LIMIT }
+    { limit: ADMIN_TABLE_LIMIT },
   );
 
   const where: Prisma.HardwareCompatibilityWhereInput = {};
@@ -40,7 +47,11 @@ export async function listHardwareCompatibilityAndDevices(input: {
   const [profiles, total, attachedDevices] = await Promise.all([
     prisma.hardwareCompatibility.findMany({
       where,
-      orderBy: [{ compatibilityStatus: "asc" }, { manufacturer: "asc" }, { model: "asc" }],
+      orderBy: [
+        { compatibilityStatus: "asc" },
+        { manufacturer: "asc" },
+        { model: "asc" },
+      ],
       skip,
       take: limit,
     }),
@@ -49,7 +60,15 @@ export async function listHardwareCompatibilityAndDevices(input: {
       orderBy: [{ isConnected: "desc" }, { lastSeenAt: "desc" }],
       take: 40,
       include: {
-        workstation: { select: { id: true, code: true, name: true, status: true } },
+        workstation: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
+            lastHeartbeatAt: true,
+          },
+        },
         compatibility: {
           select: {
             id: true,
@@ -87,28 +106,37 @@ export async function listHardwareCompatibilityAndDevices(input: {
       })),
       total,
       page,
-      limit
+      limit,
     ),
-    connectedDevices: attachedDevices.map((d) => ({
-      ...d,
-      capabilities: (() => {
-        try {
-          return JSON.parse(d.capabilitiesJson) as Record<string, string>;
-        } catch {
-          return {};
-        }
-      })(),
-      diagnostics: (() => {
-        try {
-          return JSON.parse(d.diagnosticsJson) as Record<string, unknown>;
-        } catch {
-          return {};
-        }
-      })(),
-      lastSeenAt: d.lastSeenAt?.toISOString() ?? null,
-      createdAt: d.createdAt.toISOString(),
-      updatedAt: d.updatedAt.toISOString(),
-    })),
+    connectedDevices: attachedDevices.map((d) => {
+      const workstationOnline =
+        d.workstation?.status === "ACTIVE" &&
+        Boolean(d.workstation.lastHeartbeatAt) &&
+        Date.now() - d.workstation.lastHeartbeatAt!.getTime() <= 90_000;
+      return {
+        ...d,
+        // Stored flag is only trustworthy while the owning workstation is heartbeating.
+        isConnected: d.isConnected && workstationOnline,
+        staleConnection: d.isConnected && !workstationOnline,
+        capabilities: (() => {
+          try {
+            return JSON.parse(d.capabilitiesJson) as Record<string, string>;
+          } catch {
+            return {};
+          }
+        })(),
+        diagnostics: (() => {
+          try {
+            return JSON.parse(d.diagnosticsJson) as Record<string, unknown>;
+          } catch {
+            return {};
+          }
+        })(),
+        lastSeenAt: d.lastSeenAt?.toISOString() ?? null,
+        createdAt: d.createdAt.toISOString(),
+        updatedAt: d.updatedAt.toISOString(),
+      };
+    }),
   };
 }
 
@@ -133,16 +161,22 @@ export async function upsertHardwareCompatibilityProfile(input: {
   knownLimitations?: string | null;
   actorUserId: string;
 }) {
-  if (input.compatibilityStatus === "VERIFIED" && !input.testedAdapterVersion?.trim()) {
+  if (
+    input.compatibilityStatus === "VERIFIED" &&
+    !input.testedAdapterVersion?.trim()
+  ) {
     throw new ProductionHubError(
       "DESTINATION_INVALID",
-      "Hardware cannot be marked VERIFIED without recording testedAdapterVersion."
+      "Hardware cannot be marked VERIFIED without recording testedAdapterVersion.",
     );
   }
-  if (input.compatibilityStatus === "READ_ONLY" && (input.canWrite || input.canNdef)) {
+  if (
+    input.compatibilityStatus === "READ_ONLY" &&
+    (input.canWrite || input.canNdef)
+  ) {
     throw new ProductionHubError(
       "DEVICE_READ_ONLY",
-      "READ_ONLY devices cannot declare write or NDEF encoding capability."
+      "READ_ONLY devices cannot declare write or NDEF encoding capability.",
     );
   }
 
@@ -191,7 +225,8 @@ export async function upsertHardwareCompatibilityProfile(input: {
       canLock: input.canLock,
       testedAdapterVersion: input.testedAdapterVersion?.trim() || null,
       compatibilityStatus: input.compatibilityStatus,
-      lastVerifiedAt: input.compatibilityStatus === "VERIFIED" ? now : undefined,
+      lastVerifiedAt:
+        input.compatibilityStatus === "VERIFIED" ? now : undefined,
       knownLimitations: input.knownLimitations?.trim() || null,
     },
   });
@@ -242,12 +277,19 @@ export async function triageUnknownUsbDevice(input: {
         registryMatch.canFormat ? "FORMAT" : null,
       ].filter(Boolean),
       blockedOperations: [
-        !registryMatch.canWrite ? "WRITE_NDEF (unsupported or read-only)" : null,
+        !registryMatch.canWrite
+          ? "WRITE_NDEF (unsupported or read-only)"
+          : null,
         !registryMatch.canLock ? "PERMANENT_LOCK (not verified)" : null,
       ].filter(Boolean),
-      driverGuidance: registryMatch.driverRequirements ?? "Follow registered adapter instructions.",
+      driverGuidance:
+        registryMatch.driverRequirements ??
+        "Follow registered adapter instructions.",
       writePermittedWithoutVerification: false,
-      redactedDiagnosticBundle: redactSensitiveDiagnosticData({ input, matched: registryMatch.id }),
+      redactedDiagnosticBundle: redactSensitiveDiagnosticData({
+        input,
+        matched: registryMatch.id,
+      }),
     };
   }
 

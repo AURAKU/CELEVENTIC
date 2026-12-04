@@ -1,4 +1,6 @@
 import type { DeviceDescriptor, INfcAdapter } from "./adapters/types";
+/** Version of this agent package (reads agent/package.json relative to src/ or dist/). */
+export declare function getAgentVersion(): string;
 export type StoredWorkstationCredentials = {
     serverBaseUrl: string;
     workstationId: string;

@@ -32,12 +32,16 @@
 
 ## 3. Initial Hardware Compatibility Matrix (Honest Current Status)
 
-> **Notice:** As of Phase 8 software completion, **zero physical USB NFC readers are connected or verified in this workspace**. Candidate devices are seeded in the live `HardwareCompatibility` registry strictly as `UNTESTED`, `READ_ONLY`, or `UNSUPPORTED` until physical hardware-in-the-loop (HIL) acceptance tests pass. Adapter A (`pcsc`), Adapter B (`usb-hid`), Adapter C (`usb-serial`), Adapter D (`native-usb`), Adapter E (`manufacturer-sdk`), Adapter F (`browser-web`), and Adapter G (`simulator`, disabled in production) are implemented, unit/integration tested, and accessible through `/admin/celeyou/production/devices`.
+> **Notice (updated Phase 9, 2026-12-04):** **One** physical USB reader has been enumerated on the development workstation — a proprietary multi-frequency HID reader/copier (`0416:8020`, see the first matrix row). It is classified **`SDK_REQUIRED`** and is **blocked for NDEF read/write/verify** by both the agent and the backend gate. **No reader has been physically verified (`VERIFIED`) for NFC encoding yet**; every PC/SC candidate below remains `UNTESTED` until the physical acceptance checklist (`HARDWARE_ACCEPTANCE_CHECKLIST.md`) is completed and recorded. "Detected" never means "supported".
+
+Adapters A (`pcsc`), B (`usb-hid`), C (`usb-serial`), D (`native-usb`), E (`manufacturer-sdk`), F (`browser-web`) and G (`simulator`, disabled in production) are implemented, unit/integration tested, and surfaced at `/admin/celeyou/production/devices`.
 
 | Manufacturer | Model | Protocol / Adapter | Frequency | Status | Notes |
 |---|---|---|---|---|---|
+| Nuvoton / generic (reports as "RFID Reader") | `0416:8020` multi-frequency RFID reader/copier | USB HID vendor frame (`usb-hid`), 64-byte Interrupt IN/OUT, **no CCID / no PC/SC** | LF + 13.56 MHz (marketed) | **SDK_REQUIRED** (physically enumerated) | Observed on macOS as `AppleUserUSBHostHIDDevice`; 0 PC/SC readers; no serial port. Protocol undocumented → **not** classified permanently unsupported; a vendor SDK/protocol document would allow re-evaluation. Passive observation only (no output/feature reports). Retain for future SDK work; use a PC/SC reader for NDEF production. |
 | ACS | ACR122U | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | Standard CCID reader/writer; requires HIL verification with NTAG213/215/216 on macOS & Windows. |
-| ACS | ACR1252U | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | NFC Forum certified PC/SC reader/writer; candidate for primary production workstation. |
+| ACS | ACR1252U | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | NFC Forum certified PC/SC reader/writer; recommended first purchase. Not owned/tested. |
+| ACS | ACR1552U | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | Recommended alternative; product ID to be recorded at first physical enumeration. Not owned/tested. |
 | Identiv | uTrust 3700 F / 4701 F | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | Standard CCID/PC/SC contactless writer. |
 | HID Global | OMNIKEY 5022 / 5427 CK | PC/SC (`pcsc`) | 13.56 MHz | **UNTESTED** (Candidate) | CCID contactless smart card reader; 5427 CK supports CCID + keyboard wedge modes. |
 | Generic | USB 13.56 MHz Keyboard Wedge | USB HID (`usb-hid`) | 13.56 MHz | **READ_ONLY** | Outputs UID as keystrokes only; cannot write NDEF URLs. |

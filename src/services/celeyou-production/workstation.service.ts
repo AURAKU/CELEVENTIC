@@ -104,6 +104,23 @@ export async function listWorkstations(input: {
         osPlatform: ws.osPlatform,
         osArch: ws.osArch,
         appVersion: ws.appVersion,
+        agentRuntime: (() => {
+          try {
+            const caps = JSON.parse(ws.capabilitiesJson) as {
+              protocolVersion?: string;
+              diagnostics?: { agentVersion?: string; runtime?: { node?: string; electron?: string | null; abi?: string } };
+            };
+            return {
+              protocolVersion: caps.protocolVersion ?? null,
+              agentVersion: caps.diagnostics?.agentVersion ?? null,
+              nodeVersion: caps.diagnostics?.runtime?.node ?? null,
+              electronVersion: caps.diagnostics?.runtime?.electron ?? null,
+              abi: caps.diagnostics?.runtime?.abi ?? null,
+            };
+          } catch {
+            return null;
+          }
+        })(),
         status: ws.status,
         online,
         pairedAt: ws.pairedAt?.toISOString() ?? null,
@@ -140,7 +157,10 @@ export async function listWorkstations(input: {
               return {};
             }
           })(),
-          isConnected: d.isConnected,
+          // A reader only counts as connected while its workstation is itself online (fresh heartbeat).
+          // If the app stops heartbeating, the stored flag is stale and must not be shown as live.
+          isConnected: online && d.isConnected,
+          staleConnection: !online && d.isConnected,
           lastSeenAt: d.lastSeenAt?.toISOString() ?? null,
           compatibility: d.compatibility,
         })),

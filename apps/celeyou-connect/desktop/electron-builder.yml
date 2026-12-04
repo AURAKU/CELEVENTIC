@@ -6,6 +6,11 @@ directories:
 files:
   - dist/**/*
   - package.json
+# Native hardware modules (pcsclite, node-hid, serialport, usb) must live outside the asar archive
+# so the OS loader can dlopen them. They are rebuilt against Electron's ABI at package time.
+asarUnpack:
+  - "**/*.node"
+npmRebuild: true
 mac:
   category: public.app-category.utilities
   # Signing & notarization require valid Apple Developer ID certificates (BLOCKED until supplied)

@@ -106,6 +106,10 @@ export async function getProductionAnalytics(input: {
       c.verificationStatus === "AUTO_VERIFIED" ||
       c.verificationStatus === "OPERATOR_ATTESTED"
   ).length;
+  // Machine read-back and human attestation are different strengths of evidence; never merge them silently.
+  const autoVerifiedCards = cards.filter((c) => c.verificationStatus === "AUTO_VERIFIED").length;
+  const operatorAttestedCards = cards.filter((c) => c.verificationStatus === "OPERATOR_ATTESTED").length;
+  const verificationFailedCards = cards.filter((c) => c.verificationStatus === "VERIFICATION_FAILED").length;
   const defectiveCards = cards.filter(
     (c) => c.qualityStatus === "QUARANTINED" || c.lifecycleStatus === "DEFECTIVE"
   ).length;
@@ -198,6 +202,9 @@ export async function getProductionAnalytics(input: {
     summary: {
       totalPhysicalCards: totalCards,
       verifiedCards,
+      autoVerifiedCards,
+      operatorAttestedCards,
+      verificationFailedCards,
       defectiveOrQuarantinedCards: defectiveCards,
       defectiveRatePct: totalCards > 0 ? Number(((defectiveCards / totalCards) * 100).toFixed(2)) : 0,
       totalEncodingOperations: totalOps,

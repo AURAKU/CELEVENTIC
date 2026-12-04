@@ -39,6 +39,26 @@ const CANDIDATE_HARDWARE = [
     knownLimitations: "Candidate device only. Physical acceptance run required on target OS before marking VERIFIED.",
   },
   {
+    manufacturer: "ACS",
+    model: "ACR1552U",
+    vendorId: "072f",
+    // Product ID intentionally not asserted: record it from the first physical enumeration, never from memory.
+    productId: null,
+    driverRequirements: "macOS native CCID; Windows ACS USB CCID driver; Linux pcscd + libacsccid1 (verify on the actual unit).",
+    osSupportJson: JSON.stringify(["macos-arm64", "macos-x64", "windows-x64", "windows-arm64", "linux-x64"]),
+    connectionProtocol: "PC/SC (NFC Forum CCID)",
+    adapterType: "pcsc",
+    supportedChipsJson: JSON.stringify(["NTAG213", "NTAG215", "NTAG216", "MIFARE_ULTRALIGHT", "ISO14443_4"]),
+    canRead: true,
+    canWrite: true,
+    canNdef: true,
+    canFormat: false,
+    canLock: false,
+    compatibilityStatus: "UNTESTED",
+    knownLimitations:
+      "Candidate device only (not owned/tested). Physical acceptance run required on target OS before marking VERIFIED. Product ID to be recorded at first enumeration. Permanent lock is never assumed.",
+  },
+  {
     manufacturer: "Identiv",
     model: "uTrust 3700 F",
     vendorId: "04e6",

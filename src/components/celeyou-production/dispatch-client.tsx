@@ -53,7 +53,7 @@ export function DispatchClient() {
         setRecipientName(json.data.readyToPackage[0].digitalCard?.displayName ?? "");
       }
       setDispatches(json.data.dispatches.items);
-      setTotalPages(json.data.dispatches.totalPages);
+      setTotalPages(json.data.dispatches.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dispatch queue.");
     } finally {

@@ -58,6 +58,13 @@ type WorkstationRow = {
   osPlatform: string | null;
   osArch: string | null;
   appVersion: string | null;
+  agentRuntime?: {
+    protocolVersion: string | null;
+    agentVersion: string | null;
+    nodeVersion: string | null;
+    electronVersion: string | null;
+    abi: string | null;
+  } | null;
   status: string;
   online: boolean;
   pairedAt: string | null;
@@ -97,7 +104,7 @@ export function WorkstationsClient() {
         throw new Error(json.error || "Failed to load workstations.");
       }
       setItems(json.data.items);
-      setTotalPages(json.data.totalPages);
+      setTotalPages(json.data.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load workstations.");
     } finally {
@@ -296,7 +303,11 @@ export function WorkstationsClient() {
                     )}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
-                    OS: {ws.osPlatform ?? "Not paired"} {ws.osArch ?? ""} · App v{ws.appVersion ?? "—"} ·
+                    OS: {ws.osPlatform ?? "Not paired"} {ws.osArch ?? ""} · Desktop v{ws.appVersion ?? "—"} · Agent v
+                    {ws.agentRuntime?.agentVersion ?? "—"}
+                    {ws.agentRuntime?.electronVersion ? ` · Electron ${ws.agentRuntime.electronVersion}` : ""}
+                    {ws.agentRuntime?.abi ? ` (ABI ${ws.agentRuntime.abi})` : ""} · Protocol v
+                    {ws.agentRuntime?.protocolVersion ?? "—"} ·
                     Last heartbeat: {ws.lastHeartbeatAt ? new Date(ws.lastHeartbeatAt).toLocaleString() : "Never"}
                   </div>
                 </div>

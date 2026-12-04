@@ -56,7 +56,7 @@ export function PrintStudioClient() {
       setProfiles(json.data.profiles);
       if (!profileId && json.data.profiles[0]?.id) setProfileId(json.data.profiles[0].id);
       setJobs(json.data.jobs.items);
-      setTotalPages(json.data.jobs.totalPages);
+      setTotalPages(json.data.jobs.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load print studio.");
     } finally {

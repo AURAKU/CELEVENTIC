@@ -1,0 +1,82 @@
+# Phase 9 — Hardware Compatibility, Acceptance & Release Engineering: Engineering Report
+
+Date: 2026-12-04 · Branch `feature/celeyou-production-hub` · Dev workstation: macOS (Darwin, arm64), Node 24.21.0, Electron 35.7.5 (ABI 133)
+
+Scope guardrails honoured: `main` untouched · `prisma/production.db` does not exist here and was never accessed · no production credentials ·
+dev workstation paired only to `http://localhost:3000` (isolated dev DB) · nothing deployed or pushed · no simulator in the acceptance flow ·
+no physical NFC card encoded, formatted or locked · no output/feature reports sent to the proprietary reader.
+
+Classification legend: **COMPLETE — VERIFIED** (executed and evidenced) · **IMPLEMENTED — TESTING PENDING** (built and tested in software, needs physical/other-environment proof) ·
+**PARTIALLY IMPLEMENTED** · **BLOCKED** · **NOT STARTED**.
+
+## Summary table
+
+| # | Requirement | Classification | Evidence / note |
+|---|---|---|---|
+| 1 | Runtime reconciliation (versions, ABI, native modules) | **COMPLETE — VERIFIED** | Desktop 1.0.0 / Agent 1.0.0 / Electron 35.7.5 / ABI 133 now reported in every heartbeat and shown on the Workstations page. Fixed: desktop previously reported Electron's version as the app version. Four native modules load under Node 24 from a clean `npm ci`. |
+| 2 | Hot-plug acceptance | **IMPLEMENTED — TESTING PENDING** | Stale-connection fix + regression test; read-only observer logging USB-bus vs Hub-DB transitions is running. **Physical unplug/replug has not been performed yet** (admin action). |
+| 3 | Passive investigation of `0416:8020` | **PARTIALLY IMPLEMENTED** | Passive Interrupt-IN observer built (no output/feature reports, no interpretation); idle dry run (5 s) = 0 unsolicited reports. Baseline / card-present / removal runs await the admin with a spare card. |
+| 4 | Compatibility registry audit | **PARTIALLY IMPLEMENTED** | Audit + gap list + additive schema design written (`HARDWARE_REGISTRY_AUDIT.md`); ACR1552U candidate added. Evidence-record table **designed, not migrated**. |
+| 5 | Diagnostics center | **COMPLETE — VERIFIED** (for current scope) | Hub export route + UI button; live export scanned: no credential/hash/session-token patterns; includes devices, recent commands, audit events, classification and diagnostics. Connect-side export also clean. |
+| 6 | Full Production Hub browser acceptance | **PARTIALLY IMPLEMENTED** | All 14 pages: HTTP 200, 0 console errors, 0 page errors, 0 failed API calls. Defects found and fixed (below). Deep write-flows (batch creation, print, QC pass/fail, dispatch) are covered by service integration tests, not driven end-to-end in the browser this phase. |
+| 7 | Manual smartphone NFC fallback | **IMPLEMENTED — TESTING PENDING** | Form + attestation gate verified in browser (submit disabled until attested; Write/Read disabled). Four states rendered distinctly via one helper + tests. **No attestation was submitted** (would modify a card record without a physical card). |
+| 8 | PC/SC readiness docs + reusable checklist | **COMPLETE — VERIFIED** (documents) / **BLOCKED** (hardware) | `PCSC_READER_READINESS.md`, `HARDWARE_ACCEPTANCE_CHECKLIST.md`. No ACR122U/1252U/1552U exists locally → none marked verified. |
+| 9 | NFC/QR destination integrity | **PARTIALLY IMPLEMENTED** | Existing tests cover username/design/renewal (permanent `/n/{token}`), stolen→replacement, failed deletion, redirect safety, unverified-dispatch block. **Gaps (no resolver-level tests yet):** admin suspension/deactivation, subscription expiry, ownership transfer. |
+| 10 | Failure & security acceptance | **PARTIALLY IMPLEMENTED** | New default-deny gate (10 tests); existing tests: tampered/expired signed commands, permission denial, secret redaction, simulator blocked in production. Not yet exercised physically: disconnect-mid-write, card removal, Windows. |
+| 11 | Dependency / lockfile / reproducibility | **COMPLETE — VERIFIED** (macOS arm64) | Lockfiles un-ignored and tracked; stale agent lock regenerated; clean-room `npm ci` OK; unsigned packaged `.app` built (arm64 `pcsclite.node` unpacked). **Open:** Electron advisory (needs major upgrade), Windows/Linux packaging, signing (procedure only). |
+| 12 | Production SQLite migration preparation | **COMPLETE — VERIFIED** (preparation only) | `PRODUCTION_SQLITE_MIGRATION_PREPARATION.md`; additive-only; rehearsed on a temp copy of `dev.db`; **not executed on production**. |
+| 13 | Final verification | **COMPLETE — VERIFIED** | See "Final gate results". |
+| 14 | Phase 9 checkpoint commit | **COMPLETE** | Software checkpoint only — see commit message; physical acceptance remains open. |
+
+## Defects found and fixed this phase
+
+| Area | Defect | Fix |
+|---|---|---|
+| Security | Server-side hardware check was a **deny-list** (`writeNdef === "UNSUPPORTED"` only): an `UNKNOWN`/missing capability, a stale workstation or an SDK-required reader could still be sent a write | Replaced with **default-deny gate** `device-gate.ts` (+10 tests); also rejects offline/stale workstations |
+| Truthfulness | A reader stayed "CONNECTED" in the Hub indefinitely if the app stopped heartbeating (observed during a real ~12 min outage) | Connected = flag **and** workstation online; `staleConnection` exposed; regression test |
+| Pagination | Eight Hub clients read non-existent `totalPages` → "Page 1/undefined", and pagination controls **never rendered** on Orders, QC, Inventory, Warranty, Print, Dispatch, Devices, Workstations | Use API's `pages`; contract test prevents recurrence |
+| UX | Action bar buttons clipped in the narrow third panel ("Assign New Co…") | Single column below `2xl`, wrapping labels; verified 0 clipped at 1440 and 1920 px |
+| Verification honesty | Failed verification looked identical to "pending" in the registry; workstation badge keyed on `FAILED` (value is `VERIFICATION_FAILED`); analytics merged auto-verified with human-attested | One display helper; four distinct states; analytics split into auto-verified / operator-attested / failed |
+| Release | Agent lockfile out of sync (`npm ci` failed); lockfiles hidden by two ignore rules; asar did not unpack native modules; `file:` symlink dependency could not be packaged; path-with-spaces breaks `node-gyp` | Fixed or documented in `RELEASE_ENGINEERING.md` |
+| Agent | Network calls had no timeout (a hung server would freeze the loop) | 15 s abort timeouts + test (earlier in phase) |
+| Registry | ACR1552U missing | Added as `UNTESTED` (no guessed product ID) |
+
+## Final gate results (2026-12-04)
+
+| Gate | Result |
+|---|---|
+| `npm run typecheck` | Pass |
+| ESLint on all changed TS/TSX | Clean |
+| Hub tests (lib + services, isolated temp DBs) | 60 / 60 pass |
+| Agent tests | 7 / 7 pass |
+| `npm run migrations:validate:sqlite` | OK (37 files) |
+| `npm run migrations:test:sqlite` | Pass (production-copy step skipped — no copy supplied) |
+| `next build` | Exit 0 (pre-existing unused-import warnings in unrelated files) |
+| Browser sweep | 14 / 14 pages OK |
+| Clean-room `npm ci` + native load (agent) | Pass |
+| `npm audit --omit=dev` (agent, desktop) | 0 / 0 |
+
+Not run / not passing: full-repository ESLint (only changed files linted), Windows/Linux builds, any physical write or readback test.
+
+## Evidence about the attached reader (`0416:8020`)
+
+Enumerated by macOS as `AppleUserUSBHostHIDDevice` (HID, interface 0, serial `HF5259855F`), no CCID interface (0 PC/SC readers), no serial port.
+Classified **`SDK_REQUIRED`**; read/write/verify/format/lock reported `UNSUPPORTED` and blocked at agent **and** backend. Idle passive observation (5 s): 0 unsolicited input reports.
+This is *not* a "permanently unsupported" verdict — the protocol is undocumented, and a vendor SDK/protocol document would allow re-evaluation. No bytes from this device are treated as card IDs or NDEF.
+
+## Administrator actions required
+
+1. **Hot-plug test** (≈2 min, reader connected): tell the engineer "ready", unplug for ~10 s, replug, wait ~30 s. Results come from the timestamped observer log.
+2. **Passive HID run** (≈3 min, spare NFC card, no write): baseline with no card → present card for ~20 s → remove for ~20 s.
+3. **Purchase a CCID PC/SC reader** (ACS ACR1252U first, ACR1552U alternative) — the only route to automatic, verified NDEF writing. Until then: manual smartphone fallback (`OPERATOR_ATTESTED`).
+4. After a PC/SC reader arrives: run the checklist sections A–C, then **explicitly approve** section D (write on a spare NTAG213; no lock).
+5. Decide on the **Electron upgrade** (high-severity advisory, major version → re-verification of native modules) and provide **signing credentials** (Apple Developer ID, Windows Authenticode) when a distributable build is wanted.
+6. Approve (or not) the production SQLite migration; it must be executed on the production host per `PRODUCTION_SQLITE_MIGRATION_PREPARATION.md`.
+7. Optionally restart the unrelated Studio-3 QA dev server on `:3002` — it was stopped accidentally by a broad `pkill` during this phase (not used by this workstream).
+
+## Honest limits
+
+- No physical NFC write/readback has been performed by anyone in this phase.
+- `VERIFIED` hardware count remains **0**.
+- Windows behaviour is untested.
+- Passing tests demonstrate software behaviour against simulated/isolated data, not hardware correctness.

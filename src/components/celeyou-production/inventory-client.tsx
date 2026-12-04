@@ -61,7 +61,7 @@ export function InventoryClient() {
       setSkus(json.data.skus);
       if (!receiveSkuId && json.data.skus[0]?.id) setReceiveSkuId(json.data.skus[0].id);
       setMovements(json.data.movements.items);
-      setTotalPages(json.data.movements.totalPages);
+      setTotalPages(json.data.movements.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load inventory.");
     } finally {

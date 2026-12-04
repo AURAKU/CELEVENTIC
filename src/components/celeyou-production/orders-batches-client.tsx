@@ -1,5 +1,6 @@
 "use client";
 
+import { describeVerification } from "@/lib/celeyou-production/verification-display";
 import { useCallback, useEffect, useState } from "react";
 import {
   FileSpreadsheet,
@@ -77,7 +78,7 @@ export function OrdersBatchesClient() {
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to load orders & batches.");
       setBatches(json.data.batches);
       setJobs(json.data.jobs.items);
-      setTotalPages(json.data.jobs.totalPages);
+      setTotalPages(json.data.jobs.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load orders & batches.");
     } finally {
@@ -312,7 +313,7 @@ export function OrdersBatchesClient() {
                     <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold">{j.status}</span>
                   </td>
                   <td className="py-2.5 pr-3 text-[11px]">
-                    NFC: <strong>{j.verificationStatus}</strong> · QC: <strong>{j.qualityStatus}</strong>
+                    NFC: <strong>{describeVerification(j.verificationStatus).label}</strong> · QC: <strong>{j.qualityStatus}</strong>
                   </td>
                   <td className="py-2.5">{j.claimedByWorkstation?.code ?? "Unclaimed"}</td>
                 </tr>

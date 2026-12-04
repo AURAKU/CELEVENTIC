@@ -117,7 +117,7 @@ export function DevicesClient() {
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to load hardware registry.");
       setProfiles(json.data.compatibility.items);
-      setTotalPages(json.data.compatibility.totalPages);
+      setTotalPages(json.data.compatibility.pages);
       setDevices(json.data.connectedDevices);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load hardware registry.");

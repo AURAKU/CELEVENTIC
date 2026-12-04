@@ -11,6 +11,9 @@ type AnalyticsPayload = {
   summary: {
     totalPhysicalCards: number;
     verifiedCards: number;
+    autoVerifiedCards?: number;
+    operatorAttestedCards?: number;
+    verificationFailedCards?: number;
     defectiveOrQuarantinedCards: number;
     defectiveRatePct: number;
     totalEncodingOperations: number;
@@ -135,7 +138,13 @@ export function AnalyticsClient() {
               <div className="mt-1 text-2xl font-bold text-slate-900">
                 {data.summary.totalPhysicalCards}
               </div>
-              <div className="text-xs text-emerald-700">Verified: {data.summary.verifiedCards}</div>
+              <div className="text-xs text-emerald-700">
+                Auto-verified (read-back): {data.summary.autoVerifiedCards ?? 0}
+              </div>
+              <div className="text-xs text-teal-700">Operator-attested (manual): {data.summary.operatorAttestedCards ?? 0}</div>
+              {(data.summary.verificationFailedCards ?? 0) > 0 ? (
+                <div className="text-xs text-rose-700">Verification failed: {data.summary.verificationFailedCards}</div>
+              ) : null}
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="text-xs text-slate-500">Encoding Success Rate</div>

@@ -4,11 +4,24 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CeleYouConnectAgent = void 0;
+exports.getAgentVersion = getAgentVersion;
+const node_fs_1 = __importDefault(require("node:fs"));
 const node_os_1 = __importDefault(require("node:os"));
+const node_path_1 = __importDefault(require("node:path"));
 const ndef_codec_1 = require("./ndef-codec");
 const protocol_1 = require("./protocol");
 /** Every network call is bounded so a hung server can never freeze the agent loop. */
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+/** Version of this agent package (reads agent/package.json relative to src/ or dist/). */
+function getAgentVersion() {
+    try {
+        const raw = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, "..", "package.json"), "utf8");
+        return JSON.parse(raw).version ?? "unknown";
+    }
+    catch {
+        return "unknown";
+    }
+}
 class CeleYouConnectAgent {
     adapters;
     vault;
@@ -179,6 +192,15 @@ class CeleYouConnectAgent {
                 osArch: node_os_1.default.arch(),
                 appVersion,
                 protocolVersion: "1.0",
+                diagnostics: {
+                    agentVersion: getAgentVersion(),
+                    runtime: {
+                        node: process.versions.node,
+                        electron: process.versions.electron ?? null,
+                        abi: process.versions.modules,
+                    },
+                    readersDetected: devices.length,
+                },
                 devices: devices.map((d) => ({
                     adapterType: d.adapterType,
                     transportId: d.transportId,

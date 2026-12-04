@@ -9,6 +9,7 @@ import { calculateNdefUriFootprint, bytesToHex } from "@/lib/celeyou-production/
 import type { ChipTechnology } from "@/lib/celeyou-production/types";
 import { startEncodingOperation } from "@/services/celeyou-production/encoding.service";
 import { createSignedWorkstationCommand } from "@/services/celeyou-production/workstation.service";
+import { assertDeviceCanPerform } from "@/lib/celeyou-production/device-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -65,40 +66,19 @@ export async function POST(req: NextRequest) {
     const device = deviceId
       ? await prisma.hardwareDevice.findUnique({ where: { id: deviceId } })
       : null;
+    const workstationRecord = await prisma.productionWorkstation.findUnique({
+      where: { id: workstationId },
+      select: { status: true, lastHeartbeatAt: true },
+    });
 
-    if (deviceId && (!device || device.workstationId !== workstationId || !device.isConnected)) {
-      throw new ProductionHubError(
-        "DEVICE_DISCONNECTED",
-        "Selected NFC reader is disconnected or does not belong to this workstation."
-      );
-    }
-
-    if (device) {
-      let caps: Record<string, string> = {};
-      try {
-        caps = JSON.parse(device.capabilitiesJson);
-      } catch {
-        caps = {};
-      }
-      if ((operation === "WRITE" || operation === "REWRITE") && caps.writeNdef === "UNSUPPORTED") {
-        throw new ProductionHubError(
-          "DEVICE_READ_ONLY",
-          `${device.manufacturer} ${device.model} is read-only and cannot write NDEF records.`
-        );
-      }
-      if (operation === "FORMAT" && caps.formatCard === "UNSUPPORTED") {
-        throw new ProductionHubError(
-          "DEVICE_UNSUPPORTED",
-          `${device.manufacturer} ${device.model} does not support card formatting.`
-        );
-      }
-      if (operation === "LOCK" && caps.lockCard === "UNSUPPORTED") {
-        throw new ProductionHubError(
-          "DEVICE_UNSUPPORTED",
-          `${device.manufacturer} ${device.model} does not support permanent chip locking.`
-        );
-      }
-    }
+    // Default-deny backend enforcement (not a UI label): connected + fresh heartbeat +
+    // compatible status + explicitly SUPPORTED capability, or the command is refused.
+    assertDeviceCanPerform({
+      operation,
+      workstationId,
+      device,
+      workstation: workstationRecord,
+    });
 
     let encodingOpId: string | null = null;
     let expectedUrl: string | null = null;

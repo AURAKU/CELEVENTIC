@@ -2,10 +2,11 @@
   "name": "celeyou-connect-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "CeleYou Connect — Cross-platform desktop companion for USB NFC/RFID production workstations",
+  "description": "CeleYou Connect \u2014 Cross-platform desktop companion for USB NFC/RFID production workstations",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/renderer','dist/renderer',{recursive:true})\"",
+    "sync-agent": "npm --prefix ../agent run build && npm install --no-audit --no-fund",
     "dev": "npm run build && electron .",
     "package:mac": "npm run build && electron-builder --mac",
     "package:win": "npm run build && electron-builder --win",

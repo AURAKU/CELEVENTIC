@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import os from "node:os";
+import path from "node:path";
 import type { DeviceDescriptor, INfcAdapter } from "./adapters/types";
 import { hexToBytes } from "./ndef-codec";
 import {
@@ -10,6 +12,16 @@ import {
 
 /** Every network call is bounded so a hung server can never freeze the agent loop. */
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
+/** Version of this agent package (reads agent/package.json relative to src/ or dist/). */
+export function getAgentVersion(): string {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8");
+    return (JSON.parse(raw) as { version?: string }).version ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}
 
 export type StoredWorkstationCredentials = {
   serverBaseUrl: string;
@@ -239,6 +251,15 @@ export class CeleYouConnectAgent {
         osArch: os.arch(),
         appVersion,
         protocolVersion: "1.0",
+        diagnostics: {
+          agentVersion: getAgentVersion(),
+          runtime: {
+            node: process.versions.node,
+            electron: process.versions.electron ?? null,
+            abi: process.versions.modules,
+          },
+          readersDetected: devices.length,
+        },
         devices: devices.map((d) => ({
           adapterType: d.adapterType,
           transportId: d.transportId,

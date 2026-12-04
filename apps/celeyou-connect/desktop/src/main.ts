@@ -12,6 +12,18 @@ import {
   type StoredWorkstationCredentials,
 } from "@celeyou/connect-agent";
 
+/** In development `app.getVersion()` returns Electron's version, so read our own package.json first. */
+function desktopVersion(): string {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8");
+    const v = (JSON.parse(raw) as { version?: string }).version;
+    if (v) return v;
+  } catch {
+    /* fall through */
+  }
+  return app.getVersion();
+}
+
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
@@ -124,7 +136,7 @@ app.whenReady().then(async () => {
   await agent.initialize();
   createWindow();
   createTray();
-  agent.start(app.getVersion());
+  agent.start(desktopVersion());
 
   agent.onStatus((snap) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -139,9 +151,9 @@ app.whenReady().then(async () => {
     async (_ev, payload: { serverBaseUrl: string; workstationCode: string; pairingCode: string }) => {
       const creds = await agent.pair({
         ...payload,
-        appVersion: app.getVersion(),
+        appVersion: desktopVersion(),
       });
-      agent.start(app.getVersion());
+      agent.start(desktopVersion());
       return {
         workstationCode: creds.workstationCode,
         workstationName: creds.workstationName,

@@ -45,7 +45,7 @@ export function WarrantyClient() {
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to load claims.");
       setClaims(json.data.claims.items);
-      setTotalPages(json.data.claims.totalPages);
+      setTotalPages(json.data.claims.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load claims.");
     } finally {

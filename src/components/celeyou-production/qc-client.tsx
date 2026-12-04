@@ -1,5 +1,6 @@
 "use client";
 
+import { describeVerification } from "@/lib/celeyou-production/verification-display";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { ProductionHubShell } from "./production-hub-shell";
@@ -57,7 +58,7 @@ export function QualityControlClient() {
         setSelectedCardId(json.data.awaitingQcCards[0].id);
       }
       setInspections(json.data.inspections.items);
-      setTotalPages(json.data.inspections.totalPages);
+      setTotalPages(json.data.inspections.pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load QC queue.");
     } finally {
@@ -144,7 +145,7 @@ export function QualityControlClient() {
             <option value="">Select card awaiting QC...</option>
             {queue.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.serialNumber} · {c.digitalCard?.displayName ?? "Unassigned"} · NFC: {c.verificationStatus}
+                {c.serialNumber} · {c.digitalCard?.displayName ?? "Unassigned"} · NFC: {describeVerification(c.verificationStatus).label}
               </option>
             ))}
           </select>

@@ -1,5 +1,6 @@
 "use client";
 
+import { describeVerification } from "@/lib/celeyou-production/verification-display";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -160,7 +161,7 @@ type Paginated<T> = {
   total: number;
   page: number;
   limit: number;
-  totalPages: number;
+  pages: number;
 };
 
 type ContextData = {
@@ -182,12 +183,6 @@ const CHIP_OPTIONS: Array<{ value: ChipTechnology; label: string }> = [
   { value: "MIFARE_CLASSIC_1K", label: "MIFARE Classic 1K (Not Standard NDEF)" },
 ];
 
-const VERIFICATION_BADGE: Record<string, string> = {
-  AUTO_VERIFIED: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  OPERATOR_ATTESTED: "bg-teal-50 text-teal-800 border-teal-200",
-  UNVERIFIED: "bg-slate-100 text-slate-700 border-slate-200",
-  FAILED: "bg-rose-50 text-rose-700 border-rose-200",
-};
 
 function playSubtleTone(enabled: boolean, kind: "ok" | "warn") {
   if (!enabled || typeof window === "undefined") return;
@@ -426,7 +421,13 @@ export function WorkstationClient() {
     }
   }, [onlineHardwareReader]);
 
-  const readerSupportsWrite = readerCaps.writeNdef === "SUPPORTED";
+  // Mirrors the backend gate: writing requires BOTH write and independent verify support.
+  const readerSupportsWrite =
+    readerCaps.writeNdef === "SUPPORTED" &&
+    readerCaps.verifyNdef === "SUPPORTED" &&
+    !["SDK_REQUIRED", "DRIVER_REQUIRED", "UNSUPPORTED", "INCOMPATIBLE", "READ_ONLY"].includes(
+      onlineHardwareReader?.compatibilityStatus ?? ""
+    );
   const readerSupportsRead = readerCaps.readNdef === "SUPPORTED";
   const anyRegisteredWorkstation = (context?.workstations.length ?? 0) > 0;
   const anyActiveWorkstation = context?.workstations.some((w) => w.status === "ACTIVE") ?? false;
@@ -868,10 +869,10 @@ export function WorkstationClient() {
                         {latestPhys ? (
                           <span
                             className={`rounded border px-1.5 py-0.5 font-semibold ${
-                              VERIFICATION_BADGE[latestPhys.verificationStatus] ?? VERIFICATION_BADGE.UNVERIFIED
+                              describeVerification(latestPhys.verificationStatus).badgeClass
                             }`}
                           >
-                            {latestPhys.serialNumber} · {latestPhys.verificationStatus}
+                            {latestPhys.serialNumber} · {describeVerification(latestPhys.verificationStatus).label}
                           </span>
                         ) : (
                           <span className="text-slate-400">No physical card assigned</span>
@@ -957,10 +958,10 @@ export function WorkstationClient() {
             <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-600">
               <span>
                 {leftTab === "cards"
-                  ? `Page ${context.cards.page}/${context.cards.totalPages} (${context.cards.total})`
+                  ? `Page ${context.cards.page}/${context.cards.pages} (${context.cards.total})`
                   : leftTab === "customers"
-                    ? `Page ${context.customers.page}/${context.customers.totalPages}`
-                    : `Page ${context.jobs.page}/${context.jobs.totalPages}`}
+                    ? `Page ${context.customers.page}/${context.customers.pages}`
+                    : `Page ${context.jobs.page}/${context.jobs.pages}`}
               </span>
               <div className="flex gap-1.5">
                 <Button
@@ -991,10 +992,10 @@ export function WorkstationClient() {
                   }}
                   disabled={
                     leftTab === "cards"
-                      ? context.cards.page >= context.cards.totalPages
+                      ? context.cards.page >= context.cards.pages
                       : leftTab === "customers"
-                        ? context.customers.page >= context.customers.totalPages
-                        : context.jobs.page >= context.jobs.totalPages
+                        ? context.customers.page >= context.customers.pages
+                        : context.jobs.page >= context.jobs.pages
                   }
                 >
                   Next
@@ -1440,7 +1441,7 @@ export function WorkstationClient() {
                   >
                     {selectedCard.physicalCards.map((pc) => (
                       <option key={pc.id} value={pc.id}>
-                        {pc.serialNumber} ({pc.verificationStatus})
+                        {pc.serialNumber} ({describeVerification(pc.verificationStatus).label})
                       </option>
                     ))}
                   </select>
@@ -1466,10 +1467,10 @@ export function WorkstationClient() {
                     <dd>
                       <span
                         className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                          VERIFICATION_BADGE[activePhysicalCard.verificationStatus] ?? VERIFICATION_BADGE.UNVERIFIED
+                          describeVerification(activePhysicalCard.verificationStatus).badgeClass
                         }`}
                       >
-                        {activePhysicalCard.verificationStatus}
+                        {describeVerification(activePhysicalCard.verificationStatus).label}
                       </span>
                     </dd>
                   </div>
@@ -1496,7 +1497,8 @@ export function WorkstationClient() {
             {/* Action Bar (Gated strictly by state & real hardware presence) */}
             <div className="space-y-2">
               <div className="text-xs font-semibold text-slate-800">Production Action Bar</div>
-              <div className="grid grid-cols-2 gap-2">
+              {/* Panel 3 is narrow: let labels wrap instead of being clipped. */}
+              <div className="grid grid-cols-1 gap-2 2xl:grid-cols-2 [&>button]:h-auto [&>button]:min-h-8 [&>button]:whitespace-normal [&>button]:px-2 [&>button]:py-1.5 [&>button]:text-center [&>button]:leading-tight">
                 <Button
                   size="sm"
                   onClick={() => void handleAssignPhysicalCard()}

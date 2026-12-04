@@ -1,5 +1,6 @@
 "use client";
 
+import { describeVerification } from "@/lib/celeyou-production/verification-display";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, Search, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -221,17 +222,12 @@ export function PhysicalCardRegistryClient() {
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1">
                           <Badge variant="outline">{card.encodingStatus}</Badge>
-                          <Badge
-                            variant={
-                              card.verificationStatus === "AUTO_VERIFIED"
-                                ? "success"
-                                : card.verificationStatus === "OPERATOR_ATTESTED"
-                                  ? "secondary"
-                                  : "warning"
-                            }
+                          <span
+                            title={describeVerification(card.verificationStatus).meaning}
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${describeVerification(card.verificationStatus).badgeClass}`}
                           >
-                            {card.verificationStatus}
-                          </Badge>
+                            {describeVerification(card.verificationStatus).label}
+                          </span>
                         </div>
                       </td>
                       <td className="px-4 py-3">
