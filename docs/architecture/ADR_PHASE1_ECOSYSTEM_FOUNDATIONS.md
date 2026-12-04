@@ -1,0 +1,105 @@
+# Architecture Decision Records — Celeventic Unified Ecosystem (Phase 1 Foundations)
+
+**Date:** 2026-12-04  
+**Branch:** `feature/celeventic-unified-ecosystem` (cut from verified checkpoint `dcac58fc`)  
+**Status:** Phase 1 Foundations Implemented — Awaiting Acceptance Gate
+
+---
+
+## ADR-001: Customer-Facing Product Architecture & Preserved Internal Namespaces
+
+- **Decision:** Adopt the 10-product customer-facing brand architecture in `src/lib/ecosystem/brand-registry.ts`:
+  - `Celeventic`, `CeleYou`, `CeleMe`, `CeleWallet`, `CelePay`, `CeleFind`, `CeleYou Connect`, `CeleBusiness`, `CeleRewards`, `CelePass`.
+- **Namespace Preservation:** Customer-facing **CeleMe** replaces `CeleConnect` in UI/copy while preserving the internal `celeconnect` namespace in code/routes/tables to avoid zero-value migration risk.
+- **Iconography:** Original cohesive 24x24 rounded-stroke SVG icon set (`src/components/ecosystem/ecosystem-icons.tsx`) with zero third-party brand copying.
+
+---
+
+## ADR-002: Branch Ownership, Workstreams & Migration Ordering
+
+- **Integration Branch:** `feature/celeventic-unified-ecosystem` owns all Phase 1 ecosystem foundations.
+- **Preserved Hardware Branch:** `feature/celeyou-production-hub` @ `dcac58fc` remains untouched and authoritative for CeleYou Production Hub Phase 9.1 and parallel physical USB NFC acceptance (`0416:8020` `SDK_REQUIRED`; **ACS ACR1252U** `072f:223b` approved for procurement).
+- **Migration Ordering:**
+  1. Existing verified migrations through `20261202120000_celeyou_production_hub`.
+  2. Additive Phase 1 migration `20261204180000_ecosystem_phase1_foundations` adding only three new tables (`ecosystem_outbox_events`, `ecosystem_private_media_assets`, `ecosystem_user_privacy_settings`) with zero breaking edits to existing tables.
+- **Production Safety:** No production database touched, no deployment, no merge to `main`.
+
+---
+
+## ADR-003: Single Authoritative Identity, Privacy & Admin Boundaries
+
+- **Single Account:** `users` remains the sole identity table across all ecosystem domains (`identity`, `messaging`, `financial`, `location`, `events`, `commerce`, `production`).
+- **Domain Separation & Admin Boundaries:** `evaluateDomainAccess()` (`src/lib/ecosystem/identity-contracts.ts`) strictly blocks unrestricted `ADMIN`/`SUPER_ADMIN` reads of private `messaging`, `location`, and `financial` resources unless a time-bound audited break-glass approval with documented purpose is attached.
+- **Account Deletion Integrity:** `adminService.deleteUser()` refuses hard deletion when a user owns `digitalBusinessCards`, `physicalCardsCustomer`, `productionOrdersCustomer`, `productionJobsCustomer`, `payments`, `invitationOrders`, `ticketOrders`, `privateMediaAssets`, `eventWalletLedgerEntries`, or `eventWalletWithdrawalRequests` (suspends & invalidates sessions instead).
+- **Public Profile Return Flow:** Unauthenticated visitors tapping Message on a CeleYou public profile receive an HMAC-SHA256 signed, expiring (`<= 15m`) return token (`createPublicProfileReturnToken` / `verifyPublicProfileReturnToken`) that cannot be tampered with or used as an open redirect.
+- **Anti-Enumeration:** `/api/search/global` no longer matches raw `email` or `phone` substrings, enforces `status = ACTIVE`, minimum 2-char queries, and per-user rate limiting.
+
+---
+
+## ADR-004: Durable Real-Time Delivery (Transactional Outbox + SSE + Redis Pub/Sub)
+
+- **Transport vs. Durability:** Redis Pub/Sub is strictly a low-latency multi-instance fan-out layer and is **never** durable message storage.
+- **Transactional Outbox:** `EcosystemOutboxEvent` (`streamSeq` monotonic primary key, `eventId`, `idempotencyKey @unique`, `status`, `attempts`, `nextRetryAt`) persists every domain event atomically with optional Prisma transaction participation (`enqueueOutboxEvent(input, { tx })`).
+- **Reconnect Recovery:** `/api/v2/realtime/stream` authenticates NextAuth sessions, enforces strict channel ownership (`user:<userId>`), caps concurrent streams (`MAX_CONCURRENT_SSE_PER_USER = 5`), replays missed events using `Last-Event-ID` or `?cursor=` against `streamSeq`, deduplicates live pushes during replay, sends 20 s keepalive heartbeats, sets `X-Accel-Buffering: no`, and propagates `session.revoked` closures.
+- **Dead-Letter Handling:** `markOutboxDeliveryFailure()` applies exponential backoff and transitions events to `DEAD_LETTER` after 5 failed attempts.
+
+---
+
+## ADR-005: Domain-Separated Encryption, Key Rotation & Encrypted Message Search
+
+- **Cipher & KDF:** `src/lib/encryption.ts` implements `v2` HKDF-SHA256 domain-separated AES-256-GCM (`12`-byte random nonce, AAD bound to `v2:<keyVersion>:<domain>`) across `secrets | payouts | messaging | location | media | identity` with `ENCRYPTION_KEY_PREVIOUS` rotation and seamless legacy `v1` decryption.
+- **Hardened Secrets:** Gift payout destinations now use `encryptForDomain("payouts", ...)` instead of base64url encoding; 2FA backup codes use salted `scrypt` hashes (`hashBackupCode` / `verifyBackupCode`).
+- **Encrypted Message Search Strategy (No Uncontrolled Plaintext Copies):**
+  - Phase 1 establishes domain-encrypted payloads at rest.
+  - Phase 2 search over encrypted CeleMe messages will use **per-conversation keyed blind-index tokens** (HMAC-SHA256 over normalized bigrams/terms keyed by a dedicated `messaging-search` HKDF subkey, scoped to `conversationId` so cross-conversation frequency correlation is prevented) OR client-side indexed decryption within the authenticated user's session for future audited E2EE threads. Plaintext search tables or third-party plaintext search indexes are prohibited for private messages.
+- **Claims Discipline:** End-to-end encryption (E2EE) is **not** advertised in Phase 1; TLS 1.3 is **not** claimed until verified on the deployed production reverse proxy.
+
+---
+
+## ADR-006: Private Media Security Foundation
+
+- **No Public Upload URLs for Private Attachments:** Private attachments are stored outside `public/` under `PRIVATE_MEDIA_ROOT` (or private object storage in production) and delivered strictly through `/api/v2/media/[attachmentId]`.
+- **Controls Enforced:** Magic-byte signature verification (`detectFileSignature`), strict MIME allow-list, size caps, malware quarantine state machine (`PENDING_SCAN | CLEAN | QUARANTINED | BLOCKED` — only `CLEAN` is deliverable), short-lived HMAC signed access tokens (`<= 300s`), authorized byte-range requests (`206`), `Cache-Control: private, no-store`, `Content-Security-Policy: sandbox`, and audit logging on access.
+
+---
+
+## ADR-007: Financial Foundations, Zero-Fee Policy & 11 QR Namespaces
+
+- **Ledger Invariants:** `src/lib/ecosystem/financial-contracts.ts` defines the double-entry GL account hierarchy separating `USER_AVAILABLE`, `USER_PENDING`, `USER_RESERVED`, `USER_RESTRICTED`, merchant, event proceeds, platform revenue, provider clearing, and sandbox accounts. `validateBalancedJournalEntry()` enforces `BigInt` integer minor units, single currency, and `sum(DEBIT) === sum(CREDIT)`.
+- **Configurable Pricing:** `evaluateTransferFee()` models zero-fee eligible internal P2P transfers via configurable `PricingRule` policies while transparently separating external provider charges, promotional waivers, and per-transaction net margin.
+- **11 Distinct QR Namespaces:** `src/lib/ecosystem/qr-namespaces.ts` enforces strict separation between `personal_receive`, `merchant_receive`, `dynamic_pay`, `fixed_request`, `invoice`, `event_contribution`, `group_contribution`, `refund_ref`, `celeyou_profile`, `event_admission`, and `device_recovery`. Only `dynamic_pay` (max 60 s TTL, single-use, step-up auth) may authorize a debit.
+- **Regulatory Fail-Closed Gate:** Live financial flags require both explicit env opt-in AND `ECOSYSTEM_REGULATORY_LIVE_CLEARANCE=APPROVED`. All real-money operations remain disabled in Phase 1.
+
+---
+
+## ADR-008: CeleFind MapLibre Architecture, Commercial Tile Policy & Location Privacy
+
+- **Map Engine:** MapLibre GL behind a provider abstraction (scheduled for Phase 3/4 UI integration, lazy-loaded).
+- **Commercial Map Data Policy:** MapLibre GL is an open-source renderer only — production deployments MUST provision commercially licensed vector tiles, satellite imagery, and geocoding providers with contractual attribution and provider-compliant caching TTLs (no scraping free/community tile servers).
+- **Hardware Truthfulness:** `buildPassiveNtag213Manifest()` explicitly marks GPS, BLE, UWB, battery, sound, Find My, and Find Hub as `UNSUPPORTED` for passive NTAG213 cards. Live tracking is never simulated.
+- **Browser Location Cache:** `AccountScopedLocationCache` enforces bounded expiry, strict user isolation, and explicit purge on logout, permission revocation, or ownership transfer.
+
+---
+
+## ADR-009: Database & Infrastructure Progression (SQLite Dev → PostgreSQL Staging Parity Gate)
+
+- **Development:** SQLite preserved for isolated local development and fast deterministic migration testing (`npm run migrations:validate:sqlite && npm run migrations:test:sqlite`).
+- **Mandatory Gate Before Live Financial Operations:** Full PostgreSQL staging parity is mandatory before any real-money CeleWallet/CelePay launch due to row-level `SELECT ... FOR UPDATE` ledger locking, `SERIALIZABLE` / `READ COMMITTED` concurrency guarantees, connection pooling (PgBouncer), point-in-time recovery (PITR) backups, and tested rollback playbooks.
+- **Startup-to-Scale Progression:**
+  - Stage 1 (Phase 1–2): Single app cluster + PostgreSQL primary + Redis (Pub/Sub + rate limits) + private S3-compatible object storage + Nginx (`proxy_buffering off` on `/api/v2/realtime/stream`, `proxy_read_timeout 3600s`).
+  - Stage 2 (Growth): Read replicas, dedicated outbox relay worker, LiveKit media cluster, background malware scanning worker (ClamAV/cloud AV).
+  - Stage 3 (Regional Scale): Multi-AZ PostgreSQL with ledger partitioning, dedicated financial core service, HSM/KMS envelope encryption.
+
+---
+
+## ADR-010: Measurable Phase 1 Performance Budgets
+
+| Metric | Target Budget | Measurement Method |
+| --- | --- | --- |
+| Domain HKDF AES-256-GCM encrypt+decrypt | `< 0.5 ms` p95 per payload | Phase 1 Node micro-benchmark |
+| Cursor encode + verify | `< 0.1 ms` p95 | Phase 1 Node micro-benchmark |
+| QR namespace parse & validation | `< 0.05 ms` p95 | Phase 1 Node micro-benchmark |
+| Outbox replay query (100 events) | `< 15 ms` p95 (SQLite local) | Phase 1 SQLite integration benchmark |
+| API list queries | Bounded `<= 100` items/page (`clampCursorLimit`) | Contract enforcement |
+| SSE concurrent streams per user | Hard cap `5` | `acquireUserStreamSlot` |
+| Map / media heavy bundles | Lazy-loaded, zero upfront impact on `/dashboard` | Route-level dynamic import policy |

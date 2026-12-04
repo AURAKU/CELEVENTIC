@@ -143,6 +143,7 @@ export class AdminService {
               physicalCardsCustomer: true,
               productionOrdersCustomer: true,
               productionJobsCustomer: true,
+              privateMediaAssets: true,
             },
           },
         },
@@ -160,6 +161,13 @@ export class AdminService {
         });
       }
 
+      const [ledgerRefs, withdrawalRefs] = await Promise.all([
+        tx.eventWalletLedgerEntry.count({ where: { createdById: userId } }),
+        tx.eventWalletWithdrawalRequest.count({
+          where: { OR: [{ requestedById: userId }, { reviewedById: userId }] },
+        }),
+      ]);
+
       const protectedCount =
         user._count.digitalBusinessCards +
         user._count.physicalCardsCustomer +
@@ -167,7 +175,10 @@ export class AdminService {
         user._count.productionJobsCustomer +
         user._count.payments +
         user._count.invitationOrders +
-        user._count.ticketOrders;
+        user._count.ticketOrders +
+        user._count.privateMediaAssets +
+        ledgerRefs +
+        withdrawalRefs;
 
       if (protectedCount > 0) {
         throw new Error(

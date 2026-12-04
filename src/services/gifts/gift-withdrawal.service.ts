@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import type {
   EventWalletPayoutMethod,
@@ -7,6 +7,7 @@ import type {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
+import { decryptForDomain, encryptForDomain } from "@/lib/encryption";
 import { eventWalletService } from "@/services/gifts/event-wallet.service";
 import { giftCampaignService } from "@/services/gifts/gift-campaign.service";
 import {
@@ -34,13 +35,19 @@ function ledgerIdempotencyKey(parts: string[]): string {
   return parts.join(":");
 }
 
-function encryptDestination(payload: Record<string, string>): string {
-  // Soft protection: store hashed fingerprint + plaintext only when ENCRYPTION_KEY unset.
-  // Production should set GIFT_PAYOUT_SECRET; we never log the raw payload.
-  const secret = process.env.GIFT_PAYOUT_SECRET || process.env.NEXTAUTH_SECRET || "celeventic-local";
-  const json = JSON.stringify(payload);
-  const fingerprint = createHash("sha256").update(`${secret}:${json}`).digest("hex");
-  return Buffer.from(JSON.stringify({ v: 1, fingerprint, payload })).toString("base64url");
+export function encryptPayoutDestination(payload: Record<string, string>): string {
+  return encryptForDomain("payouts", JSON.stringify(payload));
+}
+
+export function decryptPayoutDestination(encoded: string): Record<string, string> {
+  if (encoded.startsWith("v2:")) {
+    return JSON.parse(decryptForDomain("payouts", encoded)) as Record<string, string>;
+  }
+  // Backward compatibility for legacy v1 base64url rows created before Phase 1 hardening.
+  const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
+    payload?: Record<string, string>;
+  };
+  return parsed.payload ?? {};
 }
 
 export interface RequestWithdrawalInput {
@@ -105,7 +112,7 @@ export class GiftWithdrawalService {
     });
     if (existing) return existing;
 
-    const destinationEnc = encryptDestination({
+    const destinationEnc = encryptPayoutDestination({
       phone: input.payoutPhone?.trim() || "",
       bankCode: input.bankCode?.trim() || "",
       bankAccount: input.bankAccountNumber?.trim() || "",

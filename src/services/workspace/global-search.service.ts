@@ -9,7 +9,7 @@ export async function globalSearch(
 ) {
   const { limit } = parsePaginationInput({ limit: 20 });
   const q = query.trim();
-  if (!q) {
+  if (q.length < 2) {
     return { users: [], organizers: [], vendors: [], events: [], organizations: [] };
   }
 
@@ -18,13 +18,14 @@ export async function globalSearch(
   const results: Record<string, unknown[]> = {};
 
   if (searchTypes.includes("users")) {
+    // Anti-enumeration safeguard: never search by raw email or phone substring.
+    // Restrict to ACTIVE users matching public display name or @username only.
     results.users = await prisma.user.findMany({
       where: {
+        status: "ACTIVE",
         OR: [
           { name: { contains: q } },
-          { email: { contains: q } },
           { username: { contains: q } },
-          { phone: { contains: q } },
         ],
       },
       select: { id: true, name: true, username: true, avatarUrl: true, role: true },

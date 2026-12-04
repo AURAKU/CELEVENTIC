@@ -1,6 +1,6 @@
 import { authenticator } from "otplib";
 import { prisma } from "@/lib/prisma";
-import { encrypt, decrypt } from "@/lib/encryption";
+import { encrypt, decrypt, hashBackupCode, verifyBackupCode } from "@/lib/encryption";
 import { createAuditLog } from "@/lib/audit";
 import { generateToken } from "@/lib/utils";
 
@@ -30,10 +30,11 @@ export class TwoFactorService {
     if (!valid) throw new Error("Invalid verification code");
 
     const backupCodes = Array.from({ length: 8 }, () => generateToken(8));
+    const hashedBackupCodes = backupCodes.map((code) => hashBackupCode(code));
 
     await prisma.twoFactorAuth.update({
       where: { userId },
-      data: { isEnabled: true, backupCodes },
+      data: { isEnabled: true, backupCodes: hashedBackupCodes },
     });
 
     await createAuditLog({ userId, action: "TWO_FACTOR_ENABLED", entity: "user", entityId: userId });
@@ -48,10 +49,11 @@ export class TwoFactorService {
     if (authenticator.verify({ token, secret })) return true;
 
     const codes = (record.backupCodes as string[]) ?? [];
-    if (codes.includes(token)) {
+    const matchedIdx = codes.findIndex((stored) => verifyBackupCode(token, stored));
+    if (matchedIdx !== -1) {
       await prisma.twoFactorAuth.update({
         where: { userId },
-        data: { backupCodes: codes.filter((c) => c !== token) },
+        data: { backupCodes: codes.filter((_, idx) => idx !== matchedIdx) },
       });
       return true;
     }

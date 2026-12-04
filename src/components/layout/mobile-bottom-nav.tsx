@@ -3,26 +3,42 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Calendar, Store, MessageSquare, UserCircle } from "lucide-react";
+import { Home, Calendar, Store, MessageSquare, UserCircle, Compass, ScanLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/i18n/locale-provider";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", icon: Home, exact: true },
-  { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", icon: Calendar },
-  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", icon: Store },
-  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", icon: MessageSquare },
-  { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", icon: UserCircle },
+const LEGACY_NAV_ITEMS = [
+  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
+  { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", fallback: "Events", icon: Calendar, exact: false },
+  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", fallback: "Market", icon: Store, exact: false },
+  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
+  { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", fallback: "Profile", icon: UserCircle, exact: false },
+] as const;
+
+/**
+ * Unified 5-pillar ecosystem navigation shell behind feature flag:
+ * Home | Discover | Scan | Messages | You
+ * Preserves legacy routes until regression acceptance completes.
+ */
+const UNIFIED_NAV_ITEMS = [
+  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
+  { href: "/marketplace", labelKey: "ecosystem.nav_discover", fallback: "Discover", icon: Compass, exact: false },
+  { href: "/dashboard/ecosystem#scanner", labelKey: "ecosystem.nav_scan", fallback: "Scan", icon: ScanLine, exact: false },
+  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
+  { href: "/dashboard/ecosystem", labelKey: "ecosystem.nav_you", fallback: "You", icon: UserCircle, exact: false },
 ] as const;
 
 function readScrollY() {
   return Math.max(window.scrollY, document.documentElement.scrollTop, 0);
 }
 
-export function MobileBottomNav() {
+export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
   const pathname = usePathname();
   const { t } = useLocale();
   const [tucked, setTucked] = useState(false);
+  const useUnifiedShell =
+    unifiedNav ?? process.env.NEXT_PUBLIC_ECOSYSTEM_UNIFIED_NAV === "true";
+  const navItems = useUnifiedShell ? UNIFIED_NAV_ITEMS : LEGACY_NAV_ITEMS;
 
   const hidden =
     pathname.startsWith("/dashboard/getting-started") ||
@@ -95,9 +111,11 @@ export function MobileBottomNav() {
       onFocusCapture={() => setTucked(false)}
     >
       <div className="pointer-events-auto mx-auto flex h-11 max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/92 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl">
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(item.href, "exact" in item ? item.exact : undefined);
+        {navItems.map((item) => {
+          const active = isActive(item.href.split("#")[0], item.exact);
           const Icon = item.icon;
+          const translated = t(item.labelKey);
+          const label = translated && translated !== item.labelKey ? translated : item.fallback;
           return (
             <Link
               key={item.href}
@@ -109,7 +127,7 @@ export function MobileBottomNav() {
               aria-current={active ? "page" : undefined}
             >
               <Icon className={cn("h-4 w-4", active && "text-brand-600")} strokeWidth={active ? 2.4 : 2} />
-              <span className="mt-0.5 max-w-full truncate whitespace-nowrap">{t(item.labelKey)}</span>
+              <span className="mt-0.5 max-w-full truncate whitespace-nowrap">{label}</span>
             </Link>
           );
         })}
