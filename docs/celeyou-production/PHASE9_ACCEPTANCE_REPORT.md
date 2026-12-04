@@ -14,7 +14,7 @@ Classification legend: **COMPLETE — VERIFIED** (executed and evidenced) · **I
 | # | Requirement | Classification | Evidence / note |
 |---|---|---|---|
 | 1 | Runtime reconciliation (versions, ABI, native modules) | **COMPLETE — VERIFIED** | Desktop 1.0.0 / Agent 1.0.0 / Electron 35.7.5 / ABI 133 now reported in every heartbeat and shown on the Workstations page. Fixed: desktop previously reported Electron's version as the app version. Four native modules load under Node 24 from a clean `npm ci`. |
-| 2 | Hot-plug acceptance | **IMPLEMENTED — TESTING PENDING** | Stale-connection fix + regression test; read-only observer logging USB-bus vs Hub-DB transitions is running. **Physical unplug/replug has not been performed yet** (admin action). |
+| 2 | Hot-plug acceptance | **PARTIALLY IMPLEMENTED** (core path VERIFIED) | One physical unplug/replug captured by the independent observer on 2026-12-04 (see "Hot-plug evidence"): removal, reconnection, inventory sync, heartbeat continuity and no-duplicate verified. **Not yet exercised:** active production job during disconnect, live dashboard repaint at the moment of change, repeat 3× cycle, workstation-offline (quit Connect) case. |
 | 3 | Passive investigation of `0416:8020` | **PARTIALLY IMPLEMENTED** | Passive Interrupt-IN observer built (no output/feature reports, no interpretation); idle dry run (5 s) = 0 unsolicited reports. Baseline / card-present / removal runs await the admin with a spare card. |
 | 4 | Compatibility registry audit | **PARTIALLY IMPLEMENTED** | Audit + gap list + additive schema design written (`HARDWARE_REGISTRY_AUDIT.md`); ACR1552U candidate added. Evidence-record table **designed, not migrated**. |
 | 5 | Diagnostics center | **COMPLETE — VERIFIED** (for current scope) | Hub export route + UI button; live export scanned: no credential/hash/session-token patterns; includes devices, recent commands, audit events, classification and diagnostics. Connect-side export also clean. |
@@ -58,6 +58,33 @@ Classification legend: **COMPLETE — VERIFIED** (executed and evidenced) · **I
 
 Not run / not passing: full-repository ESLint (only changed files linted), Windows/Linux builds, any physical write or readback test.
 
+## Hot-plug evidence (observer log, UTC, 2026-12-04)
+
+The observer is read-only and compares three independent sources: macOS USB enumeration (`ioreg`), the Hub database device flag, and workstation heartbeat age.
+I did not personally witness the physical action; the macOS bus reading is the independent proof that the device left and returned.
+
+| Time (UTC) | Source | Event |
+|---|---|---|
+| 11:00:35 | snapshot | USB present, Hub connected, heartbeat age 0 s |
+| 11:00:43 | USB bus | `0416:8020` **ABSENT** |
+| 11:00:44 | Hub DB | device `isConnected=0` (**+1 s**) |
+| 11:00:46 | USB bus | `0416:8020` **PRESENT** (re-enumerated, ~3 s gap) |
+| 11:00:47 | Hub DB | same device row `isConnected=1` (**+1 s**), `hid://0416:8020:HF5259855F`, `SDK_REQUIRED` retained |
+| 11:00:56 → 11:01:26 | snapshots | heartbeat age 0–2 s throughout; `totalRows=6`, `duplicateKeys=0` |
+
+| Requirement | Result |
+|---|---|
+| Removal detection | **Verified** (≈1 s) |
+| Connection detection / reconnection recovery | **Verified** (≈1 s; same row reused, classification kept) |
+| Reader inventory sync | **Verified** (DB flag followed the bus both ways) |
+| Heartbeat continuity (workstation vs reader connectivity distinct) | **Verified** — workstation stayed online while the reader flag flipped |
+| Duplicate prevention | **Verified** — 1 row for this workstation's transport; `duplicateKeys=0` before/after |
+| Stale ready-to-write | **Verified in software** (gate + staleness tests); not observed live because Write is already disabled for this reader |
+| Active production job during disconnect | **Not exercised** (no open job at the time) |
+| Live dashboard repaint | **Not captured** (state verified via DB/API; no browser was open at that moment) |
+
+Two `USB_BUS … UNKNOWN` lines (12:39:29, 13:06:07) are observer `ioreg` query failures; the device was `PRESENT` in the next reading and the Hub flag did not change. They are not device events.
+
 ## Evidence about the attached reader (`0416:8020`)
 
 Enumerated by macOS as `AppleUserUSBHostHIDDevice` (HID, interface 0, serial `HF5259855F`), no CCID interface (0 PC/SC readers), no serial port.
@@ -66,7 +93,7 @@ This is *not* a "permanently unsupported" verdict — the protocol is undocument
 
 ## Administrator actions required
 
-1. **Hot-plug test** (≈2 min, reader connected): tell the engineer "ready", unplug for ~10 s, replug, wait ~30 s. Results come from the timestamped observer log.
+1. **Hot-plug repeat (optional, ≈5 min):** one cycle is already recorded. To complete section B of the checklist: unplug/replug 2 more times, and once do it while a job is open in the Hub (Assign New Card), then once quit CeleYou Connect for >90 s and reopen it. The observer is running.
 2. **Passive HID run** (≈3 min, spare NFC card, no write): baseline with no card → present card for ~20 s → remove for ~20 s.
 3. **Purchase a CCID PC/SC reader** (ACS ACR1252U first, ACR1552U alternative) — the only route to automatic, verified NDEF writing. Until then: manual smartphone fallback (`OPERATOR_ATTESTED`).
 4. After a PC/SC reader arrives: run the checklist sections A–C, then **explicitly approve** section D (write on a spare NTAG213; no lock).
