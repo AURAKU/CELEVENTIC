@@ -24,6 +24,20 @@ export const CELEPOCKET_API = {
   profile: "/api/v2/celepocket/profile",
 } as const;
 
+export interface CelePocketProfileDto {
+  assistantName: string;
+  voicePreference: "warm" | "calm" | "bright" | "neutral";
+  voiceGender: "female" | "male" | "neutral";
+  language: string;
+  personality: "helpful" | "concise" | "friendly" | "professional";
+  workingHoursStart: string;
+  workingHoursEnd: string;
+  quietHoursStart: string | null;
+  quietHoursEnd: string | null;
+  timezone: string;
+  onboardingCompletedAt: string | null;
+}
+
 export type CeleMeRealtimeEventType =
   | "celeme.message.created"
   | "celeme.message.reaction"

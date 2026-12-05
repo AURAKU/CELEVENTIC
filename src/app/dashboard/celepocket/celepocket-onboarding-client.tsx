@@ -1,21 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+
+type Tab = "home" | "configure" | "trust";
 
 export function CelePocketOnboardingClient() {
+  const [tab, setTab] = useState<Tab>("home");
   const [assistantName, setAssistantName] = useState("CelePocket");
   const [voicePreference, setVoicePreference] = useState("warm");
+  const [voiceGender, setVoiceGender] = useState<"female" | "male" | "neutral">("female");
   const [language, setLanguage] = useState("en");
   const [personality, setPersonality] = useState("helpful");
+  const [workingHoursStart, setWorkingHoursStart] = useState("09:00");
+  const [workingHoursEnd, setWorkingHoursEnd] = useState("18:00");
+  const [quietHoursStart, setQuietHoursStart] = useState("22:00");
+  const [quietHoursEnd, setQuietHoursEnd] = useState("07:00");
+  const [timezone, setTimezone] = useState("Africa/Accra");
   const [allowMemory, setAllowMemory] = useState(false);
   const [allowProactive, setAllowProactive] = useState(false);
+  const [shareWithCeleMe, setShareWithCeleMe] = useState(false);
+  const [shareWithWallet, setShareWithWallet] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
-  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     void fetch("/api/v2/celepocket/profile")
@@ -24,13 +37,24 @@ export function CelePocketOnboardingClient() {
         if (!d.success || !d.data) return;
         setAssistantName(d.data.assistantName ?? "CelePocket");
         setVoicePreference(d.data.voicePreference ?? "warm");
+        setVoiceGender((d.data.voiceGender as "female" | "male" | "neutral") ?? "female");
         setLanguage(d.data.language ?? "en");
         setPersonality(d.data.personality ?? "helpful");
+        setWorkingHoursStart(d.data.workingHoursStart ?? "09:00");
+        setWorkingHoursEnd(d.data.workingHoursEnd ?? "18:00");
+        setQuietHoursStart(d.data.quietHoursStart ?? "22:00");
+        setQuietHoursEnd(d.data.quietHoursEnd ?? "07:00");
+        setTimezone(d.data.timezone ?? "Africa/Accra");
         setAllowMemory(Boolean(d.data.privacyJson?.allowMemory));
         setAllowProactive(Boolean(d.data.permissionsJson?.allowProactive));
+        setShareWithCeleMe(Boolean(d.data.trustJson?.shareContextWithCeleMe));
+        setShareWithWallet(Boolean(d.data.trustJson?.shareContextWithWallet));
         if (d.data.onboardingCompletedAt) {
           setOnboarded(true);
-          setStatus("Assistant profile saved.");
+          setTab("home");
+          setStatus("Assistant profile loaded.");
+        } else {
+          setTab("configure");
         }
       })
       .catch(() => undefined);
@@ -45,129 +69,278 @@ export function CelePocketOnboardingClient() {
       body: JSON.stringify({
         assistantName,
         voicePreference,
+        voiceGender,
         language,
         personality,
+        workingHoursStart,
+        workingHoursEnd,
+        quietHoursStart,
+        quietHoursEnd,
+        timezone,
         privacyJson: { allowMemory },
         permissionsJson: { allowProactive, toolsRequireApproval: true },
+        trustJson: {
+          shareContextWithCeleMe: shareWithCeleMe,
+          shareContextWithWallet: shareWithWallet,
+          noAutonomousSpend: true,
+          noSilentToolRuns: true,
+        },
         completeOnboarding: complete,
       }),
     });
     const d = await res.json();
     setSaving(false);
     if (res.ok) {
-      setStatus("Saved. CelePocket will not run tools without your approval.");
+      setStatus("Saved. Tools and spend actions stay approval-gated.");
       if (complete) {
         setOnboarded(true);
-        setEditing(false);
+        setTab("home");
       }
     } else {
       setStatus(d.error || "Save failed");
     }
   }
 
-  if (onboarded && !editing) {
-    return (
-      <div className="mx-auto max-w-lg space-y-5">
-        <header className="rounded-3xl border border-teal-200/80 bg-gradient-to-br from-teal-50 to-white p-5 dark:border-teal-900 dark:from-teal-950/40 dark:to-slate-950">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">CelePocket</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">Hi — I’m {assistantName}</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Your personal Celeventic assistant · {personality} · {language.toUpperCase()} · voice {voicePreference}
-          </p>
-        </header>
-        <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 text-sm dark:border-slate-800 dark:bg-slate-950">
-          <p className="font-semibold text-slate-900 dark:text-white">What I can do next</p>
-          <ul className="list-disc space-y-1 pl-5 text-slate-600 dark:text-slate-300">
-            <li>Keep your identity, voice and privacy preferences (saved).</li>
-            <li>Memory: {allowMemory ? "allowed (inspectable later)" : "off"}.</li>
-            <li>Proactive suggestions: {allowProactive ? "allowed with approval" : "off"}.</li>
-            <li>Tool actions always require your explicit approval — nothing runs silently.</li>
-          </ul>
-          <p className="text-xs text-slate-500">
-            Conversational runtime, tool execution and briefings arrive in later CP checkpoints. This home is real
-            identity — not a simulated chat.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" className="min-h-[44px]" onClick={() => setEditing(true)}>
-              Edit preferences
-            </Button>
-            <Button type="button" variant="outline" className="min-h-[44px]" asChild={false} onClick={() => {
-              window.location.href = "/dashboard";
-            }}>
-              Back to Home
-            </Button>
-          </div>
-          {status ? <p className="text-sm text-slate-600 dark:text-slate-300">{status}</p> : null}
-        </div>
-      </div>
-    );
-  }
+  const nav = (
+    <div className="flex gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900">
+      {(
+        [
+          ["home", "Command centre"],
+          ["configure", "Identity"],
+          ["trust", "Trust Centre"],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => setTab(id)}
+          className={`min-h-[40px] flex-1 rounded-xl px-2 text-xs font-semibold ${
+            tab === id
+              ? "bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-white"
+              : "text-slate-500"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="mx-auto max-w-lg space-y-5">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">CelePocket · CP-1</p>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Your personal assistant</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Set identity and privacy. This does not invent chat history or run autonomous actions.
-        </p>
+    <div className="mx-auto max-w-lg space-y-4">
+      <header className="rounded-3xl border border-teal-200/80 bg-gradient-to-br from-teal-50 via-white to-cyan-50 p-5 dark:border-teal-900 dark:from-teal-950/50 dark:via-slate-950 dark:to-slate-950">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-200 bg-white text-teal-700 shadow-xs dark:border-teal-800 dark:bg-slate-900">
+            <EcosystemProductIcon iconId="ai-spark" size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">CelePocket</p>
+            <h1 className="truncate text-xl font-bold text-slate-900 dark:text-white">
+              {onboarded ? assistantName : "Meet your assistant"}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+              Personal intelligence · not a generic chatbot · CP-1 foundations
+            </p>
+          </div>
+          {onboarded ? <Badge variant="secondary">Configured</Badge> : <Badge variant="outline">Setup</Badge>}
+        </div>
       </header>
 
-      <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-        <div className="space-y-1.5">
-          <Label htmlFor="assistant-name">Assistant name</Label>
-          <Input id="assistant-name" value={assistantName} onChange={(e) => setAssistantName(e.target.value)} className="min-h-[44px]" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="voice">Voice preference</Label>
-          <select
-            id="voice"
-            value={voicePreference}
-            onChange={(e) => setVoicePreference(e.target.value)}
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-          >
-            <option value="warm">Warm</option>
-            <option value="calm">Calm</option>
-            <option value="bright">Bright</option>
-            <option value="neutral">Neutral</option>
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="language">Language</Label>
-          <Input id="language" value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-[44px]" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="personality">Personality</Label>
-          <select
-            id="personality"
-            value={personality}
-            onChange={(e) => setPersonality(e.target.value)}
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-          >
-            <option value="helpful">Helpful</option>
-            <option value="concise">Concise</option>
-            <option value="friendly">Friendly</option>
-            <option value="professional">Professional</option>
-          </select>
-        </div>
-        <label className="flex min-h-[44px] items-center gap-2 text-sm">
-          <input type="checkbox" checked={allowMemory} onChange={(e) => setAllowMemory(e.target.checked)} />
-          Allow personal memory (inspectable / deletable later)
-        </label>
-        <label className="flex min-h-[44px] items-center gap-2 text-sm">
-          <input type="checkbox" checked={allowProactive} onChange={(e) => setAllowProactive(e.target.checked)} />
-          Allow proactive suggestions (still requires approval for actions)
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" disabled={saving} onClick={() => void save(false)} className="min-h-[44px]">
-            Save draft
+      {nav}
+
+      {tab === "home" ? (
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+          {!onboarded ? (
+            <>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Finish identity and Trust Centre setup to activate your personal command centre. No fabricated
+                briefings or connected accounts are shown.
+              </p>
+              <Button type="button" className="min-h-[44px] w-full" onClick={() => setTab("configure")}>
+                Start personalization
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                Hi — I’m {assistantName}
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <p className="text-slate-500">Voice</p>
+                  <p className="mt-1 font-semibold text-slate-900 dark:text-white">
+                    {voiceGender} · {voicePreference}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <p className="text-slate-500">Language</p>
+                  <p className="mt-1 font-semibold text-slate-900 dark:text-white">{language.toUpperCase()}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <p className="text-slate-500">Working hours</p>
+                  <p className="mt-1 font-semibold text-slate-900 dark:text-white">
+                    {workingHoursStart}–{workingHoursEnd}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <p className="text-slate-500">Quiet hours</p>
+                  <p className="mt-1 font-semibold text-slate-900 dark:text-white">
+                    {quietHoursStart}–{quietHoursEnd}
+                  </p>
+                </div>
+              </div>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                <li>Personality: {personality}</li>
+                <li>Memory: {allowMemory ? "consented (CP-2 will enforce inspect/delete)" : "off"}</li>
+                <li>Proactive: {allowProactive ? "allowed with approval" : "off"}</li>
+                <li>Timezone: {timezone}</li>
+              </ul>
+              <p className="text-[11px] text-slate-500">
+                CP-2–11 (memory runtime, calendar, email, voice chat, briefings, tools) are prepared but not
+                simulated here.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button type="button" className="min-h-[44px]" onClick={() => setTab("configure")}>
+                  Edit identity
+                </Button>
+                <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("trust")}>
+                  Open Trust Centre
+                </Button>
+                <Button type="button" variant="outline" className="min-h-[44px]" asChild>
+                  <Link href="/dashboard">Home</Link>
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {tab === "configure" ? (
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+          <div className="space-y-1.5">
+            <Label htmlFor="assistant-name">Assistant name</Label>
+            <Input
+              id="assistant-name"
+              value={assistantName}
+              onChange={(e) => setAssistantName(e.target.value)}
+              className="min-h-[44px]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="voice-gender">Voice</Label>
+              <select
+                id="voice-gender"
+                value={voiceGender}
+                onChange={(e) => setVoiceGender(e.target.value as "female" | "male" | "neutral")}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="neutral">Neutral</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="voice">Tone</Label>
+              <select
+                id="voice"
+                value={voicePreference}
+                onChange={(e) => setVoicePreference(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="warm">Warm</option>
+                <option value="calm">Calm</option>
+                <option value="bright">Bright</option>
+                <option value="neutral">Neutral</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="language">Language</Label>
+            <Input id="language" value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-[44px]" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="personality">Personality</Label>
+            <select
+              id="personality"
+              value={personality}
+              onChange={(e) => setPersonality(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+            >
+              <option value="helpful">Helpful</option>
+              <option value="concise">Concise</option>
+              <option value="friendly">Friendly</option>
+              <option value="professional">Professional</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="work-start">Working hours start</Label>
+              <Input id="work-start" type="time" value={workingHoursStart} onChange={(e) => setWorkingHoursStart(e.target.value)} className="min-h-[44px]" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="work-end">Working hours end</Label>
+              <Input id="work-end" type="time" value={workingHoursEnd} onChange={(e) => setWorkingHoursEnd(e.target.value)} className="min-h-[44px]" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quiet-start">Quiet hours start</Label>
+              <Input id="quiet-start" type="time" value={quietHoursStart} onChange={(e) => setQuietHoursStart(e.target.value)} className="min-h-[44px]" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quiet-end">Quiet hours end</Label>
+              <Input id="quiet-end" type="time" value={quietHoursEnd} onChange={(e) => setQuietHoursEnd(e.target.value)} className="min-h-[44px]" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="timezone">Timezone</Label>
+            <Input id="timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} className="min-h-[44px]" />
+          </div>
+          <label className="flex min-h-[44px] items-center gap-2 text-sm">
+            <input type="checkbox" checked={allowMemory} onChange={(e) => setAllowMemory(e.target.checked)} />
+            Allow personal memory (inspectable / deletable in CP-2)
+          </label>
+          <label className="flex min-h-[44px] items-center gap-2 text-sm">
+            <input type="checkbox" checked={allowProactive} onChange={(e) => setAllowProactive(e.target.checked)} />
+            Allow proactive suggestions (still requires approval)
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" variant="outline" disabled={saving} onClick={() => void save(false)} className="min-h-[44px]">
+              Save draft
+            </Button>
+            <Button type="button" disabled={saving} onClick={() => void save(true)} className="min-h-[44px]">
+              {onboarded ? "Save & return" : "Complete onboarding"}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {tab === "trust" ? (
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">Trust Centre foundations</p>
+          <p className="text-xs text-slate-500">
+            Account-level isolation is enforced by your Celeventic user id. Cross-product context sharing is off by
+            default. No silent spend or tool runs.
+          </p>
+          <label className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 text-sm dark:border-slate-700">
+            <span>Share scheduling context with CeleMe</span>
+            <input type="checkbox" checked={shareWithCeleMe} onChange={(e) => setShareWithCeleMe(e.target.checked)} />
+          </label>
+          <label className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 text-sm dark:border-slate-700">
+            <span>Share non-balance context with CeleWallet UX</span>
+            <input type="checkbox" checked={shareWithWallet} onChange={(e) => setShareWithWallet(e.target.checked)} />
+          </label>
+          <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600 dark:text-slate-300">
+            <li>Tools require approval — always</li>
+            <li>No autonomous spend — always</li>
+            <li>No fabricated connected email/calendar until CP-4/5</li>
+          </ul>
+          <Button type="button" className="min-h-[44px] w-full" disabled={saving} onClick={() => void save(true)}>
+            Save Trust Centre
           </Button>
-          <Button type="button" disabled={saving} onClick={() => void save(true)} className="min-h-[44px]">
-            Complete onboarding
-          </Button>
-        </div>
-        {status ? <p className="text-sm text-slate-600 dark:text-slate-300">{status}</p> : null}
-      </div>
+        </section>
+      ) : null}
+
+      {status ? <p className="text-sm text-slate-600 dark:text-slate-300">{status}</p> : null}
     </div>
   );
 }

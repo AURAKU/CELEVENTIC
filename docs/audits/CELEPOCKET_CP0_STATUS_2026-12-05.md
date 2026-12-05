@@ -1,26 +1,38 @@
-# CelePocket CP-0 — current implementation status (2026-12-05)
+# CelePocket CP-0 / CP-1 — status (updated)
 
-Audit against the CP-0–11 master directive. **Does not repeat architecture essays.**
+Audit against CP-0–11. **Not an architecture essay.**
 
 | CP | Intent | Status | Evidence |
 |----|--------|--------|----------|
-| CP-0 | Baseline audit / honesty | **COMPLETE (this file)** | Prior audits said contracts-only; now superseded by CP-1 surfaces below |
-| CP-1 | Persistent assistant identity, onboarding, name, voice, language, personality, permissions, privacy | **IMPLEMENTED on feature branch — awaiting flag + migrate** | `/dashboard/celepocket`, `/api/v2/celepocket/profile`, `CelePocketAssistantProfile` |
-| CP-2+ | Memory, tools, proactive, voice runtime, etc. | **NOT STARTED** | Explicitly out of CP-1 scope — no fabricated assistant activity |
-| Flag | `celeaiPreview` | Default **OFF** | Gated page shows honest “Not enabled yet” (not Coming Soon chatbot) |
-| Launcher | CelePocket tile | Navigable to real route | Even when gated — avoids dead button |
+| CP-0 | Baseline honesty vs master directive | **COMPLETE** | This file + prior ECOSYSTEM audits |
+| CP-1 | Identity, onboarding, voice gender, language, personality, hours, permissions, Trust Centre, persistence, isolation | **IMPLEMENTED on feature** | `/dashboard/celepocket`, `/api/v2/celepocket/profile` |
+| CP-2 | Memory + privacy runtime | **NOT STARTED** | Consent flag only |
+| CP-3–11 | Tasks, calendar, email, voice chat, briefings, tools, autonomy, native | **NOT STARTED** | Explicitly not simulated |
 
-## What is real today
+## CP-0 security / dependency gates (satisfied for CP-1 only)
 
-- Authenticated profile upsert (assistant name, voice, language, personality).
-- Privacy / permissions JSON with tools-require-approval default.
-- Onboarding completion timestamp — no chat simulation.
+| Gate | Result |
+|------|--------|
+| Account isolation | Profile keyed by authenticated `userId` only |
+| No fabricated activity | Command centre shows config — no fake chats/tasks |
+| Tools / spend | `toolsRequireApproval: true`, `noAutonomousSpend: true` |
+| Preview flag | `celeaiPreview` default OFF; gated honesty page when off |
+| External paid AI | **Not wired** — separate authorization required |
+| Autonomous ops | **Blocked** until later CP + operator approval |
 
-## What is deliberately absent
+## CP-1 surface (real)
 
-- Autonomous tool execution, invented chat history, fabricated briefings.
-- Production AI provider wiring without cost controls + operator approval.
+- Custom assistant name, male/female/neutral voice + tone, language, personality
+- Working hours + quiet hours + timezone
+- Memory consent + proactive permission
+- Trust Centre foundations (CeleMe/Wallet context sharing toggles)
+- Persistent upsert per user; onboarding completion timestamp
+- Distinct CelePocket command-centre UI (not a chatbot shell)
 
-## CP-1 approval ask
+## Intentionally absent
 
-Enable `celeaiPreview` on staging after schema migrate `20261205190000_cm1_celeme_and_celepocket`, then accept identity/onboarding UX. Do **not** treat CP-1 as a full assistant runtime.
+Connected email/calendar, voice runtime, daily briefings, tool execution, autonomous tasks.
+
+## Operator next step
+
+Enable `NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW=true` on staging after migrate `20261205190000_cm1_celeme_and_celepocket`. Accept CP-1 identity/Trust Centre only — not a full assistant.
