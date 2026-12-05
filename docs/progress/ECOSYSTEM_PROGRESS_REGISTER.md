@@ -42,8 +42,9 @@
 | **CP-4** | Local calendar implemented + tested | External providers disconnected |
 | **CP-5** | Prep only | No simulated email connections |
 | **COM-4 / TIX-5** | Architecture docs | Sandbox/entitlement impl gated |
-| **AWS-1** | Prep only | **Owner account registration is P0** — no provision; Hostinger unchanged |
-| **MOB-1** | Contracts + capability boundaries | No fat native installs on full disk |
+| **AWS-1** | Bootstrap + PG rehearsal docs ready | **Owner registration P0** — no provision; Hostinger unchanged |
+| **MOB-1** | Implementation sequence documented | Cloud/EAS only — no fat installs on MacBook |
+| **Acceptance** | Manifest prepared | Executable on AWS-4 with synthetic accounts |
 
 Do not rename live routes for provisional CeleMarket / CeleTickets / CeleStudio branding.
 
