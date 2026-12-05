@@ -48,5 +48,9 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-CW-003 | Zero-fee internal P2P + CeleYou recipient resolve + admin FCC | P0 | Implemented | transfer/recipient APIs, `/dashboard/celewallet`, `/admin/celewallet` | GHS100 E2E | screenshots + JSON evidence | COMPLETE — VERIFIED (sandbox) | Browser matrix deferred (storage) |
 | CEL-CW-004 | Phase 10.2G login hard-nav, dock a11y, Redis fail-closed, deferred G2 pack | P1 | Partial | login page, mobile-bottom-nav, rate-limit tests, deferred script | fail-closed prepared | `PHASE_10_2G_LIGHTWEIGHT_HARDENING_REPORT.md` | PARTIALLY COMPLETE | ≥30 GiB + Connect npm ci |
 | CEL-CP-001 | CelePay Phase 10.3 technical specification (no code) | P1 | Spec only | `docs/architecture/PHASE_10_3_CELEPAY_TECHNICAL_SPEC.md` | n/a | Spec committed | COMPLETE — SPEC ONLY | Implementation NOT AUTHORIZED |
+| CEL-AWS-000 | AWS-0 infrastructure inventory + architecture proposal | P0 | Discovery | `docs/architecture/AWS0_MOB0_INFRASTRUCTURE_AND_MOBILE_ARCHITECTURE_REPORT.md` | n/a | Report committed | COMPLETE — AWAITING APPROVAL | No provision yet |
+| CEL-AWS-001 | AWS-1 remote development environment | P0 | Spec | Same report §3 | n/a | Spec only | BLOCKED — SPEND APPROVAL | Unblocks 10.2G G2 |
+| CEL-AWS-003 | SQLite → RDS PostgreSQL migration program | P0 | Assessment | Same report §6 | n/a | Assessment only | BLOCKED — STAGING REQUIRED | No prod migration |
+| CEL-MOB-000 | MOB-0 native mobile architecture (RN + Expo) | P0 | Architecture | Same report §7–8 | n/a | Report committed | COMPLETE — AWAITING APPROVAL | No app publish |
 
 Do not mark the platform production-ready from this matrix.
