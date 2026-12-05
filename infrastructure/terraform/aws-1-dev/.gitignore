@@ -1,5 +1,5 @@
 .terraform/
-.terraform.lock.hcl
+# Keep .terraform.lock.hcl versioned for reproducible provider selection.
 *.tfstate
 *.tfstate.*
 crash.log

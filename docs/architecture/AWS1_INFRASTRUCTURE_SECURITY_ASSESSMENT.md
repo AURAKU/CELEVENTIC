@@ -1,6 +1,6 @@
 # AWS-1 — Infrastructure Security Assessment
 
-**Scope:** Dedicated development EC2 stack under `infra/terraform/aws-1-dev`  
+**Scope:** Dedicated development EC2 stack under `infrastructure/terraform/aws-1-dev`  
 **Classification:** Non-production  
 **Date:** 5 December 2026
 

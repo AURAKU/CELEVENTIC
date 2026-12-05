@@ -74,10 +74,10 @@ resource "aws_instance" "dev" {
   }
 
   tags = {
-    Name        = "${var.project_name}-${var.environment}-workstation"
-    Role        = "remote-development"
-    Schedule    = var.enable_schedules ? "weekday-autostop" : "manual"
-    PatchGroup  = "celeventic-dev"
+    Name       = "${var.project_name}-${var.environment}-workstation"
+    Role       = "remote-development"
+    Schedule   = var.enable_schedules ? "weekday-autostop" : "manual"
+    PatchGroup = "celeventic-dev"
   }
 }
 

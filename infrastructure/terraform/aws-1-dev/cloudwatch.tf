@@ -3,7 +3,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_high" {
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 3
   metric_name         = "CPUUtilization"
-  namespace             = "AWS/EC2"
+  namespace           = "AWS/EC2"
   period              = 300
   statistic           = "Average"
   threshold           = 85
@@ -20,7 +20,7 @@ resource "aws_cloudwatch_metric_alarm" "status_check" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 2
   metric_name         = "StatusCheckFailed"
-  namespace             = "AWS/EC2"
+  namespace           = "AWS/EC2"
   period              = 60
   statistic           = "Maximum"
   threshold           = 1

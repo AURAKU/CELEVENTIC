@@ -97,7 +97,7 @@ aws_region = "eu-west-1"
 **[MacBook]**
 
 ```bash
-cd "/Users/auratheking/Documents/Aura Group Innovative/Celeventic/CELEVENTIC-main/infra/terraform/aws-1-dev"
+cd "/Users/auratheking/Documents/Aura Group Innovative/Celeventic/CELEVENTIC-main/infrastructure/terraform/aws-1-dev"
 
 # One-time: create encrypted S3 state bucket + DynamoDB lock table in YOUR account
 # (names must be globally unique — choose your own; do not commit the real names if sensitive)
@@ -118,7 +118,7 @@ terraform init -backend-config=backend.hcl
 **[MacBook]**
 
 ```bash
-cd "/Users/auratheking/Documents/Aura Group Innovative/Celeventic/CELEVENTIC-main/infra/terraform/aws-1-dev"
+cd "/Users/auratheking/Documents/Aura Group Innovative/Celeventic/CELEVENTIC-main/infrastructure/terraform/aws-1-dev"
 terraform plan -var-file=environments/dev.tfvars -out=tfplan
 terraform show tfplan
 ```
@@ -153,8 +153,8 @@ Record the `instance_id` output.
 
 ```bash
 # Install session manager plugin if needed
-INSTANCE_ID="$(cd infra/terraform/aws-1-dev && terraform output -raw instance_id)"
-REGION="$(cd infra/terraform/aws-1-dev && terraform output -raw region)"
+INSTANCE_ID="$(cd infrastructure/terraform/aws-1-dev && terraform output -raw instance_id)"
+REGION="$(cd infrastructure/terraform/aws-1-dev && terraform output -raw region)"
 aws ssm start-session --target "$INSTANCE_ID" --region "$REGION"
 ```
 

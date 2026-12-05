@@ -37,11 +37,16 @@ variable "monthly_budget_usd" {
   default     = 200
 }
 
+variable "enable_budget_email_alerts" {
+  type        = bool
+  description = "When true, attach 50/80/100% budget email notifications (requires budget_alert_email)."
+  default     = false
+}
+
 variable "budget_alert_email" {
   type        = string
-  description = "Email for budget notifications. Set via tfvars — do not commit personal addresses if undesired."
+  description = "Email for budget notifications. Set via local tfvars only — do not commit if undesired."
   default     = ""
-  sensitive   = true
 }
 
 variable "instance_type" {

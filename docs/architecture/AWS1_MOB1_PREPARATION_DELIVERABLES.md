@@ -8,7 +8,7 @@
 
 | # | Deliverable | Path |
 |---|---|---|
-| 1 | Terraform architecture & files | `infra/terraform/aws-1-dev/**` |
+| 1 | Terraform architecture & files | `infrastructure/terraform/aws-1-dev/**` |
 | 2 | Infrastructure security assessment | `docs/architecture/AWS1_INFRASTRUCTURE_SECURITY_ASSESSMENT.md` |
 | 3 | Regional cost comparison | `docs/architecture/AWS1_REGIONAL_COST_COMPARISON.md` |
 | 4 | Remote bootstrap scripts | `scripts/aws-1/*.sh` |

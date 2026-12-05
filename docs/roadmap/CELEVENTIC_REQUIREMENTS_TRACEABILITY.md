@@ -52,7 +52,7 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-AWS-001 | AWS-1 remote development environment | P0 | Spec | Same report §3 | n/a | Spec only | BLOCKED — SPEND APPROVAL | Unblocks 10.2G G2 |
 | CEL-AWS-003 | SQLite → RDS PostgreSQL migration program | P0 | Assessment | Same report §6 | n/a | Assessment only | BLOCKED — STAGING REQUIRED | No prod migration |
 | CEL-MOB-000 | MOB-0 native mobile architecture (RN + Expo) | P0 | Architecture | Same report §7–8 | n/a | Report committed | COMPLETE — APPROVED | No app publish |
-| CEL-AWS-001A | AWS-1 Terraform preparation (no apply) | P0 | IaC | `infra/terraform/aws-1-dev` | plan only | Files committed | COMPLETE — APPLY BLOCKED | Cap USD 200 planning |
+| CEL-AWS-001A | AWS-1 Terraform preparation (no apply) | P0 | IaC | `infrastructure/terraform/aws-1-dev` | terraform validate PASS | Execution report | COMPLETE — VALIDATE PASS — APPLY BLOCKED | Cap USD 200 planning |
 | CEL-AWS-001B | AWS-1 bootstrap & 10.2G remote scripts | P0 | Scripts | `scripts/aws-1` | verify script | Committed | COMPLETE — HOST PENDING | Localhost PG/Redis only |
 | CEL-MOB-001A | MOB-1 foundations ADR + structure | P0 | Architecture | ADR_MOB1 + MOB1_REPOSITORY_STRUCTURE | n/a | Committed | COMPLETE — IMPL GATED | No WebView |
 | CEL-MOB-001B | Mobile EAS/macOS release strategy | P1 | Architecture | MOB1_BUILD_AND_RELEASE_STRATEGY | n/a | Committed | COMPLETE — PURCHASE GATED | iOS needs macOS/EAS |

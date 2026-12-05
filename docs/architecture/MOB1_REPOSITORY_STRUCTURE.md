@@ -35,7 +35,7 @@ CELEVENTIC/
 │   ├── design-tokens/
 │   ├── domain/
 │   └── security/
-├── infra/terraform/aws-1-dev/       # AWS-1 (this program)
+├── infrastructure/terraform/aws-1-dev/       # AWS-1 (this program)
 ├── src/ …                           # EXISTING Next.js app (unchanged location for now)
 ├── prisma/ …                        # EXISTING
 └── docs/architecture/…
