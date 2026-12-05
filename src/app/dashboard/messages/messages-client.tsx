@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,14 +8,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
+  Archive,
+  BellOff,
   ChevronLeft,
   Flag,
+  Mic,
   MessageSquarePlus,
   Paperclip,
+  Phone,
+  Pin,
   Search,
   Send,
   ShieldBan,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
@@ -24,6 +30,7 @@ import {
   EcosystemBottomSheet,
   EcosystemEmptyState,
 } from "@/components/ecosystem/ecosystem-primitives";
+import { useCeleMeRealtime } from "@/hooks/use-celeme-realtime";
 
 interface ThreadRow {
   threadId: string;
@@ -41,6 +48,12 @@ interface MessageRow {
   body: string;
   createdAt: string;
   attachmentId?: string | null;
+  replyToMessageId?: string | null;
+  deliveredAt?: string | null;
+  editedAt?: string | null;
+  deletedAt?: string | null;
+  isRead?: boolean;
+  reactions?: Array<{ userId: string; emoji: string }>;
   sender: { id: string; name: string; role: string };
 }
 
@@ -88,7 +101,16 @@ export function MessagesClient() {
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [pendingAttachmentId, setPendingAttachmentId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [replyToId, setReplyToId] = useState<string | null>(null);
+  const [typingLabel, setTypingLabel] = useState<string | null>(null);
+  const [realtimeLabel, setRealtimeLabel] = useState("Realtime off");
+  const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
+  const [groupSheetOpen, setGroupSheetOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [peerPresence, setPeerPresence] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [returnTarget, setReturnTarget] = useState<{
     recipientHandle: string;
     recipientDisplayName: string;
@@ -151,7 +173,43 @@ export function MessagesClient() {
         if (d.success) setContacts(d.data.items ?? []);
       })
       .catch(() => undefined);
+    void fetch("/api/messages/groups")
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.success) setGroups(d.data.items ?? []);
+      })
+      .catch(() => undefined);
   }, []);
+
+  const realtimeStatus = useCeleMeRealtime(true, (evt) => {
+    if (evt.eventType === "celeme.message.created") {
+      const threadId = String(evt.payload.threadId ?? "");
+      void loadThreads();
+      if (threadId && threadId === activeThread) void loadThread(threadId, 1, false);
+    }
+    if (evt.eventType === "celeme.typing") {
+      const threadId = String(evt.payload.threadId ?? "");
+      if (threadId === activeThread) {
+        setTypingLabel("Typing…");
+        window.setTimeout(() => setTypingLabel(null), 2500);
+      }
+    }
+    if (evt.eventType === "celeme.message.reaction" && activeThread) {
+      void loadThread(activeThread, 1, false);
+    }
+  });
+
+  useEffect(() => {
+    setRealtimeLabel(
+      realtimeStatus === "live"
+        ? "Live"
+        : realtimeStatus === "connecting"
+          ? "Connecting…"
+          : realtimeStatus === "error"
+            ? "Reconnecting…"
+            : "Realtime off"
+    );
+  }, [realtimeStatus]);
 
   useEffect(() => {
     if (!celeMeReturnToken) return;
@@ -246,12 +304,18 @@ export function MessagesClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
         active?.leadId
-          ? { body: reply.trim() || "(attachment)", leadId: active.leadId, attachmentId: pendingAttachmentId ?? undefined }
+          ? {
+              body: reply.trim() || "(attachment)",
+              leadId: active.leadId,
+              attachmentId: pendingAttachmentId ?? undefined,
+              replyToMessageId: replyToId ?? undefined,
+            }
           : {
               body: reply.trim() || "(attachment)",
               threadId: activeThread,
               recipientId: active?.otherParty.id,
               attachmentId: pendingAttachmentId ?? undefined,
+              replyToMessageId: replyToId ?? undefined,
             }
       ),
     });
@@ -259,12 +323,166 @@ export function MessagesClient() {
     if (res.ok) {
       setReply("");
       setPendingAttachmentId(null);
+      setReplyToId(null);
       await loadThread(activeThread, 1, false);
       await loadThreads();
     } else {
       const d = await res.json().catch(() => ({}));
       setActionNotice(d.error || "Unable to send message.");
     }
+  }
+
+  function emitTyping() {
+    if (!activeThread) return;
+    const peerId = threads.find((t) => t.threadId === activeThread)?.otherParty.id;
+    if (!peerId || activeThread.startsWith("group:")) return;
+    if (typingTimerRef.current) return;
+    typingTimerRef.current = setTimeout(() => {
+      typingTimerRef.current = null;
+    }, 2000);
+    void fetch("/api/messages/typing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId: activeThread, recipientId: peerId }),
+    }).catch(() => undefined);
+  }
+
+  useEffect(() => {
+    if (!activeThread) {
+      setPeerPresence(null);
+      return;
+    }
+    const peerId = threads.find((t) => t.threadId === activeThread)?.otherParty.id;
+    if (!peerId || activeThread.startsWith("group:")) {
+      setPeerPresence(null);
+      return;
+    }
+    void fetch(`/api/messages/presence?userId=${encodeURIComponent(peerId)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && d.data.visible && d.data.lastSeenAt) {
+          const ageMs = Date.now() - new Date(d.data.lastSeenAt).getTime();
+          setPeerPresence(ageMs < 90_000 ? "Online" : `Last seen ${new Date(d.data.lastSeenAt).toLocaleString()}`);
+        } else {
+          setPeerPresence(null);
+        }
+      })
+      .catch(() => setPeerPresence(null));
+    void fetch("/api/messages/presence", { method: "POST" }).catch(() => undefined);
+  }, [activeThread, threads]);
+
+  async function reactTo(messageId: string, emoji: string) {
+    const res = await fetch("/api/messages/react", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId, emoji }),
+    });
+    if (res.ok && activeThread) await loadThread(activeThread, 1, false);
+  }
+
+  async function setThreadPref(patch: { pinned?: boolean; muted?: boolean; archived?: boolean }) {
+    if (!activeThread) return;
+    const res = await fetch("/api/messages/thread-prefs", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId: activeThread, ...patch }),
+    });
+    setActionNotice(
+      res.ok
+        ? `Conversation ${patch.pinned ? "pinned" : patch.muted ? "muted" : patch.archived ? "archived" : "updated"}.`
+        : "Unable to update conversation preferences."
+    );
+  }
+
+  async function softDelete(messageId: string) {
+    if (!window.confirm("Delete this message for everyone in the thread?")) return;
+    const res = await fetch("/api/messages/message", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId }),
+    });
+    if (res.ok && activeThread) await loadThread(activeThread, 1, false);
+    else setActionNotice("Only the sender can delete within policy.");
+  }
+
+  async function editMessage(messageId: string, current: string) {
+    const next = window.prompt("Edit message (15-minute window)", current);
+    if (!next || !next.trim() || next.trim() === current) return;
+    const res = await fetch("/api/messages/message", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId, body: next.trim() }),
+    });
+    if (res.ok && activeThread) await loadThread(activeThread, 1, false);
+    else {
+      const d = await res.json().catch(() => ({}));
+      setActionNotice(d.error || "Edit failed");
+    }
+  }
+
+  async function createGroup() {
+    if (newGroupName.trim().length < 2) return;
+    setSending(true);
+    const res = await fetch("/api/messages/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newGroupName.trim(), memberIds: [] }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setSending(false);
+    if (!res.ok) {
+      setActionNotice(d.error || "Unable to create group");
+      return;
+    }
+    setGroupSheetOpen(false);
+    setNewGroupName("");
+    setGroups((prev) => [
+      { id: d.data.id, name: d.data.name, threadId: d.data.threadId, role: "OWNER" },
+      ...prev,
+    ]);
+    setActiveThread(d.data.threadId);
+    setActionNotice(`Group “${d.data.name}” created. Add members from conversation admin.`);
+  }
+
+  async function startVoiceNote() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setActionNotice("Voice notes require a browser with microphone support.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+      const recorder = new MediaRecorder(stream, { mimeType: mime });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        const blob = new Blob(chunks, { type: mime });
+        const file = new File([blob], `voice-${Date.now()}.webm`, { type: mime });
+        void uploadAttachment(file);
+      };
+      (window as unknown as { __celemeRecorder?: MediaRecorder }).__celemeRecorder = recorder;
+      recorder.start();
+      setRecording(true);
+      setActionNotice("Recording… tap Stop when finished.");
+    } catch {
+      setActionNotice("Microphone permission denied.");
+    }
+  }
+
+  function stopVoiceNote() {
+    const recorder = (window as unknown as { __celemeRecorder?: MediaRecorder }).__celemeRecorder;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    setRecording(false);
+  }
+
+  async function requestCall() {
+    const res = await fetch("/api/messages/calls", { method: "POST" });
+    const d = await res.json().catch(() => ({}));
+    setActionNotice(d.error || "Calling requires separate CM-4 infrastructure.");
   }
 
   async function startConversation() {
@@ -348,18 +566,33 @@ export function MessagesClient() {
           <p className="page-subtitle">
             Personal, event and vendor conversations — start new chats with discoverable Celeventic people
           </p>
+          <p className="mt-1 text-[11px] font-medium text-slate-500">
+            Realtime · {realtimeLabel}
+            {typingLabel ? ` · ${typingLabel}` : ""}
+          </p>
         </div>
-        <Button
-          type="button"
-          className="min-h-[44px]"
-          onClick={() => {
-            setComposeOpen(true);
-            setActionNotice(null);
-          }}
-        >
-          <MessageSquarePlus className="h-4 w-4" />
-          New conversation
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[44px]"
+            onClick={() => setGroupSheetOpen(true)}
+          >
+            <Users className="h-4 w-4" />
+            New group
+          </Button>
+          <Button
+            type="button"
+            className="min-h-[44px]"
+            onClick={() => {
+              setComposeOpen(true);
+              setActionNotice(null);
+            }}
+          >
+            <MessageSquarePlus className="h-4 w-4" />
+            New conversation
+          </Button>
+        </div>
       </div>
 
       {actionNotice ? (
@@ -412,6 +645,21 @@ export function MessagesClient() {
                 aria-label="Search conversations"
               />
             </div>
+            {groups.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {groups.slice(0, 6).map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setActiveThread(g.threadId)}
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 text-[11px] font-semibold text-teal-800"
+                  >
+                    <Users className="h-3 w-3" />
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </CardHeader>
           <CardContent className="p-0 flex-1 flex flex-col min-h-0">
             <div className="divide-y max-h-[70vh] lg:max-h-[32rem] overflow-y-auto flex-1">
@@ -444,7 +692,11 @@ export function MessagesClient() {
                   >
                     <div className="flex justify-between gap-2">
                       <p className="font-medium text-sm text-slate-900 truncate dark:text-slate-100">
-                        {t.vendorName ?? t.otherParty.name}
+                        {t.threadId.startsWith("group:")
+                          ? groups.find((g) => g.threadId === t.threadId)?.name ??
+                            t.subject ??
+                            "Group"
+                          : t.vendorName ?? t.otherParty.name}
                       </p>
                       {t.unread > 0 && <Badge variant="secondary">{t.unread}</Badge>}
                     </div>
@@ -486,19 +738,42 @@ export function MessagesClient() {
               ) : null}
               <span className="truncate flex-1">
                 {activeThread
-                  ? activeMeta?.subject ?? activeMeta?.otherParty.name ?? "Conversation"
+                  ? activeThread.startsWith("group:")
+                    ? groups.find((g) => g.threadId === activeThread)?.name ??
+                      activeMeta?.subject ??
+                      "Group"
+                    : activeMeta?.subject ?? activeMeta?.otherParty.name ?? "Conversation"
                   : "Select a conversation"}
               </span>
-              {activeThread && activeMeta ? (
-                <span className="hidden sm:flex items-center gap-1">
-                  <Button type="button" size="sm" variant="outline" onClick={() => void reportActivePeer()}>
-                    <Flag className="h-3.5 w-3.5" />
-                    Report
+              {peerPresence ? (
+                <span className="hidden text-[10px] font-medium text-teal-700 sm:inline">{peerPresence}</span>
+              ) : null}
+              {activeThread ? (
+                <span className="flex flex-wrap items-center justify-end gap-1">
+                  <Button type="button" size="sm" variant="ghost" title="Pin" onClick={() => void setThreadPref({ pinned: true })}>
+                    <Pin className="h-3.5 w-3.5" />
                   </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => void blockActivePeer()}>
-                    <ShieldBan className="h-3.5 w-3.5" />
-                    Block
+                  <Button type="button" size="sm" variant="ghost" title="Mute" onClick={() => void setThreadPref({ muted: true })}>
+                    <BellOff className="h-3.5 w-3.5" />
                   </Button>
+                  <Button type="button" size="sm" variant="ghost" title="Archive" onClick={() => void setThreadPref({ archived: true })}>
+                    <Archive className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" title="Call (CM-4)" onClick={() => void requestCall()}>
+                    <Phone className="h-3.5 w-3.5" />
+                  </Button>
+                  {activeMeta && !activeThread.startsWith("group:") ? (
+                    <>
+                      <Button type="button" size="sm" variant="outline" onClick={() => void reportActivePeer()}>
+                        <Flag className="h-3.5 w-3.5" />
+                        Report
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => void blockActivePeer()}>
+                        <ShieldBan className="h-3.5 w-3.5" />
+                        Block
+                      </Button>
+                    </>
+                  ) : null}
                 </span>
               ) : null}
             </CardTitle>
@@ -523,21 +798,78 @@ export function MessagesClient() {
                   {messages.map((m) => (
                     <div key={m.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                       <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
-                      <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap dark:text-slate-100">{m.body}</p>
-                      {m.attachmentId ? (
-                        <a
-                          href={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B8A83] hover:underline"
-                        >
-                          <Paperclip className="h-3.5 w-3.5" />
-                          Open secure attachment
-                        </a>
+                      {m.replyToMessageId ? (
+                        <p className="mt-1 text-[10px] text-slate-500">Replying to a message</p>
                       ) : null}
-                      <p className="text-[10px] text-slate-400 mt-1">
-                        {new Date(m.createdAt).toLocaleString()}
+                      <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap dark:text-slate-100">
+                        {m.deletedAt ? "This message was deleted" : m.body}
                       </p>
+                      {m.attachmentId && !m.deletedAt ? (
+                        <div className="mt-2 space-y-1">
+                          <a
+                            href={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B8A83] hover:underline"
+                          >
+                            <Paperclip className="h-3.5 w-3.5" />
+                            Open secure attachment
+                          </a>
+                          <audio
+                            controls
+                            preload="none"
+                            className="mt-1 w-full max-w-xs"
+                            src={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
+                          >
+                            Voice / audio attachment
+                          </audio>
+                        </div>
+                      ) : null}
+                      {m.reactions && m.reactions.length > 0 ? (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {Object.entries(
+                            m.reactions.reduce<Record<string, number>>((acc, r) => {
+                              acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
+                              return acc;
+                            }, {})
+                          ).map(([emoji, count]) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px]"
+                              onClick={() => void reactTo(m.id, emoji)}
+                            >
+                              {emoji} {count}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                        <span>{new Date(m.createdAt).toLocaleString()}</span>
+                        {m.editedAt ? <span>· edited</span> : null}
+                        {m.deliveredAt || m.isRead ? (
+                          <span>· {m.isRead ? "Read" : "Delivered"}</span>
+                        ) : null}
+                        {!m.deletedAt ? (
+                          <>
+                            <button type="button" className="text-[#0B8A83]" onClick={() => setReplyToId(m.id)}>
+                              Reply
+                            </button>
+                            <button type="button" onClick={() => void reactTo(m.id, "👍")}>
+                              👍
+                            </button>
+                            <button type="button" onClick={() => void reactTo(m.id, "❤️")}>
+                              ❤️
+                            </button>
+                            <button type="button" onClick={() => void editMessage(m.id, m.body)}>
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => void softDelete(m.id)}>
+                              Delete
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
                     </div>
                   ))}
                 </>
@@ -556,13 +888,25 @@ export function MessagesClient() {
             </div>
             {activeThread && (
               <div className="flex flex-col gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                {typingLabel ? <p className="text-[11px] text-teal-700">{typingLabel}</p> : null}
+                {replyToId ? (
+                  <div className="flex items-center justify-between rounded-lg bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-800">
+                    <span>Replying to message…</span>
+                    <button type="button" className="font-semibold text-[#0B8A83]" onClick={() => setReplyToId(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                ) : null}
                 {pendingAttachmentId ? (
                   <p className="text-xs text-teal-700">Attachment ready · {pendingAttachmentId.slice(0, 8)}…</p>
                 ) : null}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Textarea
                     value={reply}
-                    onChange={(e) => setReply(e.target.value)}
+                    onChange={(e) => {
+                      setReply(e.target.value);
+                      emitTyping();
+                    }}
                     placeholder="Type your reply…"
                     rows={2}
                     className="resize-none flex-1 min-h-[44px]"
@@ -573,7 +917,7 @@ export function MessagesClient() {
                       {uploading ? "Uploading…" : "Attach"}
                       <input
                         type="file"
-                        accept="image/png,image/jpeg,image/webp,application/pdf"
+                        accept="image/png,image/jpeg,image/webp,application/pdf,audio/webm,audio/mpeg,audio/mp4,audio/ogg,video/mp4,video/webm"
                         className="sr-only"
                         disabled={uploading}
                         onChange={(e) => {
@@ -583,6 +927,15 @@ export function MessagesClient() {
                         }}
                       />
                     </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      onClick={() => (recording ? stopVoiceNote() : void startVoiceNote())}
+                    >
+                      <Mic className={`h-4 w-4 ${recording ? "text-red-600" : ""}`} />
+                      {recording ? "Stop" : "Voice"}
+                    </Button>
                     <Button
                       type="button"
                       onClick={() => void sendReply()}
@@ -599,6 +952,31 @@ export function MessagesClient() {
           </CardContent>
         </Card>
       </div>
+
+      <EcosystemBottomSheet
+        open={groupSheetOpen}
+        onClose={() => setGroupSheetOpen(false)}
+        title="Create CeleMe group"
+        description="Group chats use the same durable messaging bus. Add members after creation (owner/admin)."
+      >
+        <div className="space-y-3">
+          <Input
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="Group name"
+            className="min-h-[44px]"
+          />
+          <Button
+            type="button"
+            className="min-h-[44px] w-full"
+            disabled={sending || newGroupName.trim().length < 2}
+            onClick={() => void createGroup()}
+          >
+            <Users className="h-4 w-4" />
+            Create group
+          </Button>
+        </div>
+      </EcosystemBottomSheet>
 
       <EcosystemBottomSheet
         open={composeOpen}

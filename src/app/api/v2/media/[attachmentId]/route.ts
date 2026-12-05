@@ -95,7 +95,7 @@ export async function GET(
       domain: asset.domain as ServiceDomain,
       action: "read",
     });
-    // CeleMe: allow the other party on a message that references this attachment.
+    // CeleMe: allow DM peers and group members on messages that reference this attachment.
     let threadParticipant = false;
     if (!decision.allowed && asset.domain === "messaging") {
       const shared = await prisma.userMessage.findFirst({
@@ -103,9 +103,24 @@ export async function GET(
           attachmentId: asset.id,
           OR: [{ senderId: dbUser.id }, { recipientId: dbUser.id }],
         },
-        select: { id: true },
+        select: { id: true, threadId: true },
       });
-      threadParticipant = Boolean(shared);
+      if (shared) {
+        threadParticipant = true;
+      } else {
+        const anyMsg = await prisma.userMessage.findFirst({
+          where: { attachmentId: asset.id },
+          select: { threadId: true },
+        });
+        if (anyMsg?.threadId?.startsWith("group:")) {
+          const groupId = anyMsg.threadId.slice("group:".length);
+          const member = await prisma.celeMeGroupMember.findUnique({
+            where: { groupId_userId: { groupId, userId: dbUser.id } },
+            select: { id: true },
+          });
+          threadParticipant = Boolean(member);
+        }
+      }
     }
     if (!decision.allowed && !threadParticipant) {
       return NextResponse.json(

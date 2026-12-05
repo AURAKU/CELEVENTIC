@@ -2134,26 +2134,109 @@ model Notification {
 }
 
 model UserMessage {
-  id           String   @id @default(cuid())
-  senderId     String
-  recipientId  String
-  subject      String?
-  body         String
-  threadId     String
-  leadId       String?
+  id               String    @id @default(cuid())
+  senderId         String
+  recipientId      String
+  subject          String?
+  body             String
+  threadId         String
+  leadId           String?
   /// Optional PrivateMediaAsset id for CeleMe secure image/document attachments.
-  attachmentId String?
-  isRead       Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  attachmentId     String?
+  /// Reply target within the same thread (CM-1).
+  replyToMessageId String?
+  isRead           Boolean   @default(false)
+  deliveredAt      DateTime?
+  editedAt         DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime  @default(now())
 
   sender    User        @relation("MessagesSent", fields: [senderId], references: [id])
   recipient User        @relation("MessagesReceived", fields: [recipientId], references: [id])
   lead      VendorLead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  reactions CeleMeMessageReaction[]
 
   @@index([recipientId, isRead])
   @@index([threadId, createdAt])
   @@index([attachmentId])
+  @@index([replyToMessageId])
   @@map("user_messages")
+}
+
+model CeleMeMessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message UserMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@map("celeme_message_reactions")
+}
+
+model CeleMeThreadPreference {
+  id        String   @id @default(cuid())
+  userId    String
+  threadId  String
+  pinned    Boolean  @default(false)
+  muted     Boolean  @default(false)
+  archived  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([userId, threadId])
+  @@index([userId, pinned, archived])
+  @@map("celeme_thread_preferences")
+}
+
+model CeleMeGroup {
+  id          String   @id @default(cuid())
+  name        String
+  createdById String
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members CeleMeGroupMember[]
+
+  @@index([createdById])
+  @@map("celeme_groups")
+}
+
+model CeleMeGroupMember {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  /// OWNER | ADMIN | MEMBER
+  role      String   @default("MEMBER")
+  joinedAt  DateTime @default(now())
+
+  group CeleMeGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("celeme_group_members")
+}
+
+/// CelePocket CP-1 — persistent personal assistant identity (no autonomous execution).
+model CelePocketAssistantProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  assistantName      String   @default("CelePocket")
+  voicePreference    String   @default("warm")
+  language           String   @default("en")
+  personality        String   @default("helpful")
+  onboardingCompletedAt DateTime?
+  /// JSON permissions / privacy toggles consented by the user.
+  permissionsJson    String   @default("{}")
+  privacyJson        String   @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("celepocket_assistant_profiles")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
@@ -8020,6 +8103,8 @@ model UserEcosystemPrivacySetting {
   allowPublicProfileMessage     Boolean  @default(true)
   allowPublicProfilePay         Boolean  @default(false)
   discoverableInSearch          Boolean  @default(true)
+  /// When false (default), CeleMe never exposes online / last-seen to peers.
+  shareOnlinePresence           Boolean  @default(false)
   /// Auto-expiry TTL for authorized browser location cache (0 = disabled).
   locationCacheRetentionMinutes Int      @default(0)
   createdAt                     DateTime @default(now())
@@ -8028,6 +8113,15 @@ model UserEcosystemPrivacySetting {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("ecosystem_user_privacy_settings")
+}
+
+/// Privacy-gated CeleMe presence heartbeat (CM-2). Only readable when shareOnlinePresence is true.
+model CeleMePresence {
+  userId     String   @id
+  lastSeenAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("celeme_presence")
 }
 
 /// CeleMe user blocklist — prevents discoverability and new direct threads.

@@ -1,6 +1,10 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { notificationService } from "@/services/notifications/notification.service";
+import {
+  enqueueOutboxEvent,
+  userChannel,
+} from "@/services/ecosystem/realtime-bus.service";
 
 export interface SendMessageInput {
   senderId: string;
@@ -10,6 +14,7 @@ export interface SendMessageInput {
   threadId?: string;
   leadId?: string;
   attachmentId?: string;
+  replyToMessageId?: string;
 }
 
 export class MessageService {
@@ -26,21 +31,109 @@ export class MessageService {
     return Boolean(row);
   }
 
+  async groupThreadIdsForUser(userId: string): Promise<string[]> {
+    const memberships = await prisma.celeMeGroupMember.findMany({
+      where: { userId },
+      select: { groupId: true },
+      take: 100,
+    });
+    return memberships.map((m) => `group:${m.groupId}`);
+  }
+
+  async assertGroupMembership(userId: string, threadId: string): Promise<string[]> {
+    if (!threadId.startsWith("group:")) return [];
+    const groupId = threadId.slice("group:".length);
+    const members = await prisma.celeMeGroupMember.findMany({
+      where: { groupId },
+      select: { userId: true, role: true },
+    });
+    const ids = members.map((m) => m.userId);
+    if (!ids.includes(userId)) throw new Error("You are not a member of this group");
+    return ids;
+  }
+
+  async userCanAccessMessage(userId: string, message: { senderId: string; recipientId: string; threadId: string }) {
+    if (message.senderId === userId || message.recipientId === userId) return true;
+    if (message.threadId.startsWith("group:")) {
+      try {
+        await this.assertGroupMembership(userId, message.threadId);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Group admin: add members (OWNER/ADMIN only).
+   */
+  async addGroupMembers(actorId: string, groupId: string, memberIds: string[]) {
+    const actor = await prisma.celeMeGroupMember.findUnique({
+      where: { groupId_userId: { groupId, userId: actorId } },
+    });
+    if (!actor || (actor.role !== "OWNER" && actor.role !== "ADMIN")) {
+      throw new Error("Only group owners or admins can add members");
+    }
+    const unique = Array.from(new Set(memberIds)).filter((id) => id !== actorId).slice(0, 40);
+    for (const userId of unique) {
+      await prisma.celeMeGroupMember.upsert({
+        where: { groupId_userId: { groupId, userId } },
+        create: { groupId, userId, role: "MEMBER" },
+        update: {},
+      });
+    }
+    return { ok: true as const, added: unique.length };
+  }
+
+  async removeGroupMember(actorId: string, groupId: string, memberId: string) {
+    const actor = await prisma.celeMeGroupMember.findUnique({
+      where: { groupId_userId: { groupId, userId: actorId } },
+    });
+    if (!actor || (actor.role !== "OWNER" && actor.role !== "ADMIN")) {
+      throw new Error("Only group owners or admins can remove members");
+    }
+    if (memberId === actorId) throw new Error("Use leave group instead of removing yourself");
+    const target = await prisma.celeMeGroupMember.findUnique({
+      where: { groupId_userId: { groupId, userId: memberId } },
+    });
+    if (!target) return { ok: true as const };
+    if (target.role === "OWNER") throw new Error("Cannot remove the group owner");
+    await prisma.celeMeGroupMember.delete({
+      where: { groupId_userId: { groupId, userId: memberId } },
+    });
+    return { ok: true as const };
+  }
+
   async send(input: SendMessageInput) {
-    if (await this.isBlockedEitherWay(input.senderId, input.recipientId)) {
-      throw new Error("You cannot message this person.");
-    }
-
-    const privacy = await prisma.userEcosystemPrivacySetting
-      .findUnique({ where: { userId: input.recipientId } })
-      .catch(() => null);
-    if (privacy?.messagingPolicy === "NOBODY" && !input.leadId) {
-      throw new Error("This person is not accepting messages.");
-    }
-
     const threadId =
       input.threadId ??
       (input.leadId ? `lead:${input.leadId}` : `direct:${randomUUID()}`);
+
+    const isGroupThread = threadId.startsWith("group:");
+    let groupMemberIds: string[] = [];
+    if (isGroupThread) {
+      const groupId = threadId.slice("group:".length);
+      const members = await prisma.celeMeGroupMember.findMany({
+        where: { groupId },
+        select: { userId: true },
+      });
+      groupMemberIds = members.map((m) => m.userId);
+      if (!groupMemberIds.includes(input.senderId)) {
+        throw new Error("You are not a member of this group");
+      }
+    } else {
+      if (await this.isBlockedEitherWay(input.senderId, input.recipientId)) {
+        throw new Error("You cannot message this person.");
+      }
+
+      const privacy = await prisma.userEcosystemPrivacySetting
+        .findUnique({ where: { userId: input.recipientId } })
+        .catch(() => null);
+      if (privacy?.messagingPolicy === "NOBODY" && !input.leadId) {
+        throw new Error("This person is not accepting messages.");
+      }
+    }
 
     if (input.attachmentId) {
       const asset = await prisma.privateMediaAsset.findUnique({
@@ -52,15 +145,32 @@ export class MessageService {
       }
     }
 
+    if (input.replyToMessageId) {
+      const parent = await prisma.userMessage.findFirst({
+        where: {
+          id: input.replyToMessageId,
+          threadId,
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!parent) throw new Error("Reply target not found in this conversation");
+    }
+
+    const storageRecipientId = isGroupThread
+      ? groupMemberIds.find((id) => id !== input.senderId) ?? input.senderId
+      : input.recipientId;
+
     const message = await prisma.userMessage.create({
       data: {
         senderId: input.senderId,
-        recipientId: input.recipientId,
+        recipientId: storageRecipientId,
         subject: input.subject,
         body: input.body,
         threadId,
         leadId: input.leadId,
         attachmentId: input.attachmentId,
+        replyToMessageId: input.replyToMessageId,
       },
       include: {
         sender: { select: { id: true, name: true, role: true } },
@@ -68,16 +178,65 @@ export class MessageService {
       },
     });
 
-    const link = input.leadId
-      ? `/dashboard/messages?thread=${encodeURIComponent(threadId)}`
-      : `/dashboard/messages?thread=${encodeURIComponent(threadId)}`;
+    const link = `/dashboard/messages?thread=${encodeURIComponent(threadId)}`;
 
-    await notificationService.notify(input.recipientId, {
-      title: input.subject ?? `Message from ${message.sender.name}`,
-      message: input.body.slice(0, 200),
-      type: "message",
-      link,
-    });
+    if (!isGroupThread) {
+      const muted = await prisma.celeMeThreadPreference.findUnique({
+        where: {
+          userId_threadId: { userId: input.recipientId, threadId },
+        },
+        select: { muted: true },
+      });
+
+      if (!muted?.muted) {
+        await notificationService.notify(input.recipientId, {
+          title: input.subject ?? `Message from ${message.sender.name}`,
+          message: input.body.slice(0, 200),
+          type: "message",
+          link,
+        });
+      }
+    } else {
+      for (const memberId of groupMemberIds.filter((id) => id !== input.senderId)) {
+        const muted = await prisma.celeMeThreadPreference.findUnique({
+          where: { userId_threadId: { userId: memberId, threadId } },
+          select: { muted: true },
+        });
+        if (muted?.muted) continue;
+        await notificationService.notify(memberId, {
+          title: input.subject ?? `Group · ${message.sender.name}`,
+          message: input.body.slice(0, 200),
+          type: "message",
+          link,
+        });
+      }
+    }
+
+    // Durable realtime fan-out (local bus and/or Redis) — CM-1
+    const notifyIds = isGroupThread
+      ? groupMemberIds.filter((id) => id !== input.senderId)
+      : [input.recipientId];
+    await Promise.all(
+      notifyIds.map((recipientUserId) =>
+        enqueueOutboxEvent({
+          domain: "messaging",
+          eventType: "celeme.message.created",
+          channel: userChannel(recipientUserId),
+          recipientUserId,
+          idempotencyKey: `celeme:msg:${message.id}:${recipientUserId}`,
+          payload: {
+            threadId,
+            messageId: message.id,
+            senderId: input.senderId,
+            senderName: message.sender.name,
+            preview: input.body.slice(0, 120),
+            attachmentId: input.attachmentId ?? null,
+            replyToMessageId: input.replyToMessageId ?? null,
+            createdAt: message.createdAt.toISOString(),
+          },
+        }).catch(() => undefined)
+      )
+    );
 
     return message;
   }
@@ -86,10 +245,17 @@ export class MessageService {
     const take = Math.min(100, Math.max(1, limit));
     const safePage = Math.max(1, page);
     const q = searchQuery?.trim().toLowerCase() ?? "";
+    const groupThreadIds = await this.groupThreadIdsForUser(userId);
 
     // Pull a bounded recent window, collapse to threads, then page the thread list.
     const messages = await prisma.userMessage.findMany({
-      where: { OR: [{ senderId: userId }, { recipientId: userId }] },
+      where: {
+        OR: [
+          { senderId: userId },
+          { recipientId: userId },
+          ...(groupThreadIds.length ? [{ threadId: { in: groupThreadIds } }] : []),
+        ],
+      },
       orderBy: { createdAt: "desc" },
       take: 500,
       include: {
@@ -286,6 +452,141 @@ export class MessageService {
     return report;
   }
 
+  async reactToMessage(userId: string, messageId: string, emoji: string) {
+    const clean = emoji.trim().slice(0, 16);
+    if (!clean) throw new Error("Emoji required");
+    const message = await prisma.userMessage.findFirst({
+      where: { id: messageId, deletedAt: null },
+      select: { id: true, threadId: true, senderId: true, recipientId: true },
+    });
+    if (!message || !(await this.userCanAccessMessage(userId, message))) {
+      throw new Error("Message not found");
+    }
+
+    const existing = await prisma.celeMeMessageReaction.findUnique({
+      where: {
+        messageId_userId_emoji: { messageId, userId, emoji: clean },
+      },
+    });
+    if (existing) {
+      await prisma.celeMeMessageReaction.delete({ where: { id: existing.id } });
+      return { toggled: "removed" as const, emoji: clean, messageId };
+    }
+    await prisma.celeMeMessageReaction.create({
+      data: { messageId, userId, emoji: clean },
+    });
+
+    const notifyIds =
+      message.threadId.startsWith("group:")
+        ? (await this.assertGroupMembership(userId, message.threadId)).filter((id) => id !== userId)
+        : [message.senderId === userId ? message.recipientId : message.senderId];
+
+    await Promise.all(
+      notifyIds.map((notifyUserId) =>
+        enqueueOutboxEvent({
+          domain: "messaging",
+          eventType: "celeme.message.reaction",
+          channel: userChannel(notifyUserId),
+          recipientUserId: notifyUserId,
+          idempotencyKey: `celeme:react:${messageId}:${userId}:${clean}:${Date.now()}`,
+          payload: { messageId, threadId: message.threadId, userId, emoji: clean },
+        }).catch(() => undefined)
+      )
+    );
+    return { toggled: "added" as const, emoji: clean, messageId };
+  }
+
+  async setThreadPreference(
+    userId: string,
+    threadId: string,
+    patch: { pinned?: boolean; muted?: boolean; archived?: boolean }
+  ) {
+    return prisma.celeMeThreadPreference.upsert({
+      where: { userId_threadId: { userId, threadId } },
+      create: {
+        userId,
+        threadId,
+        pinned: patch.pinned ?? false,
+        muted: patch.muted ?? false,
+        archived: patch.archived ?? false,
+      },
+      update: patch,
+    });
+  }
+
+  async softDeleteMessage(userId: string, messageId: string) {
+    const message = await prisma.userMessage.findFirst({
+      where: { id: messageId, senderId: userId, deletedAt: null },
+    });
+    if (!message) throw new Error("Only the sender can delete this message");
+    return prisma.userMessage.update({
+      where: { id: messageId },
+      data: { deletedAt: new Date(), body: "", attachmentId: null },
+    });
+  }
+
+  async editMessage(userId: string, messageId: string, body: string) {
+    const trimmed = body.trim();
+    if (!trimmed) throw new Error("Message body required");
+    const message = await prisma.userMessage.findFirst({
+      where: { id: messageId, senderId: userId, deletedAt: null },
+    });
+    if (!message) throw new Error("Only the sender can edit this message");
+    const ageMs = Date.now() - message.createdAt.getTime();
+    if (ageMs > 15 * 60 * 1000) throw new Error("Edit window expired (15 minutes)");
+    return prisma.userMessage.update({
+      where: { id: messageId },
+      data: { body: trimmed.slice(0, 8000), editedAt: new Date() },
+    });
+  }
+
+  async emitTyping(userId: string, threadId: string, recipientId: string) {
+    if (await this.isBlockedEitherWay(userId, recipientId)) return { ok: false as const };
+    await enqueueOutboxEvent({
+      domain: "messaging",
+      eventType: "celeme.typing",
+      channel: userChannel(recipientId),
+      recipientUserId: recipientId,
+      idempotencyKey: `celeme:typing:${threadId}:${userId}:${Math.floor(Date.now() / 2000)}`,
+      payload: { threadId, userId, at: new Date().toISOString() },
+    }).catch(() => undefined);
+    return { ok: true as const };
+  }
+
+  async createGroup(creatorId: string, name: string, memberIds: string[]) {
+    const cleanName = name.trim().slice(0, 80);
+    if (cleanName.length < 2) throw new Error("Group name required");
+    const uniqueMembers = Array.from(new Set([creatorId, ...memberIds])).slice(0, 50);
+    const group = await prisma.celeMeGroup.create({
+      data: {
+        name: cleanName,
+        createdById: creatorId,
+        members: {
+          create: uniqueMembers.map((userId) => ({
+            userId,
+            role: userId === creatorId ? "OWNER" : "MEMBER",
+          })),
+        },
+      },
+    });
+    return group;
+  }
+
+  async listGroupsForUser(userId: string) {
+    const memberships = await prisma.celeMeGroupMember.findMany({
+      where: { userId },
+      include: { group: true },
+      orderBy: { joinedAt: "desc" },
+      take: 50,
+    });
+    return memberships.map((m) => ({
+      id: m.group.id,
+      name: m.group.name,
+      role: m.role,
+      threadId: `group:${m.group.id}`,
+    }));
+  }
+
   /**
    * Contacts sourced from CeleYou SmartCard connections that have a signed-in visitor.
    * Never returns email/phone to the client — only display names + user ids for messaging.
@@ -357,10 +658,17 @@ export class MessageService {
     const take = Math.min(200, Math.max(1, limit));
     const safePage = Math.max(1, page);
     const skip = (safePage - 1) * take;
-    const where = {
-      threadId,
-      OR: [{ senderId: userId }, { recipientId: userId }],
-    };
+
+    let where: Record<string, unknown>;
+    if (threadId.startsWith("group:")) {
+      await this.assertGroupMembership(userId, threadId);
+      where = { threadId };
+    } else {
+      where = {
+        threadId,
+        OR: [{ senderId: userId }, { recipientId: userId }],
+      };
+    }
 
     const [newestFirst, total] = await Promise.all([
       prisma.userMessage.findMany({
@@ -376,15 +684,40 @@ export class MessageService {
     ]);
 
     await prisma.userMessage.updateMany({
-      where: { threadId, recipientId: userId, isRead: false },
-      data: { isRead: true },
+      where: { threadId, recipientId: userId, isRead: false, deletedAt: null },
+      data: { isRead: true, deliveredAt: new Date() },
     });
 
     // Chronological for the chat pane (oldest → newest within this window).
-    const items = newestFirst.slice().reverse();
+    const items = newestFirst
+      .slice()
+      .reverse()
+      .map((m) => ({
+        ...m,
+        body: m.deletedAt ? "This message was deleted" : m.body,
+        attachmentId: m.deletedAt ? null : m.attachmentId,
+      }));
     const pages = Math.max(1, Math.ceil(total / take));
+
+    const messageIds = items.map((m) => m.id);
+    const reactions = messageIds.length
+      ? await prisma.celeMeMessageReaction.findMany({
+          where: { messageId: { in: messageIds } },
+          select: { messageId: true, userId: true, emoji: true },
+        })
+      : [];
+    const reactionsByMessage = new Map<string, Array<{ userId: string; emoji: string }>>();
+    for (const r of reactions) {
+      const list = reactionsByMessage.get(r.messageId) ?? [];
+      list.push({ userId: r.userId, emoji: r.emoji });
+      reactionsByMessage.set(r.messageId, list);
+    }
+
     return {
-      items,
+      items: items.map((m) => ({
+        ...m,
+        reactions: reactionsByMessage.get(m.id) ?? [],
+      })),
       total,
       page: safePage,
       limit: take,
