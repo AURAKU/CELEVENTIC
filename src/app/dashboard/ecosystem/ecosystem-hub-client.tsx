@@ -14,6 +14,7 @@ import {
 } from "@/lib/ecosystem/qr-namespaces";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
 import { IntelligentHomeDock } from "@/components/dashboard/intelligent-home-dock";
+import { YouHubShortcuts } from "@/components/ecosystem/you-hub-shortcuts";
 import type { IntelligentHomeSummary } from "@/lib/ecosystem/intelligent-home";
 
 interface EcosystemHubClientProps {
@@ -171,6 +172,8 @@ export function EcosystemHubClient({
           </div>
         </div>
       </section>
+
+      <YouHubShortcuts />
 
       {/* Intelligent Home Foundation (Modular, Capability-Aware, Zero Fabricated Metrics) */}
       <IntelligentHomeDock summary={homeSummary} featureFlags={featureFlags} />

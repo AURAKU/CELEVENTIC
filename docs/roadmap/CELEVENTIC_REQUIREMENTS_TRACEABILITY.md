@@ -64,9 +64,10 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-UX1-005 | UX-1C consumer shell (Home, dock, launcher, scan) | P0 | Implemented on feature | consumer-home, discover, workspace, launcher | ux1c-shell.test | `5eb7c5e4` | IMPLEMENTED — TESTING PENDING | Prod needs explicit env; visual acceptance pending inspiration |
 | CEL-UX1-006 | UX-1D CeleMe product CX (not inbox rename) | P0 | Core CX in progress | messages-client + discover/block/report APIs | none | pending commit | IMPLEMENTED — TESTING PENDING | Groups/voice/calls still deferred |
 | CEL-UX1-007 | UX-1E consumer CeleWallet + professional unavailable states | P0 | UX honesty + sandbox | celewallet-client unavailable panel | PG lab | pending commit | PARTIALLY COMPLETE | Live ledger INFRA + REG remain |
-| CEL-UX1-008 | UX-1F CeleYou / CeleFind / EventOS shell integration | P1 | Partial live | brand registry | none | — | NOT STARTED | Capability honesty for Find |
+| CEL-UX1-008 | UX-1F CeleYou / CeleFind / EventOS shell integration | P1 | Discover + You hub + quick actions | shell-catalog; discover page | ux1f-shell-catalog.test | pending | IMPLEMENTED — TESTING PENDING | CeleFind remains capability-honest / gated |
 | CEL-UX1-009 | UX-1G CelePay + CelePocket CX | P1 | Spec / contracts | 10.3 spec; celeai-contracts | n/a | — | BLOCKED — SEPARATE APPROVALS | No fake AI completions |
-| CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Partial on feature | admin-sidebar; operational-status | unit | `3474ce6d` | PARTIALLY COMPLETE — NOT LIVE | Promote without flag flips |
+| CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Domain sidebar + status honesty | admin-sidebar; operational-status | unit | `3474ce6d` + pending | IMPLEMENTED — TESTING PENDING | Private CeleMe/Pocket not exposed |
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |
+| CEL-UX1-00C | UX-1J native design continuity (tokens + nav contracts) | P1 | Shared packages | packages/design-tokens; packages/contracts/navigation | unit | pending | IMPLEMENTED — TESTING PENDING | No WebView wrapper |
 
 Do not mark the platform production-ready from this matrix.
