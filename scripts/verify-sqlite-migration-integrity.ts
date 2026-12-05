@@ -32,6 +32,8 @@ const REQUIRED_TABLES = [
   "ticket_seat_holds",
   "celepocket_calendar_events",
   "celepocket_calendar_accounts",
+  "commerce_saved_products",
+  "commerce_wishlist_collections",
 ];
 
 const MIGRATION_FOLDERS = [
@@ -45,6 +47,7 @@ const MIGRATION_FOLDERS = [
   "20261205230000_celeme_thread_read_states",
   "20261205240000_com2_catalog_tix2_venues",
   "20261205250000_cp4_local_calendar",
+  "20261205260000_com3_saved_products",
 ];
 
 function sqlite(dbPath: string, sql: string) {

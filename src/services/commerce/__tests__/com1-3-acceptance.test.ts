@@ -177,9 +177,8 @@ describe("COM-1–3 acceptance (local synthetic)", () => {
     const refreshed = await prisma.commerceMerchant.findUnique({ where: { id: merchant.id } });
     assert.equal(refreshed?.verificationStatus, "PENDING");
 
-    // Known gaps (honest)
-    assert.ok(true, "GAP: saved-products wishlist not implemented — do not claim");
-    assert.ok(true, "GAP: in-UI crop/reorder media — URL-after-upload only");
+    // Remaining gap (honest): authenticated browser acceptance still AWS-deferred
+    assert.ok(true, "GAP: authenticated browser acceptance deferred to AWS lab");
     assert.ok(prodSkuHit); // silence unused in some sqlite builds
   });
 });

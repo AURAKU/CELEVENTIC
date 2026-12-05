@@ -1570,6 +1570,7 @@ model CommerceProduct {
   storefront CommerceStorefront? @relation(fields: [storefrontId], references: [id], onDelete: SetNull)
   variants   CommerceProductVariant[]
   media      CommerceProductMedia[]
+  savedBy    CommerceSavedProduct[]
 
   @@index([merchantId, status])
   @@index([storefrontId, status])
@@ -1648,6 +1649,39 @@ model CommerceProductMedia {
 
   @@index([productId, sortOrder])
   @@map("commerce_product_media")
+}
+
+/// COM-3 gap close — customer saved products / wishlist (tenant-isolated).
+model CommerceWishlistCollection {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  /// DEFAULT | CUSTOM
+  kind      String   @default("CUSTOM")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items CommerceSavedProduct[]
+
+  @@index([userId])
+  @@unique([userId, name])
+  @@map("commerce_wishlist_collections")
+}
+
+model CommerceSavedProduct {
+  id           String   @id @default(cuid())
+  userId       String
+  productId    String
+  collectionId String?
+  createdAt    DateTime @default(now())
+
+  product    CommerceProduct             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection CommerceWishlistCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+  @@index([collectionId])
+  @@map("commerce_saved_products")
 }
 
 model VendorCategoryAssignment {

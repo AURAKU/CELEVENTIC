@@ -325,6 +325,82 @@ export class CommerceRetailCatalogService {
       checkoutStatus: "COM-4_GATED" as const,
     };
   }
+
+  async addProductMedia(
+    userId: string,
+    productId: string,
+    input: { url: string; kind?: "IMAGE" | "VIDEO"; makePrimary?: boolean }
+  ) {
+    const merchant = await commerceMerchantService.getMine(userId);
+    if (!merchant) throw new Error("Merchant required");
+    const product = await prisma.commerceProduct.findFirst({
+      where: { id: productId, merchantId: merchant.id },
+      include: { media: true },
+    });
+    if (!product) throw new Error("Product not found");
+    if (!input.url?.trim()) throw new Error("Media URL required");
+
+    const sortOrder = product.media.length;
+    const makePrimary = input.makePrimary === true || product.media.length === 0;
+
+    return prisma.$transaction(async (tx) => {
+      if (makePrimary) {
+        await tx.commerceProductMedia.updateMany({
+          where: { productId },
+          data: { isPrimary: false },
+        });
+        await tx.commerceProduct.update({
+          where: { id: productId },
+          data: { primaryImageUrl: input.url.trim() },
+        });
+      }
+      return tx.commerceProductMedia.create({
+        data: {
+          productId,
+          url: input.url.trim(),
+          kind: input.kind ?? "IMAGE",
+          sortOrder,
+          isPrimary: makePrimary,
+        },
+      });
+    });
+  }
+
+  async reorderProductMedia(userId: string, productId: string, orderedMediaIds: string[]) {
+    const merchant = await commerceMerchantService.getMine(userId);
+    if (!merchant) throw new Error("Merchant required");
+    const product = await prisma.commerceProduct.findFirst({
+      where: { id: productId, merchantId: merchant.id },
+      include: { media: true },
+    });
+    if (!product) throw new Error("Product not found");
+    const owned = new Set(product.media.map((m) => m.id));
+    if (orderedMediaIds.length !== product.media.length) {
+      throw new Error("Must reorder all media items");
+    }
+    for (const id of orderedMediaIds) {
+      if (!owned.has(id)) throw new Error("Invalid media id");
+    }
+
+    await prisma.$transaction(
+      orderedMediaIds.map((id, i) =>
+        prisma.commerceProductMedia.update({
+          where: { id },
+          data: { sortOrder: i, isPrimary: i === 0 },
+        })
+      )
+    );
+    const primary = await prisma.commerceProductMedia.findFirst({
+      where: { productId, sortOrder: 0 },
+    });
+    if (primary) {
+      await prisma.commerceProduct.update({
+        where: { id: productId },
+        data: { primaryImageUrl: primary.url },
+      });
+    }
+    return this.listMerchantProducts(userId);
+  }
 }
 
 export const commerceRetailCatalogService = new CommerceRetailCatalogService();

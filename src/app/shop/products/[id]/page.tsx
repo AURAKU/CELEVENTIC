@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { commerceRetailCatalogService } from "@/services/commerce/retail-catalog.service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SaveProductButton } from "./save-product-button";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ export default async function ProductDetailPage({
           Seller: {product.merchant.displayName}
         </p>
         <div className="flex flex-col gap-2 pt-2">
+          <SaveProductButton productId={product.id} />
           <Button asChild className="min-h-[44px]">
             <Link href="/dashboard/messages">Contact seller (CeleMe)</Link>
           </Button>

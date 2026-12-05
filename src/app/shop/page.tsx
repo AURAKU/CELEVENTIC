@@ -27,7 +27,10 @@ export default async function ShopHomePage({
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Discover products from Celeventic sellers. Checkout arrives in COM-4.
           </p>
-          <div className="mt-2 flex gap-2 text-xs">
+          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+            <Link href="/shop/saved" className="font-semibold text-teal-700">
+              Saved products
+            </Link>
             <Link href="/marketplace" className="font-semibold text-teal-700">
               Services marketplace
             </Link>
