@@ -1,8 +1,15 @@
 import { prisma } from "@/lib/prisma";
+import { parseRecurrenceJson } from "@/services/celepocket/recurrence";
 
 export type TaskPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 export type TaskStatus = "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED";
 export type PlanningHorizon = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+
+function normalizeRecurrence(raw: string | null): string | null {
+  if (raw === null || raw === "") return null;
+  const parsed = parseRecurrenceJson(raw);
+  return parsed ? JSON.stringify(parsed) : null;
+}
 
 export class CelePocketTaskService {
   async list(userId: string, page = 1, pageSize = 30, status?: TaskStatus) {
@@ -33,6 +40,7 @@ export class CelePocketTaskService {
         priority: r.priority,
         status: r.status,
         dueAt: r.dueAt?.toISOString() ?? null,
+        remindAt: r.remindAt?.toISOString() ?? null,
         timezone: r.timezone,
         recurrenceJson: r.recurrenceJson,
         planningHorizon: r.planningHorizon,
@@ -51,6 +59,7 @@ export class CelePocketTaskService {
       notes?: string;
       priority?: TaskPriority;
       dueAt?: Date | null;
+      remindAt?: Date | null;
       timezone?: string;
       recurrenceJson?: string | null;
       planningHorizon?: PlanningHorizon | null;
@@ -87,8 +96,12 @@ export class CelePocketTaskService {
         notes: input.notes?.trim() || null,
         priority: input.priority ?? "NORMAL",
         dueAt: input.dueAt ?? null,
+        remindAt: input.remindAt ?? null,
         timezone: input.timezone ?? "Africa/Accra",
-        recurrenceJson: input.recurrenceJson ?? null,
+        recurrenceJson:
+          input.recurrenceJson === undefined
+            ? null
+            : normalizeRecurrence(input.recurrenceJson),
         planningHorizon: input.planningHorizon ?? null,
         parentTaskId: input.parentTaskId ?? null,
         idempotencyKey: input.idempotencyKey ?? null,
@@ -105,6 +118,7 @@ export class CelePocketTaskService {
       priority?: TaskPriority;
       status?: TaskStatus;
       dueAt?: Date | null;
+      remindAt?: Date | null;
       timezone?: string;
       recurrenceJson?: string | null;
       planningHorizon?: PlanningHorizon | null;
@@ -131,15 +145,31 @@ export class CelePocketTaskService {
         ...(input.priority ? { priority: input.priority } : {}),
         ...(input.status ? { status: input.status } : {}),
         ...(input.dueAt !== undefined ? { dueAt: input.dueAt } : {}),
+        ...(input.remindAt !== undefined ? { remindAt: input.remindAt } : {}),
         ...(input.timezone ? { timezone: input.timezone } : {}),
         ...(input.recurrenceJson !== undefined
-          ? { recurrenceJson: input.recurrenceJson }
+          ? { recurrenceJson: normalizeRecurrence(input.recurrenceJson) }
           : {}),
         ...(input.planningHorizon !== undefined
           ? { planningHorizon: input.planningHorizon }
           : {}),
         completedAt,
       },
+    });
+  }
+
+  /** Due reminders in a window — notification delivery remains preference-gated. */
+  async dueReminders(userId: string, now = new Date(), withinMinutes = 15) {
+    const until = new Date(now.getTime() + withinMinutes * 60_000);
+    return prisma.celePocketTask.findMany({
+      where: {
+        userId,
+        deletedAt: null,
+        status: { in: ["OPEN", "IN_PROGRESS"] },
+        remindAt: { gte: now, lte: until },
+      },
+      orderBy: { remindAt: "asc" },
+      take: 50,
     });
   }
 

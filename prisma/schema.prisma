@@ -2296,7 +2296,9 @@ model CelePocketTask {
   /// OPEN | IN_PROGRESS | DONE | CANCELLED
   status          String    @default("OPEN")
   dueAt           DateTime?
-  /// ISO timezone for dueAt interpretation
+  /// Optional reminder fire time (separate from dueAt)
+  remindAt        DateTime?
+  /// ISO timezone for dueAt / remindAt interpretation
   timezone        String    @default("Africa/Accra")
   /// RRULE-lite JSON or null — durable recurrence config
   recurrenceJson  String?
@@ -2313,6 +2315,7 @@ model CelePocketTask {
 
   @@unique([userId, idempotencyKey])
   @@index([userId, status, dueAt])
+  @@index([userId, remindAt])
   @@index([userId, deletedAt])
   @@map("celepocket_tasks")
 }

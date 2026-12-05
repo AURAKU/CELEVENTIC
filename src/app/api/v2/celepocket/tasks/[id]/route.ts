@@ -22,6 +22,7 @@ const patchSchema = z.object({
   priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
   status: z.enum(["OPEN", "IN_PROGRESS", "DONE", "CANCELLED"]).optional(),
   dueAt: z.string().datetime().nullable().optional(),
+  remindAt: z.string().datetime().nullable().optional(),
   timezone: z.string().min(2).max(64).optional(),
   recurrenceJson: z.string().max(500).nullable().optional(),
   planningHorizon: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).nullable().optional(),
@@ -44,6 +45,8 @@ export async function PATCH(
       priority: body.priority,
       status: body.status,
       dueAt: body.dueAt === undefined ? undefined : body.dueAt ? new Date(body.dueAt) : null,
+      remindAt:
+        body.remindAt === undefined ? undefined : body.remindAt ? new Date(body.remindAt) : null,
       timezone: body.timezone,
       recurrenceJson: body.recurrenceJson,
       planningHorizon: body.planningHorizon,

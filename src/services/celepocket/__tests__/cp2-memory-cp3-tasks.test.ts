@@ -104,11 +104,14 @@ describe("CelePocket CP-2 memory + CP-3 tasks", () => {
     });
 
     const key = `cp3-test-${Date.now()}`;
+    const remindAt = new Date(Date.now() + 5 * 60_000);
     const t1 = await celePocketTaskService.create(owner.id, {
       title: "Plan weekly review",
       priority: "HIGH",
       planningHorizon: "WEEKLY",
       timezone: "Africa/Accra",
+      remindAt,
+      recurrenceJson: JSON.stringify({ frequency: "WEEKLY", interval: 1 }),
       idempotencyKey: key,
     });
     const t2 = await celePocketTaskService.create(owner.id, {
@@ -116,6 +119,18 @@ describe("CelePocket CP-2 memory + CP-3 tasks", () => {
       idempotencyKey: key,
     });
     assert.equal(t1.id, t2.id);
+    assert.ok(t1.remindAt);
+    assert.match(t1.recurrenceJson || "", /WEEKLY/);
+
+    await assert.rejects(
+      () =>
+        celePocketTaskService.create(owner.id, {
+          title: "bad recurrence",
+          recurrenceJson: "{not-json",
+          idempotencyKey: `bad-${Date.now()}`,
+        }),
+      /Invalid recurrenceJson|Invalid/
+    );
 
     const done = await celePocketTaskService.update(owner.id, t1.id, {
       status: "DONE",

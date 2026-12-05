@@ -24,6 +24,8 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
   const [priority, setPriority] = useState<"LOW" | "NORMAL" | "HIGH" | "URGENT">("NORMAL");
   const [horizon, setHorizon] = useState<"DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "">("DAILY");
   const [dueLocal, setDueLocal] = useState("");
+  const [remindLocal, setRemindLocal] = useState("");
+  const [recurWeekly, setRecurWeekly] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,6 +54,10 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
         timezone,
         planningHorizon: horizon || null,
         dueAt: dueLocal ? new Date(dueLocal).toISOString() : null,
+        remindAt: remindLocal ? new Date(remindLocal).toISOString() : null,
+        recurrenceJson: recurWeekly
+          ? JSON.stringify({ frequency: "WEEKLY", interval: 1 })
+          : null,
         idempotencyKey,
       }),
     });
@@ -64,6 +70,8 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
     setTitle("");
     setNotes("");
     setDueLocal("");
+    setRemindLocal("");
+    setRecurWeekly(false);
     setStatus("Task saved. Calendar/email connections remain CP-4/CP-5 — not simulated.");
     await load();
   }
@@ -140,6 +148,20 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
             className="min-h-[44px]"
           />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="task-remind">Reminder ({timezone})</Label>
+          <Input
+            id="task-remind"
+            type="datetime-local"
+            value={remindLocal}
+            onChange={(e) => setRemindLocal(e.target.value)}
+            className="min-h-[44px]"
+          />
+        </div>
+        <label className="flex min-h-[40px] items-center gap-2 text-sm">
+          <input type="checkbox" checked={recurWeekly} onChange={(e) => setRecurWeekly(e.target.checked)} />
+          Repeat weekly (durable schedule)
+        </label>
         <Button type="button" className="min-h-[44px] w-full" disabled={busy} onClick={() => void addTask()}>
           Add task
         </Button>
