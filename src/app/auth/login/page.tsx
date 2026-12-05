@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { resolveAuthCallbackUrl } from "@/lib/auth/logout";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
@@ -14,7 +13,6 @@ import { Eye, EyeOff } from "lucide-react";
 import { useLocale } from "@/components/i18n/locale-provider";
 
 export default function LoginPage() {
-  const router = useRouter();
   const { t } = useLocale();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -46,8 +44,12 @@ export default function LoginPage() {
     const dest =
       safeNextPath(params.get("callbackUrl") || params.get("next")) ||
       (adminRoles.includes(session?.user?.role ?? "") ? "/admin" : "/dashboard");
-    router.push(dest);
-    router.refresh();
+    // Hard navigation after credentials: soft router.push can stall on /auth/login
+    // even when the session cookie is already established (Phase 10.2G G3).
+    // Use same-origin absolute URL to avoid NEXT_PUBLIC_APP_URL host/port mismatches
+    // (e.g. localhost vs 127.0.0.1) during local acceptance.
+    const normalized = dest.startsWith("/") ? dest : `/${dest}`;
+    window.location.assign(`${window.location.origin}${normalized}`);
   }
 
   return (
