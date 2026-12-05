@@ -115,6 +115,8 @@ model User {
   payments                   Payment[]
   campaigns                  Campaign[]
   vendors                    Vendor[]
+  commerceMerchants          CommerceMerchant[]
+  commerceStoreStaff         CommerceStoreStaff[]
   auditLogs                  AuditLog[]
   notifications              Notification[]
   messagesSent               UserMessage[]            @relation("MessagesSent")
@@ -781,6 +783,20 @@ model Ticket {
   status      TicketStatus @default(PENDING)
   promoCode   String?
   qrToken     String       @unique @default(cuid())
+  /// TIX-1 extended offer class (string — avoids destructive enum rewrite)
+  /// GENERAL_ADMISSION | VIP | VVIP | EARLY_BIRD | GROUP | COMPLIMENTARY | STANDING |
+  /// MULTI_DAY | SEASON | MEMBERSHIP | CORPORATE | STAFF | PRESS | PARKING | HOSPITALITY |
+  /// ADD_ON | TIMED_ENTRY | RESERVED_SEAT | TABLE
+  offerClass       String    @default("GENERAL_ADMISSION")
+  /// DRAFT | ON_SALE | PAUSED | SOLD_OUT | CLOSED — inventory publication state (≠ admission status)
+  /// Default ON_SALE preserves legacy publicly published tickets after additive migration.
+  inventoryState   String    @default("ON_SALE")
+  isComplimentary  Boolean   @default(false)
+  maxPerOrder      Int?
+  salesStartAt     DateTime?
+  salesEndAt       DateTime?
+  /// JSON eligibility rules (org-only, membership, etc.)
+  eligibilityJson  String    @default("{}")
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -792,6 +808,8 @@ model Ticket {
   qrScans QrScan[]
 
   @@index([eventId])
+  @@index([eventId, inventoryState])
+  @@index([eventId, offerClass])
   @@map("tickets")
 }
 
@@ -1338,12 +1356,88 @@ model Vendor {
   analyticsEvents      VendorAnalyticsEvent[]
   subscriptions        VendorSubscription[]
   portfolioCases       EventPortfolioCase[]
+  commerceMerchant     CommerceMerchant?
 
   @@index([category])
   @@index([city])
   @@index([isFeatured])
   @@index([verificationStatus])
   @@map("vendors")
+}
+
+/// COM-1 — CeleMarket merchant identity (links optional Vendor; does not duplicate ledgers).
+model CommerceMerchant {
+  id                 String   @id @default(cuid())
+  userId             String
+  /// Optional link to existing event-vendor profile (service vertical)
+  vendorId           String?  @unique
+  /// INDIVIDUAL | BUSINESS
+  merchantKind       String   @default("INDIVIDUAL")
+  displayName        String
+  legalName          String?
+  /// NOT_VERIFIED | PENDING | VERIFIED | REJECTED | SUSPENDED
+  verificationStatus String   @default("NOT_VERIFIED")
+  /// DRAFT | ACTIVE | SUSPENDED
+  status             String   @default("DRAFT")
+  businessCategory   String?
+  contactEmail       String?
+  contactPhone       String?
+  country            String   @default("GH")
+  policiesJson       String   @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor     Vendor?              @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  storefront CommerceStorefront?
+  staff      CommerceStoreStaff[]
+
+  @@index([userId, status])
+  @@index([verificationStatus])
+  @@map("commerce_merchants")
+}
+
+/// COM-1 — public storefront presentation (not a product catalog — COM-2).
+model CommerceStorefront {
+  id              String    @id @default(cuid())
+  merchantId      String    @unique
+  slug            String    @unique
+  name            String
+  tagline         String?
+  description     String?
+  category        String?
+  logoUrl         String?
+  bannerUrl       String?
+  /// DRAFT | PUBLISHED | SUSPENDED
+  publishStatus   String    @default("DRAFT")
+  publishedAt     DateTime?
+  contactPrefsJson String   @default("{}")
+  policiesJson    String    @default("{}")
+  themeJson       String    @default("{}")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  merchant CommerceMerchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([publishStatus])
+  @@map("commerce_storefronts")
+}
+
+model CommerceStoreStaff {
+  id         String   @id @default(cuid())
+  merchantId String
+  userId     String
+  /// OWNER | MANAGER | STAFF
+  role       String   @default("STAFF")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  merchant CommerceMerchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, userId])
+  @@index([userId])
+  @@map("commerce_store_staff")
 }
 
 model VendorCategoryAssignment {
@@ -2254,6 +2348,8 @@ model CelePocketMemory {
   content         String
   /// NORMAL | SENSITIVE — sensitive is redacted in list previews
   sensitivity     String    @default("NORMAL")
+  /// 0–100 confidence (EXPLICIT defaults high; LEARNED must declare lower unless confirmed)
+  confidence      Int       @default(100)
   provenanceJson  String    @default("{}")
   /// Explicit consent that this row may exist (mirrors profile allowMemory at write time)
   consentGranted  Boolean   @default(true)

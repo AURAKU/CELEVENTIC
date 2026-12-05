@@ -14,8 +14,8 @@
 | CelePocket | CP-3 | this train | Tasks, reminders, recurrence, horizons, idempotency | same test PASS | Unauth gate screenshots | Pending | Owner-scoped tasks | Preview flag | Not deployed | Push notifications not wired; calendar/email deferred | CP-4/5 prep doc only |
 | CelePay | Readiness | `7502302f` | Honesty / readiness UI only | Route present | N/A | N/A | Live money blocked | PG16 + Redis + REG | Not operational | Must not confuse with live product | Phase 10.3 gate |
 | CeleWallet | Sandbox | prior 10.2 | Sandbox ledger paths | PG lab prior | Partial | Partial | REG gates | PG16 + Redis | Sandbox only | Live money blocked | 10.2G / REG |
-| CeleMarket | COM-0 | `9374134f` | Assessment complete | n/a | n/a | n/a | Escrow honesty | Shared engines | Existing vendor marketplace only | Retail catalog missing | **COM-1 after approval** |
-| CeleTickets | TIX-0 | `9374134f` | Assessment complete | Ticket concurrency PG prior | n/a | n/a | Ledger preserve | Shared engines | Existing event tickets | Stadium seatmap missing | **TIX-1 after approval** |
+| CeleMarket | COM-1 | this train | Merchant+storefront implemented (local) | com1-merchant-storefront PASS | Pending | Pending | Unverified≠verified | Shared CeleID/Vendor/CeleMe | Not deployed | No product catalog yet | **COM-2 catalog** |
+| CeleTickets | TIX-1 | this train | Typed offers + inventory states | tix1-ticket-offers PASS | Pending | Pending | Sold tickets preserved | Ticket ledger | Not deployed | Seatmaps/wallets unimplemented | **TIX-2 seating** |
 | AWS-1 | Prep | prior | Terraform validate; apply blocked | validate PASS | n/a | n/a | n/a | Cap planning | Not provisioned | Host pending | Operator approval to provision |
 | MOB-1 | Foundations | prior | ADR + structure | n/a | n/a | n/a | n/a | EAS/macOS | Not built | No WebView | Native impl gated |
 

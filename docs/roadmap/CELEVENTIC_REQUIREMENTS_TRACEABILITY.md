@@ -74,8 +74,10 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-CP-030 | CP-3 tasks + personal organization | P0 | Task service + APIs + UI | celepocket tasks routes/panels | cp2-memory-cp3-tasks.test | feature | IMPLEMENTED — LOCAL TEST PASS | Calendar/email deferred CP-4/5 |
 | CEL-COM-000 | COM-0 CeleMarket expansion audit + architecture | P0 | Assessment | `docs/architecture/CELEVENTIC_2_COM0_TIX0_EXPANSION_ASSESSMENT.md` | n/a | `9374134f` | COMPLETE — AWAITING APPROVAL | No route renames; vendor marketplace ≠ retail SKU |
 | CEL-TIX-000 | TIX-0 CeleTickets expansion audit + requirements | P0 | Assessment | same COM0/TIX0 assessment | n/a | `9374134f` | COMPLETE — AWAITING APPROVAL | Preserve ticket ledger + admission; seating ≠ stadium engine |
-| CEL-COM-001 | COM-1 merchant/storefront foundations | P1 | Not started | — | — | — | READY AFTER OWNER APPROVAL | Smallest slice: storefront shell |
-| CEL-TIX-001 | TIX-1 advanced ticket inventory types | P1 | Not started | — | — | — | READY AFTER OWNER APPROVAL | Smallest slice: typed offers on ledger |
+| CEL-COM-001 | COM-1 merchant/storefront foundations | P0 | Implemented on feature | commerce merchant/storefront services + `/store/[slug]` | com1-merchant-storefront.test | feature | IMPLEMENTED — LOCAL TEST PASS | Catalog = COM-2; not deployed |
+| CEL-TIX-001 | TIX-1 advanced ticket inventory types | P0 | Implemented on feature | ticket offerClass/inventoryState + offers API | tix1-ticket-offers.test | feature | IMPLEMENTED — LOCAL TEST PASS | Seatmaps/wallets not claimed |
+| CEL-COM-002 | COM-2 product catalog + inventory | P1 | Not started | — | — | — | NEXT | After COM-1 acceptance |
+| CEL-TIX-002 | TIX-2 venue and seating engine | P1 | Not started | — | — | — | NEXT | Parallel to guest seating |
 | CEL-REG-ECO | Ecosystem progress register | P0 | Progress | `docs/progress/ECOSYSTEM_PROGRESS_REGISTER.md` | evidence-derived | feature | ACTIVE | Distinguishes implemented/tested/accepted/deployed |
 | CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Domain sidebar + status honesty | admin-sidebar; operational-status | unit | `7cb656d2` | IMPLEMENTED | Private CeleMe/Pocket not exposed |
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |

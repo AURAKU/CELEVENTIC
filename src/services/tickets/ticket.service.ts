@@ -206,6 +206,14 @@ export class TicketService {
       if (!Number.isFinite(input.quantity) || input.quantity < 1) {
         throw new Error("Quantity must be at least 1");
       }
+      // TIX-1: explicit pause/close/sold-out blocks; legacy PAID+DRAFT remains sellable
+      if (ticket.inventoryState === "PAUSED") throw new Error("This ticket offer is paused");
+      if (ticket.inventoryState === "SOLD_OUT") throw new Error("Sold out");
+      if (ticket.inventoryState === "CLOSED") throw new Error("Sales closed");
+      if (ticket.inventoryState === "ON_SALE") {
+        const { ticketOfferService } = await import("@/services/tickets/ticket-offer.service");
+        ticketOfferService.assertPurchasable(ticket, input.quantity);
+      }
 
       await expireStaleHoldsForTicket(tx, ticket.id);
 

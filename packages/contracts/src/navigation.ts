@@ -174,3 +174,11 @@ export const LEGACY_COMMERCE_TICKETING_PATHS = {
   qrAdmission: "/dashboard/qr-admission",
   designStudio: "/dashboard/design-studio",
 } as const;
+
+/** COM-1 / TIX-1 live paths (provisional product names — routes not renamed wholesale). */
+export const COM1_TIX1_PATHS = {
+  merchantWorkspace: "/dashboard/commerce/store",
+  publicStore: "/store/[slug]",
+  ticketOffersApi: "/api/tickets/offers",
+  merchantsApi: "/api/commerce/merchants/me",
+} as const;

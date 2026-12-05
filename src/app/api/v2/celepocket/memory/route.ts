@@ -22,6 +22,7 @@ const createSchema = z.object({
   title: z.string().max(120).optional(),
   source: z.enum(["USER_ENTRY", "ASSISTANT_INFERRED", "IMPORT", "SYSTEM"]).optional(),
   sensitivity: z.enum(["NORMAL", "SENSITIVE"]).optional(),
+  confidence: z.number().min(0).max(100).optional(),
   allowModelTrain: z.boolean().optional(),
   expiresAt: z.string().datetime().nullable().optional(),
   provenance: z.record(z.unknown()).optional(),
@@ -34,6 +35,11 @@ export async function GET(req: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const url = new URL(req.url);
+  const q = url.searchParams.get("q");
+  if (q) {
+    const data = await celePocketMemoryService.search(session.user.id, q);
+    return NextResponse.json({ success: true, data });
+  }
   const page = Number(url.searchParams.get("page") || "1");
   const pageSize = Number(url.searchParams.get("pageSize") || "20");
   await celePocketMemoryService.applyRetention(session.user.id);
@@ -55,6 +61,7 @@ export async function POST(req: Request) {
       title: body.title,
       source: body.source,
       sensitivity: body.sensitivity,
+      confidence: body.confidence,
       allowModelTrain: body.allowModelTrain === true,
       expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
       provenance: body.provenance,

@@ -77,6 +77,41 @@ export class CelePocketMemoryService {
         contentPreview: redactPreview(r.content, r.sensitivity),
         content: r.sensitivity === "SENSITIVE" ? undefined : r.content,
         sensitivity: r.sensitivity,
+        confidence: r.confidence,
+        allowModelTrain: r.allowModelTrain,
+        expiresAt: r.expiresAt?.toISOString() ?? null,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+        provenance: parseJson(r.provenanceJson),
+      })),
+    };
+  }
+
+  async search(userId: string, query: string, limit = 20) {
+    const q = query.trim();
+    if (q.length < 2) return { items: [] as Awaited<ReturnType<CelePocketMemoryService["list"]>>["items"] };
+    const rows = await prisma.celePocketMemory.findMany({
+      where: {
+        userId,
+        deletedAt: null,
+        OR: [
+          { title: { contains: q } },
+          { content: { contains: q } },
+        ],
+      },
+      orderBy: [{ confidence: "desc" }, { updatedAt: "desc" }],
+      take: Math.min(Math.max(limit, 1), 40),
+    });
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        source: r.source,
+        title: r.title,
+        contentPreview: redactPreview(r.content, r.sensitivity),
+        content: r.sensitivity === "SENSITIVE" ? undefined : r.content,
+        sensitivity: r.sensitivity,
+        confidence: r.confidence,
         allowModelTrain: r.allowModelTrain,
         expiresAt: r.expiresAt?.toISOString() ?? null,
         createdAt: r.createdAt.toISOString(),
@@ -98,6 +133,7 @@ export class CelePocketMemoryService {
       title: row.title,
       content: row.content,
       sensitivity: row.sensitivity,
+      confidence: row.confidence,
       allowModelTrain: row.allowModelTrain,
       expiresAt: row.expiresAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
@@ -114,6 +150,7 @@ export class CelePocketMemoryService {
       title?: string;
       source?: MemorySource;
       sensitivity?: MemorySensitivity;
+      confidence?: number;
       allowModelTrain?: boolean;
       expiresAt?: Date | null;
       provenance?: Record<string, unknown>;
@@ -124,6 +161,12 @@ export class CelePocketMemoryService {
       // Learned memories must declare inference provenance
       throw new Error("LEARNED memories require ASSISTANT_INFERRED or SYSTEM source");
     }
+    const confidence =
+      input.confidence != null
+        ? Math.max(0, Math.min(100, Math.round(input.confidence)))
+        : input.kind === "LEARNED"
+          ? 55
+          : 100;
     const row = await prisma.celePocketMemory.create({
       data: {
         userId,
@@ -132,6 +175,7 @@ export class CelePocketMemoryService {
         title: input.title?.trim() || null,
         source: input.source ?? "USER_ENTRY",
         sensitivity: input.sensitivity ?? "NORMAL",
+        confidence,
         allowModelTrain: input.allowModelTrain === true,
         expiresAt: input.expiresAt ?? null,
         consentGranted: true,
@@ -139,10 +183,11 @@ export class CelePocketMemoryService {
           ...(input.provenance ?? {}),
           capturedAt: new Date().toISOString(),
           actor: "owner",
+          confidence,
         }),
       },
     });
-    await audit(userId, "CREATE", row.id, { kind: row.kind, source: row.source });
+    await audit(userId, "CREATE", row.id, { kind: row.kind, source: row.source, confidence });
     return row;
   }
 
