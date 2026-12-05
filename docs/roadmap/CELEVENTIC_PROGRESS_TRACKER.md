@@ -1,10 +1,21 @@
 # Celeventic progress tracker
 
-Updated: 7 Nov 2026 after V2.3 quality gates (TypeScript 70→0, ESLint 11→0, build suppressions removed).
+Updated: 5 Dec 2026 — UX-1A/B discovery pack (approval gate).
 
 ## Checkpoint
 
-Working tree: `CELEVENTIC-main` with nested `.git` (no remote, no commits unless requested).
+Working tree: `feature/celeventic-unified-ecosystem`. Live Hostinger remains `main` @ `998b8415`.
+
+## UX-1 status (2026-12-05)
+
+- **UX-1A / UX-1B:** Discovery deliverables committed in `docs/architecture/UX1_UNIFIED_SUPER_APP_EXPERIENCE_TRANSFORMATION.md` + `CEL-UX1-*` RTM rows.
+- **Stopped** at approval gate — no UX-1C implementation, no deploy, no flag flips, no live money.
+- **Blocked for visual lock:** owner must resend original Alipay / inspiration screenshots (not in repo).
+- Parallel: AWS-1 / MOB-1 remain separate tracks; neither replaces UX-1.
+
+## Legacy checkpoint note
+
+Historical V2.3 quality gates (TypeScript 70→0, ESLint 11→0, build suppressions removed) retained below for continuity.
 
 ## Completed this V2.1 batch
 
