@@ -25,11 +25,12 @@ describe("UX-1F existing product integration catalogs", () => {
     }
   });
 
-  it("You hub links CeleYou, wallet, CeleMe, privacy", () => {
+  it("You hub links CeleYou, wallet, CeleMe, CelePocket, privacy", () => {
     const ids = YOU_HUB_LINKS.map((t) => t.id);
     assert.ok(ids.includes("celeyou"));
     assert.ok(ids.includes("celewallet"));
     assert.ok(ids.includes("celeme"));
+    assert.ok(ids.includes("celepocket"));
     assert.ok(ids.includes("privacy"));
   });
 

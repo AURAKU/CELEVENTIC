@@ -129,6 +129,13 @@ export const YOU_HUB_LINKS = [
     screenId: "celeme.inbox",
   },
   {
+    id: "celepocket",
+    title: "CelePocket",
+    description: "Personal assistant identity and privacy",
+    webPath: "/dashboard/celepocket",
+    screenId: "celepocket.home",
+  },
+  {
     id: "privacy",
     title: "Privacy & security",
     description: "CeleID privacy centre",

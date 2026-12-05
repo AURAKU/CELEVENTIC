@@ -35,21 +35,21 @@ export function AppLauncherGrid({
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h2>
         <p className="text-[11px] text-slate-500">Availability is verified per service</p>
       </div>
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6">
         {items.map((item) => {
           const inner = (
             <>
               <span
-                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900"
                 style={{ color: item.accentHex }}
               >
-                <EcosystemProductIcon iconId={item.iconId} size={22} />
+                <EcosystemProductIcon iconId={item.iconId} size={20} />
               </span>
-              <span className="mt-2 line-clamp-1 text-center text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <span className="mt-1.5 line-clamp-1 text-center text-[11px] font-semibold text-slate-900 dark:text-slate-100">
                 {item.label}
               </span>
               <span className="mt-0.5">
-                <EcosystemStatusBadge tone={toneFor(item.availability)} className="text-[9px]">
+                <EcosystemStatusBadge tone={toneFor(item.availability)} className="text-[8px] px-1.5">
                   {item.availabilityLabel}
                 </EcosystemStatusBadge>
               </span>
@@ -61,7 +61,7 @@ export function AppLauncherGrid({
               <div
                 key={item.id}
                 title={`${item.purpose} — ${item.availabilityLabel}`}
-                className="flex min-h-[104px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-2 py-3 opacity-80 dark:border-slate-700 dark:bg-slate-900/40"
+                className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-1.5 py-2.5 opacity-80 dark:border-slate-700 dark:bg-slate-900/40"
                 aria-disabled="true"
               >
                 {inner}
@@ -74,7 +74,7 @@ export function AppLauncherGrid({
               key={item.id}
               href={item.href}
               title={item.purpose}
-              className="flex min-h-[104px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-2 py-3 transition-colors hover:border-[#0B8A83]/40 hover:bg-teal-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-800 dark:bg-slate-950 dark:hover:border-teal-700"
+              className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 transition-colors hover:border-[#0B8A83]/40 hover:bg-teal-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-800 dark:bg-slate-950 dark:hover:border-teal-700"
             >
               {inner}
             </Link>

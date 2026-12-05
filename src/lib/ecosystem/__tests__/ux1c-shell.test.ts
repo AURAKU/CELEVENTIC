@@ -60,7 +60,9 @@ describe("UX-1C application launcher honesty", () => {
     assert.ok(byId.events?.navigable);
     assert.equal(byId.celepay?.navigable, false);
     assert.equal(byId.celeai?.label, "CelePocket");
-    assert.equal(byId.celeai?.navigable, false);
+    // Navigable to gated identity route — never a dead Coming Soon tile
+    assert.equal(byId.celeai?.navigable, true);
+    assert.equal(byId.celeai?.href, "/dashboard/celepocket");
   });
 
   it("exposes Scan always and Receive only when sandbox wallet on", () => {
