@@ -106,7 +106,9 @@ export function MessagesClient() {
   const [realtimeLabel, setRealtimeLabel] = useState("Realtime off");
   const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
+  const [groupAdminOpen, setGroupAdminOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
+  const [addMemberUserId, setAddMemberUserId] = useState("");
   const [recording, setRecording] = useState(false);
   const [peerPresence, setPeerPresence] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -444,6 +446,28 @@ export function MessagesClient() {
     setActionNotice(`Group “${d.data.name}” created. Add members from conversation admin.`);
   }
 
+  async function addGroupMember() {
+    if (!activeThread?.startsWith("group:") || !addMemberUserId.trim()) return;
+    const groupId = activeThread.slice("group:".length);
+    const res = await fetch("/api/messages/groups", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        groupId,
+        action: "add",
+        memberIds: [addMemberUserId.trim()],
+      }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setActionNotice("Member added to group.");
+      setAddMemberUserId("");
+      setGroupAdminOpen(false);
+    } else {
+      setActionNotice(d.error || "Unable to add member (owner/admin only).");
+    }
+  }
+
   async function startVoiceNote() {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setActionNotice("Voice notes require a browser with microphone support.");
@@ -762,6 +786,17 @@ export function MessagesClient() {
                   <Button type="button" size="sm" variant="ghost" title="Call (CM-4)" onClick={() => void requestCall()}>
                     <Phone className="h-3.5 w-3.5" />
                   </Button>
+                  {activeThread.startsWith("group:") ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setGroupAdminOpen(true)}
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      Members
+                    </Button>
+                  ) : null}
                   {activeMeta && !activeThread.startsWith("group:") ? (
                     <>
                       <Button type="button" size="sm" variant="outline" onClick={() => void reportActivePeer()}>
@@ -974,6 +1009,48 @@ export function MessagesClient() {
           >
             <Users className="h-4 w-4" />
             Create group
+          </Button>
+        </div>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
+        open={groupAdminOpen}
+        onClose={() => setGroupAdminOpen(false)}
+        title="Group administration"
+        description="Owners and admins can add members by Celeventic user id from an existing contact."
+      >
+        <div className="space-y-3">
+          {contacts.length > 0 ? (
+            <ul className="max-h-40 space-y-1 overflow-y-auto">
+              {contacts.map((c) => (
+                <li key={c.connectionId}>
+                  <button
+                    type="button"
+                    className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-slate-200 px-3 text-left text-sm"
+                    onClick={() => setAddMemberUserId(c.userId)}
+                  >
+                    <span className="font-medium">{c.displayName}</span>
+                    <span className="text-[10px] text-slate-500">{c.userId.slice(0, 10)}…</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-slate-500">No SmartCard contacts yet — paste a user id below.</p>
+          )}
+          <Input
+            value={addMemberUserId}
+            onChange={(e) => setAddMemberUserId(e.target.value)}
+            placeholder="Member user id"
+            className="min-h-[44px]"
+          />
+          <Button
+            type="button"
+            className="min-h-[44px] w-full"
+            disabled={!addMemberUserId.trim()}
+            onClick={() => void addGroupMember()}
+          >
+            Add member
           </Button>
         </div>
       </EcosystemBottomSheet>

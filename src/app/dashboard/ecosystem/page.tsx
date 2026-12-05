@@ -24,6 +24,7 @@ export default async function EcosystemHubPage() {
     allowPublicProfileMessage: boolean;
     allowPublicProfilePay: boolean;
     discoverableInSearch: boolean;
+    shareOnlinePresence: boolean;
     locationCacheRetentionMinutes: number;
   } | null = null;
 
@@ -49,6 +50,7 @@ export default async function EcosystemHubPage() {
         allowPublicProfileMessage: privacyRecord.allowPublicProfileMessage,
         allowPublicProfilePay: privacyRecord.allowPublicProfilePay,
         discoverableInSearch: privacyRecord.discoverableInSearch,
+        shareOnlinePresence: privacyRecord.shareOnlinePresence ?? false,
         locationCacheRetentionMinutes: privacyRecord.locationCacheRetentionMinutes,
       }
     : DEFAULT_PRIVACY_CONSENT_PREFERENCES;

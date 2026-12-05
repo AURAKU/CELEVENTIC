@@ -91,6 +91,12 @@ export const YOU_HUB_LINKS = [
     webPath: "/dashboard/celewallet",
   },
   {
+    id: "celepay",
+    title: "CelePay",
+    description: "Payment readiness (gated)",
+    webPath: "/dashboard/celepay",
+  },
+  {
     id: "celeme",
     title: "CeleMe",
     description: "Messages and connections",

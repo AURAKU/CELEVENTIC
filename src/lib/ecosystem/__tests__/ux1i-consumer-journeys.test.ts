@@ -19,11 +19,16 @@ describe("UX-1I authenticated consumer journey contracts", () => {
     assert.ok(wallet?.navigable);
     assert.ok(pocket?.navigable, "CelePocket route must open (gated UI, not dead tile)");
     assert.equal(pocket?.href, "/dashboard/celepocket");
+    const pay = items.find((i) => i.id === "celepay");
+    assert.ok(pay?.navigable);
+    assert.equal(pay?.href, "/dashboard/celepay");
   });
 
-  it("brand registry points CelePocket at /dashboard/celepocket", () => {
+  it("brand registry points CelePocket and CelePay at honesty routes", () => {
     const pocket = ECOSYSTEM_PRODUCTS.find((p) => p.id === "celeai");
+    const pay = ECOSYSTEM_PRODUCTS.find((p) => p.id === "celepay");
     assert.equal(pocket?.primaryRoute, "/dashboard/celepocket");
+    assert.equal(pay?.primaryRoute, "/dashboard/celepay");
   });
 
   it("Discover + You hub destinations are real paths", () => {

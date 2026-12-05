@@ -345,6 +345,26 @@ export function EcosystemHubClient({
               />
             </label>
 
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+              <div>
+                <p className="text-xs font-semibold text-slate-900">
+                  Share CeleMe online presence
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Off by default. When on, contacts may see a coarse last-seen / online signal — never precise location.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={privacy.shareOnlinePresence}
+                disabled={savingPrivacy}
+                onChange={(e) =>
+                  void savePrivacy({ shareOnlinePresence: e.target.checked })
+                }
+                className="h-4 w-4 accent-teal-600"
+              />
+            </label>
+
             {privacyMessage && (
               <p className="flex items-center gap-1.5 text-xs font-medium text-teal-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />

@@ -118,12 +118,24 @@ function mapProduct(
     }
   }
 
-  // CelePay / Rewards: contracts only — never pretend operational
-  if (product.id === "celepay" || product.id === "celerewards") {
+  // CeleRewards: contracts only — never pretend operational
+  if (product.id === "celerewards") {
     if (!product.featureFlag || !flags[product.featureFlag]) {
       availability = "coming_soon";
       availabilityLabel = "Coming soon";
       navigable = false;
+    }
+  }
+
+  // CelePay: always open honest readiness route (never dead tile / fake merchant UI)
+  if (product.id === "celepay") {
+    navigable = true;
+    if (flags.sandboxPaymentQr) {
+      availability = "sandbox";
+      availabilityLabel = "Sandbox QR";
+    } else {
+      availability = "restricted";
+      availabilityLabel = "Gated — open for status";
     }
   }
 

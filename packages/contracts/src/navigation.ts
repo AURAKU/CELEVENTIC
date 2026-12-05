@@ -122,6 +122,13 @@ export const YOU_HUB_LINKS = [
     screenId: "celewallet.home",
   },
   {
+    id: "celepay",
+    title: "CelePay",
+    description: "Payment readiness (gated)",
+    webPath: "/dashboard/celepay",
+    screenId: "celepay.home",
+  },
+  {
     id: "celeme",
     title: "CeleMe",
     description: "Messages and connections",

@@ -150,7 +150,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "celepay",
     serviceDomain: "financial",
     iconId: "pay-qr",
-    primaryRoute: "/dashboard/ecosystem#celepay",
+    primaryRoute: "/dashboard/celepay",
     featureFlag: "sandboxPaymentQr",
     availability: "SANDBOX_GATED",
     requiredPermissions: ["financial:pay:initiate"],

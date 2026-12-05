@@ -52,15 +52,16 @@ describe("UX-1C unified navigation flag safety", () => {
 });
 
 describe("UX-1C application launcher honesty", () => {
-  it("includes CeleYou, CeleMe, Events and does not navigate CelePay when gated", () => {
+  it("includes CeleYou, CeleMe, Events and opens gated CelePay/CelePocket honesty routes", () => {
     const items = buildAppLauncherItems({ NODE_ENV: "test" });
     const byId = Object.fromEntries(items.map((i) => [i.id, i]));
     assert.ok(byId.celeyou?.navigable);
     assert.ok(byId.celeme?.navigable);
     assert.ok(byId.events?.navigable);
-    assert.equal(byId.celepay?.navigable, false);
+    // CelePay opens readiness page — never dead tile or fake merchant product
+    assert.equal(byId.celepay?.navigable, true);
+    assert.equal(byId.celepay?.href, "/dashboard/celepay");
     assert.equal(byId.celeai?.label, "CelePocket");
-    // Navigable to gated identity route — never a dead Coming Soon tile
     assert.equal(byId.celeai?.navigable, true);
     assert.equal(byId.celeai?.href, "/dashboard/celepocket");
   });
