@@ -10,7 +10,7 @@ Branch: `feature/celeventic-unified-ecosystem` (not merged to main).
 | CP-0 / CP-1 | `b9e3f772` | CelePocket identity onboarding + CP-0 status audit |
 | UX-1I + densify + 10.2G prep | `8e72a8b5` | Journey tests, launcher, contracts, remote wallet prep |
 
-Tip of branch at submission: `8e72a8b5` (+ subsequent native messaging contracts if committed).
+Tip of branch at submission: `7f217ec3`.
 
 ## Working routes (feature branch)
 
