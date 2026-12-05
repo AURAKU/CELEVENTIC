@@ -1,7 +1,7 @@
 # Celeventic Ecosystem Progress Register
 
 **Authoritative register** — derived from repository evidence on `feature/celeventic-unified-ecosystem`.  
-**Baseline verified:** claimed `7502302f` is an ancestor; working HEAD recorded at authorship below.  
+**Baseline verified:** claimed `7502302f` is an ancestor; working HEAD at authorship: `07b3270d`.  
 **Legend:** Implemented ≠ Tested ≠ Accepted ≠ Deployed.
 
 | Product | Checkpoint | Latest relevant commit | Functional maturity | Automated tests | Browser acceptance | Visual acceptance | Security acceptance | Infra deps | Production availability | Outstanding defects | Next authorized checkpoint |
