@@ -8,15 +8,24 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
 
-type Tab = "home" | "configure" | "trust";
+type Tab = "home" | "configure" | "trust" | "workspace";
+
+const AVATARS = [
+  { id: "spark", label: "Spark" },
+  { id: "orb", label: "Orb" },
+  { id: "leaf", label: "Leaf" },
+  { id: "wave", label: "Wave" },
+] as const;
 
 export function CelePocketOnboardingClient() {
   const [tab, setTab] = useState<Tab>("home");
   const [assistantName, setAssistantName] = useState("CelePocket");
+  const [avatarId, setAvatarId] = useState<(typeof AVATARS)[number]["id"]>("spark");
   const [voicePreference, setVoicePreference] = useState("warm");
   const [voiceGender, setVoiceGender] = useState<"female" | "male" | "neutral">("female");
   const [language, setLanguage] = useState("en");
   const [personality, setPersonality] = useState("helpful");
+  const [communicationStyle, setCommunicationStyle] = useState("balanced");
   const [workingHoursStart, setWorkingHoursStart] = useState("09:00");
   const [workingHoursEnd, setWorkingHoursEnd] = useState("18:00");
   const [quietHoursStart, setQuietHoursStart] = useState("22:00");
@@ -38,6 +47,8 @@ export function CelePocketOnboardingClient() {
         setAssistantName(d.data.assistantName ?? "CelePocket");
         setVoicePreference(d.data.voicePreference ?? "warm");
         setVoiceGender((d.data.voiceGender as "female" | "male" | "neutral") ?? "female");
+        setAvatarId((d.data.permissionsJson?.avatarId as typeof avatarId) || "spark");
+        setCommunicationStyle((d.data.permissionsJson?.communicationStyle as string) || "balanced");
         setLanguage(d.data.language ?? "en");
         setPersonality(d.data.personality ?? "helpful");
         setWorkingHoursStart(d.data.workingHoursStart ?? "09:00");
@@ -78,7 +89,12 @@ export function CelePocketOnboardingClient() {
         quietHoursEnd,
         timezone,
         privacyJson: { allowMemory },
-        permissionsJson: { allowProactive, toolsRequireApproval: true },
+        permissionsJson: {
+          allowProactive,
+          toolsRequireApproval: true,
+          avatarId,
+          communicationStyle,
+        },
         trustJson: {
           shareContextWithCeleMe: shareWithCeleMe,
           shareContextWithWallet: shareWithWallet,
@@ -105,9 +121,10 @@ export function CelePocketOnboardingClient() {
     <div className="flex gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900">
       {(
         [
-          ["home", "Command centre"],
+          ["home", "Command"],
+          ["workspace", "Workspace"],
           ["configure", "Identity"],
-          ["trust", "Trust Centre"],
+          ["trust", "Trust"],
         ] as const
       ).map(([id, label]) => (
         <button
@@ -215,6 +232,50 @@ export function CelePocketOnboardingClient() {
         </section>
       ) : null}
 
+      {tab === "workspace" ? (
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">Personal assistant workspace</p>
+          <p className="text-xs text-slate-500">
+            Only CP-1 identity/Trust Centre is operational. Later modules stay honest — not fabricated.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["Conversation", "CP-6+", false],
+                ["Daily briefing", "CP-7", false],
+                ["Calendar", "CP-4", false],
+                ["Tasks", "CP-3", false],
+                ["Reminders", "CP-3", false],
+                ["Connected accounts", "CP-5", false],
+                ["Assistant activity", "CP-2+", false],
+                ["Memory", "CP-2", false],
+                ["Permissions", "CP-1", true],
+                ["Trust Centre", "CP-1", true],
+              ] as const
+            ).map(([label, gate, open]) => (
+              <button
+                key={label}
+                type="button"
+                disabled={!open}
+                onClick={() => {
+                  if (label === "Permissions" || label === "Trust Centre") setTab(label === "Trust Centre" ? "trust" : "configure");
+                }}
+                className={`min-h-[72px] rounded-2xl border px-3 py-2 text-left ${
+                  open
+                    ? "border-teal-200 bg-teal-50/60 dark:border-teal-900 dark:bg-teal-950/30"
+                    : "border-dashed border-slate-200 opacity-70 dark:border-slate-700"
+                }`}
+              >
+                <span className="block text-sm font-semibold text-slate-900 dark:text-white">{label}</span>
+                <span className="mt-1 block text-[10px] text-slate-500">
+                  {open ? "Open now" : `Prepared · ${gate} — not simulated`}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {tab === "configure" ? (
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
           <div className="space-y-1.5">
@@ -226,9 +287,28 @@ export function CelePocketOnboardingClient() {
               className="min-h-[44px]"
             />
           </div>
+          <div className="space-y-1.5">
+            <Label>Visual identity</Label>
+            <div className="grid grid-cols-4 gap-2">
+              {AVATARS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setAvatarId(a.id)}
+                  className={`min-h-[56px] rounded-2xl border text-xs font-semibold ${
+                    avatarId === a.id
+                      ? "border-teal-400 bg-teal-50 text-teal-900"
+                      : "border-slate-200 text-slate-600"
+                  }`}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="voice-gender">Voice</Label>
+              <Label htmlFor="voice-gender">Voice preference</Label>
               <select
                 id="voice-gender"
                 value={voiceGender}
@@ -273,6 +353,23 @@ export function CelePocketOnboardingClient() {
               <option value="professional">Professional</option>
             </select>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="comm-style">Communication style</Label>
+            <select
+              id="comm-style"
+              value={communicationStyle}
+              onChange={(e) => setCommunicationStyle(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+            >
+              <option value="balanced">Balanced</option>
+              <option value="direct">Direct</option>
+              <option value="warm">Warm</option>
+              <option value="formal">Formal</option>
+            </select>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Voice preference selects intended tone/gender for a future voice runtime — it does not enable live speech synthesis yet.
+          </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="work-start">Working hours start</Label>
