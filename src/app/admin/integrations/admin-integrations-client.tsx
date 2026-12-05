@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { AdminToolbar } from "@/components/admin/admin-toolbar";
 import { AdminQrBrandingCard } from "@/components/admin/admin-qr-branding-card";
+import { AdminProviderConnectCard } from "@/components/admin/admin-provider-connect-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -270,7 +271,12 @@ export function AdminIntegrationsClient() {
     setError("");
     const payload =
       addMode === "catalog"
-        ? { fromCatalog: addCatalogProvider, isEnabled: addForm.isEnabled }
+        ? {
+            fromCatalog: addCatalogProvider,
+            isEnabled: addForm.isEnabled,
+            secret: addForm.secret || undefined,
+            publicKey: addForm.publicKey || undefined,
+          }
         : {
             label: addForm.label,
             category: addForm.category,
@@ -334,7 +340,7 @@ export function AdminIntegrationsClient() {
     <div className="space-y-6">
       <AdminToolbar
         title="Integrations & API Hub"
-        subtitle="Paystack, email, SMS, WhatsApp, AWS storage, OpenAI, and custom APIs. Secrets are encrypted at rest. Environment credentials count as configured — do not re-enter working keys."
+        subtitle="Connect every API with public/secret keys from this page — no database, server shell, or .env edit required. Secrets are encrypted at rest; env fallbacks still work if already set."
         count={integrations.length}
         search={search}
         onSearchChange={setSearch}
@@ -356,6 +362,28 @@ export function AdminIntegrationsClient() {
           {error}
         </div>
       )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <AdminProviderConnectCard
+          provider="PAYSTACK"
+          title="Quick connect · Paystack"
+          description="Public key + secret key for Ghana checkout (card, MoMo, bank)."
+          publicKeyLabel="Public Key"
+          secretLabel="Secret Key"
+          publicKeyPlaceholder="pk_test_… or pk_live_…"
+          secretPlaceholder="sk_test_… or sk_live_…"
+          requirePublicKey
+        />
+        <AdminProviderConnectCard
+          provider="RESEND"
+          title="Quick connect · Resend email"
+          description="API key for invitation and receipt email. No public key required."
+          publicKeyLabel="From domain (optional note)"
+          secretLabel="Resend API Key"
+          secretPlaceholder="re_…"
+          requirePublicKey={false}
+        />
+      </div>
 
       {(envStorageHealth.environment || envStorageHealth.storage) && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -539,21 +567,57 @@ export function AdminIntegrationsClient() {
             </div>
             <form onSubmit={createIntegration} className="space-y-4">
               {addMode === "catalog" ? (
-                <div>
-                  <Label>Provider</Label>
-                  <Select value={addCatalogProvider} onValueChange={setAddCatalogProvider} required>
-                    <SelectTrigger><SelectValue placeholder="Select provider..." /></SelectTrigger>
-                    <SelectContent>
-                      {availableCatalog.map((c) => (
-                        <SelectItem key={c.provider} value={c.provider}>
-                          {c.label}, {c.category}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {availableCatalog.length === 0 && (
-                    <p className="text-xs text-slate-500 mt-1">All catalog providers are already added.</p>
-                  )}
+                <div className="space-y-4">
+                  <div>
+                    <Label>Provider</Label>
+                    <Select value={addCatalogProvider} onValueChange={setAddCatalogProvider} required>
+                      <SelectTrigger><SelectValue placeholder="Select provider..." /></SelectTrigger>
+                      <SelectContent>
+                        {availableCatalog.map((c) => (
+                          <SelectItem key={c.provider} value={c.provider}>
+                            {c.label}, {c.category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {availableCatalog.length === 0 && (
+                      <p className="text-xs text-slate-500 mt-1">All catalog providers are already added.</p>
+                    )}
+                  </div>
+                  {(() => {
+                    const entry = catalog.find((c) => c.provider === addCatalogProvider);
+                    if (!entry) return null;
+                    return (
+                      <div className="grid sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                        {entry.publicKeyLabel ? (
+                          <div>
+                            <Label>{entry.publicKeyLabel}</Label>
+                            <Input
+                              value={addForm.publicKey}
+                              onChange={(e) => setAddForm({ ...addForm, publicKey: e.target.value })}
+                              placeholder={entry.provider === "PAYSTACK" ? "pk_test_… / pk_live_…" : undefined}
+                              className="font-mono text-xs"
+                              autoComplete="off"
+                            />
+                          </div>
+                        ) : null}
+                        <div className={entry.publicKeyLabel ? "" : "sm:col-span-2"}>
+                          <Label>{entry.secretFieldLabel ?? "API Secret / Key"}</Label>
+                          <Input
+                            type="password"
+                            value={addForm.secret}
+                            onChange={(e) => setAddForm({ ...addForm, secret: e.target.value })}
+                            placeholder={entry.provider === "PAYSTACK" ? "sk_test_… / sk_live_…" : "Encrypted when saved"}
+                            className="font-mono text-xs"
+                            autoComplete="new-password"
+                          />
+                        </div>
+                        <p className="sm:col-span-2 text-[11px] text-slate-500">
+                          Paste keys here — no .env or server access needed. Secrets are encrypted at rest.
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 gap-4">

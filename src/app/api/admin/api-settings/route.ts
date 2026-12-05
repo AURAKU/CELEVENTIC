@@ -4,7 +4,7 @@ import { requireAdminSession } from "@/lib/require-admin";
 import { createAuditLog } from "@/lib/audit";
 import { integrationService } from "@/services/admin/integration.service";
 
-/** @deprecated Use /api/admin/integrations, kept for backward compatibility */
+/** @deprecated Prefer /api/admin/integrations and /api/admin/integrations/connect */
 export async function GET() {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -12,8 +12,12 @@ export async function GET() {
   const integrations = await integrationService.list();
   const data = integrations.map((i) => ({
     provider: i.provider,
+    label: i.label,
     isEnabled: i.isEnabled,
     envConfigured: i.hasEnvFallback,
+    hasSecret: i.hasSecret,
+    hasPublicKey: Boolean(i.publicKey),
+    publicKey: i.publicKey,
     updatedAt: i.updatedAt,
   }));
 
@@ -25,18 +29,17 @@ export async function PATCH(req: Request) {
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
-    const { provider, isEnabled } = z.object({
-      provider: z.string(),
-      isEnabled: z.boolean(),
-    }).parse(await req.json());
+    const { provider, isEnabled } = z
+      .object({
+        provider: z.string(),
+        isEnabled: z.boolean(),
+      })
+      .parse(await req.json());
 
-    const integrations = await integrationService.list();
-    const row = integrations.find((i) => i.provider === provider);
-    if (!row) {
-      return NextResponse.json({ error: "Provider not found" }, { status: 404 });
-    }
-
-    const updated = await integrationService.update(row.id, { isEnabled });
+    const updated = await integrationService.connectByProvider({
+      provider,
+      isEnabled,
+    });
 
     await createAuditLog({
       userId: session.user.id,
@@ -51,6 +54,9 @@ export async function PATCH(req: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Update failed" },
+      { status: 400 }
+    );
   }
 }
