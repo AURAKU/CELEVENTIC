@@ -118,12 +118,24 @@ function mapProduct(
     }
   }
 
-  // CelePay / CelePocket: never pretend operational when only contracts exist
-  if (product.id === "celepay" || product.id === "celeai" || product.id === "celerewards") {
+  // CelePay / Rewards: contracts only — never pretend operational
+  if (product.id === "celepay" || product.id === "celerewards") {
     if (!product.featureFlag || !flags[product.featureFlag]) {
       availability = "coming_soon";
       availabilityLabel = "Coming soon";
       navigable = false;
+    }
+  }
+
+  // CelePocket: always open the real route (shows gated onboarding or CP-1 profile UI)
+  if (product.id === "celeai") {
+    navigable = true;
+    if (flags.celeaiPreview) {
+      availability = "foundation";
+      availabilityLabel = "Early access";
+    } else {
+      availability = "restricted";
+      availabilityLabel = "Preview gated";
     }
   }
 

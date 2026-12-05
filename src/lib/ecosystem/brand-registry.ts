@@ -278,9 +278,9 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "celeai",
     serviceDomain: "identity",
     iconId: "ai-spark",
-    primaryRoute: "/dashboard/ecosystem#celeai",
+    primaryRoute: "/dashboard/celepocket",
     featureFlag: "celeaiPreview",
-    availability: "PLANNED",
+    availability: "FOUNDATION",
     requiredPermissions: ["identity:profile:read"],
     tokens: {
       accentHex: "#0D9488",
