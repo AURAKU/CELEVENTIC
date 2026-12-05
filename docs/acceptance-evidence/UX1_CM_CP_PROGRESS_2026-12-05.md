@@ -53,6 +53,18 @@ npx tsx --test src/lib/ecosystem/__tests__/cm1-celeme-capabilities.test.ts \
 → 17/17 pass
 ```
 
+## HTTP smoke (local `next dev` :3015, unauthenticated)
+
+| Path | Result |
+|------|--------|
+| `/auth/login` | **200** |
+| `/dashboard` | **307** → login (session required) |
+| `/dashboard/messages` | **307** → login |
+| `/dashboard/celepocket` | **307** → login |
+| `/dashboard/celewallet` | **307** → login |
+| `/dashboard/discover` | **307** → login |
+| `GET/POST /api/messages/calls` | **401** `{"error":"Unauthorized"}` (auth wall before CM-4 501) |
+
 ## Screenshots / recordings
 
 Auth-gated customer screenshots require an operator session in this environment (no stored credentials). Prior CeleWallet sandbox screenshots remain under `docs/acceptance-evidence/phase10_2/`. Visual acceptance still blocked on owner inspiration images (CEL-UX1-002).
