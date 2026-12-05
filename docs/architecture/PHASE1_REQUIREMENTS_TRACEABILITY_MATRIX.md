@@ -62,3 +62,8 @@
 | AWS-3 | SQLite→PostgreSQL migration assessment (preserve identities, tickets, financial integrity) | Same report §6 | ASSESSMENT COMPLETE — EXECUTION BLOCKED | Rehearsal on staging only after AWS-2 |
 | MOB-0 | Native mobile architecture — React Native + Expo preferred; monorepo packages; unified backend; scanner; security | Same report §7–9, §11 | COMPLETE — AWAITING APPROVAL | Do not restructure repo until migration plan approved |
 | MOB-1 | Mobile design system + CeleID native auth | Planned | NOT STARTED | After MOB-0 approval |
+| AWS-1A | Terraform AWS-1 dev stack (VPC, SG, EC2 t3.xlarge, 200GB gp3, IMDSv2, SSM, budgets, schedules, DLM) | `infra/terraform/aws-1-dev/**` | COMPLETE — APPLY BLOCKED | Written provisioning approval required |
+| AWS-1B | Remote bootstrap + verify + 10.2G remote entry scripts | `scripts/aws-1/**` | COMPLETE — EXECUTION BLOCKED | Run only on provisioned host |
+| AWS-1C | Beginner operator provisioning guide | `docs/ops/aws-1/AWS1_OPERATOR_PROVISIONING_GUIDE.md` | COMPLETE | Secrets never pasted into chat |
+| MOB-1A | Native mobile foundations ADR + repo structure contracts | `docs/architecture/ADR_MOB1_NATIVE_MOBILE_FOUNDATIONS.md`, `MOB1_REPOSITORY_STRUCTURE.md` | COMPLETE — IMPL GATED | No WebView; no MacBook large installs |
+| MOB-1B | EAS/GitHub/macOS iOS build & store strategy | `docs/architecture/MOB1_BUILD_AND_RELEASE_STRATEGY.md` | COMPLETE — PURCHASE GATED | Ubuntu EC2 cannot build iOS natively |

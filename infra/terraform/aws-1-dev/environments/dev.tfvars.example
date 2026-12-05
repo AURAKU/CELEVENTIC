@@ -1,0 +1,26 @@
+# Copy to environments/dev.tfvars (gitignored) and fill non-secret values.
+# NEVER put AWS access keys, DB passwords, or NEXTAUTH secrets here.
+
+aws_region         = "eu-west-1" # or eu-west-2 | af-south-1 — see regional cost doc
+environment        = "dev"
+project_name       = "celeventic"
+owner_tag          = "your-handle"
+monthly_budget_usd = 200
+# budget_alert_email = "you@example.com"  # set locally; sensitive
+
+instance_type  = "t3.xlarge" # 4 vCPU, 16 GiB, x86_64
+root_volume_gb = 200
+
+vpc_cidr            = "10.61.0.0/16"
+public_subnet_cidr  = "10.61.0.0/24"
+private_subnet_cidr = "10.61.10.0/24"
+
+# Recommended: SSM only
+enable_ssh        = false
+allowed_ssh_cidr  = ""
+
+enable_schedules     = true
+schedule_stop_cron   = "cron(0 20 ? * MON-FRI *)"
+schedule_start_cron  = "cron(0 7 ? * MON-FRI *)"
+
+github_repo_hint = "PRIVATE_CELEVENTIC_REPO"

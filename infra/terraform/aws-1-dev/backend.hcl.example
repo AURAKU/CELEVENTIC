@@ -1,0 +1,19 @@
+# Copy to backend.hcl (gitignored) after creating a dedicated state bucket.
+# Never commit access keys. Prefer OIDC / SSO / IAM instance profiles for operators.
+#
+# Example (operator fills after creating bucket + DynamoDB lock table):
+#
+# bucket         = "celeventic-terraform-state-DEV_ACCOUNT_ID"
+# key            = "aws-1-dev/terraform.tfstate"
+# region         = "eu-west-1"
+# dynamodb_table = "celeventic-terraform-locks"
+# encrypt        = true
+#
+# Then:
+#   terraform init -backend-config=backend.hcl
+
+bucket         = "REPLACE_WITH_STATE_BUCKET"
+key            = "aws-1-dev/terraform.tfstate"
+region         = "eu-west-1"
+dynamodb_table = "REPLACE_WITH_LOCK_TABLE"
+encrypt        = true
