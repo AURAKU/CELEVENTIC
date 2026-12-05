@@ -8301,6 +8301,20 @@ model CeleMePresence {
   @@map("celeme_presence")
 }
 
+/// Per-member thread read cursor — group reads must NOT mark messages read for everyone.
+model CeleMeThreadReadState {
+  id                String   @id @default(cuid())
+  userId            String
+  threadId          String
+  lastReadMessageId String?
+  lastReadAt        DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, threadId])
+  @@index([threadId, lastReadAt])
+  @@map("celeme_thread_read_states")
+}
+
 /// CeleMe user blocklist — prevents discoverability and new direct threads.
 model CeleMeUserBlock {
   id            String   @id @default(cuid())

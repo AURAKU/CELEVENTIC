@@ -95,31 +95,17 @@ export async function GET(
       domain: asset.domain as ServiceDomain,
       action: "read",
     });
-    // CeleMe: allow DM peers and group members on messages that reference this attachment.
+    // CeleMe: allow DM peers and current group members; deny blocked / removed members.
     let threadParticipant = false;
     if (!decision.allowed && asset.domain === "messaging") {
-      const shared = await prisma.userMessage.findFirst({
-        where: {
-          attachmentId: asset.id,
-          OR: [{ senderId: dbUser.id }, { recipientId: dbUser.id }],
-        },
-        select: { id: true, threadId: true },
-      });
-      if (shared) {
-        threadParticipant = true;
-      } else {
-        const anyMsg = await prisma.userMessage.findFirst({
-          where: { attachmentId: asset.id },
-          select: { threadId: true },
-        });
-        if (anyMsg?.threadId?.startsWith("group:")) {
-          const groupId = anyMsg.threadId.slice("group:".length);
-          const member = await prisma.celeMeGroupMember.findUnique({
-            where: { groupId_userId: { groupId, userId: dbUser.id } },
-            select: { id: true },
-          });
-          threadParticipant = Boolean(member);
-        }
+      const { messageService } = await import("@/services/messages/message.service");
+      const access = await messageService.assertAttachmentAccess(dbUser.id, asset.id);
+      threadParticipant = access.allowed;
+      if (!access.allowed && access.reason) {
+        return NextResponse.json(
+          { error: "Forbidden", reason: access.reason },
+          { status: 403 }
+        );
       }
     }
     if (!decision.allowed && !threadParticipant) {

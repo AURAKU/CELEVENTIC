@@ -31,6 +31,7 @@ import {
   EcosystemEmptyState,
 } from "@/components/ecosystem/ecosystem-primitives";
 import { useCeleMeRealtime } from "@/hooks/use-celeme-realtime";
+import { VoiceAttachmentPlayer } from "@/components/messages/voice-attachment-player";
 
 interface ThreadRow {
   threadId: string;
@@ -1022,14 +1023,9 @@ export function MessagesClient() {
                             <Paperclip className="h-3.5 w-3.5" />
                             Open secure attachment
                           </a>
-                          <audio
-                            controls
-                            preload="none"
-                            className="mt-1 w-full max-w-xs"
+                          <VoiceAttachmentPlayer
                             src={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
-                          >
-                            Voice / audio attachment
-                          </audio>
+                          />
                         </div>
                       ) : null}
                       {m.reactions && m.reactions.length > 0 ? (

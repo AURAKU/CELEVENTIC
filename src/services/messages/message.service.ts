@@ -66,6 +66,51 @@ export class MessageService {
   }
 
   /**
+   * Full participant authorization for private messaging attachments.
+   * Owner always allowed; DM peers if not blocked; group only while currently a member.
+   */
+  async assertAttachmentAccess(
+    actorUserId: string,
+    attachmentId: string
+  ): Promise<{ allowed: boolean; reason?: string }> {
+    const asset = await prisma.privateMediaAsset.findUnique({
+      where: { id: attachmentId },
+      select: { id: true, ownerUserId: true, deletedAt: true, domain: true },
+    });
+    if (!asset || asset.deletedAt) return { allowed: false, reason: "not_found" };
+    if (asset.ownerUserId === actorUserId) return { allowed: true };
+
+    const msg = await prisma.userMessage.findFirst({
+      where: { attachmentId, deletedAt: null },
+      select: { senderId: true, recipientId: true, threadId: true },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!msg) return { allowed: false, reason: "no_message_reference" };
+
+    if (msg.threadId.startsWith("group:")) {
+      const groupId = msg.threadId.slice("group:".length);
+      const member = await prisma.celeMeGroupMember.findUnique({
+        where: { groupId_userId: { groupId, userId: actorUserId } },
+        select: { id: true },
+      });
+      if (!member) return { allowed: false, reason: "not_group_member" };
+      return { allowed: true };
+    }
+
+    const peer =
+      msg.senderId === actorUserId
+        ? msg.recipientId
+        : msg.recipientId === actorUserId
+          ? msg.senderId
+          : null;
+    if (!peer) return { allowed: false, reason: "not_thread_participant" };
+    if (await this.isBlockedEitherWay(actorUserId, peer)) {
+      return { allowed: false, reason: "blocked" };
+    }
+    return { allowed: true };
+  }
+
+  /**
    * Group admin: add members (OWNER/ADMIN only).
    */
   async addGroupMembers(actorId: string, groupId: string, memberIds: string[]) {
@@ -340,32 +385,56 @@ export class MessageService {
     }
 
     // Durable realtime fan-out (local bus and/or Redis) — CM-1
+    // Persisted message ≠ delivered: outbox failures are observable, not swallowed.
+    const { summarizeOutboxAttempts, logOutboxFailures } = await import(
+      "@/lib/ecosystem/outbox-observability"
+    );
     const notifyIds = isGroupThread
       ? groupMemberIds.filter((id) => id !== input.senderId)
       : [input.recipientId];
-    await Promise.all(
-      notifyIds.map((recipientUserId) =>
-        enqueueOutboxEvent({
-          domain: "messaging",
-          eventType: "celeme.message.created",
-          channel: userChannel(recipientUserId),
-          recipientUserId,
-          idempotencyKey: `celeme:msg:${message.id}:${recipientUserId}`,
-          payload: {
-            threadId,
-            messageId: message.id,
-            senderId: input.senderId,
-            senderName: message.sender.name,
-            preview: input.body.slice(0, 120),
-            attachmentId: input.attachmentId ?? null,
-            replyToMessageId: input.replyToMessageId ?? null,
-            createdAt: message.createdAt.toISOString(),
-          },
-        }).catch(() => undefined)
-      )
+    const outboxAttempts = await Promise.all(
+      notifyIds.map(async (recipientUserId) => {
+        try {
+          const result = await enqueueOutboxEvent({
+            domain: "messaging",
+            eventType: "celeme.message.created",
+            channel: userChannel(recipientUserId),
+            recipientUserId,
+            idempotencyKey: `celeme:msg:${message.id}:${recipientUserId}`,
+            payload: {
+              threadId,
+              messageId: message.id,
+              senderId: input.senderId,
+              senderName: message.sender.name,
+              preview: input.body.slice(0, 120),
+              attachmentId: input.attachmentId ?? null,
+              replyToMessageId: input.replyToMessageId ?? null,
+              createdAt: message.createdAt.toISOString(),
+            },
+          });
+          return {
+            recipientUserId,
+            ok: true as const,
+            deduplicated: result.deduplicated,
+            streamSeq: result.event.streamSeq,
+          };
+        } catch (err) {
+          return {
+            recipientUserId,
+            ok: false as const,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }
+      })
     );
+    const outboxSummary = summarizeOutboxAttempts(outboxAttempts);
+    logOutboxFailures(`celeme.message.created:${message.id}`, outboxSummary);
 
-    return message;
+    return Object.assign(message, {
+      outbox: outboxSummary,
+      /** True only when durable fan-out rows were persisted for all recipients */
+      realtimeDurable: outboxSummary.durableFanoutComplete,
+    });
   }
 
   async getInbox(userId: string, page = 1, limit = 20, searchQuery?: string) {
@@ -411,11 +480,33 @@ export class MessageService {
       }
     >();
 
+    const groupThreadIdList = Array.from(
+      new Set(messages.map((m) => m.threadId).filter((id) => id.startsWith("group:")))
+    );
+    const readStates = groupThreadIdList.length
+      ? await prisma.celeMeThreadReadState.findMany({
+          where: { userId, threadId: { in: groupThreadIdList } },
+        })
+      : [];
+    const lastReadAtByThread = new Map(
+      readStates.map((r) => [r.threadId, r.lastReadAt.getTime()] as const)
+    );
+
     for (const m of messages) {
       const existing = threads.get(m.threadId);
+      const isGroup = m.threadId.startsWith("group:");
       const isRecipient = m.recipientId === userId;
       const other = isRecipient ? m.sender : m.recipient;
-      const unreadAdd = isRecipient && !m.isRead ? 1 : 0;
+      let unreadAdd = 0;
+      if (isGroup) {
+        // Per-member cursor: messages after lastReadAt from someone else
+        if (m.senderId !== userId && !m.deletedAt) {
+          const cursor = lastReadAtByThread.get(m.threadId) ?? 0;
+          if (m.createdAt.getTime() > cursor) unreadAdd = 1;
+        }
+      } else {
+        unreadAdd = isRecipient && !m.isRead ? 1 : 0;
+      }
 
       if (!existing) {
         threads.set(m.threadId, {
@@ -608,18 +699,35 @@ export class MessageService {
         ? (await this.assertGroupMembership(userId, message.threadId)).filter((id) => id !== userId)
         : [message.senderId === userId ? message.recipientId : message.senderId];
 
-    await Promise.all(
-      notifyIds.map((notifyUserId) =>
-        enqueueOutboxEvent({
-          domain: "messaging",
-          eventType: "celeme.message.reaction",
-          channel: userChannel(notifyUserId),
-          recipientUserId: notifyUserId,
-          idempotencyKey: `celeme:react:${messageId}:${userId}:${clean}:${Date.now()}`,
-          payload: { messageId, threadId: message.threadId, userId, emoji: clean },
-        }).catch(() => undefined)
-      )
+    const { logOutboxFailures, summarizeOutboxAttempts } = await import(
+      "@/lib/ecosystem/outbox-observability"
     );
+    const reactAttempts = await Promise.all(
+      notifyIds.map(async (notifyUserId) => {
+        try {
+          const result = await enqueueOutboxEvent({
+            domain: "messaging",
+            eventType: "celeme.message.reaction",
+            channel: userChannel(notifyUserId),
+            recipientUserId: notifyUserId,
+            idempotencyKey: `celeme:react:${messageId}:${userId}:${clean}:${Date.now()}`,
+            payload: { messageId, threadId: message.threadId, userId, emoji: clean },
+          });
+          return {
+            recipientUserId: notifyUserId,
+            ok: true as const,
+            streamSeq: result.event.streamSeq,
+          };
+        } catch (err) {
+          return {
+            recipientUserId: notifyUserId,
+            ok: false as const,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }
+      })
+    );
+    logOutboxFailures(`celeme.message.reaction:${messageId}`, summarizeOutboxAttempts(reactAttempts));
     return { toggled: "added" as const, emoji: clean, messageId };
   }
 
@@ -669,15 +777,20 @@ export class MessageService {
 
   async emitTyping(userId: string, threadId: string, recipientId: string) {
     if (await this.isBlockedEitherWay(userId, recipientId)) return { ok: false as const };
-    await enqueueOutboxEvent({
-      domain: "messaging",
-      eventType: "celeme.typing",
-      channel: userChannel(recipientId),
-      recipientUserId: recipientId,
-      idempotencyKey: `celeme:typing:${threadId}:${userId}:${Math.floor(Date.now() / 2000)}`,
-      payload: { threadId, userId, at: new Date().toISOString() },
-    }).catch(() => undefined);
-    return { ok: true as const };
+    try {
+      await enqueueOutboxEvent({
+        domain: "messaging",
+        eventType: "celeme.typing",
+        channel: userChannel(recipientId),
+        recipientUserId: recipientId,
+        idempotencyKey: `celeme:typing:${threadId}:${userId}:${Math.floor(Date.now() / 2000)}`,
+        payload: { threadId, userId, at: new Date().toISOString() },
+      });
+      return { ok: true as const, realtimeDurable: true as const };
+    } catch (err) {
+      console.error("[ecosystem.outbox] celeme.typing failed", err);
+      return { ok: true as const, realtimeDurable: false as const };
+    }
   }
 
   async createGroup(creatorId: string, name: string, memberIds: string[]) {
@@ -810,10 +923,13 @@ export class MessageService {
       prisma.userMessage.count({ where }),
     ]);
 
-    await prisma.userMessage.updateMany({
-      where: { threadId, recipientId: userId, isRead: false, deletedAt: null },
-      data: { isRead: true, deliveredAt: new Date() },
-    });
+    // DM: message-row isRead is per recipient. Groups: per-member cursor only.
+    if (!threadId.startsWith("group:")) {
+      await prisma.userMessage.updateMany({
+        where: { threadId, recipientId: userId, isRead: false, deletedAt: null },
+        data: { isRead: true, deliveredAt: new Date() },
+      });
+    }
 
     // Chronological for the chat pane (oldest → newest within this window).
     const items = newestFirst
@@ -824,6 +940,24 @@ export class MessageService {
         body: m.deletedAt ? "This message was deleted" : m.body,
         attachmentId: m.deletedAt ? null : m.attachmentId,
       }));
+
+    const latest = items.length ? items[items.length - 1] : null;
+    if (latest) {
+      await prisma.celeMeThreadReadState.upsert({
+        where: { userId_threadId: { userId, threadId } },
+        create: {
+          userId,
+          threadId,
+          lastReadMessageId: latest.id,
+          lastReadAt: latest.createdAt,
+        },
+        update: {
+          lastReadMessageId: latest.id,
+          lastReadAt: latest.createdAt,
+        },
+      });
+    }
+
     const pages = Math.max(1, Math.ceil(total / take));
 
     const messageIds = items.map((m) => m.id);
