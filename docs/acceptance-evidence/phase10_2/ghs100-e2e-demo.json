@@ -4,11 +4,11 @@
   "realMoney": false,
   "branchHint": "feature/celeventic-unified-ecosystem",
   "steps": {
-    "1_userA": "usr_demo_a_8d5d6e54",
-    "2_userB": "usr_demo_b_84c4c8b3",
+    "1_userA": "usr_demo_a_56a295e5",
+    "2_userB": "usr_demo_b_bdec2ee6",
     "3_recipientLookup": {
-      "input": "@kwameba784c",
-      "resolvedUserId": "usr_demo_b_84c4c8b3",
+      "input": "@kwamebb57fe",
+      "resolvedUserId": "usr_demo_b_bdec2ee6",
       "displayName": "Demo User B",
       "method": "CELEYOU_USERNAME"
     },
@@ -17,9 +17,9 @@
     "6_platformFeeMinor": "0",
     "7_platformFeeDisplay": "GHS 0.00",
     "8_pinAuthorized": true,
-    "9_transactionId": "cwtx_122a6fbf7cb849a3a82f24c23448d344",
-    "9_journalEntryId": "cwj_19e5b7fc6615455a9c9988339b779e5e",
-    "9_reference": "CW-SBX-28A1A3E4-3",
+    "9_transactionId": "cwtx_59ee7debd32e4e1e82fbd43faf2ff8d6",
+    "9_journalEntryId": "cwj_3ef1548bba6342ca9149e0bfb16d52b2",
+    "9_reference": "CW-SBX-470FDC4D-D",
     "10_balanceA_before": "25000",
     "10_balanceA_after": "15000",
     "10_deltaA": "-10000",
@@ -33,6 +33,6 @@
     "14_reconciled": true,
     "14_unbalancedJournals": 0,
     "14_trialBalanceDiffMinor": "0",
-    "14_accountsChecked": 505
+    "14_accountsChecked": 625
   }
 }
