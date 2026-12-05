@@ -1,0 +1,146 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { Badge } from "@/components/ui/badge";
+
+export const dynamic = "force-dynamic";
+
+export default async function MyTicketsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; q?: string }>;
+}) {
+  const session = await getSession();
+  if (!session?.user?.id) redirect("/auth/login?callbackUrl=/tickets/my");
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page || "1"));
+  const pageSize = 20;
+  const q = (sp.q || "").trim();
+
+  const where = {
+    userId: session.user.id,
+    ...(q
+      ? {
+          OR: [
+            { buyerName: { contains: q } },
+            { event: { title: { contains: q } } },
+            { ticket: { name: { contains: q } } },
+          ],
+        }
+      : {}),
+  };
+
+  const [total, orders] = await Promise.all([
+    prisma.ticketOrder.count({ where }),
+    prisma.ticketOrder.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: {
+        event: { select: { id: true, title: true, startDate: true, location: true, slug: true } },
+        ticket: { select: { id: true, name: true, offerClass: true, qrToken: true } },
+      },
+    }),
+  ]);
+
+  const now = Date.now();
+  const upcoming = orders.filter(
+    (o) =>
+      o.event.startDate.getTime() >= now &&
+      (o.status === "PAID" || o.status === "PENDING" || o.status === "USED")
+  );
+  const past = orders.filter((o) => !upcoming.includes(o));
+
+  return (
+    <div className="mx-auto min-h-screen max-w-lg px-4 pb-20 pt-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-700">
+        CeleTickets · TIX-4
+      </p>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Tickets</h1>
+      <p className="text-sm text-slate-600">
+        Orders and credentials from authoritative records. Presentation cannot change admission.
+      </p>
+
+      <form className="mt-4 flex gap-2">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Search tickets or events"
+          className="min-h-[44px] flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+        />
+        <button
+          type="submit"
+          className="min-h-[44px] rounded-md bg-violet-700 px-4 text-sm font-semibold text-white"
+        >
+          Search
+        </button>
+      </form>
+
+      <section className="mt-6 space-y-2">
+        <h2 className="text-sm font-semibold">Upcoming ({upcoming.length} on this page)</h2>
+        {upcoming.map((o) => (
+          <OrderCard key={o.id} o={o} />
+        ))}
+        {upcoming.length === 0 ? (
+          <p className="text-sm text-slate-500">No upcoming tickets on this page.</p>
+        ) : null}
+      </section>
+
+      <section className="mt-6 space-y-2">
+        <h2 className="text-sm font-semibold">Past / other ({past.length})</h2>
+        {past.map((o) => (
+          <OrderCard key={o.id} o={o} />
+        ))}
+      </section>
+
+      <p className="mt-4 text-xs text-slate-500">
+        Page {page} · {total} total ·{" "}
+        {page * pageSize < total ? (
+          <Link
+            className="font-semibold text-violet-700"
+            href={`/tickets/my?page=${page + 1}&q=${encodeURIComponent(q)}`}
+          >
+            Next
+          </Link>
+        ) : (
+          "end"
+        )}
+      </p>
+    </div>
+  );
+}
+
+function OrderCard({
+  o,
+}: {
+  o: {
+    id: string;
+    status: string;
+    quantity: number;
+    event: { id: string; title: string; startDate: Date; location: string | null };
+    ticket: { name: string; offerClass: string };
+  };
+}) {
+  return (
+    <Link
+      href={`/tickets/orders/${o.id}`}
+      className="block rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold text-slate-900 dark:text-white">{o.event.title}</p>
+          <p className="text-xs text-slate-500">
+            {o.ticket.name} · {o.ticket.offerClass} · qty {o.quantity}
+          </p>
+          <p className="text-xs text-slate-500">
+            {o.event.startDate.toLocaleString()}
+            {o.event.location ? ` · ${o.event.location}` : ""}
+          </p>
+        </div>
+        <Badge variant="outline">{o.status}</Badge>
+      </div>
+    </Link>
+  );
+}

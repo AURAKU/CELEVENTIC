@@ -206,6 +206,20 @@ export class CommerceMerchantService {
       store.merchant.verificationStatus === "VERIFIED" ||
       store.merchant.vendor?.isVerified === true;
 
+    const products = await prisma.commerceProduct.findMany({
+      where: {
+        merchantId: store.merchantId,
+        status: "PUBLISHED",
+        OR: [{ storefrontId: store.id }, { storefrontId: null }],
+      },
+      orderBy: { publishedAt: "desc" },
+      take: 48,
+      include: {
+        variants: { where: { isActive: true }, include: { inventory: true }, take: 1 },
+        media: { orderBy: { sortOrder: "asc" }, take: 1 },
+      },
+    });
+
     return {
       slug: store.slug,
       name: store.name,
@@ -228,9 +242,16 @@ export class CommerceMerchantService {
         merchantKind: store.merchant.merchantKind,
         vendorSlug: store.merchant.vendor?.slug ?? null,
       },
-      // COM-2 placeholder — no fabricated products
-      products: [] as unknown[],
-      catalogStatus: "COM-2_PENDING" as const,
+      products: products.map((p) => ({
+        id: p.id,
+        title: p.title,
+        currency: p.currency,
+        priceMinor: p.variants[0]?.priceMinor ?? p.basePriceMinor,
+        imageUrl: p.primaryImageUrl ?? p.media[0]?.url ?? null,
+        availability:
+          (p.variants[0]?.inventory?.availableQty ?? 0) > 0 ? "IN_STOCK" : "OUT_OF_STOCK",
+      })),
+      catalogStatus: "COM-2_ACTIVE" as const,
     };
   }
 

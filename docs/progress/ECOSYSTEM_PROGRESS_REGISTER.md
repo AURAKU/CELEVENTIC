@@ -15,8 +15,8 @@
 | CelePocket | CP-3 | this train | Tasks, reminders, recurrence, horizons, idempotency | same test PASS | Unauth gate screenshots | Pending | Owner-scoped tasks | Preview flag | Not deployed | Push notifications not wired; calendar/email deferred | CP-4/5 prep doc only |
 | CelePay | Readiness | `7502302f` | Honesty / readiness UI only | Route present | N/A | N/A | Live money blocked | PG16 + Redis + REG | Not operational | Must not confuse with live product | Phase 10.3 gate |
 | CeleWallet | Sandbox | prior 10.2 | Sandbox ledger paths | PG lab prior | Partial | Partial | REG gates | PG16 + Redis | Sandbox only | Live money blocked | 10.2G / REG |
-| CeleMarket | COM-1 | this train | Merchant+storefront implemented (local) | com1-merchant-storefront PASS | Pending | Pending | Unverified≠verified | Shared CeleID/Vendor/CeleMe | Not deployed | No product catalog yet | **COM-2 catalog** |
-| CeleTickets | TIX-1 | this train | Typed offers + inventory states | tix1-ticket-offers PASS | Pending | Pending | Sold tickets preserved | Ticket ledger | Not deployed | Seatmaps/wallets unimplemented | **TIX-2 seating** |
+| CeleMarket | COM-1→3 | this train | Merchant+storefront+retail catalog+shop discovery (local) | com1 + com2-retail-catalog PASS | Pending | Pending | Inventory server-authoritative; no fake ratings | CeleID/Vendor/CeleMe/media | Not deployed | COM-4 cart/checkout gated; cropper UX partial | **COM-4 gate** |
+| CeleTickets | TIX-1→4 | this train | Typed offers + venue layouts/holds + Ticket Studio shell + My Tickets | tix1 + tix2-venue-seats PASS | Pending | Pending | Seat holds authoritative; design≠credentials | Ticket ledger + Studio | Not deployed | Wallet passes / TIX-5+ access switching gated | **TIX-5+ gate / browser** |
 | AWS-1 | Prep | prior | Terraform validate; apply blocked | validate PASS | n/a | n/a | n/a | Cap planning | Not provisioned | Host pending | Operator approval to provision |
 | MOB-1 | Foundations | prior | ADR + structure | n/a | n/a | n/a | n/a | EAS/macOS | Not built | No WebView | Native impl gated |
 
@@ -27,11 +27,14 @@
 3. **Accepted** — owner/browser/security gates passed (not assumed from chat).  
 4. **Deployed** — production (none of the above gated products are production-enabled here).
 
-## COM-1 / TIX-1 readiness
+## Commerce / ticketing gates
 
-| Increment | Ready to start after owner approval? | Smallest safe slice |
+| Increment | Status | Notes |
 |---|---|---|
-| **COM-1** | Yes (COM-0 complete) | Merchant/storefront shell linking Vendor + CeleBusiness; no retail SKU table overload |
-| **TIX-1** | Yes (TIX-0 complete) | Typed ticket offer states on existing ledger; no silent seating invalidation |
+| **COM-0 / TIX-0** | Acknowledged | Assessment retained; not repeated |
+| **COM-1 / TIX-1** | Implemented + local tests PASS | Authorized baseline |
+| **COM-2 / TIX-2** | Implemented + local tests PASS | Conditional deps met on feature branch (not owner-accepted/deployed) |
+| **COM-3 / TIX-3 / TIX-4** | Implemented locally | Browser/security acceptance pending |
+| **COM-4 / TIX-5+** | Subsequent gates | Do not bypass |
 
 Do not rename live routes for provisional CeleMarket / CeleTickets / CeleStudio branding.

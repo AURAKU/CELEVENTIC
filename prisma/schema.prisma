@@ -813,6 +813,104 @@ model Ticket {
   @@map("tickets")
 }
 
+/// TIX-2 dedicated venue inventory engine — separate from guest SeatingPlan (wedding/tables).
+model TicketVenueLayout {
+  id          String   @id @default(cuid())
+  /// Optional link to marketplace Venue listing — not required
+  venueId     String?
+  ownerUserId String
+  name        String
+  /// STADIUM | ARENA | CINEMA | THEATRE | CONCERT_HALL | CONFERENCE | HOSPITALITY | MIXED
+  venueKind   String   @default("MIXED")
+  /// DRAFT | PUBLISHED | ARCHIVED
+  status      String   @default("DRAFT")
+  version     Int      @default(1)
+  publishedAt DateTime?
+  metaJson    String   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections TicketVenueSection[]
+  holds    TicketSeatHold[]
+
+  @@index([ownerUserId, status])
+  @@index([venueKind, status])
+  @@map("ticket_venue_layouts")
+}
+
+model TicketVenueSection {
+  id        String  @id @default(cuid())
+  layoutId  String
+  code      String
+  name      String
+  /// SEATED | STANDING | ACCESSIBLE | RESTRICTED | HOSPITALITY
+  zoneKind  String  @default("SEATED")
+  priceZone String?
+  sortOrder Int     @default(0)
+  metaJson  String  @default("{}")
+
+  layout TicketVenueLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  rows   TicketVenueRow[]
+  seats  TicketVenueSeat[]
+
+  @@unique([layoutId, code])
+  @@index([layoutId])
+  @@map("ticket_venue_sections")
+}
+
+model TicketVenueRow {
+  id        String @id @default(cuid())
+  sectionId String
+  label     String
+  sortOrder Int    @default(0)
+
+  section TicketVenueSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  seats   TicketVenueSeat[]
+
+  @@unique([sectionId, label])
+  @@map("ticket_venue_rows")
+}
+
+model TicketVenueSeat {
+  id          String  @id @default(cuid())
+  sectionId   String
+  rowId       String?
+  label       String
+  /// AVAILABLE | HELD | SOLD | BLOCKED | ACCESSIBLE
+  status      String  @default("AVAILABLE")
+  priceZone   String?
+  accessible  Boolean @default(false)
+  sortOrder   Int     @default(0)
+
+  section TicketVenueSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  row     TicketVenueRow?    @relation(fields: [rowId], references: [id], onDelete: SetNull)
+  holds   TicketSeatHold[]
+
+  @@unique([sectionId, rowId, label])
+  @@index([sectionId, status])
+  @@map("ticket_venue_seats")
+}
+
+model TicketSeatHold {
+  id        String   @id @default(cuid())
+  layoutId  String
+  seatId    String
+  userId    String
+  eventId   String?
+  /// HELD | EXPIRED | CONVERTED | RELEASED
+  status    String   @default("HELD")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  layout TicketVenueLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  seat   TicketVenueSeat   @relation(fields: [seatId], references: [id], onDelete: Cascade)
+
+  @@index([seatId, status])
+  @@index([userId, status])
+  @@index([expiresAt, status])
+  @@map("ticket_seat_holds")
+}
+
 model TicketOrder {
   id          String       @id @default(cuid())
   eventId     String
@@ -1391,6 +1489,7 @@ model CommerceMerchant {
   vendor     Vendor?              @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   storefront CommerceStorefront?
   staff      CommerceStoreStaff[]
+  products   CommerceProduct[]
 
   @@index([userId, status])
   @@index([verificationStatus])
@@ -1418,6 +1517,7 @@ model CommerceStorefront {
   updatedAt       DateTime  @updatedAt
 
   merchant CommerceMerchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  products CommerceProduct[]
 
   @@index([publishStatus])
   @@map("commerce_storefronts")
@@ -1438,6 +1538,116 @@ model CommerceStoreStaff {
   @@unique([merchantId, userId])
   @@index([userId])
   @@map("commerce_store_staff")
+}
+
+/// COM-2 retail catalog — MUST NOT overload production_skus / CeleYou ProductSku.
+model CommerceProduct {
+  id              String   @id @default(cuid())
+  merchantId      String
+  storefrontId    String?
+  title           String
+  description     String?
+  category        String?
+  subcategory     String?
+  brand           String?
+  /// NEW | USED | REFURBISHED
+  condition       String   @default("NEW")
+  /// DRAFT | PUBLISHED | UNPUBLISHED | OUT_OF_STOCK | ARCHIVED | SUSPENDED
+  status          String   @default("DRAFT")
+  currency        String   @default("GHS")
+  /// Base price in minor units (pesewas) — variants may override
+  basePriceMinor  Int      @default(0)
+  shippingJson    String   @default("{}")
+  returnPolicyJson String  @default("{}")
+  specsJson       String   @default("{}")
+  primaryImageUrl String?
+  publishedAt     DateTime?
+  archivedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  merchant   CommerceMerchant    @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  storefront CommerceStorefront? @relation(fields: [storefrontId], references: [id], onDelete: SetNull)
+  variants   CommerceProductVariant[]
+  media      CommerceProductMedia[]
+
+  @@index([merchantId, status])
+  @@index([storefrontId, status])
+  @@index([category, status])
+  @@map("commerce_products")
+}
+
+model CommerceProductVariant {
+  id             String   @id @default(cuid())
+  productId      String
+  /// Authoritative retail SKU code (commerce domain — not production_skus)
+  skuCode        String
+  title          String?
+  attributesJson String   @default("{}")
+  priceMinor     Int
+  currency       String   @default("GHS")
+  /// For wholesale readiness (COM-7+)
+  moq            Int      @default(1)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  product   CommerceProduct    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory CommerceInventory?
+
+  @@unique([skuCode])
+  @@index([productId, isActive])
+  @@map("commerce_product_variants")
+}
+
+model CommerceInventory {
+  id               String   @id @default(cuid())
+  variantId        String   @unique
+  availableQty     Int      @default(0)
+  reservedQty      Int      @default(0)
+  soldQty          Int      @default(0)
+  lowStockThreshold Int     @default(5)
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+
+  variant   CommerceProductVariant      @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  movements CommerceInventoryMovement[]
+
+  @@map("commerce_inventory")
+}
+
+model CommerceInventoryMovement {
+  id          String   @id @default(cuid())
+  inventoryId String
+  /// ADJUST | RESERVE | RELEASE | SALE | RETURN
+  kind        String
+  deltaAvailable Int   @default(0)
+  deltaReserved  Int   @default(0)
+  deltaSold      Int   @default(0)
+  reason      String?
+  actorUserId String?
+  createdAt   DateTime @default(now())
+
+  inventory CommerceInventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+
+  @@index([inventoryId, createdAt])
+  @@map("commerce_inventory_movements")
+}
+
+model CommerceProductMedia {
+  id        String   @id @default(cuid())
+  productId String
+  /// IMAGE | VIDEO
+  kind      String   @default("IMAGE")
+  url       String
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product CommerceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("commerce_product_media")
 }
 
 model VendorCategoryAssignment {
