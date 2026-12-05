@@ -61,9 +61,9 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-UX1-002 | Inspiration analysis + design system draft | P0 | Design | UX-1 §3–6; design-tokens | n/a | Principles drafted | BLOCKED — OWNER IMAGES | Resend Alipay/inspiration screenshots |
 | CEL-UX1-003 | Maturity matrix + ecosystem IA + mobile screen inventory | P0 | Architecture | UX-1 §4–5, §7 | n/a | Committed | COMPLETE — AWAITING APPROVAL | Hub must become consumer home |
 | CEL-UX1-004 | Functional integration + infra dependency register | P0 | Architecture | UX-1 §8–9 | n/a | Committed | COMPLETE — AWAITING APPROVAL | CW PG16 + Redis; no SQLite ledger |
-| CEL-UX1-005 | UX-1C consumer shell (Home, dock, launcher, scan) | P0 | Not started | mobile-bottom-nav + ecosystem hub seeds | none | — | BLOCKED — UX-1B APPROVAL | Do not blind-enable unified nav |
-| CEL-UX1-006 | UX-1D CeleMe product CX (not inbox rename) | P0 | Foundation only | messages-client | none | — | NOT STARTED | Mobile list/thread partial on feature |
-| CEL-UX1-007 | UX-1E consumer CeleWallet + professional unavailable states | P0 | Sandbox lab / live INFRA | celewallet routes | PG lab | Phase 10.2 sandbox | BLOCKED — INFRA + REG | Keep live money locked |
+| CEL-UX1-005 | UX-1C consumer shell (Home, dock, launcher, scan) | P0 | Implemented on feature | consumer-home, discover, workspace, launcher | ux1c-shell.test | `5eb7c5e4` | IMPLEMENTED — TESTING PENDING | Prod needs explicit env; visual acceptance pending inspiration |
+| CEL-UX1-006 | UX-1D CeleMe product CX (not inbox rename) | P0 | Core CX in progress | messages-client + discover/block/report APIs | none | pending commit | IMPLEMENTED — TESTING PENDING | Groups/voice/calls still deferred |
+| CEL-UX1-007 | UX-1E consumer CeleWallet + professional unavailable states | P0 | UX honesty + sandbox | celewallet-client unavailable panel | PG lab | pending commit | PARTIALLY COMPLETE | Live ledger INFRA + REG remain |
 | CEL-UX1-008 | UX-1F CeleYou / CeleFind / EventOS shell integration | P1 | Partial live | brand registry | none | — | NOT STARTED | Capability honesty for Find |
 | CEL-UX1-009 | UX-1G CelePay + CelePocket CX | P1 | Spec / contracts | 10.3 spec; celeai-contracts | n/a | — | BLOCKED — SEPARATE APPROVALS | No fake AI completions |
 | CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Partial on feature | admin-sidebar; operational-status | unit | `3474ce6d` | PARTIALLY COMPLETE — NOT LIVE | Promote without flag flips |

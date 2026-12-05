@@ -5,11 +5,24 @@ import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, Send, ShieldCheck } from "lucide-react";
+import {
+  ChevronLeft,
+  Flag,
+  MessageSquarePlus,
+  Search,
+  Send,
+  ShieldBan,
+  ShieldCheck,
+} from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import {
+  EcosystemBottomSheet,
+  EcosystemEmptyState,
+} from "@/components/ecosystem/ecosystem-primitives";
 
 interface ThreadRow {
   threadId: string;
@@ -29,6 +42,16 @@ interface MessageRow {
   sender: { id: string; name: string; role: string };
 }
 
+interface DiscoverPerson {
+  userId: string;
+  displayName: string;
+  handle: string;
+  title: string | null;
+  company: string | null;
+  profileUrl: string;
+  messagingPolicy: string;
+}
+
 export function MessagesClient() {
   const searchParams = useSearchParams();
   const initialThread = searchParams.get("thread");
@@ -43,6 +66,15 @@ export function MessagesClient() {
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [inboxQuery, setInboxQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [discoverQuery, setDiscoverQuery] = useState("");
+  const [discoverHits, setDiscoverHits] = useState<DiscoverPerson[]>([]);
+  const [discovering, setDiscovering] = useState(false);
+  const [composeRecipient, setComposeRecipient] = useState<DiscoverPerson | null>(null);
+  const [composeBody, setComposeBody] = useState("");
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [returnTarget, setReturnTarget] = useState<{
     recipientHandle: string;
     recipientDisplayName: string;
@@ -54,8 +86,14 @@ export function MessagesClient() {
   const [threadTotal, setThreadTotal] = useState(0);
   const [threadPages, setThreadPages] = useState(1);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(inboxQuery.trim()), 250);
+    return () => window.clearTimeout(t);
+  }, [inboxQuery]);
+
   const loadThreads = useCallback(async () => {
     const params = appendToParams(new URLSearchParams());
+    if (debouncedQuery) params.set("q", debouncedQuery);
     const res = await fetch(`/api/messages?${params}`);
     const d = await res.json();
     if (d.success) {
@@ -71,7 +109,7 @@ export function MessagesClient() {
       }
     }
     setLoading(false);
-  }, [appendToParams]);
+  }, [appendToParams, debouncedQuery]);
 
   const loadThread = useCallback(async (threadId: string, pageNum = 1, append = false) => {
     if (append) setLoadingOlder(true);
@@ -89,7 +127,7 @@ export function MessagesClient() {
   }, []);
 
   useEffect(() => {
-    loadThreads();
+    void loadThreads();
   }, [loadThreads]);
 
   useEffect(() => {
@@ -114,6 +152,7 @@ export function MessagesClient() {
             messagingPolicy: data.messagingPolicy ?? "MESSAGE_REQUESTS",
           });
           setReturnError(null);
+          setComposeOpen(true);
         } else {
           setReturnTarget(null);
           setReturnError(data.reason ?? "This CeleYou profile message link has expired.");
@@ -130,6 +169,25 @@ export function MessagesClient() {
   useEffect(() => {
     if (activeThread) void loadThread(activeThread, 1, false);
   }, [activeThread, loadThread]);
+
+  useEffect(() => {
+    if (!composeOpen) return;
+    const q = discoverQuery.trim();
+    if (q.length < 2) {
+      setDiscoverHits([]);
+      return;
+    }
+    const handle = window.setTimeout(() => {
+      setDiscovering(true);
+      void fetch(`/api/messages/discover?q=${encodeURIComponent(q)}&limit=12`)
+        .then((res) => res.json())
+        .then((d) => {
+          if (d.success) setDiscoverHits(d.data.items ?? []);
+        })
+        .finally(() => setDiscovering(false));
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [composeOpen, discoverQuery]);
 
   async function sendReply() {
     if (!activeThread || !reply.trim()) return;
@@ -153,18 +211,82 @@ export function MessagesClient() {
       setReply("");
       await loadThread(activeThread, 1, false);
       await loadThreads();
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setActionNotice(d.error || "Unable to send message.");
     }
   }
 
-  if (loading) {
-    return <p className="text-slate-500 py-12 text-center">Loading messages…</p>;
+  async function startConversation() {
+    if (!composeRecipient || !composeBody.trim()) return;
+    setSending(true);
+    const res = await fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        recipientId: composeRecipient.userId,
+        body: composeBody.trim(),
+        subject: `CeleMe · ${composeRecipient.displayName}`,
+      }),
+    });
+    setSending(false);
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(d.error || "Unable to start conversation.");
+      return;
+    }
+    const threadId = (d.data?.threadId ?? d.data?.thread_id) as string | undefined;
+    setComposeOpen(false);
+    setComposeBody("");
+    setComposeRecipient(null);
+    setDiscoverQuery("");
+    await loadThreads();
+    if (threadId) {
+      setActiveThread(threadId);
+    } else {
+      // Fallback: newest inbox thread after successful send
+      setActiveThread(null);
+    }
   }
 
+  async function blockActivePeer() {
+    const peer = threads.find((t) => t.threadId === activeThread)?.otherParty;
+    if (!peer || !window.confirm(`Block ${peer.name}? They will not be able to message you.`)) return;
+    const res = await fetch("/api/messages/block", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: peer.id }),
+    });
+    setActionNotice(res.ok ? `${peer.name} blocked.` : "Unable to block this user.");
+  }
+
+  async function reportActivePeer() {
+    const peer = threads.find((t) => t.threadId === activeThread)?.otherParty;
+    if (!peer) return;
+    const res = await fetch("/api/messages/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targetUserId: peer.id,
+        threadId: activeThread,
+        category: "other",
+        details: "Reported from CeleMe conversation",
+      }),
+    });
+    setActionNotice(res.ok ? "Report submitted for review." : "Unable to submit report.");
+  }
+
+  if (loading) {
+    return <p className="text-slate-500 py-12 text-center">Loading CeleMe…</p>;
+  }
+
+  const activeMeta = threads.find((t) => t.threadId === activeThread);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-slate-900 dark:text-white">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700 border border-teal-200/70">
               <EcosystemProductIcon iconId="celeme-bubble" size={20} />
             </span>
@@ -174,10 +296,27 @@ export function MessagesClient() {
             </Badge>
           </h1>
           <p className="page-subtitle">
-            Stay connected — vendor enquiries, customisation briefs, CeleYou profile requests &amp; event team chat
+            Personal, event and vendor conversations — start new chats with discoverable Celeventic people
           </p>
         </div>
+        <Button
+          type="button"
+          className="min-h-[44px]"
+          onClick={() => {
+            setComposeOpen(true);
+            setActionNotice(null);
+          }}
+        >
+          <MessageSquarePlus className="h-4 w-4" />
+          New conversation
+        </Button>
       </div>
+
+      {actionNotice ? (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+          {actionNotice}
+        </div>
+      ) : null}
 
       {returnTarget ? (
         <div className="flex flex-col gap-2 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 text-sm text-teal-950 sm:flex-row sm:items-center sm:justify-between">
@@ -185,14 +324,11 @@ export function MessagesClient() {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
             <div>
               <p className="font-semibold">
-                Verified CeleYou Profile Handoff — {returnTarget.recipientDisplayName} (@{returnTarget.recipientHandle})
+                CeleYou handoff — {returnTarget.recipientDisplayName} (@{returnTarget.recipientHandle})
               </p>
               <p className="text-xs text-teal-800">
-                Delivery mode:{" "}
-                <strong className="font-medium">
-                  {returnTarget.mode === "direct" ? "Direct CeleMe Conversation" : "Screened Message Request"}
-                </strong>{" "}
-                (enforcing recipient privacy policy: <code>{returnTarget.messagingPolicy}</code>).
+                {returnTarget.mode === "direct" ? "Direct conversation" : "Message request"} · privacy{" "}
+                <code>{returnTarget.messagingPolicy}</code>
               </p>
             </div>
           </div>
@@ -205,40 +341,67 @@ export function MessagesClient() {
         </div>
       ) : null}
 
-      {/* Mobile: conversation-list OR full-screen chat (not stacked desktop panes). */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem]">
         <Card
           className={`lg:col-span-2 flex flex-col min-h-0 ${
             activeThread ? "hidden lg:flex" : "flex"
           }`}
         >
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-2 space-y-3">
             <CardTitle className="text-base">Inbox</CardTitle>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={inboxQuery}
+                onChange={(e) => {
+                  setInboxQuery(e.target.value);
+                  setThreadPage(1);
+                }}
+                placeholder="Search conversations"
+                className="min-h-[44px] pl-9"
+                aria-label="Search conversations"
+              />
+            </div>
           </CardHeader>
           <CardContent className="p-0 flex-1 flex flex-col min-h-0">
             <div className="divide-y max-h-[70vh] lg:max-h-[32rem] overflow-y-auto flex-1">
-            {threads.length === 0 ? (
-              <p className="p-4 text-sm text-slate-500">No conversations yet.</p>
-            ) : (
-              threads.map((t) => (
-                <button
-                  key={t.threadId}
-                  type="button"
-                  onClick={() => setActiveThread(t.threadId)}
-                  className={`w-full text-left p-4 hover:bg-slate-50 transition-colors touch-manipulation min-h-[44px] ${
-                    activeThread === t.threadId ? "bg-brand-50/50" : ""
-                  }`}
-                >
-                  <div className="flex justify-between gap-2">
-                    <p className="font-medium text-sm text-slate-900 truncate">
-                      {t.vendorName ?? t.otherParty.name}
-                    </p>
-                    {t.unread > 0 && <Badge variant="secondary">{t.unread}</Badge>}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{t.lastMessage}</p>
-                </button>
-              ))
-            )}
+              {threads.length === 0 ? (
+                <div className="p-4">
+                  <EcosystemEmptyState
+                    title={debouncedQuery ? "No matching conversations" : "No conversations yet"}
+                    description={
+                      debouncedQuery
+                        ? "Try another name or message snippet."
+                        : "Start a conversation with someone on Celeventic, or reply when they message you."
+                    }
+                    action={
+                      <Button type="button" onClick={() => setComposeOpen(true)} className="min-h-[44px]">
+                        <MessageSquarePlus className="h-4 w-4" />
+                        New conversation
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                threads.map((t) => (
+                  <button
+                    key={t.threadId}
+                    type="button"
+                    onClick={() => setActiveThread(t.threadId)}
+                    className={`w-full text-left p-4 hover:bg-slate-50 transition-colors touch-manipulation min-h-[44px] dark:hover:bg-slate-900 ${
+                      activeThread === t.threadId ? "bg-brand-50/50 dark:bg-teal-950/30" : ""
+                    }`}
+                  >
+                    <div className="flex justify-between gap-2">
+                      <p className="font-medium text-sm text-slate-900 truncate dark:text-slate-100">
+                        {t.vendorName ?? t.otherParty.name}
+                      </p>
+                      {t.unread > 0 && <Badge variant="secondary">{t.unread}</Badge>}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{t.lastMessage}</p>
+                  </button>
+                ))
+              )}
             </div>
             {threadPages > 1 && (
               <PaginationBar
@@ -271,12 +434,23 @@ export function MessagesClient() {
                   <ChevronLeft className="h-5 w-5" />
                 </button>
               ) : null}
-              <span className="truncate">
+              <span className="truncate flex-1">
                 {activeThread
-                  ? threads.find((t) => t.threadId === activeThread)?.subject ??
-                    threads.find((t) => t.threadId === activeThread)?.otherParty.name
+                  ? activeMeta?.subject ?? activeMeta?.otherParty.name ?? "Conversation"
                   : "Select a conversation"}
               </span>
+              {activeThread && activeMeta ? (
+                <span className="hidden sm:flex items-center gap-1">
+                  <Button type="button" size="sm" variant="outline" onClick={() => void reportActivePeer()}>
+                    <Flag className="h-3.5 w-3.5" />
+                    Report
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void blockActivePeer()}>
+                    <ShieldBan className="h-3.5 w-3.5" />
+                    Block
+                  </Button>
+                </span>
+              ) : null}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex-1 flex flex-col gap-3 min-h-[24rem]">
@@ -297,23 +471,30 @@ export function MessagesClient() {
                     </div>
                   )}
                   {messages.map((m) => (
-                  <div key={m.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-                    <p className="text-xs font-semibold text-slate-700">{m.sender.name}</p>
-                    <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap">{m.body}</p>
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      {new Date(m.createdAt).toLocaleString()}
-                    </p>
-                  </div>
+                    <div key={m.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/60">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
+                      <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap dark:text-slate-100">{m.body}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        {new Date(m.createdAt).toLocaleString()}
+                      </p>
+                    </div>
                   ))}
                 </>
               ) : (
-                <p className="text-sm text-slate-500 text-center py-12">
-                  Choose a thread from your inbox
-                </p>
+                <EcosystemEmptyState
+                  title="Choose a conversation"
+                  description="Select a thread from your inbox, or start a new CeleMe conversation."
+                  action={
+                    <Button type="button" onClick={() => setComposeOpen(true)} className="min-h-[44px]">
+                      <MessageSquarePlus className="h-4 w-4" />
+                      New conversation
+                    </Button>
+                  }
+                />
               )}
             </div>
             {activeThread && (
-              <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <Textarea
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
@@ -335,6 +516,79 @@ export function MessagesClient() {
           </CardContent>
         </Card>
       </div>
+
+      <EcosystemBottomSheet
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        title="New CeleMe conversation"
+        description="Find people with published, discoverable CeleYou profiles. Email and phone are never searched."
+      >
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={discoverQuery}
+              onChange={(e) => setDiscoverQuery(e.target.value)}
+              placeholder="Search by name, @handle or company"
+              className="min-h-[44px] pl-9"
+            />
+          </div>
+          {discovering ? <p className="text-xs text-slate-500">Searching…</p> : null}
+          <ul className="max-h-48 space-y-1 overflow-y-auto">
+            {discoverHits.map((person) => (
+              <li key={person.userId}>
+                <button
+                  type="button"
+                  onClick={() => setComposeRecipient(person)}
+                  className={`flex w-full min-h-[48px] items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left ${
+                    composeRecipient?.userId === person.userId
+                      ? "border-teal-300 bg-teal-50"
+                      : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm font-semibold text-slate-900">{person.displayName}</span>
+                    <span className="block text-xs text-slate-500">
+                      @{person.handle}
+                      {person.title ? ` · ${person.title}` : ""}
+                    </span>
+                  </span>
+                  <Badge variant="outline" className="text-[10px] shrink-0">
+                    {person.messagingPolicy === "EVERYONE" ? "Open" : "Request"}
+                  </Badge>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {composeRecipient ? (
+            <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <p className="text-sm font-medium text-slate-900">
+                To: {composeRecipient.displayName} (@{composeRecipient.handle})
+              </p>
+              <Textarea
+                value={composeBody}
+                onChange={(e) => setComposeBody(e.target.value)}
+                placeholder="Write your first message…"
+                rows={3}
+                className="min-h-[88px]"
+              />
+              <Button
+                type="button"
+                disabled={sending || !composeBody.trim()}
+                onClick={() => void startConversation()}
+                className="min-h-[44px] w-full"
+              >
+                <Send className="h-4 w-4" />
+                Send message
+              </Button>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">
+              Select a person above to compose. Existing event and vendor threads remain in your inbox.
+            </p>
+          )}
+        </div>
+      </EcosystemBottomSheet>
     </div>
   );
 }

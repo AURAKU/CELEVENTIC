@@ -31,7 +31,8 @@ export async function GET(req: Request) {
   }
 
   const { page, limit } = parsePaginationFromUrl(req.url, { limit: 12 });
-  const inbox = await messageService.getInbox(session.user.id, page, limit);
+  const q = url.searchParams.get("q")?.trim() || undefined;
+  const inbox = await messageService.getInbox(session.user.id, page, limit, q);
   return NextResponse.json({ success: true, data: inbox });
 }
 

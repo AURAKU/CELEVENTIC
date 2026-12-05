@@ -12,7 +12,31 @@ export interface SendMessageInput {
 }
 
 export class MessageService {
+  async isBlockedEitherWay(userA: string, userB: string): Promise<boolean> {
+    const row = await prisma.celeMeUserBlock.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: userA, blockedUserId: userB },
+          { blockerUserId: userB, blockedUserId: userA },
+        ],
+      },
+      select: { id: true },
+    });
+    return Boolean(row);
+  }
+
   async send(input: SendMessageInput) {
+    if (await this.isBlockedEitherWay(input.senderId, input.recipientId)) {
+      throw new Error("You cannot message this person.");
+    }
+
+    const privacy = await prisma.userEcosystemPrivacySetting
+      .findUnique({ where: { userId: input.recipientId } })
+      .catch(() => null);
+    if (privacy?.messagingPolicy === "NOBODY" && !input.leadId) {
+      throw new Error("This person is not accepting messages.");
+    }
+
     const threadId =
       input.threadId ??
       (input.leadId ? `lead:${input.leadId}` : `direct:${randomUUID()}`);
@@ -46,9 +70,10 @@ export class MessageService {
     return message;
   }
 
-  async getInbox(userId: string, page = 1, limit = 20) {
+  async getInbox(userId: string, page = 1, limit = 20, searchQuery?: string) {
     const take = Math.min(100, Math.max(1, limit));
     const safePage = Math.max(1, page);
+    const q = searchQuery?.trim().toLowerCase() ?? "";
 
     // Pull a bounded recent window, collapse to threads, then page the thread list.
     const messages = await prisma.userMessage.findMany({
@@ -103,9 +128,25 @@ export class MessageService {
       }
     }
 
-    const all = Array.from(threads.values()).sort(
+    let all = Array.from(threads.values()).sort(
       (a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime()
     );
+
+    if (q) {
+      all = all.filter((t) => {
+        const hay = [
+          t.subject,
+          t.lastMessage,
+          t.otherParty.name,
+          t.vendorName,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
     const total = all.length;
     const pages = Math.max(1, Math.ceil(total / take));
     const skip = (safePage - 1) * take;
@@ -117,6 +158,120 @@ export class MessageService {
       pages,
       hasMore: safePage < pages,
     };
+  }
+
+  /**
+   * Permission-aware CeleMe discovery via published CeleYou cards.
+   * Never returns email/phone. Honours discoverableInSearch + block lists.
+   */
+  async discoverPeople(actorId: string, rawQuery: string, limit = 12) {
+    const q = rawQuery.trim();
+    if (q.length < 2) return [];
+
+    const blocked = await prisma.celeMeUserBlock.findMany({
+      where: {
+        OR: [{ blockerUserId: actorId }, { blockedUserId: actorId }],
+      },
+      select: { blockerUserId: true, blockedUserId: true },
+    });
+    const blockedIds = new Set<string>();
+    for (const row of blocked) {
+      if (row.blockerUserId === actorId) blockedIds.add(row.blockedUserId);
+      if (row.blockedUserId === actorId) blockedIds.add(row.blockerUserId);
+    }
+
+    const cards = await prisma.digitalBusinessCard.findMany({
+      where: {
+        deletedAt: null,
+        isPublished: true,
+        adminSuspendedAt: null,
+        userId: { not: actorId },
+        OR: [
+          { displayName: { contains: q } },
+          { slug: { contains: q } },
+          { title: { contains: q } },
+          { company: { contains: q } },
+        ],
+      },
+      take: Math.min(30, Math.max(1, limit * 2)),
+      orderBy: { updatedAt: "desc" },
+      select: {
+        id: true,
+        slug: true,
+        displayName: true,
+        title: true,
+        company: true,
+        userId: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            ecosystemPrivacySetting: {
+              select: {
+                discoverableInSearch: true,
+                messagingPolicy: true,
+                allowPublicProfileMessage: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return cards
+      .filter((card) => {
+        if (blockedIds.has(card.userId)) return false;
+        const privacy = card.user.ecosystemPrivacySetting;
+        if (privacy && privacy.discoverableInSearch === false) return false;
+        if (privacy?.messagingPolicy === "NOBODY") return false;
+        return true;
+      })
+      .slice(0, limit)
+      .map((card) => ({
+        userId: card.userId,
+        displayName: card.displayName || card.user.name,
+        handle: card.user.username || card.slug,
+        title: card.title,
+        company: card.company,
+        profileUrl: `/u/${card.slug}`,
+        messagingPolicy:
+          card.user.ecosystemPrivacySetting?.messagingPolicy ?? "MESSAGE_REQUESTS",
+      }));
+  }
+
+  async blockUser(blockerUserId: string, blockedUserId: string, reason?: string) {
+    if (blockerUserId === blockedUserId) throw new Error("Cannot block yourself");
+    await prisma.celeMeUserBlock.upsert({
+      where: {
+        blockerUserId_blockedUserId: { blockerUserId, blockedUserId },
+      },
+      create: { blockerUserId, blockedUserId, reason },
+      update: { reason },
+    });
+    return { ok: true as const };
+  }
+
+  async reportSafety(input: {
+    reporterUserId: string;
+    targetUserId?: string;
+    threadId?: string;
+    messageId?: string;
+    category: string;
+    details?: string;
+  }) {
+    const report = await prisma.celeMeSafetyReport.create({
+      data: {
+        reporterUserId: input.reporterUserId,
+        targetUserId: input.targetUserId,
+        threadId: input.threadId,
+        messageId: input.messageId,
+        category: input.category,
+        details: input.details?.slice(0, 2000),
+        status: "OPEN",
+      },
+    });
+    return report;
   }
 
   async getThread(userId: string, threadId: string, page = 1, limit = 50) {
