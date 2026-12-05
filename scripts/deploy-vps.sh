@@ -134,8 +134,8 @@ if [[ "$SKIP_INSTALL" -eq 0 ]]; then
   npm ci --include=dev || npm install
 fi
 
-log "Prisma generate"
-npx prisma generate
+log "Prisma generate (main SQLite + CeleWallet PG clients)"
+bash scripts/generate-prisma-clients.sh
 
 # Build while the old process still serves traffic so visitors do not sit on
 # nginx 502 for the full Next compile window.
