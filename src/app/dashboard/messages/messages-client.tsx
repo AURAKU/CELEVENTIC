@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   Flag,
   MessageSquarePlus,
+  Paperclip,
   Search,
   Send,
   ShieldBan,
@@ -39,7 +40,17 @@ interface MessageRow {
   id: string;
   body: string;
   createdAt: string;
+  attachmentId?: string | null;
   sender: { id: string; name: string; role: string };
+}
+
+interface ContactRow {
+  userId: string;
+  displayName: string;
+  handle: string | null;
+  title: string | null;
+  company: string | null;
+  connectionId: string;
 }
 
 interface DiscoverPerson {
@@ -74,6 +85,9 @@ export function MessagesClient() {
   const [discovering, setDiscovering] = useState(false);
   const [composeRecipient, setComposeRecipient] = useState<DiscoverPerson | null>(null);
   const [composeBody, setComposeBody] = useState("");
+  const [contacts, setContacts] = useState<ContactRow[]>([]);
+  const [pendingAttachmentId, setPendingAttachmentId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [returnTarget, setReturnTarget] = useState<{
     recipientHandle: string;
@@ -129,6 +143,15 @@ export function MessagesClient() {
   useEffect(() => {
     void loadThreads();
   }, [loadThreads]);
+
+  useEffect(() => {
+    void fetch("/api/messages/contacts")
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.success) setContacts(d.data.items ?? []);
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!celeMeReturnToken) return;
@@ -189,8 +212,33 @@ export function MessagesClient() {
     return () => window.clearTimeout(handle);
   }, [composeOpen, discoverQuery]);
 
+  async function uploadAttachment(file: File) {
+    setUploading(true);
+    setActionNotice(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      if (activeThread) form.set("threadId", activeThread);
+      const res = await fetch("/api/v2/media/upload", { method: "POST", body: form });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        setActionNotice(d.error || "Attachment upload failed");
+        setPendingAttachmentId(null);
+        return;
+      }
+      setPendingAttachmentId(d.data.id);
+      if (d.data.scanStatus === "PENDING_SCAN") {
+        setActionNotice("Attachment uploaded and awaiting security screening before delivery.");
+      }
+    } catch {
+      setActionNotice("Network error uploading attachment");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function sendReply() {
-    if (!activeThread || !reply.trim()) return;
+    if (!activeThread || (!reply.trim() && !pendingAttachmentId)) return;
     setSending(true);
     const active = threads.find((t) => t.threadId === activeThread);
     const res = await fetch("/api/messages", {
@@ -198,17 +246,19 @@ export function MessagesClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
         active?.leadId
-          ? { body: reply.trim(), leadId: active.leadId }
+          ? { body: reply.trim() || "(attachment)", leadId: active.leadId, attachmentId: pendingAttachmentId ?? undefined }
           : {
-              body: reply.trim(),
+              body: reply.trim() || "(attachment)",
               threadId: activeThread,
               recipientId: active?.otherParty.id,
+              attachmentId: pendingAttachmentId ?? undefined,
             }
       ),
     });
     setSending(false);
     if (res.ok) {
       setReply("");
+      setPendingAttachmentId(null);
       await loadThread(activeThread, 1, false);
       await loadThreads();
     } else {
@@ -474,6 +524,17 @@ export function MessagesClient() {
                     <div key={m.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                       <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
                       <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap dark:text-slate-100">{m.body}</p>
+                      {m.attachmentId ? (
+                        <a
+                          href={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B8A83] hover:underline"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" />
+                          Open secure attachment
+                        </a>
+                      ) : null}
                       <p className="text-[10px] text-slate-400 mt-1">
                         {new Date(m.createdAt).toLocaleString()}
                       </p>
@@ -494,23 +555,45 @@ export function MessagesClient() {
               )}
             </div>
             {activeThread && (
-              <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <Textarea
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  placeholder="Type your reply…"
-                  rows={2}
-                  className="resize-none flex-1 min-h-[44px]"
-                />
-                <Button
-                  type="button"
-                  onClick={() => void sendReply()}
-                  disabled={sending || !reply.trim()}
-                  className="shrink-0 min-h-[44px] w-full sm:w-auto"
-                >
-                  <Send className="h-4 w-4" />
-                  <span className="sm:hidden ml-2">Send</span>
-                </Button>
+              <div className="flex flex-col gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                {pendingAttachmentId ? (
+                  <p className="text-xs text-teal-700">Attachment ready · {pendingAttachmentId.slice(0, 8)}…</p>
+                ) : null}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Textarea
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder="Type your reply…"
+                    rows={2}
+                    className="resize-none flex-1 min-h-[44px]"
+                  />
+                  <div className="flex gap-2 sm:flex-col">
+                    <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200">
+                      <Paperclip className="h-4 w-4" />
+                      {uploading ? "Uploading…" : "Attach"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,application/pdf"
+                        className="sr-only"
+                        disabled={uploading}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void uploadAttachment(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      onClick={() => void sendReply()}
+                      disabled={sending || uploading || (!reply.trim() && !pendingAttachmentId)}
+                      className="shrink-0 min-h-[44px] w-full sm:w-auto"
+                    >
+                      <Send className="h-4 w-4" />
+                      <span className="sm:hidden ml-2">Send</span>
+                    </Button>
+                  </div>
+                </div>
               </div>
             )}
           </CardContent>
@@ -524,6 +607,35 @@ export function MessagesClient() {
         description="Find people with published, discoverable CeleYou profiles. Email and phone are never searched."
       >
         <div className="space-y-3">
+          {contacts.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Your contacts</p>
+              <ul className="max-h-36 space-y-1 overflow-y-auto">
+                {contacts.map((c) => (
+                  <li key={c.connectionId}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setComposeRecipient({
+                          userId: c.userId,
+                          displayName: c.displayName,
+                          handle: c.handle || c.userId.slice(0, 8),
+                          title: c.title,
+                          company: c.company,
+                          profileUrl: c.handle ? `/u/${c.handle}` : "/dashboard/messages",
+                          messagingPolicy: "CONNECTIONS_ONLY",
+                        })
+                      }
+                      className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                    >
+                      <span className="font-medium text-slate-900">{c.displayName}</span>
+                      <span className="text-[10px] text-slate-500">{c.handle ? `@${c.handle}` : "Connected"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input

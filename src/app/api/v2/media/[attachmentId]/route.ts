@@ -95,7 +95,19 @@ export async function GET(
       domain: asset.domain as ServiceDomain,
       action: "read",
     });
-    if (!decision.allowed) {
+    // CeleMe: allow the other party on a message that references this attachment.
+    let threadParticipant = false;
+    if (!decision.allowed && asset.domain === "messaging") {
+      const shared = await prisma.userMessage.findFirst({
+        where: {
+          attachmentId: asset.id,
+          OR: [{ senderId: dbUser.id }, { recipientId: dbUser.id }],
+        },
+        select: { id: true },
+      });
+      threadParticipant = Boolean(shared);
+    }
+    if (!decision.allowed && !threadParticipant) {
       return NextResponse.json(
         { error: "Forbidden", reason: decision.reason },
         { status: 403 }

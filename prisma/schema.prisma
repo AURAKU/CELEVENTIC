@@ -2134,15 +2134,17 @@ model Notification {
 }
 
 model UserMessage {
-  id          String   @id @default(cuid())
-  senderId    String
-  recipientId String
-  subject     String?
-  body        String
-  threadId    String
-  leadId      String?
-  isRead      Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(cuid())
+  senderId     String
+  recipientId  String
+  subject      String?
+  body         String
+  threadId     String
+  leadId       String?
+  /// Optional PrivateMediaAsset id for CeleMe secure image/document attachments.
+  attachmentId String?
+  isRead       Boolean  @default(false)
+  createdAt    DateTime @default(now())
 
   sender    User        @relation("MessagesSent", fields: [senderId], references: [id])
   recipient User        @relation("MessagesReceived", fields: [recipientId], references: [id])
@@ -2150,6 +2152,7 @@ model UserMessage {
 
   @@index([recipientId, isRead])
   @@index([threadId, createdAt])
+  @@index([attachmentId])
   @@map("user_messages")
 }
 

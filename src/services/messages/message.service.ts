@@ -9,6 +9,7 @@ export interface SendMessageInput {
   subject?: string;
   threadId?: string;
   leadId?: string;
+  attachmentId?: string;
 }
 
 export class MessageService {
@@ -41,6 +42,16 @@ export class MessageService {
       input.threadId ??
       (input.leadId ? `lead:${input.leadId}` : `direct:${randomUUID()}`);
 
+    if (input.attachmentId) {
+      const asset = await prisma.privateMediaAsset.findUnique({
+        where: { id: input.attachmentId },
+        select: { id: true, ownerUserId: true, deletedAt: true, domain: true },
+      });
+      if (!asset || asset.deletedAt || asset.ownerUserId !== input.senderId || asset.domain !== "messaging") {
+        throw new Error("Invalid or unauthorized attachment");
+      }
+    }
+
     const message = await prisma.userMessage.create({
       data: {
         senderId: input.senderId,
@@ -49,6 +60,7 @@ export class MessageService {
         body: input.body,
         threadId,
         leadId: input.leadId,
+        attachmentId: input.attachmentId,
       },
       include: {
         sender: { select: { id: true, name: true, role: true } },
@@ -272,6 +284,73 @@ export class MessageService {
       },
     });
     return report;
+  }
+
+  /**
+   * Contacts sourced from CeleYou SmartCard connections that have a signed-in visitor.
+   * Never returns email/phone to the client — only display names + user ids for messaging.
+   */
+  async listMessagableContacts(actorId: string, limit = 40) {
+    const ownedCards = await prisma.digitalBusinessCard.findMany({
+      where: { userId: actorId, deletedAt: null },
+      select: { id: true },
+      take: 20,
+    });
+    const cardIds = ownedCards.map((c) => c.id);
+    if (cardIds.length === 0) return [];
+
+    const connections = await prisma.smartCardConnection.findMany({
+      where: {
+        cardId: { in: cardIds },
+        visitorUserId: { not: null },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: Math.min(80, Math.max(1, limit * 2)),
+      select: {
+        id: true,
+        visitorUserId: true,
+        visitorName: true,
+        visitorCompany: true,
+        visitorTitle: true,
+        visitorCard: { select: { slug: true, displayName: true } },
+      },
+    });
+
+    const blocked = await prisma.celeMeUserBlock.findMany({
+      where: { OR: [{ blockerUserId: actorId }, { blockedUserId: actorId }] },
+      select: { blockerUserId: true, blockedUserId: true },
+    });
+    const blockedIds = new Set<string>();
+    for (const row of blocked) {
+      if (row.blockerUserId === actorId) blockedIds.add(row.blockedUserId);
+      if (row.blockedUserId === actorId) blockedIds.add(row.blockerUserId);
+    }
+
+    const seen = new Set<string>();
+    const out: Array<{
+      userId: string;
+      displayName: string;
+      handle: string | null;
+      title: string | null;
+      company: string | null;
+      connectionId: string;
+    }> = [];
+
+    for (const c of connections) {
+      const userId = c.visitorUserId;
+      if (!userId || userId === actorId || blockedIds.has(userId) || seen.has(userId)) continue;
+      seen.add(userId);
+      out.push({
+        userId,
+        displayName: c.visitorCard?.displayName || c.visitorName || "Contact",
+        handle: c.visitorCard?.slug ?? null,
+        title: c.visitorTitle,
+        company: c.visitorCompany,
+        connectionId: c.id,
+      });
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   async getThread(userId: string, threadId: string, page = 1, limit = 50) {

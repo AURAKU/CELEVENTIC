@@ -40,8 +40,9 @@ const postSchema = z.object({
   recipientId: z.string().optional(),
   leadId: z.string().optional(),
   subject: z.string().optional(),
-  body: z.string().min(1),
+  body: z.string().min(1).max(8000),
   threadId: z.string().optional(),
+  attachmentId: z.string().min(1).max(120).optional(),
 });
 
 export async function POST(req: Request) {
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
       subject: body.subject,
       body: body.body,
       threadId: body.threadId,
+      attachmentId: body.attachmentId,
     });
 
     return NextResponse.json({ success: true, data: message });
