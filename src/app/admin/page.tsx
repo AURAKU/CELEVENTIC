@@ -24,6 +24,7 @@ export default async function AdminDashboardPage() {
     { href: "/admin/security", label: "Workspace & Roles", icon: Shield, desc: "Collaboration permissions and role templates" },
     { href: "/admin/experience", label: "Event Blueprints", icon: Sparkles, desc: "Event-type modules, entitlements, and navigation" },
     { href: "/admin/payments", label: "Payments", icon: CreditCard, desc: "Logs, webhooks, export reports" },
+    { href: "/admin/celewallet", label: "CeleWallet Financial Command", icon: Shield, desc: "Double-entry ledger explorer, reconciliation & maker-checker" },
     { href: "/admin/celecard", label: "CeleYou Command Center", icon: CeleYouMarkIcon, desc: "Cards, activations, invitations, entitlements" },
     { href: "/admin/integrations", label: "Integrations & API", icon: Key, desc: "Paystack, email, SMS, WhatsApp, AWS storage, and custom APIs" },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3, desc: "Revenue, funnel, best sellers" },

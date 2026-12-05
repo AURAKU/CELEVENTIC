@@ -30,6 +30,7 @@ import {
   celeYouGuestShareUsername,
   resolveCeleYouPublicHandle,
 } from "@/services/digital-business-card/username.service";
+import { resolvePublicProfileActionsForUser } from "@/services/ecosystem/public-profile-actions.service";
 
 export const dynamic = "force-dynamic";
 
@@ -118,10 +119,13 @@ export default async function CeleYouUsernamePage({
   }
 
   const jar = await cookies();
-  const grant = await resolveCeleCardGrant(card.id, jar.get(celeCardGrantCookieName(card.id))?.value);
-  const shareUsername =
-    (resolved.kind === "card" && resolved.username) ||
-    (await celeYouGuestShareUsername(card));
+  const [grant, shareUsername, publicActions] = await Promise.all([
+    resolveCeleCardGrant(card.id, jar.get(celeCardGrantCookieName(card.id))?.value),
+    resolved.kind === "card" && resolved.username
+      ? Promise.resolve(resolved.username)
+      : celeYouGuestShareUsername(card),
+    resolvePublicProfileActionsForUser(card.userId),
+  ]);
 
   return (
     <DigitalCardPublicView
@@ -130,6 +134,7 @@ export default async function CeleYouUsernamePage({
         username: shareUsername,
       }}
       origin={celeYouGuestOrigin(await getServerAppUrl())}
+      publicActions={publicActions}
     />
   );
 }

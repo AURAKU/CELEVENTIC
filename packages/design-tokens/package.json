@@ -1,0 +1,8 @@
+{
+  "name": "@celeventic/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared design tokens for web and native — install on AWS-1/CI only",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

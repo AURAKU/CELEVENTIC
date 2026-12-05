@@ -193,6 +193,22 @@ model User {
   celeyouUsernames           CeleYouUsernameRecord[]
   celeyouUsernameEvents      CeleYouUsernameEvent[]   @relation("UsernameEventSubject")
   celeYouTrial               CeleYouTrialRecord?
+  productionRoleAssignments  ProductionRoleAssignment[] @relation("ProductionRoleAssignee")
+  productionOrdersCustomer   ProductionOrder[]          @relation("ProductionOrderCustomer")
+  productionJobsAssigned     ProductionJob[]            @relation("ProductionJobOperator")
+  productionJobsCustomer     ProductionJob[]            @relation("ProductionJobCustomer")
+  physicalCardsCustomer      PhysicalCard[]             @relation("PhysicalCardCustomer")
+  physicalCardsProduced      PhysicalCard[]             @relation("PhysicalCardOperator")
+  productionAuditEvents      ProductionAuditEvent[]     @relation("ProductionAuditOperator")
+  workstationsPaired         ProductionWorkstation[]    @relation("WorkstationPairedBy")
+  workstationSessions        WorkstationSession[]       @relation("WorkstationSessionOperator")
+  encodingOperations         EncodingOperation[]        @relation("EncodingOperationOperator")
+  encodingVerifications      EncodingVerification[]     @relation("EncodingVerifiedBy")
+  qualityInspections         QualityInspection[]        @relation("QualityInspector")
+  warrantyClaimsCustomer     WarrantyClaim[]            @relation("WarrantyClaimCustomer")
+  warrantyClaimsHandled      WarrantyClaim[]            @relation("WarrantyClaimHandler")
+  privateMediaAssets         PrivateMediaAsset[]        @relation("PrivateMediaOwner")
+  ecosystemPrivacySetting    UserEcosystemPrivacySetting?
 
   @@index([role])
   @@index([status])
@@ -2151,6 +2167,8 @@ model Organization {
   events               Event[]
   members              OrganizationMember[]
   workspaceInvitations WorkspaceInvitation[]
+  productionOrders     ProductionOrder[]
+  physicalCards        PhysicalCard[]
 
   @@map("organizations")
 }
@@ -2283,6 +2301,9 @@ model DigitalBusinessCard {
   visitorConnections  SmartCardConnection[] @relation("ConnectionVisitorCard")
   usernameRecords     CeleYouUsernameRecord[]
   trialActivations    CeleYouTrialRecord[]
+  physicalCards       PhysicalCard[]
+  productionJobs      ProductionJob[]
+  printJobs           PrintJob[]
 
   @@index([userId])
   @@index([subscriptionStatus])
@@ -2474,8 +2495,9 @@ model SmartCardNfcDevice {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  card     DigitalBusinessCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  campaign SmartCardCampaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  card         DigitalBusinessCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  campaign     SmartCardCampaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  physicalCard PhysicalCard?
 
   @@index([cardId])
   @@index([status])
@@ -7158,3 +7180,847 @@ model GuideStep {
   @@index([guideId, sortOrder])
   @@map("guide_steps")
 }
+
+// ─── CeleYou Production Hub (Manufacturing, Hardware & Lifecycle) ───────────
+
+/// Granular operational role assignments scoped on top of platform admin accounts.
+model ProductionRoleAssignment {
+  id                String   @id @default(cuid())
+  userId            String
+  /// PRODUCTION_MANAGER | NFC_OPERATOR | PRINT_OPERATOR | QUALITY_INSPECTOR | INVENTORY_MANAGER | DISPATCH_OFFICER | TECHNICAL_ADMIN | AUDITOR | SUPER_ADMIN
+  operationalRole   String
+  extraPermissions  String   @default("[]")
+  deniedPermissions String   @default("[]")
+  isActive          Boolean  @default(true)
+  assignedByUserId  String?
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation("ProductionRoleAssignee", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, operationalRole])
+  @@index([userId, isActive])
+  @@map("production_role_assignments")
+}
+
+model ProductSku {
+  id               String   @id @default(cuid())
+  skuCode          String   @unique
+  name             String
+  /// pvc | metal | transparent | sticker | wristband | keychain | stand | badge | tracker | consumable | packaging
+  category         String
+  variant          String?
+  material         String?
+  color            String?
+  chipSpec               String?
+  manufacturer           String?
+  /// CELEYOU_STANDARD | CELEYOU_FIND (configurable in admin catalog)
+  productClass           String   @default("CELEYOU_STANDARD")
+  /// NONE | APPLE_FIND_MY | GOOGLE_FIND_HUB | MANUFACTURER_NETWORK
+  trackingNetwork        String   @default("NONE")
+  capabilityManifestJson String?
+  unitCostMinor          Int      @default(0)
+  retailPriceMinor       Int      @default(0)
+  currency               String   @default("GHS")
+  reorderThreshold       Int      @default(25)
+  trackerCapable         Boolean  @default(false)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  inventoryLots      InventoryLot[]
+  inventoryMovements InventoryMovement[]
+  purchaseOrders     PurchaseOrder[]
+  productionOrders   ProductionOrder[]
+  productionJobs     ProductionJob[]
+  physicalCards      PhysicalCard[]
+
+  @@index([category, isActive])
+  @@index([productClass, isActive])
+  @@map("production_skus")
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  contactName   String?
+  contactEmail  String?
+  contactPhone  String?
+  country       String?
+  leadTimeDays  Int?
+  notes         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+  inventoryLots  InventoryLot[]
+
+  @@index([isActive])
+  @@map("production_suppliers")
+}
+
+model PurchaseOrder {
+  id               String    @id @default(cuid())
+  poNumber         String    @unique
+  supplierId       String
+  skuId            String
+  quantityOrdered  Int
+  quantityReceived Int       @default(0)
+  unitCostMinor    Int       @default(0)
+  currency         String    @default("GHS")
+  /// DRAFT | ORDERED | PARTIAL | RECEIVED | CANCELLED
+  status           String    @default("DRAFT")
+  expectedAt       DateTime?
+  receivedAt       DateTime?
+  notes            String?
+  createdByUserId  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  sku      ProductSku     @relation(fields: [skuId], references: [id], onDelete: Restrict)
+  lots     InventoryLot[]
+
+  @@index([supplierId, status])
+  @@index([skuId, status])
+  @@map("production_purchase_orders")
+}
+
+model InventoryLot {
+  id               String   @id @default(cuid())
+  lotCode          String   @unique
+  skuId            String
+  supplierId       String?
+  purchaseOrderId  String?
+  warehouseLocation String  @default("MAIN-VAULT")
+  initialQty       Int      @default(0)
+  availableQty     Int      @default(0)
+  reservedQty      Int      @default(0)
+  damagedQty       Int      @default(0)
+  quarantinedQty   Int      @default(0)
+  unitCostMinor    Int      @default(0)
+  currency         String   @default("GHS")
+  receivedAt       DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sku           ProductSku          @relation(fields: [skuId], references: [id], onDelete: Restrict)
+  supplier      Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  purchaseOrder PurchaseOrder?      @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  movements     InventoryMovement[]
+  physicalCards PhysicalCard[]
+
+  @@index([skuId, availableQty])
+  @@index([warehouseLocation])
+  @@map("production_inventory_lots")
+}
+
+model InventoryMovement {
+  id             String   @id @default(cuid())
+  skuId          String
+  lotId          String?
+  /// RECEIVE | RESERVE | RELEASE_RESERVATION | CONSUME | DAMAGE | QUARANTINE | ADJUST_UP | ADJUST_DOWN | TRANSFER
+  movementType   String
+  quantityDelta  Int
+  previousQty    Int
+  nextQty        Int
+  referenceType  String?
+  referenceId    String?
+  idempotencyKey String?  @unique
+  reason         String
+  actorUserId    String?
+  createdAt      DateTime @default(now())
+
+  sku ProductSku    @relation(fields: [skuId], references: [id], onDelete: Restrict)
+  lot InventoryLot? @relation(fields: [lotId], references: [id], onDelete: SetNull)
+
+  @@index([skuId, createdAt])
+  @@index([lotId, createdAt])
+  @@map("production_inventory_movements")
+}
+
+model HardwareCompatibility {
+  id                   String    @id @default(cuid())
+  manufacturer         String
+  model                String
+  vendorId             String?
+  productId            String?
+  firmwarePattern      String?
+  driverRequirements   String?
+  osSupportJson        String    @default("[]")
+  connectionProtocol   String
+  adapterType          String
+  supportedChipsJson   String    @default("[]")
+  canRead              Boolean   @default(false)
+  canWrite             Boolean   @default(false)
+  canNdef              Boolean   @default(false)
+  canFormat            Boolean   @default(false)
+  canLock              Boolean   @default(false)
+  testedAdapterVersion String?
+  /// VERIFIED | PARTIALLY_SUPPORTED | READ_ONLY | DRIVER_REQUIRED | SDK_REQUIRED | UNTESTED | UNSUPPORTED | INCOMPATIBLE
+  compatibilityStatus  String    @default("UNTESTED")
+  lastVerifiedAt       DateTime?
+  knownLimitations     String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  devices HardwareDevice[]
+
+  @@unique([manufacturer, model, adapterType])
+  @@index([vendorId, productId])
+  @@index([compatibilityStatus])
+  @@map("production_hardware_compatibility")
+}
+
+model ProductionWorkstation {
+  id                   String    @id @default(cuid())
+  code                 String    @unique
+  name                 String
+  hostname             String?
+  osPlatform           String?
+  osArch               String?
+  appVersion           String?
+  /// PENDING_PAIRING | ACTIVE | SUSPENDED | REVOKED
+  status               String    @default("PENDING_PAIRING")
+  pairingCodeHash      String?
+  pairingCodeExpiresAt DateTime?
+  credentialHash       String?
+  pairedAt             DateTime?
+  pairedByUserId       String?
+  revokedAt            DateTime?
+  revocationReason     String?
+  lastHeartbeatAt      DateTime?
+  capabilitiesJson     String    @default("{}")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  pairedByUser User?                @relation("WorkstationPairedBy", fields: [pairedByUserId], references: [id], onDelete: SetNull)
+  sessions     WorkstationSession[]
+  devices      HardwareDevice[]
+  commands     WorkstationCommand[]
+  jobsClaimed  ProductionJob[]      @relation("JobClaimedWorkstation")
+  cards        PhysicalCard[]
+  operations   EncodingOperation[]
+  auditEvents  ProductionAuditEvent[]
+
+  @@index([status, lastHeartbeatAt])
+  @@map("production_workstations")
+}
+
+model WorkstationSession {
+  id               String    @id @default(cuid())
+  workstationId    String
+  operatorUserId   String
+  sessionTokenHash String    @unique
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  lastSeenAt       DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  workstation  ProductionWorkstation @relation(fields: [workstationId], references: [id], onDelete: Cascade)
+  operatorUser User                  @relation("WorkstationSessionOperator", fields: [operatorUserId], references: [id], onDelete: Cascade)
+
+  @@index([workstationId, expiresAt])
+  @@map("production_workstation_sessions")
+}
+
+model HardwareDevice {
+  id                  String    @id @default(cuid())
+  workstationId       String
+  compatibilityId     String?
+  adapterType         String
+  transportId         String
+  manufacturer        String
+  model               String
+  vendorId            String?
+  productId           String?
+  serialNumber        String?
+  firmwareVersion     String?
+  compatibilityStatus String    @default("UNTESTED")
+  capabilitiesJson    String    @default("{}")
+  diagnosticsJson     String    @default("{}")
+  isConnected         Boolean   @default(false)
+  lastSeenAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  workstation   ProductionWorkstation  @relation(fields: [workstationId], references: [id], onDelete: Cascade)
+  compatibility HardwareCompatibility? @relation(fields: [compatibilityId], references: [id], onDelete: SetNull)
+  commands      WorkstationCommand[]
+  operations    EncodingOperation[]
+  auditEvents   ProductionAuditEvent[]
+
+  @@unique([workstationId, adapterType, transportId])
+  @@index([workstationId, isConnected])
+  @@map("production_hardware_devices")
+}
+
+model WorkstationCommand {
+  id             String    @id @default(cuid())
+  workstationId  String
+  deviceId       String?
+  jobId          String?
+  physicalCardId String?
+  encodingOpId   String?
+  operatorUserId String
+  /// READ | WRITE | REWRITE | FORMAT | LOCK | VERIFY | DISCOVER | RESET
+  operation      String
+  payloadJson    String
+  signature      String
+  nonce          String    @unique
+  idempotencyKey String    @unique
+  /// AUTHORIZED | DISPATCHED | IN_PROGRESS | SUCCEEDED | FAILED | EXPIRED | CANCELLED | RECONCILIATION_REQUIRED
+  status         String    @default("AUTHORIZED")
+  expiresAt      DateTime
+  dispatchedAt   DateTime?
+  completedAt    DateTime?
+  resultJson     String?
+  errorCode      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  workstation ProductionWorkstation @relation(fields: [workstationId], references: [id], onDelete: Cascade)
+  device      HardwareDevice?       @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([workstationId, status, expiresAt])
+  @@index([jobId])
+  @@map("production_workstation_commands")
+}
+
+model ProductionOrder {
+  id               String    @id @default(cuid())
+  orderNumber      String    @unique
+  /// INDIVIDUAL | CORPORATE | CONCIERGE | SCHOOL | INSTITUTION | EVENT | INTERNAL
+  sourceType       String    @default("INDIVIDUAL")
+  conciergeOrderId String?
+  organizationId   String?
+  customerUserId   String?
+  customerName     String
+  customerEmail    String?
+  skuId            String?
+  quantity         Int       @default(1)
+  priority         Int       @default(50)
+  /// DRAFT | QUEUED | IN_PRODUCTION | QUALITY_CHECK | READY_TO_SHIP | DISPATCHED | DELIVERED | COMPLETED | CANCELLED
+  status           String    @default("QUEUED")
+  targetDeliveryAt DateTime?
+  notes            String?
+  unitCostMinor    Int       @default(0)
+  totalCostMinor   Int       @default(0)
+  totalPriceMinor  Int       @default(0)
+  currency         String    @default("GHS")
+  createdByUserId  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization  Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  customerUser  User?             @relation("ProductionOrderCustomer", fields: [customerUserId], references: [id], onDelete: Restrict)
+  sku           ProductSku?       @relation(fields: [skuId], references: [id], onDelete: SetNull)
+  batches       ProductionBatch[]
+  jobs          ProductionJob[]
+  physicalCards PhysicalCard[]
+  dispatches    DispatchRecord[]
+
+  @@index([status, priority, createdAt])
+  @@index([customerUserId])
+  @@index([organizationId])
+  @@map("production_orders")
+}
+
+model ProductionBatch {
+  id                           String    @id @default(cuid())
+  batchCode                    String    @unique
+  orderId                      String?
+  name                         String
+  /// DRAFT | READY | IN_PROGRESS | PAUSED | COMPLETED | CANCELLED
+  status                       String    @default("DRAFT")
+  totalJobs                    Int       @default(0)
+  completedJobs                Int       @default(0)
+  failedJobs                   Int       @default(0)
+  qcSamplePolicy               String    @default("ALL")
+  qcSamplePercent              Int       @default(100)
+  requireCardRemovalBetweenJobs Boolean  @default(true)
+  activeJobId                  String?
+  createdByUserId              String?
+  startedAt                    DateTime?
+  completedAt                  DateTime?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  order         ProductionOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  jobs          ProductionJob[]
+  physicalCards PhysicalCard[]
+  dispatches    DispatchRecord[]
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("production_batches")
+}
+
+model PrintArtworkProfile {
+  id                String   @id @default(cuid())
+  name              String   @unique
+  supplierName      String?
+  /// LANDSCAPE | PORTRAIT
+  cardOrientation   String   @default("LANDSCAPE")
+  widthMm           Float    @default(85.6)
+  heightMm          Float    @default(53.98)
+  bleedMm           Float    @default(2.0)
+  safeMarginMm      Float    @default(3.0)
+  cornerRadiusMm    Float    @default(3.18)
+  dpi               Int      @default(300)
+  profileConfigJson String   @default("{}")
+  isDefault         Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  printJobs      PrintJob[]
+  productionJobs ProductionJob[]
+
+  @@index([isActive])
+  @@map("production_print_artwork_profiles")
+}
+
+model PrintJob {
+  id               String    @id @default(cuid())
+  jobId            String?
+  physicalCardId   String?
+  digitalCardId    String
+  profileId        String?
+  frontAssetUrl    String?
+  backAssetUrl     String?
+  qrDestinationUrl String
+  qrVerifiedAt     DateTime?
+  qrVerifiedMatch  Boolean   @default(false)
+  /// PENDING | GENERATED | APPROVED | PRINTED | REJECTED
+  status           String    @default("PENDING")
+  artworkVersion   Int       @default(1)
+  approvedByUserId String?
+  approvedAt       DateTime?
+  exportFormat     String?
+  exportUrl        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  digitalCard DigitalBusinessCard  @relation(fields: [digitalCardId], references: [id], onDelete: Restrict)
+  profile     PrintArtworkProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+
+  @@index([digitalCardId, status])
+  @@index([physicalCardId])
+  @@map("production_print_jobs")
+}
+
+model ProductionJob {
+  id                      String    @id @default(cuid())
+  jobCode                 String    @unique
+  orderId                 String?
+  batchId                 String?
+  customerUserId          String?
+  digitalCardId           String
+  physicalCardId          String?
+  skuId                   String?
+  printProfileId          String?
+  priority                Int       @default(50)
+  status                  String    @default("QUEUED")
+  encodingStatus          String    @default("NOT_STARTED")
+  verificationStatus      String    @default("UNVERIFIED")
+  qualityStatus           String    @default("PENDING")
+  assignedOperatorId      String?
+  claimedByWorkstationId  String?
+  leaseExpiresAt          DateTime?
+  targetNfcUrl            String?
+  instructions            String?
+  attempts                Int       @default(0)
+  lastErrorCode           String?
+  lastErrorMessage        String?
+  startedAt               DateTime?
+  completedAt             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  order                ProductionOrder?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  batch                ProductionBatch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  customerUser         User?                  @relation("ProductionJobCustomer", fields: [customerUserId], references: [id], onDelete: Restrict)
+  digitalCard          DigitalBusinessCard    @relation(fields: [digitalCardId], references: [id], onDelete: Restrict)
+  physicalCard         PhysicalCard?          @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+  sku                  ProductSku?            @relation(fields: [skuId], references: [id], onDelete: SetNull)
+  printProfile         PrintArtworkProfile?   @relation(fields: [printProfileId], references: [id], onDelete: SetNull)
+  assignedOperator     User?                  @relation("ProductionJobOperator", fields: [assignedOperatorId], references: [id], onDelete: SetNull)
+  claimedByWorkstation ProductionWorkstation? @relation("JobClaimedWorkstation", fields: [claimedByWorkstationId], references: [id], onDelete: SetNull)
+  encodingOperations   EncodingOperation[]
+  qualityInspections   QualityInspection[]
+
+  @@index([status, priority, createdAt])
+  @@index([batchId, status])
+  @@index([orderId, status])
+  @@index([digitalCardId])
+  @@index([claimedByWorkstationId, leaseExpiresAt])
+  @@map("production_jobs")
+}
+
+model PhysicalCard {
+  id                     String    @id @default(cuid())
+  publicToken            String    @unique
+  serialNumber           String    @unique
+  nfcDeviceId            String?   @unique
+  digitalCardId          String?
+  customerUserId         String?
+  organizationId         String?
+  skuId                  String?
+  productVariant         String?
+  material               String?
+  color                  String?
+  inventoryLotId         String?
+  productionOrderId      String?
+  productionBatchId      String?
+  nfcUid                 String?
+  chipTechnology         String?
+  chipManufacturer       String?
+  detectedCapacityBytes  Int?
+  nfcDestinationUrl      String
+  printedQrDestinationUrl String?
+  encodingStatus             String    @default("NOT_STARTED")
+  verificationStatus         String    @default("UNVERIFIED")
+  /// Independent chip originality status: VERIFIED | INVALID_SIGNATURE | UNVERIFIED | UNSUPPORTED
+  authenticityStatus         String    @default("UNVERIFIED")
+  /// CELEYOU_STANDARD | CELEYOU_FIND
+  productClass               String    @default("CELEYOU_STANDARD")
+  /// PERMANENT_DEVICE_TOKEN | LEGACY_DIRECT_PROFILE
+  destinationMode            String    @default("PERMANENT_DEVICE_TOKEN")
+  /// Independent 10-dimension verification matrix JSON
+  verificationDimensionsJson String?
+  qualityStatus              String    @default("PENDING")
+  lifecycleStatus        String    @default("IN_STOCK")
+  productionOperatorId   String?
+  workstationId          String?
+  adapterUsed            String?
+  deviceModel            String?
+  encodedAt              DateTime?
+  verifiedAt             DateTime?
+  deliveredAt            DateTime?
+  warrantyExpiresAt      DateTime?
+  replacesCardId         String?
+  replacedByCardId       String?
+  revokedAt              DateTime?
+  revocationReason       String?
+  unitCostMinor          Int       @default(0)
+  currency               String    @default("GHS")
+  isSimulatedData        Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  nfcDevice          SmartCardNfcDevice?        @relation(fields: [nfcDeviceId], references: [id], onDelete: Restrict)
+  digitalCard        DigitalBusinessCard?       @relation(fields: [digitalCardId], references: [id], onDelete: Restrict)
+  customerUser       User?                      @relation("PhysicalCardCustomer", fields: [customerUserId], references: [id], onDelete: Restrict)
+  organization       Organization?              @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  sku                ProductSku?                @relation(fields: [skuId], references: [id], onDelete: Restrict)
+  inventoryLot       InventoryLot?              @relation(fields: [inventoryLotId], references: [id], onDelete: SetNull)
+  productionOrder    ProductionOrder?           @relation(fields: [productionOrderId], references: [id], onDelete: SetNull)
+  productionBatch    ProductionBatch?           @relation(fields: [productionBatchId], references: [id], onDelete: SetNull)
+  productionOperator User?                      @relation("PhysicalCardOperator", fields: [productionOperatorId], references: [id], onDelete: SetNull)
+  workstation        ProductionWorkstation?     @relation(fields: [workstationId], references: [id], onDelete: SetNull)
+  jobs               ProductionJob[]
+  encodingOperations EncodingOperation[]
+  verifications      EncodingVerification[]
+  qualityInspections QualityInspection[]
+  dispatches         DispatchRecord[]
+  warrantyClaims     WarrantyClaim[]            @relation("WarrantyClaimCard")
+  replacementClaims  WarrantyClaim[]            @relation("WarrantyReplacementCard")
+  trackerRecord      TrackerProvisioningRecord?
+  auditEvents        ProductionAuditEvent[]
+
+  @@index([digitalCardId, lifecycleStatus])
+  @@index([customerUserId, lifecycleStatus])
+  @@index([lifecycleStatus, createdAt])
+  @@index([encodingStatus, verificationStatus])
+  @@index([productClass, authenticityStatus, verificationStatus, qualityStatus])
+  @@index([nfcUid])
+  @@map("production_physical_cards")
+}
+
+model EncodingOperation {
+  id                    String    @id @default(cuid())
+  idempotencyKey        String    @unique
+  jobId                 String?
+  physicalCardId        String
+  workstationId         String?
+  deviceId              String?
+  operatorUserId        String?
+  adapterType           String
+  adapterVersion        String?
+  /// READ | WRITE | REWRITE | FORMAT | LOCK | VERIFY | MANUAL_ATTEST
+  operationType         String
+  expectedUrl           String?
+  targetChipUid         String?
+  observedChipUid       String?
+  observedCapacityBytes Int?
+  preWriteSnapshotJson  String?
+  /// AUTHORIZING | AUTHORIZED | DISPATCHED | IN_PROGRESS | SUCCEEDED | FAILED | RECONCILIATION_REQUIRED | CANCELLED
+  status                String    @default("AUTHORIZING")
+  errorCode             String?
+  errorMessage          String?
+  reconciliationNotes   String?
+  correlationId         String
+  startedAt             DateTime  @default(now())
+  finishedAt            DateTime?
+
+  job           ProductionJob?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  physicalCard  PhysicalCard           @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+  workstation   ProductionWorkstation? @relation(fields: [workstationId], references: [id], onDelete: SetNull)
+  device        HardwareDevice?        @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  operatorUser  User?                  @relation("EncodingOperationOperator", fields: [operatorUserId], references: [id], onDelete: SetNull)
+  verifications EncodingVerification[]
+
+  @@index([physicalCardId, startedAt])
+  @@index([jobId, status])
+  @@index([status, startedAt])
+  @@map("production_encoding_operations")
+}
+
+model EncodingVerification {
+  id                 String   @id @default(cuid())
+  operationId        String?
+  physicalCardId     String
+  /// AUTO_READBACK | OPERATOR_ATTESTED | SMARTPHONE_TAP
+  verificationMethod String
+  expectedDestination String
+  actualDestination  String?
+  payloadMatched     Boolean  @default(false)
+  publicUrlReachable Boolean  @default(false)
+  verifiedByUserId   String?
+  evidenceNotes      String?
+  evidenceUrl        String?
+  checkedAt          DateTime @default(now())
+
+  operation      EncodingOperation? @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  physicalCard   PhysicalCard       @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+  verifiedByUser User?              @relation("EncodingVerifiedBy", fields: [verifiedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([physicalCardId, checkedAt])
+  @@map("production_encoding_verifications")
+}
+
+model QualityInspection {
+  id               String   @id @default(cuid())
+  jobId            String?
+  physicalCardId   String
+  inspectorUserId  String
+  checklistJson    String   @default("{}")
+  iphoneNfcTested  Boolean  @default(false)
+  iphoneNfcPassed  Boolean?
+  androidNfcTested Boolean  @default(false)
+  androidNfcPassed Boolean?
+  iphoneQrTested   Boolean  @default(false)
+  iphoneQrPassed   Boolean?
+  androidQrTested  Boolean  @default(false)
+  androidQrPassed  Boolean?
+  /// PENDING | PASSED | FAILED | QUARANTINED
+  overallResult    String   @default("PENDING")
+  quarantineReason String?
+  notes            String?
+  evidenceUrl      String?
+  inspectedAt      DateTime @default(now())
+
+  job           ProductionJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  physicalCard  PhysicalCard   @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+  inspectorUser User           @relation("QualityInspector", fields: [inspectorUserId], references: [id], onDelete: Restrict)
+
+  @@index([physicalCardId, inspectedAt])
+  @@index([overallResult, inspectedAt])
+  @@map("production_quality_inspections")
+}
+
+model DispatchRecord {
+  id                 String    @id @default(cuid())
+  orderId            String?
+  batchId            String?
+  physicalCardId     String
+  /// PENDING_PACKAGING | PACKAGED | DISPATCHED | IN_TRANSIT | DELIVERED | RETURNED
+  status             String    @default("PENDING_PACKAGING")
+  packageCode        String?
+  carrier            String?
+  trackingNumber     String?
+  recipientName      String
+  destinationAddress String?
+  packagedByUserId   String?
+  packagedAt         DateTime?
+  dispatchedByUserId String?
+  dispatchedAt       DateTime?
+  deliveredAt        DateTime?
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  order        ProductionOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  batch        ProductionBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  physicalCard PhysicalCard     @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([physicalCardId])
+  @@index([orderId])
+  @@map("production_dispatch_records")
+}
+
+model WarrantyClaim {
+  id                String    @id @default(cuid())
+  claimNumber       String    @unique
+  physicalCardId    String
+  customerUserId    String?
+  /// WARRANTY | RETURN | DEFECT | LOST | STOLEN
+  claimType         String
+  /// OPEN | UNDER_REVIEW | APPROVED | REJECTED | REPLACED | CLOSED
+  status            String    @default("OPEN")
+  reason            String
+  resolutionNotes   String?
+  replacementCardId String?
+  handledByUserId   String?
+  openedAt          DateTime  @default(now())
+  resolvedAt        DateTime?
+
+  physicalCard    PhysicalCard  @relation("WarrantyClaimCard", fields: [physicalCardId], references: [id], onDelete: Restrict)
+  replacementCard PhysicalCard? @relation("WarrantyReplacementCard", fields: [replacementCardId], references: [id], onDelete: SetNull)
+  customerUser    User?         @relation("WarrantyClaimCustomer", fields: [customerUserId], references: [id], onDelete: Restrict)
+  handledByUser   User?         @relation("WarrantyClaimHandler", fields: [handledByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, openedAt])
+  @@index([physicalCardId])
+  @@map("production_warranty_claims")
+}
+
+model TrackerProvisioningRecord {
+  id                    String   @id @default(cuid())
+  physicalCardId        String   @unique
+  trackerManufacturer   String
+  trackerModel          String
+  /// APPLE_FIND_MY | GOOGLE_FIND_HUB | PROPRIETARY | DUAL_VERIFIED
+  ecosystem             String
+  certificationEvidence String?
+  hardwareSerial        String?
+  batterySpec           String?
+  chargingMethod        String?
+  /// UNPROVISIONED | READY_FOR_CUSTOMER | CUSTOMER_PAIRED | DISABLED
+  activationStatus      String   @default("READY_FOR_CUSTOMER")
+  setupInstructions     String?
+  nfcIndependentConfirmed Boolean @default(true)
+  verifiedByUserId      String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  physicalCard PhysicalCard @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+
+  @@index([ecosystem, activationStatus])
+  @@map("production_tracker_records")
+}
+
+model ProductionAuditEvent {
+  id                 String   @id @default(cuid())
+  correlationId      String
+  operatorUserId     String?
+  workstationId      String?
+  deviceId           String?
+  physicalCardId     String?
+  jobId              String?
+  orderId            String?
+  batchId            String?
+  operationType      String
+  previousState      String?
+  resultingState     String?
+  authorizationResult String  @default("ALLOWED")
+  verificationResult String?
+  errorCode          String?
+  adapterVersion     String?
+  summary            String
+  metaJson           String   @default("{}")
+  createdAt          DateTime @default(now())
+
+  operatorUser User?                  @relation("ProductionAuditOperator", fields: [operatorUserId], references: [id], onDelete: SetNull)
+  workstation  ProductionWorkstation? @relation(fields: [workstationId], references: [id], onDelete: SetNull)
+  device       HardwareDevice?        @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  physicalCard PhysicalCard?          @relation(fields: [physicalCardId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([physicalCardId, createdAt])
+  @@index([operatorUserId, createdAt])
+  @@index([correlationId])
+  @@index([operationType, createdAt])
+  @@map("production_audit_events")
+}
+
+// ─── Unified Ecosystem Phase 1 Foundations ──────────────────────────────────
+
+/// Durable transactional outbox & monotonic stream-cursor replay log.
+/// Redis Pub/Sub is strictly a low-latency live fan-out transport — never durable storage.
+model EcosystemOutboxEvent {
+  streamSeq       Int       @id @default(autoincrement())
+  eventId         String    @unique @default(cuid())
+  domain          String
+  eventType       String
+  channel         String
+  recipientUserId String?
+  idempotencyKey  String    @unique
+  payloadJson     String    @default("{}")
+  /// PENDING | PUBLISHED | FAILED | DEAD_LETTER
+  status          String    @default("PENDING")
+  attempts        Int       @default(0)
+  nextRetryAt     DateTime?
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  publishedAt     DateTime?
+
+  @@index([channel, streamSeq])
+  @@index([recipientUserId, streamSeq])
+  @@index([status, nextRetryAt])
+  @@index([domain, createdAt])
+  @@map("ecosystem_outbox_events")
+}
+
+/// Authenticated private media attachment metadata & malware quarantine ledger.
+/// Private attachments must never be served through unrestricted public /uploads/ URLs.
+model PrivateMediaAsset {
+  id             String    @id @default(cuid())
+  ownerUserId    String
+  domain         String
+  resourceType   String
+  resourceId     String
+  storageKey     String    @unique
+  mimeType       String
+  sizeBytes      Int
+  sha256         String
+  /// PENDING_SCAN | CLEAN | QUARANTINED | BLOCKED
+  scanStatus     String    @default("PENDING_SCAN")
+  retentionUntil DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  owner User @relation("PrivateMediaOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+
+  @@index([ownerUserId, createdAt])
+  @@index([domain, resourceType, resourceId])
+  @@index([scanStatus])
+  @@map("ecosystem_private_media_assets")
+}
+
+/// Shared single-account privacy & consent preferences across CeleYou, CeleMe,
+/// CelePay, and CeleFind.
+model UserEcosystemPrivacySetting {
+  id                            String   @id @default(cuid())
+  userId                        String   @unique
+  /// EVERYONE | MESSAGE_REQUESTS | CONNECTIONS_ONLY | NOBODY
+  messagingPolicy               String   @default("MESSAGE_REQUESTS")
+  allowPublicProfileMessage     Boolean  @default(true)
+  allowPublicProfilePay         Boolean  @default(false)
+  discoverableInSearch          Boolean  @default(true)
+  /// Auto-expiry TTL for authorized browser location cache (0 = disabled).
+  locationCacheRetentionMinutes Int      @default(0)
+  createdAt                     DateTime @default(now())
+  updatedAt                     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ecosystem_user_privacy_settings")
+}
+

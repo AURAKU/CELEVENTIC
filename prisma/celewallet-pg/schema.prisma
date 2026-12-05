@@ -1,0 +1,33 @@
+// Isolated PostgreSQL 16 Prisma Client for CeleWallet Phase 10.2.
+// Does NOT touch the main SQLite schema (`prisma/schema.prisma`) or production DB.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CELEWALLET_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/.prisma/celewallet-pg"
+}
+
+model CwLedgerAccount {
+  id            String   @id
+  environment   String
+  ownerUserId   String?  @map("owner_user_id")
+  ownerOrgId    String?  @map("owner_org_id")
+  accountClass  String   @map("account_class")
+  normalBalance String   @map("normal_balance")
+  accountType   String   @map("account_type")
+  bucket        String
+  currency      String
+  allowNegative Boolean  @default(false) @map("allow_negative")
+  withdrawable  Boolean  @default(true)
+  status        String   @default("ACTIVE")
+  balanceMinor  BigInt   @default(0) @map("balance_minor")
+  version       BigInt   @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @map("updated_at")
+
+  @@map("cw_ledger_accounts")
+}

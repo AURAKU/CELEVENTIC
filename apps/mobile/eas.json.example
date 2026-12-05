@@ -1,0 +1,38 @@
+{
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": { "resourceClass": "m-medium" },
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_API_ENV": "development",
+        "EXPO_PUBLIC_LIVE_FINANCIAL": "false"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "ios": { "resourceClass": "m-medium" },
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_API_ENV": "preview",
+        "EXPO_PUBLIC_LIVE_FINANCIAL": "false"
+      }
+    },
+    "production": {
+      "ios": { "resourceClass": "m-medium" },
+      "android": { "buildType": "app-bundle" },
+      "env": {
+        "EXPO_PUBLIC_API_ENV": "production",
+        "EXPO_PUBLIC_LIVE_FINANCIAL": "false"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

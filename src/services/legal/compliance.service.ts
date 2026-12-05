@@ -271,11 +271,23 @@ export class ComplianceService {
   }
 
   async requestDataDeletion(userId: string) {
-    const discovery = await this.discoverPersonalData(userId);
+    const [discovery, preflight] = await Promise.all([
+      this.discoverPersonalData(userId),
+      import("@/services/ecosystem/account-lifecycle.service")
+        .then((m) => m.preflightAccountLifecycle(userId))
+        .catch(() => null),
+    ]);
     const existing = await prisma.dataDeletionRequest.findFirst({
       where: { userId, status: { in: ["PENDING_REVIEW", "IN_PROGRESS"] } },
       orderBy: { requestedAt: "desc" },
     });
+    const retentionNotes = preflight
+      ? `Lifecycle preflight recommendation: ${preflight.recommendedAction}. ${
+          preflight.blockingReasons.length > 0
+            ? `Retained/blocking records: ${preflight.blockingReasons.join(" ")} Lawful anonymization may still be executed while retaining immutable financial/audit records.`
+            : "Eligible for atomic permanent deletion upon review."
+        }`
+      : "Do not erase payments, ledger entries, or admission history without a written retention decision.";
     const request =
       existing ??
       (await prisma.dataDeletionRequest.create({
@@ -283,8 +295,7 @@ export class ComplianceService {
           userId,
           status: "PENDING_REVIEW",
           discovery,
-          retentionNotes:
-            "Do not erase payments, ledger entries, or admission history without a written retention decision.",
+          retentionNotes,
         },
       }));
     await this.recordConsent(userId, "DATA_DELETION", {
@@ -292,13 +303,18 @@ export class ComplianceService {
         requestedAt: new Date().toISOString(),
         status: request.status,
         requestId: request.id,
+        recommendedAction: preflight?.recommendedAction ?? "ANONYMIZE",
       },
     });
     return {
       status: request.status,
       requestId: request.id,
       discovery,
-      message: "Your deletion request has been recorded for review. Financial and admission records are not erased automatically.",
+      lifecyclePreflight: preflight,
+      message:
+        preflight?.recommendedAction === "ANONYMIZE"
+          ? "Your privacy request has been recorded. Required financial/order records will be retained under lawful anonymization."
+          : "Your deletion request has been recorded for review. Financial and admission records are not erased automatically.",
     };
   }
 

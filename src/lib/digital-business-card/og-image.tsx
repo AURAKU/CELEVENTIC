@@ -110,7 +110,7 @@ async function renderSharpPlateFallback(props: OgRenderProps): Promise<Response>
     : null;
   if (photoRaw && photoRaw.length > 64) {
     try {
-      const photo = await sharp(photoRaw).resize(168, 168, { fit: "cover" }).png().toBuffer();
+      const photo = await sharp(photoRaw).resize(168, 168, { fit: "contain" }).png().toBuffer();
       image = image.composite([{ input: photo, left: plateX + 56, top: 231 }]);
     } catch {
       /* keep the name plate */

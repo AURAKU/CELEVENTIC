@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import type {
   EventWalletPayoutMethod,
@@ -7,6 +7,7 @@ import type {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
+import { decryptForDomain, encryptForDomain } from "@/lib/encryption";
 import { eventWalletService } from "@/services/gifts/event-wallet.service";
 import { giftCampaignService } from "@/services/gifts/gift-campaign.service";
 import {
@@ -34,13 +35,55 @@ function ledgerIdempotencyKey(parts: string[]): string {
   return parts.join(":");
 }
 
-function encryptDestination(payload: Record<string, string>): string {
-  // Soft protection: store hashed fingerprint + plaintext only when ENCRYPTION_KEY unset.
-  // Production should set GIFT_PAYOUT_SECRET; we never log the raw payload.
-  const secret = process.env.GIFT_PAYOUT_SECRET || process.env.NEXTAUTH_SECRET || "celeventic-local";
-  const json = JSON.stringify(payload);
-  const fingerprint = createHash("sha256").update(`${secret}:${json}`).digest("hex");
-  return Buffer.from(JSON.stringify({ v: 1, fingerprint, payload })).toString("base64url");
+export function encryptPayoutDestination(payload: Record<string, string>): string {
+  return encryptForDomain("payouts", JSON.stringify(payload));
+}
+
+export function isLegacyPayoutDestination(encoded: string): boolean {
+  return Boolean(encoded) && !encoded.startsWith("v2:");
+}
+
+export function decryptPayoutDestination(encoded: string): Record<string, string> {
+  if (encoded.startsWith("v2:")) {
+    return JSON.parse(decryptForDomain("payouts", encoded)) as Record<string, string>;
+  }
+  // Backward compatibility for legacy v1 base64url rows created before Phase 1 hardening.
+  const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
+    payload?: Record<string, string>;
+  };
+  return parsed.payload ?? {};
+}
+
+/**
+ * Controlled migration helper: upgrades a legacy v1 base64url payout record
+ * into an authenticated v2 AES-256-GCM envelope without discarding existing data.
+ */
+export function reencryptLegacyPayoutDestination(encoded: string): {
+  migrated: boolean;
+  ciphertext: string;
+} {
+  if (!isLegacyPayoutDestination(encoded)) {
+    return { migrated: false, ciphertext: encoded };
+  }
+  const plain = decryptPayoutDestination(encoded);
+  return { migrated: true, ciphertext: encryptPayoutDestination(plain) };
+}
+
+/**
+ * Safe redacted representation of payout destination metadata for logs/audits.
+ */
+export function redactPayoutDestinationForLogs(payload: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, val] of Object.entries(payload)) {
+    if (/phone|momo|mobile/i.test(key)) {
+      out[key] = maskPhone(val);
+    } else if (/account|iban|card/i.test(key)) {
+      out[key] = maskBankAccount(val);
+    } else {
+      out[key] = val.length <= 4 ? "****" : `${val.slice(0, 2)}***${val.slice(-2)}`;
+    }
+  }
+  return out;
 }
 
 export interface RequestWithdrawalInput {
@@ -105,7 +148,7 @@ export class GiftWithdrawalService {
     });
     if (existing) return existing;
 
-    const destinationEnc = encryptDestination({
+    const destinationEnc = encryptPayoutDestination({
       phone: input.payoutPhone?.trim() || "",
       bankCode: input.bankCode?.trim() || "",
       bankAccount: input.bankAccountNumber?.trim() || "",

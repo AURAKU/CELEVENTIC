@@ -1,0 +1,39 @@
+appId: com.celeventic.celeyou.connect
+productName: CeleYou Connect
+copyright: Copyright © 2026 Celeventic / CeleYou
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+# Native hardware modules (pcsclite, node-hid, serialport, usb) must live outside the asar archive
+# so the OS loader can dlopen them. They are rebuilt against Electron's ABI at package time.
+asarUnpack:
+  - "**/*.node"
+npmRebuild: true
+mac:
+  category: public.app-category.utilities
+  # Signing & notarization require valid Apple Developer ID certificates (BLOCKED until supplied)
+  identity: null
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+win:
+  # Windows Authenticode signing requires EV/OV certificate (BLOCKED until supplied)
+  verifyUpdateCodeSignature: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+linux:
+  category: Utility
+  target:
+    - AppImage
+    - deb

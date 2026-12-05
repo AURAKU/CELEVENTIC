@@ -1,0 +1,30 @@
+{
+  "name": "celeyou-connect-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CeleYou Connect \u2014 Cross-platform desktop companion for USB NFC/RFID production workstations",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/renderer','dist/renderer',{recursive:true})\"",
+    "rebuild:native": "electron-builder install-app-deps",
+    "verify:native": "node scripts/verify-native-runtime.cjs",
+    "sync-agent": "node -e \"require('fs').rmSync('node_modules/@celeyou',{recursive:true,force:true})\" && npm install --no-audit --no-fund",
+    "dev": "npm run build && electron .",
+    "package:mac": "npm run build && electron-builder --mac",
+    "package:win": "npm run build && electron-builder --win",
+    "package:linux": "npm run build && electron-builder --linux",
+    "test": "node --test src/__tests__/*.test.cjs"
+  },
+  "dependencies": {
+    "@celeyou/connect-agent": "file:../agent"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "electron": "43.9.1",
+    "electron-builder": "26.18.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22 <25"
+  }
+}

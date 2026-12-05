@@ -124,27 +124,52 @@ export class AdminService {
     });
   }
 
-  async deleteUser(userId: string) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: { _count: { select: { events: true } } },
-    });
-    if (!user) throw new Error("User not found");
-    if (user.role === "SUPER_ADMIN") {
-      const superAdmins = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
-      if (superAdmins <= 1) throw new Error("Cannot delete the last super admin");
+  async deleteUser(userId: string, actorId?: string | null) {
+    const {
+      preflightAccountLifecycle,
+      suspendAccount,
+      permanentlyDeleteAccount,
+    } = await import("@/services/ecosystem/account-lifecycle.service");
+
+    const preflight = await preflightAccountLifecycle(userId);
+    if (!preflight.exists) throw new Error("User not found");
+    if (preflight.isLastSuperAdmin) throw new Error("Cannot delete the last super admin");
+
+    // Preserve legacy behavior for event owners: suspend safely instead of partial destructive delete.
+    if (
+      preflight.dependencies.ownedEvents > 0 &&
+      preflight.dependencies.digitalBusinessCards === 0 &&
+      preflight.dependencies.physicalCardsAndAccessories === 0 &&
+      preflight.dependencies.financialRecords === 0
+    ) {
+      const suspended = await suspendAccount(
+        userId,
+        actorId ?? userId,
+        "Suspended instead of hard delete because account owns events"
+      );
+      return {
+        id: userId,
+        status: suspended.status,
+        lifecycleAction: suspended.actionPerformed,
+      };
     }
-    if (user._count.events > 0) {
-      return prisma.user.update({
-        where: { id: userId },
-        data: { status: "SUSPENDED" },
-      });
+
+    if (!preflight.canPermanentlyDelete) {
+      throw new Error(
+        `Account has active CeleYou digital/physical cards, manufacturing orders, or financial records and cannot be deleted. Suspend, anonymize, or transfer ownership first. (${preflight.blockingReasons.join(" ")})`
+      );
     }
-    const { holdUsernamesForDeletedAccount } = await import(
-      "@/services/digital-business-card/username.service"
+
+    const deleted = await permanentlyDeleteAccount(
+      userId,
+      actorId ?? userId,
+      "Admin user deletion"
     );
-    await holdUsernamesForDeletedAccount(userId, userId).catch(() => undefined);
-    return prisma.user.delete({ where: { id: userId } });
+    return {
+      id: userId,
+      status: deleted.status,
+      lifecycleAction: deleted.actionPerformed,
+    };
   }
 
   async getPayments(page = 1, limit = 20, status?: string) {

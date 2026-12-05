@@ -503,11 +503,15 @@ async function primarySlugForUser(userId: string, preferredCardId?: string | nul
   return latest?.slug ?? null;
 }
 
-export async function holdUsernamesForDeletedAccount(userId: string, actorId?: string | null) {
-  const active = await prisma.celeYouUsernameRecord.findMany({
+export async function holdUsernamesForDeletedAccount(
+  userId: string,
+  actorId?: string | null,
+  db: Db = prisma
+) {
+  const active = await db.celeYouUsernameRecord.findMany({
     where: { userId, kind: { in: ["ACTIVE", "ALIAS", "SLUG"] } },
   });
-  await prisma.$transaction(async (tx) => {
+  const run = async (tx: Db) => {
     for (const row of active) {
       await tx.celeYouUsernameRecord.update({
         where: { id: row.id },
@@ -527,7 +531,12 @@ export async function holdUsernamesForDeletedAccount(userId: string, actorId?: s
         reason: "account-deleted",
       });
     }
-  });
+  };
+  if (db !== prisma) {
+    await run(db);
+    return;
+  }
+  await prisma.$transaction(run);
 }
 
 export async function releaseExpiredUsernameHolds(now = new Date()) {

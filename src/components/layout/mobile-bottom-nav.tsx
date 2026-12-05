@@ -3,26 +3,42 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Calendar, Store, MessageSquare, UserCircle } from "lucide-react";
+import { Home, Calendar, Store, MessageSquare, UserCircle, Compass, ScanLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/i18n/locale-provider";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", icon: Home, exact: true },
-  { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", icon: Calendar },
-  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", icon: Store },
-  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", icon: MessageSquare },
-  { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", icon: UserCircle },
+const LEGACY_NAV_ITEMS = [
+  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
+  { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", fallback: "Events", icon: Calendar, exact: false },
+  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", fallback: "Market", icon: Store, exact: false },
+  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
+  { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", fallback: "Profile", icon: UserCircle, exact: false },
+] as const;
+
+/**
+ * Unified 5-pillar ecosystem navigation shell behind feature flag:
+ * Home | Discover | Scan | Messages | You
+ * Preserves legacy routes until regression acceptance completes.
+ */
+const UNIFIED_NAV_ITEMS = [
+  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
+  { href: "/marketplace", labelKey: "ecosystem.nav_discover", fallback: "Discover", icon: Compass, exact: false },
+  { href: "/dashboard/scan", labelKey: "ecosystem.nav_scan", fallback: "Scan", icon: ScanLine, exact: false },
+  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
+  { href: "/dashboard/ecosystem", labelKey: "ecosystem.nav_you", fallback: "You", icon: UserCircle, exact: false },
 ] as const;
 
 function readScrollY() {
   return Math.max(window.scrollY, document.documentElement.scrollTop, 0);
 }
 
-export function MobileBottomNav() {
+export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
   const pathname = usePathname();
   const { t } = useLocale();
   const [tucked, setTucked] = useState(false);
+  const useUnifiedShell =
+    unifiedNav ?? process.env.NEXT_PUBLIC_ECOSYSTEM_UNIFIED_NAV === "true";
+  const navItems = useUnifiedShell ? UNIFIED_NAV_ITEMS : LEGACY_NAV_ITEMS;
 
   const hidden =
     pathname.startsWith("/dashboard/getting-started") ||
@@ -94,22 +110,29 @@ export function MobileBottomNav() {
       data-tucked={tucked ? "true" : "false"}
       onFocusCapture={() => setTucked(false)}
     >
-      <div className="pointer-events-auto mx-auto flex h-11 max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/92 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl">
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(item.href, "exact" in item ? item.exact : undefined);
+      <div className="pointer-events-auto mx-auto flex min-h-[56px] max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/95 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
+        {navItems.map((item) => {
+          const active = isActive(item.href.split("#")[0], item.exact);
           const Icon = item.icon;
+          const translated = t(item.labelKey);
+          const label = translated && translated !== item.labelKey ? translated : item.fallback;
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "flex h-11 flex-1 flex-col items-center justify-center gap-0 px-1 text-[10px] font-semibold leading-none transition-colors touch-manipulation",
-                active ? "text-brand-700" : "text-slate-600 hover:text-slate-800"
+                // Phase 10.2G: keep dock targets ≥44×44 CSS px (use 48 for thumb comfort).
+                "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-1 text-[11px] font-semibold leading-none transition-colors motion-reduce:transition-none touch-manipulation",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B8A83]",
+                active
+                  ? "text-[#0B8A83] dark:text-[#2DD4BF]"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               )}
               aria-current={active ? "page" : undefined}
+              aria-label={label}
             >
-              <Icon className={cn("h-4 w-4", active && "text-brand-600")} strokeWidth={active ? 2.4 : 2} />
-              <span className="mt-0.5 max-w-full truncate whitespace-nowrap">{t(item.labelKey)}</span>
+              <Icon className={cn("h-5 w-5 shrink-0", active && "text-[#0B8A83] dark:text-[#2DD4BF]")} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <span className="max-w-full truncate whitespace-nowrap" aria-hidden="true">{label}</span>
             </Link>
           );
         })}

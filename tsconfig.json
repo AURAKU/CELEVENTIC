@@ -42,6 +42,7 @@
     "e2e",
     "playwright.config.ts",
     "celeyou-mobile",
+    "apps",
     "scripts"
   ]
 }

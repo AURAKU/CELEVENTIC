@@ -215,6 +215,7 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
           <p>Owner: {data.owner?.name} {data.owner?.unclaimed ? "(unclaimed)" : ""}</p>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button asChild variant="outline"><a href={card.publicProfileUrl} target="_blank" rel="noreferrer">Preview Card</a></Button>
+            <Button asChild variant="outline"><a href={`/admin/celeyou/production/workstation?cardId=${encodeURIComponent(card.id)}`}>Open in NFC Workstation</a></Button>
             <Button disabled={busy} onClick={() => act("activate")}>Activate</Button>
             <Button disabled={busy} variant="outline" onClick={() => act("deactivate")}>Deactivate</Button>
             <Button disabled={busy} variant="outline" onClick={() => act("reactivate")}>Reactivate</Button>

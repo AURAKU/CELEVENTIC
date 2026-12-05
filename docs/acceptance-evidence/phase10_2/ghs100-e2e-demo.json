@@ -1,0 +1,38 @@
+{
+  "demo": "PASS",
+  "environment": "SANDBOX",
+  "realMoney": false,
+  "branchHint": "feature/celeventic-unified-ecosystem",
+  "steps": {
+    "1_userA": "usr_demo_a_2f0537ed",
+    "2_userB": "usr_demo_b_f8bc6607",
+    "3_recipientLookup": {
+      "input": "@kwame812492",
+      "resolvedUserId": "usr_demo_b_f8bc6607",
+      "displayName": "Demo User B",
+      "method": "CELEYOU_USERNAME"
+    },
+    "4_amountMinor": "10000",
+    "5_amountDisplay": "GHS 100.00",
+    "6_platformFeeMinor": "0",
+    "7_platformFeeDisplay": "GHS 0.00",
+    "8_pinAuthorized": true,
+    "9_transactionId": "cwtx_c7b8f22e06cb41e4af119b7dd3a7e5f7",
+    "9_journalEntryId": "cwj_c544f500ebbf4c58befb6e98413bc8b2",
+    "9_reference": "CW-SBX-D3BD9BC9-5",
+    "10_balanceA_before": "25000",
+    "10_balanceA_after": "15000",
+    "10_deltaA": "-10000",
+    "11_balanceB_before": "0",
+    "11_balanceB_after": "10000",
+    "11_deltaB": "10000",
+    "12_receiptA_status": "COMPLETED",
+    "12_receiptB_status": "COMPLETED",
+    "13_replaySameTransactionId": true,
+    "13_idempotentReplayFlag": true,
+    "14_reconciled": true,
+    "14_unbalancedJournals": 0,
+    "14_trialBalanceDiffMinor": "0",
+    "14_accountsChecked": 765
+  }
+}

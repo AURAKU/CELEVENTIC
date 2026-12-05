@@ -6,6 +6,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { canAccessAdminPanel } from "@/lib/rbac";
 import { verifyCredentials, toSafeLoginMessage, LoginFailureReason } from "@/lib/auth/login-diagnostics";
+import { evaluateOAuthSignInPolicy } from "@/lib/auth/oauth-linking-policy";
 import { authLog } from "@/lib/auth/auth-logger";
 import {
   applySyncedUserToToken,
@@ -81,7 +82,8 @@ export const authOptions: NextAuthOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-      allowDangerousEmailAccountLinking: true,
+      // Phase 10.1B security hardening: never implicitly link OAuth accounts by email collision.
+      allowDangerousEmailAccountLinking: false,
     }),
     CredentialsProvider({
       id: "credentials",
@@ -110,6 +112,66 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    async signIn({ account, profile, user }) {
+      if (!account || account.provider === "credentials") {
+        return true;
+      }
+
+      const rawEmail = (profile?.email ?? user?.email ?? "").trim().toLowerCase();
+      const providerEmailVerified = Boolean(
+        (profile as { email_verified?: boolean } | undefined)?.email_verified === true
+      );
+
+      let existingUser: {
+        id: string;
+        status: string;
+        hasPasswordHash: boolean;
+        hasLinkedProviderAccount: boolean;
+      } | null = null;
+
+      if (rawEmail) {
+        const dbUser = await prisma.user.findUnique({
+          where: { email: rawEmail },
+          select: {
+            id: true,
+            status: true,
+            passwordHash: true,
+            accounts: {
+              where: {
+                provider: account.provider,
+                providerAccountId: account.providerAccountId,
+              },
+              select: { id: true },
+            },
+          },
+        });
+        if (dbUser) {
+          existingUser = {
+            id: dbUser.id,
+            status: dbUser.status,
+            hasPasswordHash: Boolean(dbUser.passwordHash),
+            hasLinkedProviderAccount: dbUser.accounts.length > 0,
+          };
+        }
+      }
+
+      const decision = evaluateOAuthSignInPolicy({
+        provider: account.provider,
+        providerEmailVerified,
+        normalizedEmail: rawEmail || null,
+        existingUser,
+      });
+
+      if (!decision.allowed) {
+        authLog("oauth_signin_blocked", {
+          provider: account.provider,
+          reason: decision.reason ?? "blocked",
+        });
+        return `/auth/login?error=${encodeURIComponent(decision.safeErrorCode ?? "OAuthAccountNotLinked")}`;
+      }
+
+      return true;
+    },
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;

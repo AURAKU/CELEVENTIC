@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getServerAppUrl } from "@/lib/app-url";
 import { PASSWORD_RESET_PUBLIC_MESSAGE } from "@/lib/auth/password-reset";
 import { requestClientIp } from "@/lib/http/client-ip";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { requestPasswordReset } from "@/services/auth/password-reset.service";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +27,15 @@ export async function POST(req: NextRequest) {
 
   const ip = requestClientIp(req);
   const emailKey = parsed.data.email.trim().toLowerCase();
-  const perEmail = await rateLimit(`password-reset:${emailKey}`, 5, 3600);
-  const perIp = await rateLimit(`password-reset-ip:${ip}`, 10, 3600);
+  const perEmail = await rateLimitHighRisk(`password-reset:${emailKey}`, 5, 3600);
+  const perIp = await rateLimitHighRisk(`password-reset-ip:${ip}`, 10, 3600);
   if (!perEmail.success || !perIp.success) {
+    if (perEmail.failClosed || perIp.failClosed) {
+      return NextResponse.json(
+        { error: "Password recovery is temporarily unavailable. Please retry shortly." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Too many reset attempts. Try again later." }, { status: 429 });
   }
 

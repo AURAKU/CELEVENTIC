@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Send, MessageSquare } from "lucide-react";
+import { Send, ShieldCheck } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
+import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
 
 interface ThreadRow {
   threadId: string;
@@ -31,6 +32,7 @@ interface MessageRow {
 export function MessagesClient() {
   const searchParams = useSearchParams();
   const initialThread = searchParams.get("thread");
+  const celeMeReturnToken = searchParams.get("celemeReturn");
 
   const [threads, setThreads] = useState<ThreadRow[]>([]);
   const [activeThread, setActiveThread] = useState<string | null>(initialThread);
@@ -41,6 +43,13 @@ export function MessagesClient() {
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [returnTarget, setReturnTarget] = useState<{
+    recipientHandle: string;
+    recipientDisplayName: string;
+    mode: "direct" | "message_request";
+    messagingPolicy: string;
+  } | null>(null);
+  const [returnError, setReturnError] = useState<string | null>(null);
   const { page: threadPage, setPage: setThreadPage, appendToParams } = usePagination(12);
   const [threadTotal, setThreadTotal] = useState(0);
   const [threadPages, setThreadPages] = useState(1);
@@ -84,6 +93,41 @@ export function MessagesClient() {
   }, [loadThreads]);
 
   useEffect(() => {
+    if (!celeMeReturnToken) return;
+    let cancelled = false;
+    void fetch(`/api/v2/celeme/profile-action?verify=${encodeURIComponent(celeMeReturnToken)}`)
+      .then((res) => res.json())
+      .then((data: {
+        valid?: boolean;
+        recipientHandle?: string;
+        recipientDisplayName?: string;
+        mode?: "direct" | "message_request";
+        messagingPolicy?: string;
+        reason?: string;
+      }) => {
+        if (cancelled) return;
+        if (data.valid && data.recipientHandle && data.recipientDisplayName) {
+          setReturnTarget({
+            recipientHandle: data.recipientHandle,
+            recipientDisplayName: data.recipientDisplayName,
+            mode: data.mode ?? "message_request",
+            messagingPolicy: data.messagingPolicy ?? "MESSAGE_REQUESTS",
+          });
+          setReturnError(null);
+        } else {
+          setReturnTarget(null);
+          setReturnError(data.reason ?? "This CeleYou profile message link has expired.");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setReturnError("Unable to verify CeleYou profile message request.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [celeMeReturnToken]);
+
+  useEffect(() => {
     if (activeThread) void loadThread(activeThread, 1, false);
   }, [activeThread, loadThread]);
 
@@ -118,12 +162,48 @@ export function MessagesClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-          <MessageSquare className="h-6 w-6 text-brand-600 shrink-0" /> Messages
-        </h1>
-        <p className="page-subtitle">Vendor enquiries, Customisation briefs, and Celeventic team chat</p>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-slate-900">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700 border border-teal-200/70">
+              <EcosystemProductIcon iconId="celeme-bubble" size={20} />
+            </span>
+            <span>CeleMe</span>
+            <Badge variant="secondary" className="text-[11px] font-medium">
+              Messages
+            </Badge>
+          </h1>
+          <p className="page-subtitle">
+            Stay connected — vendor enquiries, customisation briefs, CeleYou profile requests &amp; event team chat
+          </p>
+        </div>
       </div>
+
+      {returnTarget ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 text-sm text-teal-950 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+            <div>
+              <p className="font-semibold">
+                Verified CeleYou Profile Handoff — {returnTarget.recipientDisplayName} (@{returnTarget.recipientHandle})
+              </p>
+              <p className="text-xs text-teal-800">
+                Delivery mode:{" "}
+                <strong className="font-medium">
+                  {returnTarget.mode === "direct" ? "Direct CeleMe Conversation" : "Screened Message Request"}
+                </strong>{" "}
+                (enforcing recipient privacy policy: <code>{returnTarget.messagingPolicy}</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {returnError ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
+          {returnError}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem]">
         <Card className="lg:col-span-2 flex flex-col min-h-0">

@@ -1,0 +1,16 @@
+.terraform/
+# Keep .terraform.lock.hcl versioned for reproducible provider selection.
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+backend.hcl
+environments/dev.tfvars
+environments/*.auto.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
+tfplan
+.terraform.tfstate.lock.info
