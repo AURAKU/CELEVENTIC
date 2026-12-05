@@ -1,11 +1,11 @@
 /** Five-tab mobile navigation — Home · Discover · Scan · Messages · You */
 
 export const MOBILE_TAB_ROUTES = [
-  { key: "home", path: "/(tabs)/home", label: "Home" },
-  { key: "discover", path: "/(tabs)/discover", label: "Discover" },
-  { key: "scan", path: "/(tabs)/scan", label: "Scan" },
-  { key: "messages", path: "/(tabs)/messages", label: "Messages" },
-  { key: "you", path: "/(tabs)/you", label: "You" },
+  { key: "home", path: "/(tabs)/home", label: "Home", webPath: "/dashboard" },
+  { key: "discover", path: "/(tabs)/discover", label: "Discover", webPath: "/dashboard/discover" },
+  { key: "scan", path: "/(tabs)/scan", label: "Scan", webPath: "/dashboard/scan" },
+  { key: "messages", path: "/(tabs)/messages", label: "Messages", webPath: "/dashboard/messages" },
+  { key: "you", path: "/(tabs)/you", label: "You", webPath: "/dashboard/ecosystem" },
 ] as const;
 
 export type MobileTabKey = (typeof MOBILE_TAB_ROUTES)[number]["key"];
@@ -13,3 +13,133 @@ export type MobileTabKey = (typeof MOBILE_TAB_ROUTES)[number]["key"];
 /** Scan is a classifier entrypoint — never silent financial authorization */
 export const SCAN_SAFETY_RULE =
   "A scan must never silently authorize a financial transaction or disclose private information.";
+
+/**
+ * Discover catalog — shared web + native continuity (UX-1F / UX-1J).
+ * Paths are web dashboard routes; native apps map via screen ids later.
+ */
+export const DISCOVER_CATALOG = [
+  {
+    id: "events",
+    title: "Events",
+    description: "Create and manage celebrations",
+    webPath: "/dashboard/events",
+    screenId: "events.list",
+  },
+  {
+    id: "invitations",
+    title: "Invitations",
+    description: "Design, send and track invitations",
+    webPath: "/dashboard/invitations",
+    screenId: "invitations.home",
+  },
+  {
+    id: "tickets",
+    title: "Tickets",
+    description: "Admissions, sales and CelePass",
+    webPath: "/dashboard/tickets",
+    screenId: "tickets.home",
+  },
+  {
+    id: "rsvp",
+    title: "RSVP & Guests",
+    description: "Guest lists and response tracking",
+    webPath: "/dashboard/guests?focus=rsvp",
+    screenId: "guests.rsvp",
+  },
+  {
+    id: "admission",
+    title: "QR Admission",
+    description: "Door scanning and check-in",
+    webPath: "/dashboard/qr-admission",
+    screenId: "admission.scan",
+  },
+  {
+    id: "studio",
+    title: "Studio",
+    description: "Templates, flyers and creative tools",
+    webPath: "/dashboard/design-studio",
+    screenId: "studio.home",
+  },
+  {
+    id: "marketplace",
+    title: "Marketplace",
+    description: "Vendors, services and bookings",
+    webPath: "/marketplace",
+    screenId: "marketplace.home",
+  },
+  {
+    id: "venues",
+    title: "Venues",
+    description: "Find spaces for your next event",
+    webPath: "/dashboard/venues",
+    screenId: "venues.list",
+  },
+  {
+    id: "memory",
+    title: "Memory Vault",
+    description: "Galleries, tributes and keepsakes",
+    webPath: "/dashboard/memory",
+    screenId: "memory.home",
+  },
+  {
+    id: "inspiration",
+    title: "Inspiration",
+    description: "Ideas and creative direction",
+    webPath: "/dashboard/inspiration",
+    screenId: "inspiration.home",
+  },
+  {
+    id: "workspace",
+    title: "Event workspace",
+    description: "Professional EventOS organizer dashboard",
+    webPath: "/dashboard/workspace",
+    screenId: "events.workspace",
+  },
+] as const;
+
+/** You hub shortcuts — identity & account (no duplicate product implementations). */
+export const YOU_HUB_LINKS = [
+  {
+    id: "celeyou",
+    title: "CeleYou",
+    description: "Digital identity and business cards",
+    webPath: "/dashboard/business-card",
+    screenId: "celeyou.home",
+  },
+  {
+    id: "celeyou-nfc",
+    title: "NFC & accessories",
+    description: "Physical cards and encoding status",
+    webPath: "/dashboard/business-card/nfc",
+    screenId: "celeyou.nfc",
+  },
+  {
+    id: "celewallet",
+    title: "CeleWallet",
+    description: "Balances and transfers",
+    webPath: "/dashboard/celewallet",
+    screenId: "celewallet.home",
+  },
+  {
+    id: "celeme",
+    title: "CeleMe",
+    description: "Messages and connections",
+    webPath: "/dashboard/messages",
+    screenId: "celeme.inbox",
+  },
+  {
+    id: "privacy",
+    title: "Privacy & security",
+    description: "CeleID privacy centre",
+    webPath: "/dashboard/privacy-center",
+    screenId: "identity.privacy",
+  },
+  {
+    id: "settings",
+    title: "Account settings",
+    description: "Profile, notifications and preferences",
+    webPath: "/dashboard/settings",
+    screenId: "account.settings",
+  },
+] as const;
