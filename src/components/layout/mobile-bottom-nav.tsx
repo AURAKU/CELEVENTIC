@@ -110,7 +110,7 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
       data-tucked={tucked ? "true" : "false"}
       onFocusCapture={() => setTucked(false)}
     >
-      <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/95 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
+      <div className="pointer-events-auto mx-auto flex min-h-[56px] max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/95 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
         {navItems.map((item) => {
           const active = isActive(item.href.split("#")[0], item.exact);
           const Icon = item.icon;
@@ -121,16 +121,18 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold leading-none transition-colors motion-reduce:transition-none touch-manipulation",
+                // Phase 10.2G: keep dock targets ≥44×44 CSS px (use 48 for thumb comfort).
+                "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-1 text-[11px] font-semibold leading-none transition-colors motion-reduce:transition-none touch-manipulation",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B8A83]",
                 active
                   ? "text-[#0B8A83] dark:text-[#2DD4BF]"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               )}
               aria-current={active ? "page" : undefined}
+              aria-label={label}
             >
-              <Icon className={cn("h-5 w-5", active && "text-[#0B8A83] dark:text-[#2DD4BF]")} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
-              <span className="max-w-full truncate whitespace-nowrap">{label}</span>
+              <Icon className={cn("h-5 w-5 shrink-0", active && "text-[#0B8A83] dark:text-[#2DD4BF]")} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <span className="max-w-full truncate whitespace-nowrap" aria-hidden="true">{label}</span>
             </Link>
           );
         })}

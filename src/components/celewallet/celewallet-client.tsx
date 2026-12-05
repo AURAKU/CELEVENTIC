@@ -430,6 +430,9 @@ export function CeleWalletClient({
   const recipientFieldId = useId();
   const amountFieldId = useId();
   const pinFieldId = useId();
+  const noteFieldId = useId();
+  const currentPinFieldId = useId();
+  const newPinFieldId = useId();
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -916,10 +919,14 @@ export function CeleWalletClient({
           <form onSubmit={(e) => void handleSavePin(e)} className="space-y-3 max-w-sm">
             {summary?.pinStatus.hasPin && (
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor={currentPinFieldId}
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
                   Current Payment PIN
                 </label>
                 <input
+                  id={currentPinFieldId}
                   type="password"
                   inputMode="numeric"
                   autoComplete="off"
@@ -927,15 +934,20 @@ export function CeleWalletClient({
                   value={currentPin}
                   onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ""))}
                   required
+                  aria-required="true"
                   className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base tracking-widest dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label
+                htmlFor={newPinFieldId}
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
                 {summary?.pinStatus.hasPin ? "New Payment PIN (4–6 digits)" : "Create Payment PIN (4–6 digits)"}
               </label>
               <input
+                id={newPinFieldId}
                 type="password"
                 inputMode="numeric"
                 autoComplete="off"
@@ -943,6 +955,7 @@ export function CeleWalletClient({
                 value={newPin}
                 onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))}
                 required
+                aria-required="true"
                 placeholder="Avoid 1234 or repeated digits"
                 className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base tracking-widest dark:border-slate-700 dark:bg-slate-950"
               />
@@ -1026,10 +1039,14 @@ export function CeleWalletClient({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label
+              htmlFor={noteFieldId}
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            >
               Note (optional)
             </label>
             <input
+              id={noteFieldId}
               type="text"
               maxLength={140}
               value={noteInput}

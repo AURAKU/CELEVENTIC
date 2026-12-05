@@ -43,5 +43,10 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-A11Y-001 | Reduced motion | P1 | Verified on experience engine | motion-profile, Femmora e2e | experience-engine test | Not all templates | PARTIALLY COMPLETE | |
 | CEL-OPS-001 | CI and safe deploy | P0 | CI file expanded V2.3 | `.github/workflows/ci.yml` | not run on GitHub | typecheck+lint+build+sqlite accept in workflow | BLOCKED — EXTERNAL DEPENDENCY | No Celeventic remote |
 | CEL-COMMS-001 | Email/SMS/WhatsApp delivery | P0 | Partial | campaigns | none | WhatsApp first-contact text will fail | PARTIALLY COMPLETE | Template send needed |
+| CEL-CW-001 | CeleWallet PG16 double-entry sandbox ledger | P0 | Implemented | `prisma/celewallet-pg`, `ledger-engine.service.ts` | PG16 30/30 | `docs/acceptance-evidence/phase10_2/` @ `8c7fe139` | COMPLETE — VERIFIED (sandbox) | LIVE blocked; regulatory |
+| CEL-CW-002 | Payment PIN + transaction-bound auth tokens + recipient substitution block | P0 | Implemented | `payment-auth.service.ts`, transfer consume path | PG16 + fail-closed RL tests | Phase 10.2G hardening report | COMPLETE — VERIFIED (sandbox) | Biometric bridge later |
+| CEL-CW-003 | Zero-fee internal P2P + CeleYou recipient resolve + admin FCC | P0 | Implemented | transfer/recipient APIs, `/dashboard/celewallet`, `/admin/celewallet` | GHS100 E2E | screenshots + JSON evidence | COMPLETE — VERIFIED (sandbox) | Browser matrix deferred (storage) |
+| CEL-CW-004 | Phase 10.2G login hard-nav, dock a11y, Redis fail-closed, deferred G2 pack | P1 | Partial | login page, mobile-bottom-nav, rate-limit tests, deferred script | fail-closed prepared | `PHASE_10_2G_LIGHTWEIGHT_HARDENING_REPORT.md` | PARTIALLY COMPLETE | ≥30 GiB + Connect npm ci |
+| CEL-CP-001 | CelePay Phase 10.3 technical specification (no code) | P1 | Spec only | `docs/architecture/PHASE_10_3_CELEPAY_TECHNICAL_SPEC.md` | n/a | Spec committed | COMPLETE — SPEC ONLY | Implementation NOT AUTHORIZED |
 
 Do not mark the platform production-ready from this matrix.
