@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Send, ShieldCheck } from "lucide-react";
+import { ChevronLeft, Send, ShieldCheck } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
@@ -205,13 +205,18 @@ export function MessagesClient() {
         </div>
       ) : null}
 
+      {/* Mobile: conversation-list OR full-screen chat (not stacked desktop panes). */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem]">
-        <Card className="lg:col-span-2 flex flex-col min-h-0">
+        <Card
+          className={`lg:col-span-2 flex flex-col min-h-0 ${
+            activeThread ? "hidden lg:flex" : "flex"
+          }`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Inbox</CardTitle>
           </CardHeader>
           <CardContent className="p-0 flex-1 flex flex-col min-h-0">
-            <div className="divide-y max-h-[40vh] lg:max-h-[32rem] overflow-y-auto flex-1">
+            <div className="divide-y max-h-[70vh] lg:max-h-[32rem] overflow-y-auto flex-1">
             {threads.length === 0 ? (
               <p className="p-4 text-sm text-slate-500">No conversations yet.</p>
             ) : (
@@ -249,13 +254,29 @@ export function MessagesClient() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-3 flex flex-col min-h-[50vh] lg:min-h-0">
+        <Card
+          className={`lg:col-span-3 flex flex-col min-h-[70vh] lg:min-h-0 ${
+            activeThread ? "flex" : "hidden lg:flex"
+          }`}
+        >
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              {activeThread
-                ? threads.find((t) => t.threadId === activeThread)?.subject ??
-                  threads.find((t) => t.threadId === activeThread)?.otherParty.name
-                : "Select a conversation"}
+            <CardTitle className="text-base flex items-center gap-2">
+              {activeThread ? (
+                <button
+                  type="button"
+                  className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 touch-manipulation"
+                  aria-label="Back to inbox"
+                  onClick={() => setActiveThread(null)}
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              ) : null}
+              <span className="truncate">
+                {activeThread
+                  ? threads.find((t) => t.threadId === activeThread)?.subject ??
+                    threads.find((t) => t.threadId === activeThread)?.otherParty.name
+                  : "Select a conversation"}
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="flex-1 flex flex-col gap-3 min-h-[24rem]">

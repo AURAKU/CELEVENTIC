@@ -78,6 +78,14 @@ interface AdminCommandData {
   }>;
 }
 
+interface CeleWalletReadiness {
+  environment: string;
+  liveFinancialGate: string;
+  regulatoryLock: string;
+  checks: Record<string, string>;
+  operatorGuidance: string[];
+}
+
 export function AdminFinancialCommandClient({
   currentAdminUserId,
 }: {
@@ -86,21 +94,30 @@ export function AdminFinancialCommandClient({
   const [data, setData] = useState<AdminCommandData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [readiness, setReadiness] = useState<CeleWalletReadiness | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
     try {
       const res = await fetch("/api/admin/celewallet", { cache: "no-store" });
       const d = await res.json();
       if (!res.ok) {
         setError(d?.error || "Failed to load Admin Financial Command Centre.");
+        setErrorCode(typeof d?.code === "string" ? d.code : null);
+        setReadiness((d?.readiness as CeleWalletReadiness | undefined) ?? null);
+        setData(null);
       } else {
         setData(d.data);
+        setReadiness(null);
       }
     } catch {
       setError("Network error loading financial telemetry.");
+      setReadiness(null);
+      setData(null);
     } finally {
       setLoading(false);
     }
@@ -176,11 +193,102 @@ export function AdminFinancialCommandClient({
         </div>
       </div>
 
-      {error && <EcosystemErrorState title="Command Centre Alert" message={error} />}
       {notice && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">
           {notice}
         </div>
+      )}
+
+      {!loading && !data && readiness ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                  Infrastructure readiness
+                </p>
+                <h2 className="mt-1 text-lg font-bold text-slate-900">
+                  Ledger telemetry paused — configuration required
+                </h2>
+                <p className="mt-1 text-sm text-slate-700">
+                  {error ||
+                    "CeleWallet PostgreSQL is not reachable. The regulatory gate remains locked; this panel is readiness-only."}
+                </p>
+                {errorCode ? (
+                  <p className="mt-2 font-mono text-[11px] text-slate-500">code: {errorCode}</p>
+                ) : null}
+              </div>
+              <EcosystemStatusBadge tone="warning">
+                {readiness.regulatoryLock}
+              </EcosystemStatusBadge>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs text-slate-500">Environment</p>
+              <p className="mt-1 text-lg font-bold">{readiness.environment}</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs text-slate-500">Live financial gate</p>
+              <p className="mt-1 text-lg font-bold">{readiness.liveFinancialGate}</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs text-slate-500">CELEWALLET_DATABASE_URL</p>
+              <p className="mt-1 text-lg font-bold">
+                {readiness.checks.celewalletDatabaseUrl}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs text-slate-500">REDIS_URL</p>
+              <p className="mt-1 text-lg font-bold">{readiness.checks.redisUrl}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900">Service health checks</h3>
+              <ul className="mt-3 space-y-2">
+                {Object.entries(readiness.checks).map(([key, value]) => (
+                  <li
+                    key={key}
+                    className="flex items-start justify-between gap-3 border-b border-slate-100 py-2 text-sm last:border-0 dark:border-slate-800"
+                  >
+                    <span className="font-mono text-xs text-slate-500">{key}</span>
+                    <span
+                      className={
+                        value === "PRESENT" || value === "ENABLED"
+                          ? "font-medium text-emerald-700"
+                          : value === "MISSING" || value === "DISABLED"
+                            ? "font-medium text-amber-700"
+                            : "font-medium text-slate-700"
+                      }
+                    >
+                      {value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900">Operator guidance</h3>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">
+                {readiness.operatorGuidance.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p className="mt-4 text-xs text-slate-500">
+                Ledger monitoring, reconciliation, and maker-checker adjustments unlock after
+                CELEWALLET_DATABASE_URL points at isolated PostgreSQL 16 (AWS staging / AWS-1). Live
+                money stays gated separately.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {error && !readiness && (
+        <EcosystemErrorState title="Command Centre Alert" message={error} />
       )}
 
       {loading && !data ? (

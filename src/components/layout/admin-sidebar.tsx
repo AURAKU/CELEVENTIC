@@ -21,27 +21,39 @@ type NavSection = { title: string; items: NavItem[] };
 
 const adminSections: NavSection[] = [
   {
-    title: "Control Center",
+    title: "Global Command Centre",
     items: [
-      { href: "/admin", label: "Admin Control Center", icon: LayoutDashboard },
-      { href: "/admin/analytics", label: "Analytics & Reports", icon: BarChart3 },
+      { href: "/admin", label: "Command Centre", icon: LayoutDashboard },
+      { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/admin/integrations", label: "Integrations", icon: Key },
+    ],
+  },
+  {
+    title: "Ecosystem",
+    items: [
+      { href: "/admin/celewallet", label: "CeleWallet", icon: Shield },
+      { href: "/admin/payments", label: "CelePay / Payments", icon: CreditCard },
+      { href: "/admin/celecard", label: "CeleYou", icon: CeleYouMarkIcon },
+      { href: "/admin/celeyou/production", label: "CeleYou Production", icon: Cpu },
+      { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: Sparkles },
+      { href: "/admin/modules", label: "EventOS Modules", icon: Layers },
+      { href: "/admin/users", label: "CeleID / Users", icon: Users },
     ],
   },
   {
     title: "People & Events",
     items: [
-      { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/vendors", label: "Vendors", icon: Store },
       { href: "/admin/events", label: "Events", icon: Calendar },
     ],
   },
   {
-    title: "Templates & Content",
+    title: "Studio & Content",
     items: [
       { href: "/admin/experience", label: "Experience Engine", icon: Sparkles },
       { href: "/admin/invitation-templates", label: "Templates", icon: Palette },
       { href: "/admin/templates", label: "Event Templates", icon: Layers },
-      { href: "/admin/inspiration", label: "Inspiration Engine", icon: Sparkles },
+      { href: "/admin/inspiration", label: "Inspiration", icon: Sparkles },
       { href: "/admin/pages", label: "CMS Pages", icon: Eye },
       { href: "/admin/guides", label: "Celeventic Guide", icon: BookOpen },
       { href: "/admin/guides/coverage", label: "Guide Coverage", icon: BarChart3 },
@@ -55,21 +67,14 @@ const adminSections: NavSection[] = [
       { href: "/admin/invitation-orders", label: "Orders", icon: Mail },
       { href: "/admin/commerce", label: "Packages & Add-ons", icon: Settings },
       { href: "/admin/packages", label: "Event Packages", icon: Layers },
-      { href: "/admin/payments", label: "Payments", icon: CreditCard },
-      { href: "/admin/celewallet", label: "CeleWallet Financial Command", icon: Shield },
-      { href: "/admin/celecard", label: "CeleYou services", icon: CeleYouMarkIcon },
-      { href: "/admin/celeyou/production", label: "CeleYou Production Hub", icon: Cpu },
-      { href: "/admin/celecard/concierge", label: "CeleYou concierge", icon: Sparkles },
       { href: "/admin/music", label: "Music Library", icon: Music },
       { href: "/admin/revisions", label: "Revisions", icon: RefreshCw },
       { href: "/admin/reviews", label: "Reviews", icon: Star },
     ],
   },
   {
-    title: "System",
+    title: "Infrastructure",
     items: [
-      { href: "/admin/integrations", label: "Integrations & API", icon: Key },
-      { href: "/admin/modules", label: "EventOS Modules", icon: Layers },
       { href: "/admin/services", label: "Services", icon: Settings },
       { href: "/admin/security", label: "Security", icon: Shield },
       { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
@@ -105,7 +110,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
         <div className="min-w-0">
           <Logo variant="light" size="sm" />
           <p className="text-[10px] text-gold-400 mt-2 font-semibold tracking-wide uppercase">
-            Global Event Operating System
+            Celeventic Ecosystem OS
           </p>
         </div>
         <button
@@ -121,7 +126,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
       <nav className="flex-1 p-4 space-y-5 overflow-y-auto">
         {adminSections.map((section) => (
           <div key={section.title}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 mb-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400/90 px-3 mb-2">
               {section.title}
             </p>
             <div className="space-y-0.5">
@@ -132,6 +137,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
                     key={item.href + item.label}
                     href={item.href}
                     onClick={onClose}
+                    title={item.label}
                     className={cn(
                       "nav-item",
                       active ? "nav-active" : "text-slate-400 hover:text-white hover:bg-white/8"
