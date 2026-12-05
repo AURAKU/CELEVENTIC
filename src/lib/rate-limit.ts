@@ -53,6 +53,11 @@ export async function rateLimit(
 
   if (redis) {
     try {
+      // ioredis lazyConnect + enableOfflineQueue:false requires an explicit connect
+      // before the first command; otherwise high-risk financial endpoints fail closed.
+      if (redis.status === "wait") {
+        await redis.connect();
+      }
       const redisKey = `rl:v2:${key}`;
       const count = await redis.incr(redisKey);
       if (count === 1) {
