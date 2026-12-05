@@ -24,13 +24,14 @@ export function ConsumerHomeClient({
   profileHref?: string;
 }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-5 sm:max-w-5xl">
-      <header className="flex items-center justify-between gap-3">
+    <div className="mx-auto max-w-3xl space-y-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:max-w-5xl sm:space-y-5 sm:pb-6">
+      <header className="flex items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-gradient-to-br from-teal-50/80 via-white to-white px-4 py-3 dark:border-slate-800 dark:from-teal-950/30 dark:via-slate-950 dark:to-slate-950">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">Celeventic</p>
-          <h1 className="truncate text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-            Home
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0B8A83]">Celeventic</p>
+          <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white sm:text-2xl">
+            Hi, {summary.firstName || "there"}
           </h1>
+          <p className="text-[11px] text-slate-500">Your services · scan · messages · wallet</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -52,7 +53,7 @@ export function ConsumerHomeClient({
 
       <FinancialQuickActionsBar featureFlags={featureFlags} />
 
-      <AppLauncherGrid items={launcherItems} title="Your apps" />
+      <AppLauncherGrid items={launcherItems} title="Services" />
 
       <HomeNotificationsPanel />
 

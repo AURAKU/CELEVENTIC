@@ -575,8 +575,8 @@ export function MessagesClient() {
   const activeMeta = threads.find((t) => t.threadId === activeThread);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className={`space-y-4 ${activeThread ? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-white max-lg:p-3 max-lg:dark:bg-slate-950" : ""}`}>
+      <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${activeThread ? "max-lg:hidden" : ""}`}>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-slate-900 dark:text-white">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700 border border-teal-200/70">
@@ -648,7 +648,7 @@ export function MessagesClient() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem]">
+      <div className={`grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem] ${activeThread ? "max-lg:h-[calc(100dvh-1.5rem)] max-lg:grid-rows-1" : ""}`}>
         <Card
           className={`lg:col-span-2 flex flex-col min-h-0 ${
             activeThread ? "hidden lg:flex" : "flex"
@@ -744,7 +744,7 @@ export function MessagesClient() {
         </Card>
 
         <Card
-          className={`lg:col-span-3 flex flex-col min-h-[70vh] lg:min-h-0 ${
+          className={`lg:col-span-3 flex flex-col min-h-[70vh] lg:min-h-0 max-lg:min-h-0 max-lg:h-full max-lg:rounded-none max-lg:border-0 max-lg:shadow-none ${
             activeThread ? "flex" : "hidden lg:flex"
           }`}
         >
