@@ -1,0 +1,38 @@
+✔ 01. Balanced journal posting posts atomically and updates balances (332.500375ms)
+✔ 02. Unbalanced journal rejected by both service and PostgreSQL commit trigger (8.6885ms)
+✔ 03. Unauthorized LIVE financial posting rejected fail-closed (38.456375ms)
+✔ 04. Insufficient funds rejected by service and PostgreSQL non-negative CHECK (55.262834ms)
+✔ 05. Multi-workload concurrent double-spend attempts allow exact funds only (1468.995541ms)
+✔ 06. Duplicate idempotency key replays cleanly without double debit (52.1645ms)
+✔ 07. Same idempotency key with altered payload rejected (409 mismatch) (0.712333ms)
+✔ 08. Cross-currency journal posting rejected by service and PostgreSQL trigger (3.783375ms)
+✔ 09. Cross-account transaction receipt access denied (403) (2.907042ms)
+✔ 10. Sandbox and LIVE ledger accounts cannot mix in the same journal (7.829209ms)
+✔ 11. Reversal restores exact balances and updates authoritative receipt status (146.417042ms)
+✔ 12. Duplicate reversal blocked by service and PostgreSQL partial unique index (1.305625ms)
+✔ 13. Reserved balance transitions (AVAILABLE -> RESERVED -> AVAILABLE) (17.011792ms)
+✔ 14. Restricted bucket blocks outgoing spend (42.748583ms)
+✔ 15. Pending balance settles cleanly into Available (48.012875ms)
+✔ 16. Zero-fee internal P2P transfer applies zero platform transfer fee (0.175333ms)
+✔ 17. External payment rails never misrepresent unavoidable charges as free (0.157916ms)
+✔ 18. Concurrent A<->B and fan-in transfers execute cleanly without deadlock or lost updates (369.515167ms)
+✔ 19. Rolled-back transaction leaves zero orphan journal entries or balance changes (3.016125ms)
+✔ 20. Invalid transaction state transitions blocked and network timeouts enter UNKNOWN_OUTCOME (0.188041ms)
+✔ 21. Durable transactional outbox replay orders events monotonically by stream_seq (1.542ms)
+✔ 22. Duplicate outbox event consumption suppressed idempotently (2.174542ms)
+✔ 23. Full PostgreSQL balance-to-journal & trial balance reconciliation passes 100% (5.089792ms)
+✔ 24. Payment PIN single-use authorization token replay rejected (51.45175ms)
+✔ 25. Expired Payment PIN authorization token rejected (37.725583ms)
+✔ 26. Recipient substitution blocked when token bound to a different user (38.10425ms)
+✔ 27. Posted journals, lines, and audit logs are immutable against UPDATE or DELETE (3.241083ms)
+✔ 28. Maker-checker blocks self-approval and allows independent checker approval (10.011334ms)
+✔ 29. Financial account deletion protection blocks hard delete when CeleWallet history exists (46.711208ms)
+✔ 30. Real PostgreSQL 16 pg_dump & populated restore preserves exact balances and passes reconciliation (474.586625ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4797.231584
