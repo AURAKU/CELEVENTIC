@@ -7,8 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import { CelePocketMemoryPanel } from "@/components/celepocket/celepocket-memory-panel";
+import { CelePocketTasksPanel } from "@/components/celepocket/celepocket-tasks-panel";
 
-type Tab = "home" | "configure" | "trust" | "workspace";
+type Tab = "home" | "configure" | "trust" | "workspace" | "memory" | "tasks";
 
 const AVATARS = [
   { id: "spark", label: "Spark" },
@@ -123,6 +125,8 @@ export function CelePocketOnboardingClient() {
         [
           ["home", "Command"],
           ["workspace", "Workspace"],
+          ["memory", "Memory"],
+          ["tasks", "Tasks"],
           ["configure", "Identity"],
           ["trust", "Trust"],
         ] as const
@@ -156,7 +160,7 @@ export function CelePocketOnboardingClient() {
               {onboarded ? assistantName : "Meet your assistant"}
             </h1>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-              Personal intelligence · not a generic chatbot · CP-1 foundations
+              Personal intelligence · CP-1 identity · CP-2 memory · CP-3 tasks
             </p>
           </div>
           {onboarded ? <Badge variant="secondary">Configured</Badge> : <Badge variant="outline">Setup</Badge>}
@@ -208,17 +212,22 @@ export function CelePocketOnboardingClient() {
               </div>
               <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
                 <li>Personality: {personality}</li>
-                <li>Memory: {allowMemory ? "consented (CP-2 will enforce inspect/delete)" : "off"}</li>
+                <li>Memory: {allowMemory ? "consented — review under Memory" : "off"}</li>
                 <li>Proactive: {allowProactive ? "allowed with approval" : "off"}</li>
                 <li>Timezone: {timezone}</li>
               </ul>
               <p className="text-[11px] text-slate-500">
-                CP-2–11 (memory runtime, calendar, email, voice chat, briefings, tools) are prepared but not
-                simulated here.
+                CP-4+ (calendar, email, voice chat, briefings, tools) remain prepared — not simulated.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="button" className="min-h-[44px]" onClick={() => setTab("configure")}>
                   Edit identity
+                </Button>
+                <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("memory")}>
+                  Memory
+                </Button>
+                <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("tasks")}>
+                  Tasks
                 </Button>
                 <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("trust")}>
                   Open Trust Centre
@@ -236,29 +245,29 @@ export function CelePocketOnboardingClient() {
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
           <p className="text-sm font-semibold text-slate-900 dark:text-white">Personal assistant workspace</p>
           <p className="text-xs text-slate-500">
-            Only CP-1 identity/Trust Centre is operational. Later modules stay honest — not fabricated.
+            CP-1–3 operational on this preview. Calendar/email/voice remain honest placeholders.
           </p>
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ["Conversation", "CP-6+", false],
-                ["Daily briefing", "CP-7", false],
-                ["Calendar", "CP-4", false],
-                ["Tasks", "CP-3", false],
-                ["Reminders", "CP-3", false],
-                ["Connected accounts", "CP-5", false],
-                ["Assistant activity", "CP-2+", false],
-                ["Memory", "CP-2", false],
-                ["Permissions", "CP-1", true],
-                ["Trust Centre", "CP-1", true],
+                ["Conversation", "CP-6+", false, null],
+                ["Daily briefing", "CP-7", false, null],
+                ["Calendar", "CP-4", false, null],
+                ["Tasks", "CP-3", true, "tasks"],
+                ["Reminders", "CP-3", true, "tasks"],
+                ["Connected accounts", "CP-5", false, null],
+                ["Assistant activity", "CP-8", false, null],
+                ["Memory", "CP-2", true, "memory"],
+                ["Permissions", "CP-1", true, "configure"],
+                ["Trust Centre", "CP-1", true, "trust"],
               ] as const
-            ).map(([label, gate, open]) => (
+            ).map(([label, gate, open, target]) => (
               <button
                 key={label}
                 type="button"
                 disabled={!open}
                 onClick={() => {
-                  if (label === "Permissions" || label === "Trust Centre") setTab(label === "Trust Centre" ? "trust" : "configure");
+                  if (target) setTab(target);
                 }}
                 className={`min-h-[72px] rounded-2xl border px-3 py-2 text-left ${
                   open
@@ -275,6 +284,10 @@ export function CelePocketOnboardingClient() {
           </div>
         </section>
       ) : null}
+
+      {tab === "memory" ? <CelePocketMemoryPanel allowMemory={allowMemory} /> : null}
+
+      {tab === "tasks" ? <CelePocketTasksPanel timezone={timezone} /> : null}
 
       {tab === "configure" ? (
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
@@ -394,7 +407,7 @@ export function CelePocketOnboardingClient() {
           </div>
           <label className="flex min-h-[44px] items-center gap-2 text-sm">
             <input type="checkbox" checked={allowMemory} onChange={(e) => setAllowMemory(e.target.checked)} />
-            Allow personal memory (inspectable / deletable in CP-2)
+            Allow personal memory (inspect / edit / export / delete under Memory)
           </label>
           <label className="flex min-h-[44px] items-center gap-2 text-sm">
             <input type="checkbox" checked={allowProactive} onChange={(e) => setAllowProactive(e.target.checked)} />

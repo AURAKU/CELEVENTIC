@@ -6,7 +6,7 @@ import { CelePocketOnboardingClient } from "./celepocket-onboarding-client";
 export const dynamic = "force-dynamic";
 
 /**
- * CelePocket CP-1 — persistent assistant identity & privacy onboarding.
+ * CelePocket CP-1–3 — identity, memory/privacy, and personal tasks (preview-gated).
  * No autonomous tool execution. Preview flag required.
  */
 export default async function CelePocketPage() {

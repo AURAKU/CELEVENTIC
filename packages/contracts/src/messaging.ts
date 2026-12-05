@@ -22,6 +22,10 @@ export const CELEME_API = {
 
 export const CELEPOCKET_API = {
   profile: "/api/v2/celepocket/profile",
+  memory: "/api/v2/celepocket/memory",
+  memoryExport: "/api/v2/celepocket/memory/export",
+  memoryDisable: "/api/v2/celepocket/memory/disable",
+  tasks: "/api/v2/celepocket/tasks",
 } as const;
 
 export interface CelePocketProfileDto {

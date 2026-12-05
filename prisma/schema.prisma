@@ -2236,7 +2236,85 @@ model CelePocketAssistantProfile {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
+  memories CelePocketMemory[]
+  tasks    CelePocketTask[]
+
   @@map("celepocket_assistant_profiles")
+}
+
+/// CelePocket CP-2 — user-approved personal memory (tenant-isolated, inspectable).
+model CelePocketMemory {
+  id              String    @id @default(cuid())
+  userId          String
+  /// EXPLICIT | LEARNED | PREFERENCE
+  kind            String
+  /// USER_ENTRY | ASSISTANT_INFERRED | IMPORT | SYSTEM
+  source          String    @default("USER_ENTRY")
+  title           String?
+  content         String
+  /// NORMAL | SENSITIVE — sensitive is redacted in list previews
+  sensitivity     String    @default("NORMAL")
+  provenanceJson  String    @default("{}")
+  /// Explicit consent that this row may exist (mirrors profile allowMemory at write time)
+  consentGranted  Boolean   @default(true)
+  /// Separate explicit flag — never used for model training without this
+  allowModelTrain Boolean   @default(false)
+  expiresAt       DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile CelePocketAssistantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, deletedAt, createdAt])
+  @@index([userId, kind])
+  @@map("celepocket_memories")
+}
+
+/// CelePocket CP-2 audit trail for memory mutations (separate from global AuditAction enum).
+model CelePocketMemoryAudit {
+  id        String   @id @default(cuid())
+  userId    String
+  memoryId  String?
+  /// CREATE | UPDATE | DELETE | EXPORT | DISABLE | PURGE | RETENTION
+  action    String
+  detailsJson String @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("celepocket_memory_audits")
+}
+
+/// CelePocket CP-3 — personal tasks / reminders (no fabricated completion of external work).
+model CelePocketTask {
+  id              String    @id @default(cuid())
+  userId          String
+  title           String
+  notes           String?
+  /// LOW | NORMAL | HIGH | URGENT
+  priority        String    @default("NORMAL")
+  /// OPEN | IN_PROGRESS | DONE | CANCELLED
+  status          String    @default("OPEN")
+  dueAt           DateTime?
+  /// ISO timezone for dueAt interpretation
+  timezone        String    @default("Africa/Accra")
+  /// RRULE-lite JSON or null — durable recurrence config
+  recurrenceJson  String?
+  /// DAILY | WEEKLY | MONTHLY | YEARLY planning bucket (optional)
+  planningHorizon String?
+  parentTaskId    String?
+  idempotencyKey  String?
+  completedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile CelePocketAssistantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, status, dueAt])
+  @@index([userId, deletedAt])
+  @@map("celepocket_tasks")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
