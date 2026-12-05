@@ -50,6 +50,17 @@ Never commit secrets. For PostgreSQL URLs the diagnostic printer withholds the c
 
 Manual SQL applications (e.g. lab `executescript` for COM-2) must be reconciled: either the migration folder is the source of truth and the live DB already contains those tables (verify), or re-apply only missing statements transactionally on a backup clone first.
 
+## 3b. Linux remote / AWS compatibility
+
+The resolver is **SQLite-file specific**. On remote Linux or AWS:
+
+- Prefer absolute `file:/var/lib/celeventic/dev.db` (no spaces) or PostgreSQL `postgresql://…`.
+- Do **not** rely on macOS path quirks or `/tmp/cele-db` symlinks in production.
+- PostgreSQL: leave `DATABASE_URL` untouched by file rewrites (`resolveDatabaseUrl` returns non-file URLs as-is).
+- Container WORKDIR must not invent a second empty `dev.db`; mount the volume that owns the canonical file.
+
+This path helper is **not** a substitute for PostgreSQL migrate deploy + rehearsal.
+
 ## 4. SQLite (dev/Hostinger) vs PostgreSQL (AWS target)
 
 | Concern | SQLite | PostgreSQL 16 |

@@ -88,7 +88,10 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-EVT-OUTBOX-ACC | Outbox persist≠deliver + tenant isolation | P0 | Extended tests | realtime-bus PENDING vs PUBLISHED | phase1-outbox-and-security.integration | feature | IMPLEMENTED — LOCAL TEST PASS | Worker chaos / multi-instance pending staging |
 | CEL-AWS-001 | AWS-1 transition prep (no provision) | P0 | Checklist | AWS1_TRANSITION_CHECKLIST_2026-12-05 | n/a | feature | PREP ONLY | Owner account registration; no apply |
 | CEL-MOB-001 | MOB-1 lightweight continuation | P1 | Docs | MOB1_LIGHTWEIGHT_CONTINUATION | n/a | feature | PREP ONLY | No heavy SDK on constrained disk |
-| CEL-CP-041 | CP-4/5 calendar+email | P2 | Prep only | CELEPOCKET_CP4_CP5_PREP | n/a | feature | PREP ONLY | No simulated connections |
+| CEL-CP-041 | CP-4 local calendar foundations | P1 | Implemented on feature | celepocket_calendar_* + calendar.service + UI/API | cp4-calendar.test | feature | IMPLEMENTED — LOCAL TEST PASS | Google/MS DISCONNECTED; CP-5 email still prep |
+| CEL-COM-004-ARCH | COM-4 sandbox checkout architecture | P0 | Spec | COM4_CHECKOUT_SANDBOX_ARCHITECTURE.md | n/a | feature | PREP — GATE | No live payments; impl after COM-1–3 acceptance |
+| CEL-TIX-005-ARCH | TIX-5 entitlement engine architecture | P0 | Spec | TIX5_ENTITLEMENT_ENGINE_ARCHITECTURE.md | n/a | feature | PREP — GATE | Presentation ≠ admission |
+| CEL-ACC-COM-TIX | COM-1–3 / TIX-1–4 local acceptance suites | P0 | Tests | com1-3-acceptance + tix1-4-acceptance | PASS local | feature | TESTED — NOT OWNER-ACCEPTED | Browser auth deferred to AWS |
 | CEL-REG-ECO | Ecosystem progress register | P0 | Progress | `docs/progress/ECOSYSTEM_PROGRESS_REGISTER.md` | evidence-derived | feature | ACTIVE | Distinguishes implemented/tested/accepted/deployed |
 | CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Domain sidebar + status honesty | admin-sidebar; operational-status | unit | `7cb656d2` | IMPLEMENTED | Private CeleMe/Pocket not exposed |
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |

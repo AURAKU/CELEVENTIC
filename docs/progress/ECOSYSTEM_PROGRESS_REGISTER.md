@@ -15,8 +15,9 @@
 | CelePocket | CP-3 | this train | Tasks, reminders, recurrence, horizons, idempotency | same test PASS | Unauth gate screenshots | Pending | Owner-scoped tasks | Preview flag | Not deployed | Push notifications not wired; calendar/email deferred | CP-4/5 prep doc only |
 | CelePay | Readiness | `7502302f` | Honesty / readiness UI only | Route present | N/A | N/A | Live money blocked | PG16 + Redis + REG | Not operational | Must not confuse with live product | Phase 10.3 gate |
 | CeleWallet | Sandbox | prior 10.2 | Sandbox ledger paths | PG lab prior | Partial | Partial | REG gates | PG16 + Redis | Sandbox only | Live money blocked | 10.2G / REG |
-| CeleMarket | COM-1→3 | this train | Merchant+storefront+retail catalog+shop discovery (local) | com1 + com2-retail-catalog PASS | Pending | Pending | Inventory server-authoritative; no fake ratings | CeleID/Vendor/CeleMe/media | Not deployed | COM-4 cart/checkout gated; cropper UX partial | **COM-4 gate** |
-| CeleTickets | TIX-1→4 | this train | Typed offers + venue layouts/holds + Ticket Studio shell + My Tickets | tix1 + tix2-venue-seats PASS | Pending | Pending | Seat holds authoritative; design≠credentials | Ticket ledger + Studio | Not deployed | Wallet passes / TIX-5+ access switching gated | **TIX-5+ gate / browser** |
+| CeleMarket | COM-1→3 | this train | Merchant+storefront+retail catalog+shop discovery (local) | com1-3-acceptance + com2 PASS | Pending (AWS) | Pending | Inventory server-authoritative; no fake ratings | CeleID/Vendor/CeleMe/media | Not deployed | Saved products missing; cropper partial; COM-4 gated | **COM-4 sandbox after acceptance** |
+| CeleTickets | TIX-1→4 | this train | Typed offers + venue layouts/holds + Ticket Studio shell + My Tickets | tix1-4-acceptance + tix2 PASS | Pending (AWS) | Pending | Seat holds authoritative; design≠credentials; QR preserved | Ticket ledger + Studio | Not deployed | Wallet/NFC / TIX-5 entitlements gated | **TIX-5 architecture → impl gate** |
+| CelePocket | CP-1→4 | this train | Memory/tasks + **local calendar** | cp4-calendar PASS | Pending | Pending | External calendars DISCONNECTED | Preview flag | Not deployed | OAuth Google/MS not wired | **CP-5 email prep / AWS acceptance** |
 | AWS-1 | Prep | this train | Transition checklist + prior Terraform validate; **apply blocked** | validate prior PASS | n/a | n/a | n/a | Owner AWS account + PG16 | Not provisioned | Hostinger stays live | **Owner registration → no apply yet** |
 | MOB-1 | Foundations | this train | Lightweight continuation doc; no heavy SDK install | n/a | n/a | n/a | n/a | Cloud/EAS later | Not built | Disk ~6 GiB | No WebView; defer fat installs |
 | Database | P0 URL/baseline | this train | resolve-database-url + SQLite baseline doc | resolve-database-url.test + integrity script | n/a | n/a | Path rewrite prevents Error 14 class | SQLite local; PG AWS | Not deployed | Root decoy `dev.db`; P3005 baseline discipline | Isolated migrate + PG rehearsal |
@@ -38,10 +39,12 @@
 | **COM-2 / TIX-2** | Implemented + local tests PASS | Conditional deps met on feature branch (not owner-accepted/deployed) |
 | **COM-3 / TIX-3 / TIX-4** | Implemented locally | Browser/security acceptance pending |
 | **COM-4 / TIX-5+** | Subsequent gates | Do not bypass |
-| **CP-4 / CP-5** | Prep docs only | No simulated calendar/email connections |
-| **AWS-1** | Prep only | No provision; Hostinger unchanged |
-| **MOB-1** | Lightweight docs | No fat native installs on full disk |
+| **CP-4** | Local calendar implemented + tested | External providers disconnected |
+| **CP-5** | Prep only | No simulated email connections |
+| **COM-4 / TIX-5** | Architecture docs | Sandbox/entitlement impl gated |
+| **AWS-1** | Prep only | **Owner account registration is P0** — no provision; Hostinger unchanged |
+| **MOB-1** | Contracts + capability boundaries | No fat native installs on full disk |
 
 Do not rename live routes for provisional CeleMarket / CeleTickets / CeleStudio branding.
 
-**Reported HEAD `e5e4f064`:** ancestor of commerce/ticketing train — always resolve `git rev-parse HEAD`.
+**Always resolve `git rev-parse HEAD`** — reported tips go stale.

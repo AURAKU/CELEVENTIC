@@ -2540,8 +2540,9 @@ model CelePocketAssistantProfile {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  memories CelePocketMemory[]
-  tasks    CelePocketTask[]
+  memories       CelePocketMemory[]
+  tasks          CelePocketTask[]
+  calendarEvents CelePocketCalendarEvent[]
 
   @@map("celepocket_assistant_profiles")
 }
@@ -2624,6 +2625,59 @@ model CelePocketTask {
   @@index([userId, remindAt])
   @@index([userId, deletedAt])
   @@map("celepocket_tasks")
+}
+
+/// CelePocket CP-4 — local personal calendar (no simulated external sync).
+model CelePocketCalendarEvent {
+  id             String    @id @default(cuid())
+  userId         String
+  /// EVENT | APPOINTMENT | MEETING
+  kind           String    @default("EVENT")
+  title          String
+  notes          String?
+  location       String?
+  startsAt       DateTime
+  endsAt         DateTime
+  allDay         Boolean   @default(false)
+  /// IANA timezone
+  timezone       String    @default("Africa/Accra")
+  /// RRULE-lite JSON or null
+  recurrenceJson String?
+  /// Link to CP-3 task when synchronized
+  linkedTaskId   String?
+  /// PRIVATE | STANDARD — PRIVATE hidden from shared surfaces
+  privacy        String    @default("PRIVATE")
+  idempotencyKey String?
+  cancelledAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  profile CelePocketAssistantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, startsAt, endsAt])
+  @@index([userId, cancelledAt])
+  @@map("celepocket_calendar_events")
+}
+
+/// Provider account stubs for Google/Microsoft — never mark CONNECTED without OAuth.
+model CelePocketCalendarAccount {
+  id           String    @id @default(cuid())
+  userId       String
+  /// GOOGLE | MICROSOFT | LOCAL
+  provider     String
+  /// DISCONNECTED | PENDING_CONSENT | CONNECTED | ERROR
+  status       String    @default("DISCONNECTED")
+  scopesJson   String    @default("[]")
+  /// Encrypted token blob placeholder — unused until OAuth authorized
+  secretRef    String?
+  lastSyncAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, provider])
+  @@index([userId, status])
+  @@map("celepocket_calendar_accounts")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
