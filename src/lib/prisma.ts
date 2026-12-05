@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { applyResolvedDatabaseUrlEnv } from "@/lib/db/resolve-database-url";
 import {
   applySqlitePragmas,
   assertSqliteSingleWriterDeployment,
@@ -7,21 +8,23 @@ import {
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
   prismaSqliteReady: Promise<void> | undefined;
+  databaseUrlDiagnostic?: string;
 };
 
 /**
- * Local preview / `ALLOW_DEV_RUNTIME=1` must be able to open a gift wallet even
- * when `.env` was never copied. SQLite path is schema-relative (`prisma/dev.db`).
+ * Normalize DATABASE_URL before PrismaClient construction.
+ * Fixes SQLite Error 14 from `file:./prisma/dev.db` (schema-relative double path)
+ * and empty/missing local URLs. Never logs non-file connection strings.
  */
-function ensureLocalDatabaseUrl() {
-  if (process.env.DATABASE_URL?.trim()) return;
-  const allowDev =
-    process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_RUNTIME === "1";
-  if (!allowDev) return;
-  process.env.DATABASE_URL = "file:./dev.db";
+const resolvedDb = applyResolvedDatabaseUrlEnv(process.env);
+globalForPrisma.databaseUrlDiagnostic = resolvedDb.diagnostic;
+if (
+  process.env.NODE_ENV !== "production" &&
+  process.env.CELEVENTIC_LOG_DB_PATH === "1" &&
+  resolvedDb.notes.length
+) {
+  console.info("[db]", resolvedDb.diagnostic, resolvedDb.notes.join("; "));
 }
-
-ensureLocalDatabaseUrl();
 
 function applySqliteSocketTimeout() {
   const url = process.env.DATABASE_URL?.trim();
@@ -88,4 +91,9 @@ if (!globalForPrisma.prismaSqliteReady) {
       console.error("[sqlite] pragma setup failed", error);
     }
   });
+}
+
+/** Safe diagnostic for operators (`CELEVENTIC_LOG_DB_PATH=1` for notes). */
+export function getDatabaseUrlDiagnostic(): string {
+  return globalForPrisma.databaseUrlDiagnostic ?? resolvedDb.diagnostic;
 }

@@ -143,6 +143,38 @@ test("Transactional outbox persists durably, suppresses duplicate idempotency ke
   assert.equal(afterDlq.events[0].streamSeq, second.event.streamSeq);
 });
 
+test("Persistence is not delivery — PENDING outbox rows stay undelivered until published", async () => {
+  const channel = userChannel("user_persist_vs_deliver");
+  const enqueued = await enqueueOutboxEvent(
+    {
+      domain: "messaging",
+      eventType: "message.created",
+      channel,
+      recipientUserId: "user_persist_vs_deliver",
+      idempotencyKey: `persist:${Date.now()}`,
+      payload: { conversationId: "conv_persist", preview: "stored only" },
+    },
+    { db, publishImmediately: false }
+  );
+  assert.equal(enqueued.deduplicated, false);
+  assert.equal(enqueued.event.status, "PENDING");
+
+  // Durable row exists for replay, but must not be treated as real-time delivered
+  const row = await db.ecosystemOutboxEvent.findUnique({
+    where: { streamSeq: enqueued.event.streamSeq },
+  });
+  assert.ok(row);
+  assert.equal(row!.status, "PENDING");
+  assert.notEqual(row!.status, "PUBLISHED");
+
+  // Tenant isolation: other channel cursor must not see this event
+  const other = await readOutboxEventsAfterCursor(
+    { channel: userChannel("user_other_tenant"), afterStreamSeq: 0, limit: 50 },
+    db
+  );
+  assert.ok(!other.events.some((e) => e.streamSeq === enqueued.event.streamSeq));
+});
+
 test("SSE connection limiter enforces per-user concurrent stream cap and cleans up on release", () => {
   const uid = "user_sse_cap_test";
   for (let i = 0; i < MAX_CONCURRENT_SSE_PER_USER; i++) {

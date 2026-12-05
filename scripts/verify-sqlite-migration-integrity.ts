@@ -24,6 +24,12 @@ const REQUIRED_TABLES = [
   "celepocket_tasks",
   "commerce_merchants",
   "commerce_storefronts",
+  "commerce_products",
+  "commerce_product_variants",
+  "commerce_inventory",
+  "ticket_venue_layouts",
+  "ticket_venue_seats",
+  "ticket_seat_holds",
 ];
 
 const MIGRATION_FOLDERS = [
@@ -35,6 +41,7 @@ const MIGRATION_FOLDERS = [
   "20261205210000_cp3_task_reminders",
   "20261205220000_com1_tix1_foundations",
   "20261205230000_celeme_thread_read_states",
+  "20261205240000_com2_catalog_tix2_venues",
 ];
 
 function sqlite(dbPath: string, sql: string) {

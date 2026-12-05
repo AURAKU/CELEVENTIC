@@ -84,6 +84,11 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-TIX-003 | TIX-3 Ticket Studio foundations | P1 | Implemented on feature | `/dashboard/ticketing/studio` + CeleStudio builder reuse + security separation | manual + studio routes | feature | IMPLEMENTED — LOCAL (canvas reuse) | Wallet pass issuance not claimed |
 | CEL-TIX-004 | TIX-4 interactive digital ticket UX | P1 | Implemented on feature | `/tickets/my`, `/tickets/orders/[orderId]` | ownership queries | feature | IMPLEMENTED — LOCAL (browser pending) | Access switching TIX-5+ gated |
 | CEL-COM-004 | COM-4 cart/checkout/orders | P0 | Gated | contracts only | — | — | SUBSEQUENT GATE | No bypass; reuse Pay + ledger |
+| CEL-DB-014 | SQLite DATABASE_URL Error 14 + baseline discipline | P0 | Implemented on feature | resolve-database-url + prisma bootstrap + baseline doc | resolve-database-url.test + verify-sqlite-migration-integrity | feature | IMPLEMENTED — LOCAL TEST PASS | PG migrate rehearsal still AWS-gated |
+| CEL-EVT-OUTBOX-ACC | Outbox persist≠deliver + tenant isolation | P0 | Extended tests | realtime-bus PENDING vs PUBLISHED | phase1-outbox-and-security.integration | feature | IMPLEMENTED — LOCAL TEST PASS | Worker chaos / multi-instance pending staging |
+| CEL-AWS-001 | AWS-1 transition prep (no provision) | P0 | Checklist | AWS1_TRANSITION_CHECKLIST_2026-12-05 | n/a | feature | PREP ONLY | Owner account registration; no apply |
+| CEL-MOB-001 | MOB-1 lightweight continuation | P1 | Docs | MOB1_LIGHTWEIGHT_CONTINUATION | n/a | feature | PREP ONLY | No heavy SDK on constrained disk |
+| CEL-CP-041 | CP-4/5 calendar+email | P2 | Prep only | CELEPOCKET_CP4_CP5_PREP | n/a | feature | PREP ONLY | No simulated connections |
 | CEL-REG-ECO | Ecosystem progress register | P0 | Progress | `docs/progress/ECOSYSTEM_PROGRESS_REGISTER.md` | evidence-derived | feature | ACTIVE | Distinguishes implemented/tested/accepted/deployed |
 | CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Domain sidebar + status honesty | admin-sidebar; operational-status | unit | `7cb656d2` | IMPLEMENTED | Private CeleMe/Pocket not exposed |
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |
