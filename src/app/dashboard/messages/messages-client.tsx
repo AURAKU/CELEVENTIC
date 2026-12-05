@@ -55,6 +55,8 @@ interface MessageRow {
   isRead?: boolean;
   reactions?: Array<{ userId: string; emoji: string }>;
   sender: { id: string; name: string; role: string };
+  /** Client-only optimistic state — never shown as delivered until server confirms */
+  clientStatus?: "pending" | "failed" | "sent";
 }
 
 interface ContactRow {
@@ -110,9 +112,19 @@ export function MessagesClient() {
   const [newGroupName, setNewGroupName] = useState("");
   const [addMemberUserId, setAddMemberUserId] = useState("");
   const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [waveform, setWaveform] = useState<number[]>(() => Array.from({ length: 24 }, () => 4));
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [threadSearch, setThreadSearch] = useState("");
+  const [searchHits, setSearchHits] = useState<Array<{ id: string; body: string; createdAt: string; sender: { name: string } }>>([]);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryItems, setGalleryItems] = useState<Array<{ messageId: string; attachmentId: string; createdAt: string }>>([]);
   const [peerPresence, setPeerPresence] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordSecondsRef = useRef(0);
+  const uploadXhrRef = useRef<XMLHttpRequest | null>(null);
   const [returnTarget, setReturnTarget] = useState<{
     recipientHandle: string;
     recipientDisplayName: string;
@@ -272,65 +284,123 @@ export function MessagesClient() {
     return () => window.clearTimeout(handle);
   }, [composeOpen, discoverQuery]);
 
-  async function uploadAttachment(file: File) {
+  function uploadAttachment(file: File) {
     setUploading(true);
+    setUploadProgress(0);
     setActionNotice(null);
-    try {
-      const form = new FormData();
-      form.set("file", file);
-      if (activeThread) form.set("threadId", activeThread);
-      const res = await fetch("/api/v2/media/upload", { method: "POST", body: form });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        setActionNotice(d.error || "Attachment upload failed");
-        setPendingAttachmentId(null);
-        return;
-      }
-      setPendingAttachmentId(d.data.id);
-      if (d.data.scanStatus === "PENDING_SCAN") {
-        setActionNotice("Attachment uploaded and awaiting security screening before delivery.");
-      }
-    } catch {
-      setActionNotice("Network error uploading attachment");
-    } finally {
+    const form = new FormData();
+    form.set("file", file);
+    if (activeThread) form.set("threadId", activeThread);
+
+    const xhr = new XMLHttpRequest();
+    uploadXhrRef.current = xhr;
+    xhr.open("POST", "/api/v2/media/upload");
+    xhr.upload.onprogress = (evt) => {
+      if (!evt.lengthComputable) return;
+      setUploadProgress(Math.round((evt.loaded / evt.total) * 100));
+    };
+    xhr.onload = () => {
+      uploadXhrRef.current = null;
       setUploading(false);
-    }
+      setUploadProgress(null);
+      try {
+        const d = JSON.parse(xhr.responseText) as {
+          success?: boolean;
+          error?: string;
+          data?: { id: string; scanStatus?: string };
+        };
+        if (xhr.status >= 400 || !d.success || !d.data?.id) {
+          setActionNotice(d.error || "Attachment upload failed");
+          setPendingAttachmentId(null);
+          return;
+        }
+        setPendingAttachmentId(d.data.id);
+        if (d.data.scanStatus === "PENDING_SCAN") {
+          setActionNotice("Attachment uploaded and awaiting security screening before delivery.");
+        }
+      } catch {
+        setActionNotice("Upload response invalid");
+      }
+    };
+    xhr.onerror = () => {
+      uploadXhrRef.current = null;
+      setUploading(false);
+      setUploadProgress(null);
+      setActionNotice("Network error uploading attachment");
+    };
+    xhr.onabort = () => {
+      uploadXhrRef.current = null;
+      setUploading(false);
+      setUploadProgress(null);
+      setActionNotice("Upload cancelled");
+    };
+    xhr.send(form);
+  }
+
+  function cancelUpload() {
+    uploadXhrRef.current?.abort();
   }
 
   async function sendReply() {
     if (!activeThread || (!reply.trim() && !pendingAttachmentId)) return;
+    const bodyText = reply.trim() || "(attachment)";
+    const optimisticId = `pending:${Date.now()}`;
+    const optimistic: MessageRow = {
+      id: optimisticId,
+      body: bodyText,
+      createdAt: new Date().toISOString(),
+      attachmentId: pendingAttachmentId,
+      replyToMessageId: replyToId,
+      clientStatus: "pending",
+      sender: { id: "me", name: "You", role: "USER" },
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    setReply("");
+    const attachmentSnapshot = pendingAttachmentId;
+    const replySnapshot = replyToId;
+    setPendingAttachmentId(null);
+    setReplyToId(null);
     setSending(true);
+
     const active = threads.find((t) => t.threadId === activeThread);
-    const res = await fetch("/api/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        active?.leadId
-          ? {
-              body: reply.trim() || "(attachment)",
-              leadId: active.leadId,
-              attachmentId: pendingAttachmentId ?? undefined,
-              replyToMessageId: replyToId ?? undefined,
-            }
-          : {
-              body: reply.trim() || "(attachment)",
-              threadId: activeThread,
-              recipientId: active?.otherParty.id,
-              attachmentId: pendingAttachmentId ?? undefined,
-              replyToMessageId: replyToId ?? undefined,
-            }
-      ),
-    });
-    setSending(false);
-    if (res.ok) {
-      setReply("");
-      setPendingAttachmentId(null);
-      setReplyToId(null);
-      await loadThread(activeThread, 1, false);
-      await loadThreads();
-    } else {
-      const d = await res.json().catch(() => ({}));
-      setActionNotice(d.error || "Unable to send message.");
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          active?.leadId
+            ? {
+                body: bodyText,
+                leadId: active.leadId,
+                attachmentId: attachmentSnapshot ?? undefined,
+                replyToMessageId: replySnapshot ?? undefined,
+              }
+            : {
+                body: bodyText,
+                threadId: activeThread,
+                recipientId: active?.otherParty.id,
+                attachmentId: attachmentSnapshot ?? undefined,
+                replyToMessageId: replySnapshot ?? undefined,
+              }
+        ),
+      });
+      setSending(false);
+      if (res.ok) {
+        await loadThread(activeThread, 1, false);
+        await loadThreads();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setMessages((prev) =>
+          prev.map((m) => (m.id === optimisticId ? { ...m, clientStatus: "failed" as const } : m))
+        );
+        setActionNotice(d.error || "Unable to send message.");
+      }
+    } catch {
+      setSending(false);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === optimisticId ? { ...m, clientStatus: "failed" as const } : m))
+      );
+      setActionNotice("Network error — message not delivered.");
     }
   }
 
@@ -478,20 +548,50 @@ export function MessagesClient() {
       const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
       const recorder = new MediaRecorder(stream, { mimeType: mime });
       const chunks: BlobPart[] = [];
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
       recorder.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
       };
       recorder.onstop = () => {
+        if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+        recordTimerRef.current = null;
         stream.getTracks().forEach((t) => t.stop());
+        void audioCtx.close();
         setRecording(false);
+        const duration = recordSecondsRef.current;
+        recordSecondsRef.current = 0;
+        setRecordSeconds(0);
         const blob = new Blob(chunks, { type: mime });
+        if (blob.size < 200) {
+          setActionNotice("Recording too short — hold a moment longer.");
+          return;
+        }
         const file = new File([blob], `voice-${Date.now()}.webm`, { type: mime });
-        void uploadAttachment(file);
+        setActionNotice(`Voice note · ${duration}s — uploading…`);
+        uploadAttachment(file);
       };
       (window as unknown as { __celemeRecorder?: MediaRecorder }).__celemeRecorder = recorder;
-      recorder.start();
+      recorder.start(250);
       setRecording(true);
-      setActionNotice("Recording… tap Stop when finished.");
+      recordSecondsRef.current = 0;
+      setRecordSeconds(0);
+      recordTimerRef.current = setInterval(() => {
+        recordSecondsRef.current += 1;
+        setRecordSeconds(recordSecondsRef.current);
+        analyser.getByteFrequencyData(data);
+        const bars = Array.from({ length: 24 }, (_, i) => {
+          const v = data[i % data.length] ?? 0;
+          return Math.max(3, Math.round((v / 255) * 28));
+        });
+        setWaveform(bars);
+      }, 200);
+      setActionNotice("Recording voice note… tap Stop when finished.");
     } catch {
       setActionNotice("Microphone permission denied.");
     }
@@ -501,6 +601,51 @@ export function MessagesClient() {
     const recorder = (window as unknown as { __celemeRecorder?: MediaRecorder }).__celemeRecorder;
     if (recorder && recorder.state !== "inactive") recorder.stop();
     setRecording(false);
+  }
+
+  async function leaveActiveGroup() {
+    if (!activeThread?.startsWith("group:")) return;
+    if (!window.confirm("Leave this group? You will stop receiving new messages.")) return;
+    const groupId = activeThread.slice("group:".length);
+    const res = await fetch("/api/messages/groups", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ groupId, action: "leave" }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(d.error || "Unable to leave group");
+      return;
+    }
+    setGroups((prev) => prev.filter((g) => g.id !== groupId));
+    setActiveThread(null);
+    await loadThreads();
+    setActionNotice("You left the group.");
+  }
+
+  async function runThreadSearch(q: string) {
+    setThreadSearch(q);
+    if (!activeThread || q.trim().length < 2) {
+      setSearchHits([]);
+      return;
+    }
+    const res = await fetch(
+      `/api/messages/search?thread=${encodeURIComponent(activeThread)}&q=${encodeURIComponent(q.trim())}`
+    );
+    const d = await res.json();
+    if (d.success) setSearchHits(d.data.items ?? []);
+  }
+
+  async function openGallery() {
+    if (!activeThread) return;
+    const res = await fetch(`/api/messages/media?thread=${encodeURIComponent(activeThread)}&limit=24`);
+    const d = await res.json();
+    if (d.success) {
+      setGalleryItems(d.data.items ?? []);
+      setGalleryOpen(true);
+    } else {
+      setActionNotice(d.error || "Unable to load media gallery");
+    }
   }
 
   async function requestCall() {
@@ -786,16 +931,24 @@ export function MessagesClient() {
                   <Button type="button" size="sm" variant="ghost" title="Call (CM-4)" onClick={() => void requestCall()}>
                     <Phone className="h-3.5 w-3.5" />
                   </Button>
+                  <Button type="button" size="sm" variant="ghost" title="Media gallery" onClick={() => void openGallery()}>
+                    Gallery
+                  </Button>
                   {activeThread.startsWith("group:") ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setGroupAdminOpen(true)}
-                    >
-                      <Users className="h-3.5 w-3.5" />
-                      Members
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setGroupAdminOpen(true)}
+                      >
+                        <Users className="h-3.5 w-3.5" />
+                        Members
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => void leaveActiveGroup()}>
+                        Leave
+                      </Button>
+                    </>
                   ) : null}
                   {activeMeta && !activeThread.startsWith("group:") ? (
                     <>
@@ -817,6 +970,25 @@ export function MessagesClient() {
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {activeThread ? (
                 <>
+                  <div className="sticky top-0 z-10 bg-white/95 pb-2 dark:bg-slate-950/95">
+                    <Input
+                      value={threadSearch}
+                      onChange={(e) => void runThreadSearch(e.target.value)}
+                      placeholder="Search in conversation"
+                      className="min-h-[40px] text-sm"
+                      aria-label="Search in conversation"
+                    />
+                    {searchHits.length > 0 ? (
+                      <ul className="mt-1 max-h-28 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 text-[11px] dark:border-slate-700 dark:bg-slate-900">
+                        {searchHits.map((h) => (
+                          <li key={h.id} className="line-clamp-2">
+                            <span className="font-semibold">{h.sender.name}: </span>
+                            {h.body}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
                   {msgHasMore && (
                     <div className="flex justify-center pb-1">
                       <Button
@@ -881,8 +1053,14 @@ export function MessagesClient() {
                       ) : null}
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
                         <span>{new Date(m.createdAt).toLocaleString()}</span>
+                        {m.clientStatus === "pending" ? (
+                          <span className="font-semibold text-amber-600">· Sending…</span>
+                        ) : null}
+                        {m.clientStatus === "failed" ? (
+                          <span className="font-semibold text-red-600">· Not delivered</span>
+                        ) : null}
                         {m.editedAt ? <span>· edited</span> : null}
-                        {m.deliveredAt || m.isRead ? (
+                        {!m.clientStatus && (m.deliveredAt || m.isRead) ? (
                           <span>· {m.isRead ? "Read" : "Delivered"}</span>
                         ) : null}
                         {!m.deletedAt ? (
@@ -928,6 +1106,29 @@ export function MessagesClient() {
                   <div className="flex items-center justify-between rounded-lg bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-800">
                     <span>Replying to message…</span>
                     <button type="button" className="font-semibold text-[#0B8A83]" onClick={() => setReplyToId(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                ) : null}
+                {recording ? (
+                  <div className="flex items-end gap-1 rounded-xl bg-red-50 px-3 py-2 dark:bg-red-950/30">
+                    <span className="mr-2 text-xs font-semibold text-red-700">{recordSeconds}s</span>
+                    {waveform.map((h, i) => (
+                      <span
+                        key={i}
+                        className="w-1 rounded-full bg-red-500/80"
+                        style={{ height: `${h}px` }}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                {uploadProgress !== null ? (
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-full bg-[#0B8A83]" style={{ width: `${uploadProgress}%` }} />
+                    </div>
+                    <span>{uploadProgress}%</span>
+                    <button type="button" className="font-semibold text-red-600" onClick={cancelUpload}>
                       Cancel
                     </button>
                   </div>
@@ -1010,6 +1211,32 @@ export function MessagesClient() {
             <Users className="h-4 w-4" />
             Create group
           </Button>
+        </div>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        title="Conversation media"
+        description="Attachments shared in this thread — participant access only."
+      >
+        <div className="max-h-72 space-y-2 overflow-y-auto">
+          {galleryItems.length === 0 ? (
+            <p className="text-sm text-slate-500">No media in this conversation yet.</p>
+          ) : (
+            galleryItems.map((item) => (
+              <a
+                key={item.messageId}
+                href={`/api/v2/media/${encodeURIComponent(item.attachmentId)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-[44px] items-center justify-between rounded-xl border border-slate-200 px-3 text-sm"
+              >
+                <span className="font-mono text-xs">{item.attachmentId.slice(0, 10)}…</span>
+                <span className="text-[10px] text-slate-500">{new Date(item.createdAt).toLocaleDateString()}</span>
+              </a>
+            ))
+          )}
         </div>
       </EcosystemBottomSheet>
 

@@ -32,12 +32,14 @@ export async function POST(req: Request) {
 
 const adminSchema = z.object({
   groupId: z.string().min(1),
-  action: z.enum(["add", "remove"]),
+  action: z.enum(["add", "remove", "leave", "profile"]),
   memberIds: z.array(z.string().min(1)).min(1).max(40).optional(),
   memberId: z.string().min(1).optional(),
+  name: z.string().min(2).max(80).optional(),
+  avatarUrl: z.string().url().nullable().optional(),
 });
 
-/** Group administration — OWNER/ADMIN only. */
+/** Group administration — OWNER/ADMIN for add/remove/profile; any member may leave. */
 export async function PATCH(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -50,6 +52,20 @@ export async function PATCH(req: Request) {
         body.memberIds ?? []
       );
       return NextResponse.json({ success: true, data: result });
+    }
+    if (body.action === "leave") {
+      const result = await messageService.leaveGroup(session.user.id, body.groupId);
+      return NextResponse.json({ success: true, data: result });
+    }
+    if (body.action === "profile") {
+      const group = await messageService.updateGroupProfile(session.user.id, body.groupId, {
+        name: body.name,
+        avatarUrl: body.avatarUrl,
+      });
+      return NextResponse.json({
+        success: true,
+        data: { id: group.id, name: group.name, avatarUrl: group.avatarUrl },
+      });
     }
     if (!body.memberId) {
       return NextResponse.json({ error: "memberId required to remove" }, { status: 400 });

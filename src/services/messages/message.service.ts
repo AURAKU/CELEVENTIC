@@ -105,6 +105,133 @@ export class MessageService {
     return { ok: true as const };
   }
 
+  async leaveGroup(userId: string, groupId: string) {
+    const membership = await prisma.celeMeGroupMember.findUnique({
+      where: { groupId_userId: { groupId, userId } },
+    });
+    if (!membership) throw new Error("You are not a member of this group");
+    if (membership.role === "OWNER") {
+      const others = await prisma.celeMeGroupMember.count({
+        where: { groupId, userId: { not: userId } },
+      });
+      if (others > 0) {
+        throw new Error("Transfer ownership or remove members before the owner leaves");
+      }
+    }
+    await prisma.celeMeGroupMember.delete({
+      where: { groupId_userId: { groupId, userId } },
+    });
+    return { ok: true as const, threadId: `group:${groupId}` };
+  }
+
+  async updateGroupProfile(
+    actorId: string,
+    groupId: string,
+    patch: { name?: string; avatarUrl?: string | null }
+  ) {
+    const actor = await prisma.celeMeGroupMember.findUnique({
+      where: { groupId_userId: { groupId, userId: actorId } },
+    });
+    if (!actor || (actor.role !== "OWNER" && actor.role !== "ADMIN")) {
+      throw new Error("Only group owners or admins can update the group");
+    }
+    return prisma.celeMeGroup.update({
+      where: { id: groupId },
+      data: {
+        ...(patch.name ? { name: patch.name.trim().slice(0, 80) } : {}),
+        ...(patch.avatarUrl !== undefined ? { avatarUrl: patch.avatarUrl } : {}),
+      },
+    });
+  }
+
+  async searchThreadMessages(userId: string, threadId: string, query: string, limit = 30) {
+    const q = query.trim();
+    if (q.length < 2) return [];
+    if (threadId.startsWith("group:")) {
+      await this.assertGroupMembership(userId, threadId);
+    } else {
+      const access = await prisma.userMessage.findFirst({
+        where: { threadId, OR: [{ senderId: userId }, { recipientId: userId }] },
+        select: { id: true },
+      });
+      if (!access) throw new Error("Conversation not found");
+    }
+    const rows = await prisma.userMessage.findMany({
+      where: {
+        threadId,
+        deletedAt: null,
+        body: { contains: q },
+        ...(threadId.startsWith("group:")
+          ? {}
+          : { OR: [{ senderId: userId }, { recipientId: userId }] }),
+      },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(50, Math.max(1, limit)),
+      select: {
+        id: true,
+        body: true,
+        createdAt: true,
+        sender: { select: { id: true, name: true } },
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      body: r.body,
+      createdAt: r.createdAt.toISOString(),
+      sender: r.sender,
+    }));
+  }
+
+  async listThreadMedia(userId: string, threadId: string, page = 1, limit = 24) {
+    if (threadId.startsWith("group:")) {
+      await this.assertGroupMembership(userId, threadId);
+    } else {
+      const access = await prisma.userMessage.findFirst({
+        where: { threadId, OR: [{ senderId: userId }, { recipientId: userId }] },
+        select: { id: true },
+      });
+      if (!access) throw new Error("Conversation not found");
+    }
+    const take = Math.min(48, Math.max(1, limit));
+    const skip = (Math.max(1, page) - 1) * take;
+    const where = {
+      threadId,
+      deletedAt: null,
+      attachmentId: { not: null as string | null },
+      ...(threadId.startsWith("group:")
+        ? {}
+        : { OR: [{ senderId: userId }, { recipientId: userId }] }),
+    };
+    const [rows, total] = await Promise.all([
+      prisma.userMessage.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+        select: {
+          id: true,
+          attachmentId: true,
+          createdAt: true,
+          sender: { select: { id: true, name: true } },
+        },
+      }),
+      prisma.userMessage.count({ where }),
+    ]);
+    return {
+      items: rows.map((r) => ({
+        messageId: r.id,
+        attachmentId: r.attachmentId!,
+        createdAt: r.createdAt.toISOString(),
+        sender: r.sender,
+      })),
+      total,
+      page: Math.max(1, page),
+      limit: take,
+      pages: Math.max(1, Math.ceil(total / take)),
+      hasMore: skip + rows.length < total,
+    };
+  }
+
   async send(input: SendMessageInput) {
     const threadId =
       input.threadId ??

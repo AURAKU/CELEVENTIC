@@ -50,16 +50,19 @@ export async function POST(req: NextRequest) {
   }
 
   const assetId = randomUUID().replace(/-/g, "").slice(0, 24);
-  const ext =
-    validation.canonicalMime === "image/png"
-      ? ".png"
-      : validation.canonicalMime === "image/jpeg"
-        ? ".jpg"
-        : validation.canonicalMime === "image/webp"
-          ? ".webp"
-          : validation.canonicalMime === "application/pdf"
-            ? ".pdf"
-            : ".bin";
+  const extByMime: Record<string, string> = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/webp": ".webp",
+    "application/pdf": ".pdf",
+    "audio/webm": ".webm",
+    "audio/ogg": ".ogg",
+    "audio/mpeg": ".mp3",
+    "audio/mp4": ".m4a",
+    "video/webm": ".webm",
+    "video/mp4": ".mp4",
+  };
+  const ext = extByMime[validation.canonicalMime] ?? ".bin";
   const storageKey = path.join("celeme", session.user.id, `${assetId}${ext}`);
   const abs = path.join(privateMediaRoot(), storageKey);
   await fs.mkdir(path.dirname(abs), { recursive: true });

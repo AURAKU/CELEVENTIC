@@ -22,7 +22,7 @@ describe("CM-1–3 CeleMe capability surfaces", () => {
     }
   });
 
-  it("CM API routes exist for react, typing, prefs, groups, message, presence, calls", () => {
+  it("CM API routes exist for react, typing, prefs, groups, message, presence, calls, search, media", () => {
     const root = path.join(process.cwd(), "src/app/api/messages");
     for (const rel of [
       "react/route.ts",
@@ -32,6 +32,8 @@ describe("CM-1–3 CeleMe capability surfaces", () => {
       "message/route.ts",
       "presence/route.ts",
       "calls/route.ts",
+      "search/route.ts",
+      "media/route.ts",
     ]) {
       assert.ok(fs.existsSync(path.join(root, rel)), `missing ${rel}`);
     }
