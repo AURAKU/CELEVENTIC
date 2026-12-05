@@ -157,3 +157,20 @@ export const YOU_HUB_LINKS = [
     screenId: "account.settings",
   },
 ] as const;
+
+/** Provisional Celeventic 2.0 product ids — planning only; do not rename live routes yet. */
+export const PROVISIONAL_PRODUCT_IDS = {
+  celeMarket: "celemarket",
+  celeTickets: "celetickets",
+  celeStudio: "celestudio",
+} as const;
+
+/** Existing web paths to reuse until branding approval (COM-0 / TIX-0). */
+export const LEGACY_COMMERCE_TICKETING_PATHS = {
+  marketplace: "/marketplace",
+  vendorPortal: "/dashboard/vendor-portal",
+  tickets: "/dashboard/tickets",
+  seating: "/dashboard/seating",
+  qrAdmission: "/dashboard/qr-admission",
+  designStudio: "/dashboard/design-studio",
+} as const;

@@ -68,6 +68,10 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-UX1-009 | UX-1G CelePay + CelePocket CX | P1 | Honesty routes + CP-1 command centre | `/dashboard/celepay`; `/dashboard/celepocket` | ux1i | feature | CP-1 FOUNDATIONS | Hours/voice gender/Trust Centre; Pay gated |
 | CEL-CM-010 | CM-1–3 advanced messaging on outbox/SSE | P0 | Realtime, receipts, media, groups | messages APIs + client | cm1 tests | `46604565`+ | IMPLEMENTED — DUAL-ACCOUNT TEST | CM-4 calling 501 |
 | CEL-CP-010 | CP-0 audit + CP-1 personal assistant foundations | P0 | Identity + Trust Centre | celepocket profile + UI | CP-0 status | feature | CP-1 READY STAGING FLAG | CP-2+ not started |
+| CEL-COM-000 | COM-0 CeleMarket expansion audit + architecture | P0 | Assessment | `docs/architecture/CELEVENTIC_2_COM0_TIX0_EXPANSION_ASSESSMENT.md` | n/a | feature | COMPLETE — AWAITING APPROVAL | No route renames; vendor marketplace ≠ retail SKU |
+| CEL-TIX-000 | TIX-0 CeleTickets expansion audit + requirements | P0 | Assessment | same COM0/TIX0 assessment | n/a | feature | COMPLETE — AWAITING APPROVAL | Preserve ticket ledger + admission; seating ≠ stadium engine |
+| CEL-COM-001 | COM-1 merchant/storefront foundations | P1 | Not started | — | — | — | BLOCKED — OWNER APPROVAL | After COM-0 sign-off |
+| CEL-TIX-001 | TIX-1 advanced ticket inventory types | P1 | Not started | — | — | — | BLOCKED — OWNER APPROVAL | After TIX-0 sign-off |
 | CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Domain sidebar + status honesty | admin-sidebar; operational-status | unit | `7cb656d2` | IMPLEMENTED | Private CeleMe/Pocket not exposed |
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |
 | CEL-UX1-00C | UX-1J native design continuity (tokens + nav contracts) | P1 | Shared packages | packages/design-tokens; packages/contracts/navigation | ux1i + unit | `d6ad898f`+ | IMPLEMENTED — CONTINUITY | No WebView wrapper |
