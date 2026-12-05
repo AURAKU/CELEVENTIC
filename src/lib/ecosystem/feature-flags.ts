@@ -180,8 +180,27 @@ export function isEcosystemFeatureEnabled(
       return false;
     }
   }
+
+  // Unified consumer shell: safe testing without baking production ON.
+  // Priority: NEXT_PUBLIC_* → runtime ECOSYSTEM_UNIFIED_NAV → development default ON → otherwise default.
+  if (key === "unifiedNavigation") {
+    const publicParsed = parseBooleanEnv(env[def.envVar]);
+    if (publicParsed !== null) return publicParsed;
+    const runtimeParsed = parseBooleanEnv(env.ECOSYSTEM_UNIFIED_NAV);
+    if (runtimeParsed !== null) return runtimeParsed;
+    if ((env.NODE_ENV ?? process.env.NODE_ENV) === "development") return true;
+    return def.defaultEnabled;
+  }
+
   const parsed = parseBooleanEnv(env[def.envVar]);
   return parsed ?? def.defaultEnabled;
+}
+
+/** Consumer shell Home · Discover · Scan · Messages · You */
+export function isUnifiedConsumerShellEnabled(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return isEcosystemFeatureEnabled("unifiedNavigation", env);
 }
 
 export function getEcosystemFeatureSnapshot(

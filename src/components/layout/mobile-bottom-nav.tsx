@@ -22,7 +22,7 @@ const LEGACY_NAV_ITEMS = [
  */
 const UNIFIED_NAV_ITEMS = [
   { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
-  { href: "/marketplace", labelKey: "ecosystem.nav_discover", fallback: "Discover", icon: Compass, exact: false },
+  { href: "/dashboard/discover", labelKey: "ecosystem.nav_discover", fallback: "Discover", icon: Compass, exact: false },
   { href: "/dashboard/scan", labelKey: "ecosystem.nav_scan", fallback: "Scan", icon: ScanLine, exact: false },
   { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
   { href: "/dashboard/ecosystem", labelKey: "ecosystem.nav_you", fallback: "You", icon: UserCircle, exact: false },
@@ -36,8 +36,12 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
   const pathname = usePathname();
   const { t } = useLocale();
   const [tucked, setTucked] = useState(false);
+  // Prefer server-passed prop (supports runtime ECOSYSTEM_UNIFIED_NAV + dev default).
+  // Client NEXT_PUBLIC fallback remains for static/edge cases without layout prop.
   const useUnifiedShell =
-    unifiedNav ?? process.env.NEXT_PUBLIC_ECOSYSTEM_UNIFIED_NAV === "true";
+    unifiedNav ??
+    (process.env.NEXT_PUBLIC_ECOSYSTEM_UNIFIED_NAV === "true" ||
+      process.env.NODE_ENV === "development");
   const navItems = useUnifiedShell ? UNIFIED_NAV_ITEMS : LEGACY_NAV_ITEMS;
 
   const hidden =

@@ -36,23 +36,23 @@ const AVAILABILITY_BADGE: Record<
   { label: string; className: string }
 > = {
   ACTIVE: {
-    label: "Live",
+    label: "Available",
     className: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   FOUNDATION: {
-    label: "Phase 1 Foundation",
+    label: "Early access",
     className: "bg-teal-50 text-teal-700 border-teal-200",
   },
   SANDBOX_GATED: {
-    label: "Sandbox / Regulatory Gate",
+    label: "Sandbox / restricted",
     className: "bg-amber-50 text-amber-800 border-amber-200",
   },
   HARDWARE_GATED: {
-    label: "Hardware Acceptance",
+    label: "Hardware required",
     className: "bg-slate-100 text-slate-700 border-slate-200",
   },
   PLANNED: {
-    label: "Roadmap",
+    label: "Coming soon",
     className: "bg-slate-100 text-slate-600 border-slate-200",
   },
 };
@@ -131,10 +131,10 @@ export function EcosystemHubClient({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/15 px-3 py-1 text-xs font-medium text-teal-200">
               <EcosystemProductIcon iconId="brand-logo" size={14} className="text-teal-300" />
-              <span>Celeventic Unified Ecosystem · Phase 1 Foundations</span>
+              <span>You · Celeventic account</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              One Identity, Every Service
+              Your profile &amp; services
             </h1>
             <p className="max-w-2xl text-sm text-slate-300">
               Signed in as <span className="font-semibold text-white">{user.name}</span>. Your single
@@ -180,17 +180,14 @@ export function EcosystemHubClient({
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Product-Brand Architecture ({products.length} Products)
+              Services ({products.length})
             </h2>
             <p className="text-sm text-slate-600">
-              Original vector iconography and central registry. Customer-facing{" "}
-              <strong className="font-semibold text-slate-900">CeleMe</strong>{" "}
-              preserves the internal <code className="rounded bg-slate-100 px-1 py-0.5 text-xs text-slate-800">celeconnect</code> namespace safely.
+              Open any available service. Restricted or coming-soon tiles stay honest about readiness.
             </p>
           </div>
           <span className="text-xs font-medium text-slate-600">
-            5-Tab Unified Nav Flag:{" "}
-            {featureFlags.unifiedNavigation ? "ON" : "OFF (Legacy Preserved)"}
+            Navigation: {featureFlags.unifiedNavigation ? "Unified" : "Classic"}
           </span>
         </div>
 
@@ -232,10 +229,7 @@ export function EcosystemHubClient({
                 </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-                  <span>
-                    ns: <code className="font-mono text-slate-700">{product.internalNamespace}</code> ·{" "}
-                    {product.serviceDomain}
-                  </span>
+                  <span className="capitalize">{product.serviceDomain}</span>
                   <Link
                     href={product.primaryRoute}
                     className="inline-flex items-center gap-0.5 font-semibold text-teal-700 hover:underline"

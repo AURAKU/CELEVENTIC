@@ -78,7 +78,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "events",
     serviceDomain: "events",
     iconId: "brand-logo",
-    primaryRoute: "/dashboard",
+    primaryRoute: "/dashboard/workspace",
     featureFlag: null,
     availability: "ACTIVE",
     requiredPermissions: ["events:read"],

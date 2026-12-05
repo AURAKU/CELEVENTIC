@@ -12,13 +12,15 @@ import { FirstRunTourHost } from "@/components/celeventic-guide/first-run-tour-h
 interface DashboardShellProps {
   children: React.ReactNode;
   adminBanner?: React.ReactNode;
+  /** UX-1C unified dock: Home · Discover · Scan · Messages · You */
+  unifiedNav?: boolean;
 }
 
 /**
  * Same drawer pattern on phone, tablet, laptop, and desktop:
  * page stays full width; menu slides over; closing leaves no left gap.
  */
-export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
+export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardShellProps) {
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
 
@@ -87,7 +89,7 @@ export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
         <main className="page-scaffold-host min-w-0 flex-1 overflow-x-hidden bg-dashboard grid-pattern p-3 pb-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.5rem))] sm:p-5 lg:p-6 lg:pb-8 xl:p-8">
           <div className="page-scaffold mx-auto w-full max-w-7xl">{children}</div>
         </main>
-        <MobileBottomNav />
+        <MobileBottomNav unifiedNav={unifiedNav} />
         <ContextualHelpTrigger />
         <Suspense fallback={null}>
           <FirstRunTourHost />

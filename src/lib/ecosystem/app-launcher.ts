@@ -1,0 +1,236 @@
+/**
+ * Permission-aware ecosystem application launcher registry (UX-1C).
+ * Truthful availability — never presents gated services as fully operational.
+ */
+
+import {
+  ECOSYSTEM_PRODUCTS,
+  type EcosystemIconId,
+  type EcosystemProductDescriptor,
+  type ProductAvailabilityStage,
+} from "@/lib/ecosystem/brand-registry";
+import {
+  getEcosystemFeatureSnapshot,
+  type EcosystemFeatureKey,
+} from "@/lib/ecosystem/feature-flags";
+
+export type LauncherAvailabilityState =
+  | "available"
+  | "foundation"
+  | "sandbox"
+  | "coming_soon"
+  | "hardware"
+  | "restricted";
+
+export interface AppLauncherItem {
+  id: string;
+  label: string;
+  purpose: string;
+  href: string;
+  iconId: EcosystemIconId;
+  accentHex: string;
+  availability: LauncherAvailabilityState;
+  availabilityLabel: string;
+  /** When false, tile is visible but navigation is blocked with explanation. */
+  navigable: boolean;
+  category: "identity" | "communication" | "financial" | "events" | "commerce" | "intelligence" | "accessories";
+}
+
+const HUMAN_AVAILABILITY: Record<
+  ProductAvailabilityStage,
+  { state: LauncherAvailabilityState; label: string }
+> = {
+  ACTIVE: { state: "available", label: "Available" },
+  FOUNDATION: { state: "foundation", label: "Early access" },
+  SANDBOX_GATED: { state: "sandbox", label: "Sandbox / restricted" },
+  HARDWARE_GATED: { state: "hardware", label: "Hardware required" },
+  PLANNED: { state: "coming_soon", label: "Coming soon" },
+};
+
+/** Extra EventOS surfaces required by UX-1C that are not standalone brand-registry products. */
+const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "availabilityLabel" | "navigable">[] = [
+  {
+    id: "events",
+    label: "Events",
+    purpose: "Create and manage events, guests and admission",
+    href: "/dashboard/events",
+    iconId: "brand-logo",
+    accentHex: "#0B8A83",
+    category: "events",
+  },
+  {
+    id: "invitations",
+    label: "Invitations",
+    purpose: "Design, send and track digital invitations",
+    href: "/dashboard/invitations",
+    iconId: "studio-pen",
+    accentHex: "#0F766E",
+    category: "events",
+  },
+  {
+    id: "event-workspace",
+    label: "Event workspace",
+    purpose: "Professional EventOS organizer dashboard",
+    href: "/dashboard/workspace",
+    iconId: "brand-logo",
+    accentHex: "#0B8A83",
+    category: "events",
+  },
+];
+
+const LAUNCHER_PRODUCT_ORDER: readonly string[] = [
+  "celeyou",
+  "celeme",
+  "celewallet",
+  "celepay",
+  "celeai", // CelePocket / CeleAI working name — gated
+  "celefind",
+  "celebusiness",
+  "celerewards",
+  "celepass",
+  "studio",
+  "marketplace",
+  "memory-vault",
+];
+
+function mapProduct(
+  product: EcosystemProductDescriptor,
+  flags: Record<EcosystemFeatureKey, boolean>
+): AppLauncherItem {
+  const mapped = HUMAN_AVAILABILITY[product.availability];
+  let availability = mapped.state;
+  let availabilityLabel = mapped.label;
+  let navigable = product.availability === "ACTIVE" || product.availability === "FOUNDATION";
+
+  if (product.featureFlag && !flags[product.featureFlag]) {
+    if (product.availability === "SANDBOX_GATED") {
+      availability = "restricted";
+      availabilityLabel = "Not enabled yet";
+      navigable = true; // allow open → service shows gated/unavailable UX
+    } else if (product.availability === "PLANNED") {
+      availability = "coming_soon";
+      availabilityLabel = "Coming soon";
+      navigable = false;
+    } else if (product.availability === "FOUNDATION" && product.featureFlag === "celeaiPreview") {
+      availability = "coming_soon";
+      availabilityLabel = "Coming soon";
+      navigable = false;
+    }
+  }
+
+  // CelePay / CelePocket: never pretend operational when only contracts exist
+  if (product.id === "celepay" || product.id === "celeai" || product.id === "celerewards") {
+    if (!product.featureFlag || !flags[product.featureFlag]) {
+      availability = "coming_soon";
+      availabilityLabel = "Coming soon";
+      navigable = false;
+    }
+  }
+
+  if (product.id === "celewallet") {
+    // Always navigable to consumer wallet route — page itself must show infra/REG honesty
+    navigable = true;
+    if (!flags.sandboxWallet) {
+      availability = "restricted";
+      availabilityLabel = "Restricted";
+    } else {
+      availability = "sandbox";
+      availabilityLabel = "Sandbox";
+    }
+  }
+
+  if (product.id === "celeme") {
+    navigable = true;
+    availability = "foundation";
+    availabilityLabel = "Available";
+  }
+
+  const label =
+    product.id === "celeai" ? "CelePocket" : product.displayName.replace(/^Celeventic /, "");
+
+  return {
+    id: product.id,
+    label,
+    purpose: product.tagline,
+    href: product.primaryRoute,
+    iconId: product.iconId,
+    accentHex: product.tokens.accentHex,
+    availability,
+    availabilityLabel,
+    navigable,
+    category:
+      product.serviceDomain === "messaging"
+        ? "communication"
+        : product.serviceDomain === "financial"
+          ? "financial"
+          : product.serviceDomain === "location"
+            ? "accessories"
+            : product.serviceDomain === "commerce"
+              ? "commerce"
+              : product.serviceDomain === "identity"
+                ? product.id === "celeai"
+                  ? "intelligence"
+                  : "identity"
+                : "events",
+  };
+}
+
+export function buildAppLauncherItems(
+  env: Record<string, string | undefined> = process.env
+): AppLauncherItem[] {
+  const flags = getEcosystemFeatureSnapshot(env);
+  const byId = new Map(ECOSYSTEM_PRODUCTS.map((p) => [p.id, p]));
+
+  const products = LAUNCHER_PRODUCT_ORDER.map((id) => byId.get(id))
+    .filter((p): p is EcosystemProductDescriptor => Boolean(p))
+    .map((p) => mapProduct(p, flags));
+
+  const extras: AppLauncherItem[] = EVENTOS_LAUNCHER_EXTRAS.map((item) => ({
+    ...item,
+    availability: "available" as const,
+    availabilityLabel: "Available",
+    navigable: true,
+  }));
+
+  // Prefer a stable consumer-facing order: core apps then EventOS extras
+  return [...products, ...extras];
+}
+
+export function financialQuickActions(flags: Record<EcosystemFeatureKey, boolean>): Array<{
+  id: string;
+  label: string;
+  href: string;
+  enabled: boolean;
+  reason?: string;
+}> {
+  const walletOn = flags.sandboxWallet;
+  const payOn = flags.sandboxPaymentQr;
+  return [
+    {
+      id: "scan",
+      label: "Scan",
+      href: "/dashboard/scan",
+      enabled: true,
+    },
+    {
+      id: "pay",
+      label: "Pay",
+      href: payOn ? "/dashboard/scan?mode=pay" : "/dashboard/celewallet",
+      enabled: payOn || walletOn,
+      reason: payOn || walletOn ? undefined : "Payments open when CelePay sandbox is enabled",
+    },
+    {
+      id: "receive",
+      label: "Receive",
+      href: walletOn ? "/dashboard/celewallet?action=receive" : "/dashboard/celewallet",
+      enabled: walletOn,
+      reason: walletOn ? undefined : "Receive QR requires CeleWallet sandbox",
+    },
+    {
+      id: "wallet",
+      label: "Wallet",
+      href: "/dashboard/celewallet",
+      enabled: true, // always open — page shows readiness/restricted states
+    },
+  ];
+}

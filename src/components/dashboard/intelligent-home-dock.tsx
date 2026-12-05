@@ -330,11 +330,11 @@ export function IntelligentHomeDock({
           <div className="flex flex-wrap gap-2">
             <EcosystemStatusBadge tone="gated">
               <Wallet className="h-3 w-3" aria-hidden="true" />
-              CeleWallet: {featureFlags.sandboxWallet ? "Sandbox" : "Gated (Phase 10.2)"}
+              CeleWallet: {featureFlags.sandboxWallet ? "Sandbox" : "Restricted"}
             </EcosystemStatusBadge>
             <EcosystemStatusBadge tone="gated">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
-              CeleAI: {featureFlags.celeaiPreview ? "Preview" : "Gated (AI Workstream)"}
+              CelePocket: {featureFlags.celeaiPreview ? "Preview" : "Coming soon"}
             </EcosystemStatusBadge>
           </div>
         </div>
