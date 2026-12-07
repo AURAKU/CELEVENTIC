@@ -175,7 +175,10 @@ describe("CeleYou Smart Share Engine", () => {
     ]);
     const products = pay.find((section) => section.id === "products");
     assert.equal(products?.label, "Payment Channels & Wallet");
+    assert.equal(products?.items[0]?.brand, "celepay");
+    assert.equal(products?.items[0]?.title, "CelePay");
     assert.equal(products?.items[0]?.surface, "dock");
+    assert.equal(products?.items.some((item) => item.brand === "bank" && item.title === "CalBank"), true);
     const hiddenWallet = guestIdentitySections(card, [
       {
         id: "momo-0",
@@ -197,6 +200,7 @@ describe("CeleYou Smart Share Engine", () => {
       },
     ]).find((section) => section.id === "products");
     assert.equal(hiddenWallet?.items.every((item) => item.surface === "dock"), true);
+    assert.equal(hiddenWallet?.items[0]?.brand, "celepay");
     assert.equal(hiddenWallet?.items.some((item) => item.id === "momo-0" && item.locked), true);
     const desk = guestIdentitySections(card, [
       {
@@ -218,6 +222,8 @@ describe("CeleYou Smart Share Engine", () => {
     ]);
     assert.equal(desk.find((section) => section.id === "business")?.label, "Business");
     assert.equal(desk.find((section) => section.id === "social")?.label, "Social");
+    assert.equal(desk.find((section) => section.id === "social")?.items[0]?.brand, "celeme");
+    assert.equal(desk.find((section) => section.id === "social")?.items.some((item) => item.brand === "instagram"), true);
     assert.equal(
       guestIdentitySections(card, [
         {
@@ -300,7 +306,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "Kojo Mensah on CeleYou",
-          text: "Meet Kojo Mensah. Their live CeleYou Card.",
+          text: "Meet Kojo Mensah, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/kojo-mensah",
           imageUrl: "/api/digital-business-cards/public/kojo-mensah/card?download=1&v=live",
           capturePlate: async () => draftCapture,
@@ -332,7 +338,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "Kojo Mensah on CeleYou",
-          text: "Meet Kojo Mensah. Their live CeleYou Card.",
+          text: "Meet Kojo Mensah, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/kojo-mensah",
           imageUrl: "/api/digital-business-cards/public/kojo-mensah/card?download=1&v=live",
           capturePlate: async () => plate,
@@ -353,7 +359,7 @@ describe("CeleYou Smart Share Engine", () => {
     }
   });
 
-  it("on iMessage attaches the plate without a URL so the card is not duplicated", async () => {
+  it("on iPhone attaches the plate and live URL so Copy in the share sheet gets the link", async () => {
     const payloads: Array<Record<string, unknown>> = [];
     const previousFetch = globalThis.fetch;
     globalThis.fetch = (async () =>
@@ -365,7 +371,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "Kojo Mensah on CeleYou",
-          text: "Meet Kojo Mensah. Their live CeleYou Card.\nhttps://www.celeventic.com/u/kojo-mensah",
+          text: "Meet Kojo Mensah, Their Live CeleYou Card\nhttps://www.celeventic.com/u/kojo-mensah",
           url: "https://www.celeventic.com/u/kojo-mensah",
           imageUrl: [
             "/api/digital-business-cards/public/kojo-mensah/card?download=1&v=live",
@@ -382,8 +388,8 @@ describe("CeleYou Smart Share Engine", () => {
       );
       assert.equal(result, "shared");
       assert.equal(payloads.length, 1);
-      assert.equal(payloads[0]?.url, undefined);
-      assert.equal(String(payloads[0]?.text), "Meet Kojo Mensah. Their live CeleYou Card.");
+      assert.equal(payloads[0]?.url, "https://www.celeventic.com/u/kojo-mensah");
+      assert.equal(String(payloads[0]?.text), "Meet Kojo Mensah, Their Live CeleYou Card");
       assert.doesNotMatch(String(payloads[0]?.text), /https:\/\/www\.celeventic\.com/);
       const files = payloads[0]?.files as File[] | undefined;
       assert.equal(files?.length, 1);
@@ -405,7 +411,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "AuraTheKing on CeleYou",
-          text: "Meet AuraTheKing. Their live CeleYou Card.",
+          text: "Meet AuraTheKing, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/owuraku-afari",
           imageUrl: "/api/digital-business-cards/public/owuraku-afari/card?download=1&v=live",
         },
@@ -421,7 +427,7 @@ describe("CeleYou Smart Share Engine", () => {
       assert.equal(payloads[0]?.url, undefined);
       assert.equal(
         String(payloads[0]?.text),
-        "Meet AuraTheKing. Their live CeleYou Card.\nhttps://www.celeventic.com/u/owuraku-afari"
+        "Meet AuraTheKing, Their Live CeleYou Card\nhttps://www.celeventic.com/u/owuraku-afari"
       );
       const files = payloads[0]?.files as File[] | undefined;
       assert.equal(files?.[0]?.name, "celeyou-plate.png");
@@ -450,7 +456,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "AuraTheKing on CeleYou",
-          text: "Meet AuraTheKing. Their live CeleYou Card.",
+          text: "Meet AuraTheKing, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/owuraku-afari",
           imageUrl: "https://cdn.example.com/api/digital-business-cards/public/owuraku-afari/card?download=1",
           capturePlate: false,
@@ -502,7 +508,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "AuraTheKing on CeleYou",
-          text: "Meet AuraTheKing. Their live CeleYou Card.",
+          text: "Meet AuraTheKing, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/owuraku-afari",
           imageFile: plate,
           capturePlate: false,
@@ -527,7 +533,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await shareCeleYouProfile(
         {
           title: "AuraTheKing on CeleYou",
-          text: "Meet AuraTheKing. Their live CeleYou Card.",
+          text: "Meet AuraTheKing, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/owuraku-afari",
           imageUrl: "https://www.celeventic.com/api/digital-business-cards/public/owuraku-afari/card",
           capturePlate: async () => plate,
@@ -554,7 +560,7 @@ describe("CeleYou Smart Share Engine", () => {
     const result = await shareCeleYouProfile(
       {
         title: "Kojo Mensah on CeleYou",
-        text: "Meet Kojo Mensah. Their live CeleYou Card.\nhttps://www.celeventic.com/u/kojo-mensah",
+        text: "Meet Kojo Mensah, Their Live CeleYou Card\nhttps://www.celeventic.com/u/kojo-mensah",
         url: "https://www.celeventic.com/u/kojo-mensah",
         capturePlate: async () => plate,
       },
@@ -570,7 +576,7 @@ describe("CeleYou Smart Share Engine", () => {
     assert.equal(payloads.length, 1);
     assert.equal(payloads[0]?.url, "https://www.celeventic.com/u/kojo-mensah");
     // iMessage fallback still omits URL from text to avoid a second unfurl.
-    assert.equal(String(payloads[0]?.text), "Meet Kojo Mensah. Their live CeleYou Card.");
+    assert.equal(String(payloads[0]?.text), "Meet Kojo Mensah, Their Live CeleYou Card");
     assert.doesNotMatch(String(payloads[0]?.text), /https:\/\/www\.celeventic\.com/);
     const files = payloads[0]?.files as File[] | undefined;
     assert.equal(files?.[0]?.name, "celeyou-plate.png");
@@ -590,7 +596,7 @@ describe("CeleYou Smart Share Engine", () => {
       const result = await copyCeleYouProfile(
         {
           title: "Kojo Mensah on CeleYou",
-          text: "Meet Kojo Mensah. Their live CeleYou Card.",
+          text: "Meet Kojo Mensah, Their Live CeleYou Card",
           url: "https://www.celeventic.com/u/kojo-mensah",
           capturePlate: async () => plate,
         },

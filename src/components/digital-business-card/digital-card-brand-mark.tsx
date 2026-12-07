@@ -38,6 +38,24 @@ const CONTACT_MARKS: Record<string, { color: string; ink: string; paths: string[
       "M12 3.6 20.4 8v1.1H3.6V8L12 3.6Zm-6.4 6.7h1.9v6.2H5.6V10.3Zm4.3 0h1.9v6.2H9.9V10.3Zm4.2 0h1.9v6.2h-1.9V10.3Zm4.3 0h1.9v6.2h-1.9V10.3ZM4.4 17.3h15.2v1.25H4.4V17.3Zm-.85 2h16.9v1.15H3.55V19.3Z",
     ],
   },
+  celepay: {
+    color: "#0B8A83",
+    ink: "#F4FFFD",
+    stroke: true,
+    paths: [
+      "M17.5 6.8A7.5 7.5 0 1 0 17.5 17.2",
+      "M14.2 9.4A3.8 3.8 0 1 0 14.2 14.6",
+    ],
+  },
+  celeme: {
+    color: "#0EA5A4",
+    ink: "#F4FFFD",
+    stroke: true,
+    paths: [
+      "M12 3.5c4.97 0 9 3.58 9 8 0 4.42-4.03 8-9 8-1.43 0-2.79-.3-4-.83L3.75 20l1.15-3.45A7.64 7.64 0 0 1 3 11.5c0-4.42 4.03-8 9-8Z",
+      "M14.4 9.2A3.2 3.2 0 1 0 14.4 13.8",
+    ],
+  },
   website: {
     color: "#007AFF",
     ink: "#FFFFFF",
@@ -182,6 +200,7 @@ const CONTACT_MARKS: Record<string, { color: string; ink: string; paths: string[
 
 export const PAY_BRAND_IMAGES: Record<string, string> = {
   bank: "/digital-cards/brands/bank.svg",
+  celepay: "/digital-cards/brands/celepay.svg",
   momo: "/digital-cards/brands/momo.svg",
   telecelcash: "/digital-cards/brands/telecelcash.svg",
   airteltigo: "/digital-cards/brands/airteltigo.svg",
@@ -202,6 +221,7 @@ export const PAY_BRAND_IMAGES: Record<string, string> = {
 
 const IMAGE_MARKS: Record<string, string> = {
   trendshub: "/digital-cards/brands/trendshub.png",
+  celeme: "/digital-cards/brands/celeme.svg",
   ...PAY_BRAND_IMAGES,
 };
 

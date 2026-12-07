@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { isLocalHost } from "@/lib/app-url";
+import { BRAND_APPLE_ICON, BRAND_ICON } from "@/lib/brand/constants";
 import { SMARTCARD_BRAND_TAGLINE, SMARTCARD_PRODUCT_SHORT_NAME } from "@/lib/digital-business-card/product";
 import { celeYouCameraScanUrl } from "@/lib/digital-business-card/share-identity";
 import { DIGITAL_CARD_PUBLIC_PATH } from "@/lib/digital-business-card/types";
@@ -40,7 +41,7 @@ export function digitalCardPresentUrl(slug: string, origin?: string): string {
   return `${origin.replace(/\/$/, "")}${path}`;
 }
 
-export const CELECARD_PLATE_SHARE_GEN = "p6";
+export const CELECARD_PLATE_SHARE_GEN = "p7";
 
 export function digitalCardOgImagePath(slug: string, version?: string | number | null): string {
   const base = `/card/${encodeURIComponent(slug)}/og`;
@@ -164,9 +165,9 @@ export function celeCardShareCommentary(
   card: Pick<CeleCardShareFields, "displayName" | "title" | "company">
 ): string {
   const name = card.displayName.trim();
-  // Guest share voice: "Meet AuraTheKing. Their live CeleYou Card."
-  if (name) return `Meet ${name}. Their live CeleYou Card.`;
-  return `Meet this live CeleYou Card. ${SMARTCARD_BRAND_TAGLINE}`;
+  // Guest share voice: "Meet AuraTheKing, Their Live CeleYou Card"
+  if (name) return `Meet ${name}, Their Live CeleYou Card`;
+  return `Meet this Live CeleYou Card. ${SMARTCARD_BRAND_TAGLINE}`;
 }
 
 /** Link preview subtitle on WhatsApp, iMessage, X, LinkedIn. Matches the share caption. */
@@ -253,9 +254,14 @@ export function buildCeleCardShareMetadata(input: {
     title: { absolute: title },
     description,
     alternates: { canonical },
+    // Add to Home Screen must use the official Celeventic mark — never the card plate or a portrait.
     icons: {
-      icon: [{ url: image, type: "image/jpeg", sizes: `${CELECARD_OG_WIDTH}x${CELECARD_OG_HEIGHT}` }],
-      apple: [{ url: image, type: "image/jpeg" }],
+      icon: [
+        { url: "/brand/favicon.png", sizes: "48x48", type: "image/png" },
+        { url: BRAND_ICON, sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: BRAND_APPLE_ICON, sizes: "192x192", type: "image/png" }],
+      shortcut: "/brand/favicon.png",
     },
     openGraph: {
       title,

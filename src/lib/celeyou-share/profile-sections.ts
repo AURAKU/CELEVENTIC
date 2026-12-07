@@ -1,5 +1,7 @@
 import {
   DIGITAL_CARD_SOCIAL_NETWORKS,
+  withCeleMeSocialChannel,
+  withCelePayWalletChannel,
   type DigitalCardReachItem,
 } from "@/lib/digital-business-card/socials";
 import type { DigitalCardPublicPayload } from "@/lib/digital-business-card/types";
@@ -103,15 +105,37 @@ export function guestIdentitySections(
     sections.push({
       id,
       label: SECTION_LABEL[id],
-      items: id === "products" ? asGuestWalletDock(items) : items,
+      items:
+        id === "products"
+          ? asGuestWalletDock(items, card.slug)
+          : id === "social"
+            ? asGuestSocialDock(items, card)
+            : items,
     });
   }
   return sections;
 }
 
 /** Guest Payment Channels always sit in the profile dock, including hidden wallets. */
-export function asGuestWalletDock(items: DigitalCardReachItem[]): DigitalCardReachItem[] {
-  return items.map((item) => (item.surface === "dock" ? item : { ...item, surface: "dock" as const }));
+export function asGuestWalletDock(
+  items: DigitalCardReachItem[],
+  slug?: string | null
+): DigitalCardReachItem[] {
+  const docked = items.map((item) => (item.surface === "dock" ? item : { ...item, surface: "dock" as const }));
+  return withCelePayWalletChannel(docked, slug);
+}
+
+/** Guest Social Profiles keep CeleMe beside published social apps. */
+export function asGuestSocialDock(
+  items: DigitalCardReachItem[],
+  card?: { slug?: string | null; username?: string | null; isDemo?: boolean }
+): DigitalCardReachItem[] {
+  const docked = items.map((item) => (item.surface === "dock" ? item : { ...item, surface: "dock" as const }));
+  return withCeleMeSocialChannel(docked, {
+    slug: card?.slug,
+    username: card?.username,
+    isDemo: card?.isDemo,
+  });
 }
 
 function mergeSectionOrder(stackOrder: string[], reach: DigitalCardReachItem[]): GuestIdentitySectionId[] {

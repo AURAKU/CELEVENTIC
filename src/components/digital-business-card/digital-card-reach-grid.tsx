@@ -94,10 +94,6 @@ function localizeReachHint(t: Translate, item: DigitalCardReachItem, hint: strin
   }
   if (item.kindTag === "personal") return t("celeyou.kind_personal");
   if (item.kindTag === "business") return t("celeyou.kind_business");
-  if (item.linkKind === "number") return t("celeyou.kind_chat");
-  if (item.linkKind === "username") return t("celeyou.kind_username");
-  if (item.linkKind === "group") return t("celeyou.kind_group");
-  if (item.linkKind === "channel") return t("celeyou.kind_channel");
   if (hint && hint === brandReachLabel(item.brand)) {
     return localizeReachTitle(t, item.brand, hint);
   }

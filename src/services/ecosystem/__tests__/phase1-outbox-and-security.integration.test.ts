@@ -204,8 +204,15 @@ test("CeleMe public profile integration enforces privacy gating, custom SVG icon
     path.join(process.cwd(), "src/components/digital-business-card/digital-card-public-view.tsx"),
     "utf8"
   );
-  assert.ok(cardViewSrc.includes('iconId="celeme-bubble"'), "public CeleYou profile must use custom CeleMe SVG icon");
-  assert.ok(cardViewSrc.includes("/api/v2/celeme/profile-action"), "public profile Message action must route through validated profile-action gateway");
+  assert.equal(cardViewSrc.includes('data-celeme-action="message"'), false, "CeleMe must not occupy the bottom action bar");
+  assert.equal(cardViewSrc.includes('iconId="celeme-bubble"'), false, "bottom dock must not render a second CeleMe control");
+
+  const socialsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/digital-business-card/socials.ts"),
+    "utf8"
+  );
+  assert.ok(socialsSrc.includes("/api/v2/celeme/profile-action"), "guest CeleMe dock must route through validated profile-action gateway");
+  assert.ok(socialsSrc.includes('key: "celeme"'), "CeleMe must be a first-party social channel");
 
   const actionsSrc = fs.readFileSync(
     path.join(process.cwd(), "src/services/ecosystem/public-profile-actions.service.ts"),

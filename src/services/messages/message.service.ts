@@ -15,6 +15,8 @@ export interface SendMessageInput {
   leadId?: string;
   attachmentId?: string;
   replyToMessageId?: string;
+  /** Connect Back intros are gated by connectBackEnabled, not CeleMe NOBODY. */
+  bypassMessagingPolicy?: boolean;
 }
 
 export class MessageService {
@@ -302,7 +304,7 @@ export class MessageService {
       const privacy = await prisma.userEcosystemPrivacySetting
         .findUnique({ where: { userId: input.recipientId } })
         .catch(() => null);
-      if (privacy?.messagingPolicy === "NOBODY" && !input.leadId) {
+      if (privacy?.messagingPolicy === "NOBODY" && !input.leadId && !input.bypassMessagingPolicy) {
         throw new Error("This person is not accepting messages.");
       }
     }

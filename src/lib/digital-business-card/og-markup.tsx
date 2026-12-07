@@ -6,7 +6,7 @@ import {
 
 export type CeleCardOgMarkupProps = Omit<CeleCardPlateBitmapProps, "width" | "height" | "cover" | "contain">;
 
-/** 1200×630 share tile: the full ID-1 plate (photo, name, title, company, QR). Never a headshot crop. */
+/** 1200×630 share tile: the full ID-1 plate (photo, name, title, company, QR) on the live stage. Never a headshot crop. */
 export function CeleCardOgMarkup(props: CeleCardOgMarkupProps) {
   return (
     <CeleCardPlateBitmap

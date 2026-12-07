@@ -396,7 +396,7 @@ function shareBodyText(
   if (input.includeUrlInText === true) {
     return shareCaption(input.text, input.url);
   }
-  // WhatsApp/Android: card image + "Meet {name}. Their live CeleYou Card." + URL.
+  // WhatsApp/Android: card image + "Meet {name}, Their Live CeleYou Card" + URL.
   // iMessage: omit URL when a plate file is attached so iOS does not also unfurl a second OG plate.
   if (file && platform === "ios-safari") {
     return withoutShareUrl(input.text, input.url) || input.text.trim();
@@ -514,8 +514,12 @@ export async function shareCeleYouProfile(
   if (nav && typeof nav.share === "function") {
     if (file) {
       // Attach the published plate. Caption carries Meet {name}… (+ URL on WhatsApp/Android).
-      // Never pass a separate `url` field first — WhatsApp/Snapchat drop the image when url is set.
-      const plateAndCaption = { title: input.title, text, files: [file] };
+      // iOS gets `url` so the system sheet’s Copy copies the live link (no extra Copy-link button).
+      // Android/WhatsApp: never send `url` first — those targets drop the image when url is set.
+      const plateAndCaption =
+        platform === "ios-safari"
+          ? { title: input.title, text, files: [file], url: input.url }
+          : { title: input.title, text, files: [file] };
       if (canSharePayload(nav, plateAndCaption)) {
         const attached = await tryNativeShare(nav, plateAndCaption);
         if (attached !== "failed") return attached;
