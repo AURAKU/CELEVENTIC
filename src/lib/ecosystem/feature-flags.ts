@@ -21,6 +21,8 @@ export type EcosystemFeatureKey =
   | "celeRewardsPreview"
   | "celePassPreview"
   | "celeaiPreview"
+  | "celepalmCameraPreview"
+  | "celepalmEnrollmentUi"
   | "liveWallet"
   | "liveInternalTransfers"
   | "liveExternalRails"
@@ -129,6 +131,22 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     defaultEnabled: false,
     regulatedFinancialGate: false,
     description: "CeleAI shared intelligence & agent orchestration preview (working name, gated to AI Foundation workstream).",
+  },
+  celepalmCameraPreview: {
+    key: "celepalmCameraPreview",
+    envVar: "NEXT_PUBLIC_CELEPALM_CAMERA_PREVIEW",
+    defaultEnabled: false,
+    regulatedFinancialGate: false,
+    description:
+      "CelePalm guided camera UX preview (MediaDevices). Does NOT enable biometric matching or enrollment writes.",
+  },
+  celepalmEnrollmentUi: {
+    key: "celepalmEnrollmentUi",
+    envVar: "NEXT_PUBLIC_CELEPALM_ENROLLMENT_UI",
+    defaultEnabled: false,
+    regulatedFinancialGate: false,
+    description:
+      "CelePalm enrollment/consent settings UI. Real biometric template persistence remains separately gated and OFF.",
   },
   liveWallet: {
     key: "liveWallet",

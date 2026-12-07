@@ -92,6 +92,10 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-COM-004-ARCH | COM-4 sandbox checkout architecture | P0 | Spec | COM4_CHECKOUT_SANDBOX_ARCHITECTURE.md | n/a | feature | PREP — GATE | No live payments; impl after COM-1–3 acceptance |
 | CEL-TIX-005-ARCH | TIX-5 entitlement engine architecture | P0 | Spec | TIX5_ENTITLEMENT_ENGINE_ARCHITECTURE.md | n/a | feature | PREP — GATE | Presentation ≠ admission |
 | CEL-ACC-COM-TIX | COM-1–3 / TIX-1–4 local acceptance suites | P0 | Tests | com1-3-acceptance + tix1-4-acceptance | PASS local | feature | TESTED — NOT OWNER-ACCEPTED | Browser auth deferred to AWS |
+| CEL-PALM-000 | CelePalm PALM-0 research & feasibility | P0 | Research | docs/architecture/celepalm/CELEPALM_PALM0_* | n/a | feature/celepalm-rnd | RESEARCHED | Not production accuracy |
+| CEL-PALM-001 | CelePalm master architecture + privacy/security/IP | P0 | Designed | docs/architecture/celepalm/* | n/a | feature/celepalm-rnd | DESIGNED | No AWS provision |
+| CEL-PALM-010 | PALM-1 camera foundations (flagged) | P1 | Implemented UI | /scan/palm + CelePalmCameraPreview | celepalm-foundations.test | feature/celepalm-rnd | IMPLEMENTED — FLAGS OFF | No MediaPipe; no matching |
+| CEL-PALM-020 | PALM-2 enrollment/consent UI (flagged) | P1 | Implemented UI | /dashboard/celeid/celepalm | celepalm-foundations.test | feature/celepalm-rnd | IMPLEMENTED — NO BIO WRITE | Real enrollment gated |
 | CEL-REG-ECO | Ecosystem progress register | P0 | Progress | `docs/progress/ECOSYSTEM_PROGRESS_REGISTER.md` | evidence-derived | feature | ACTIVE | Distinguishes implemented/tested/accepted/deployed |
 | CEL-UX1-00A | UX-1H admin Command Centre + integration health honesty | P1 | Domain sidebar + status honesty | admin-sidebar; operational-status | unit | `7cb656d2` | IMPLEMENTED | Private CeleMe/Pocket not exposed |
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |

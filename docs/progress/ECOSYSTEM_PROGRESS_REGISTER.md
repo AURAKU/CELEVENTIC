@@ -22,6 +22,7 @@
 | MOB-1 | Foundations | this train | Lightweight continuation doc; no heavy SDK install | n/a | n/a | n/a | n/a | Cloud/EAS later | Not built | Disk ~6 GiB | No WebView; defer fat installs |
 | Database | P0 URL/baseline | this train | resolve-database-url + SQLite baseline doc | resolve-database-url.test + integrity script | n/a | n/a | Path rewrite prevents Error 14 class | SQLite local; PG AWS | Not deployed | Root decoy `dev.db`; P3005 baseline discipline | Isolated migrate + PG rehearsal |
 | Durable outbox | Acceptance | this train | Dedupe/replay/DLQ + persist≠deliver | phase1-outbox integration | Pending worker chaos | n/a | Channel tenant isolation | Redis optional | Not deployed | Full worker restart lab pending | Staging workers |
+| CelePalm | PALM-0→2 | `feature/celepalm-rnd` | Research + flagged camera/enrollment UX (no biometrics) | celepalm-foundations.test PASS | Pending | Pending | Flags default OFF; no match API; no customer enrollment | AWS lab for BioCore | Not deployed | Matching/PAD/templates gated | **PALM-3 research on AWS after approval** |
 
 ## Distinction rules
 
@@ -45,6 +46,7 @@
 | **AWS-1** | Bootstrap + PG rehearsal docs ready | **Owner registration P0** — no provision; Hostinger unchanged |
 | **MOB-1** | Implementation sequence documented | Cloud/EAS only — no fat installs on MacBook |
 | **Acceptance** | Manifest prepared | Executable on AWS-4 with synthetic accounts |
+| **CelePalm** | PALM-0 researched; PALM-1/2 UI flagged | No Hostinger biometric deploy; no real enrollment |
 
 Do not rename live routes for provisional CeleMarket / CeleTickets / CeleStudio branding.
 
