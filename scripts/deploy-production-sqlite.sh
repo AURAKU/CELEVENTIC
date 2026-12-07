@@ -41,11 +41,9 @@ migration_failed_unresolved() {
 
 restore_on_failure() {
   local code=$?
-  log "Failure detected (exit ${code}). Attempting rollback of DB/.next..."
-  if [[ -f "${BACKUP_DIR}/production.db" ]]; then
-    cp -a "${BACKUP_DIR}/production.db" "${APP_DIR}/${DB_PATH}"
-    log "Restored SQLite DB from ${BACKUP_DIR}/production.db"
-  fi
+  log "Failure detected (exit ${code})."
+  log "DATABASE ROLLBACK REFUSED. The live SQLite database is left unchanged."
+  log "Copying an older ${BACKUP_DIR}/production.db over ${DB_PATH} is disabled. Transactions committed after the backup must not be discarded automatically."
   if [[ -d "${BACKUP_DIR}/next-build" ]]; then
     rm -rf "${APP_DIR}/.next"
     cp -a "${BACKUP_DIR}/next-build" "${APP_DIR}/.next"
@@ -62,6 +60,11 @@ restore_on_failure() {
   log "Manual git rollback (NOT auto-run): git checkout ${PREV_COMMIT:-<previous>} -- ."
   exit "$code"
 }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infrastructure-guardian/deploy-activation-gate.sh
+source "${SCRIPT_DIR}/infrastructure-guardian/deploy-activation-gate.sh"
+guardian_assert_deploy_allowed
 
 trap restore_on_failure ERR
 
@@ -95,6 +98,7 @@ if [[ -d .next ]]; then
   cp -a .next "${BACKUP_DIR}/next-build"
 fi
 log "Backups written to ${BACKUP_DIR}"
+log "DATABASE ROLLBACK REFUSED for this backup: it was taken before the application process was stopped, so it is a non-quiesced same-server copy and not an automatic rollback source."
 
 integrity="$(sqlite3 "$DB_PATH" 'PRAGMA integrity_check;')"
 [[ "$integrity" == "ok" ]] || die "integrity_check failed: ${integrity}"
@@ -122,6 +126,10 @@ if fuser "${DB_PATH}" >/dev/null 2>&1; then
   log "Warning: database file still has open handles; waiting 3s"
   sleep 3
 fi
+
+sqlite3 "$DB_PATH" ".backup '${BACKUP_DIR}/production-after-web-stop.db'"
+log "Post-stop SQLite backup written to ${BACKUP_DIR}/production-after-web-stop.db"
+log "That copy is still a same-server backup. The video worker or another writer may still have the database open. DATABASE ROLLBACK REFUSED: it will not be copied over the live database."
 
 PARTIAL=0
 if sqlite_col_exists "$DB_PATH" "thank_you_pages" "eyebrow" \

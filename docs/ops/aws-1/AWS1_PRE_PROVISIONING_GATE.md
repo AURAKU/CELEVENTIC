@@ -1,5 +1,7 @@
 # AWS-1 Pre-Provisioning Gate
 
+**Amendment — 7 December 2026:** AWS provisioning is DEFERRED. Hetzner is the next primary provider. This gate and the Terraform under `infrastructure/terraform/aws-1-dev/` stay in the repository. Do not apply them in the Infrastructure Guardian phase. Authoritative strategy: `docs/architecture/infrastructure-guardian/directives/SECTIONS-20-35-HETZNER-FIRST-AMENDMENT.md`.
+
 **Commit:** `cad2cff9`  
 **Branch:** `feature/celeventic-unified-ecosystem` (clean working tree)  
 **Distinction:** `terraform validate` (syntax/providers) ≠ authenticated `terraform plan` ≠ `terraform apply` / paid provisioning.

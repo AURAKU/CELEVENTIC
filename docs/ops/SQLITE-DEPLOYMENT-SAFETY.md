@@ -59,3 +59,7 @@ Corruption recovery: `PRAGMA integrity_check`. If it is not `ok`, restore the la
 - Do not switch Prisma `provider` to PostgreSQL automatically.
 - Do not deploy to production from this batch.
 - Do not treat a single-process PM2 layout as a substitute for transactional inventory checks.
+
+## Amendment — 7 December 2026
+
+Infrastructure Guardian removes the automatic `cp` of an older SQLite backup over the live database in `scripts/deploy-production-sqlite.sh` and `scripts/deploy-vps.sh`. A failed deploy may still restore the previous application build. It must not discard transactions that landed after the backup. Production activation of those scripts requires an owner acknowledgement that this repository does not set. See `docs/architecture/infrastructure-guardian/PRODUCTION_COMPATIBILITY_REPORT.md`.

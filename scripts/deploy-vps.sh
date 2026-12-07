@@ -53,11 +53,9 @@ restore_on_failure() {
   fi
 
   if [[ "$keep_new" -eq 0 ]]; then
-    log "Rolling back DB/.next and restarting ${APP_NAME}..."
-    if [[ -f "${BACKUP_DIR}/production.db" ]]; then
-      cp -a "${BACKUP_DIR}/production.db" "${APP_DIR}/${DB_PATH}"
-      log "Restored SQLite from ${BACKUP_DIR}/production.db"
-    fi
+    log "DATABASE ROLLBACK REFUSED. The live SQLite database is left unchanged."
+    log "Copying an older ${BACKUP_DIR}/production.db over ${DB_PATH} is disabled."
+    log "Application build rollback is independent of the database and may still restore .next."
     if [[ -d "${BACKUP_DIR}/next-build" ]]; then
       rm -rf "${APP_DIR}/.next"
       cp -a "${BACKUP_DIR}/next-build" "${APP_DIR}/.next"
@@ -74,6 +72,11 @@ restore_on_failure() {
   log "Backup directory: ${BACKUP_DIR}"
   exit "$code"
 }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infrastructure-guardian/deploy-activation-gate.sh
+source "${SCRIPT_DIR}/infrastructure-guardian/deploy-activation-gate.sh"
+guardian_assert_deploy_allowed
 
 trap restore_on_failure ERR
 
@@ -114,6 +117,7 @@ if [[ -d .next ]]; then
   cp -a .next "${BACKUP_DIR}/next-build"
 fi
 log "Backups written to ${BACKUP_DIR}"
+log "DATABASE ROLLBACK REFUSED for this backup: the application was still serving traffic, so the copy is non-quiesced and must not be written back over the live database."
 
 log "Fetching origin/main (fast-forward only)"
 git fetch origin main
@@ -156,6 +160,12 @@ log "BUILD_META=$(tr -d '\n' < .next-new/celeventic-build-meta.json)"
 
 log "Stopping only ${APP_NAME} for migrate + atomic .next swap (Spark & Drive untouched)"
 pm2 stop "$APP_NAME"
+
+if [[ -f "$DB_PATH" ]]; then
+  sqlite3 "$DB_PATH" ".backup '${BACKUP_DIR}/production-after-web-stop.db'"
+  log "Post-stop SQLite backup written to ${BACKUP_DIR}/production-after-web-stop.db"
+  log "DATABASE ROLLBACK REFUSED: this remains a same-server copy and will not be copied over the live database."
+fi
 
 log "Additive CeleYou SQLite columns (duplicate-safe, no overwrite)"
 npx tsx scripts/sql/apply-celeyou-sqlite.ts "$DB_PATH"

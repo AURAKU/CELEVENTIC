@@ -110,6 +110,7 @@
     "prebuild": "node scripts/write-build-meta.mjs",
     "postbuild": "node scripts/write-build-meta.mjs --emit-next",
     "test:build-fingerprint": "tsx --test src/lib/runtime/__tests__/build-fingerprint.test.ts",
+    "test:infrastructure-guardian": "tsx --test --test-concurrency=1 src/lib/infrastructure-guardian/__tests__/*.test.ts",
     "test:celeventic-guide": "tsx --test src/lib/celeventic-guide/__tests__/*.test.ts",
     "guide:coverage": "tsx scripts/celeventic-guide-coverage-gate.ts",
     "test:celeventic-guide:coverage": "tsx scripts/celeventic-guide-coverage-gate.ts && npm run test:celeventic-guide",
