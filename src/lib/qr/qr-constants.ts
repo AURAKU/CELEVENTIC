@@ -37,15 +37,11 @@ export const QR_DEFAULT_LOGO_SIZE: QrDashboardLogoSize = "balanced";
 export const QR_MAX_SAFE_LOGO_RATIO = QR_LOGO_SIZE_PRESETS.bold;
 
 /**
- * Bump when compositing geometry / center-resolution changes, OR when the
- * *encoded* verify URL logic changes, so disk-cached PNGs regenerate (the
- * cache key doesn't include the encoded URL. See `qr-cache.ts`. Only the
- * token/size/center/logoSize, so a stale PNG baked from an old resolved app
- * URL would otherwise keep being served forever). Bumped for Event Guide
- * `guide` mode. Pure black modules, wide quiet zone, no center logo, so
- * iPhone / Android / tablet cameras decode printed and on-screen codes reliably.
+ * Bump when QR rendering or cache-key semantics change.
+ * Disk caching is restricted to brand mode.
+ * The cache key includes the encoded destination URL.
  */
-export const QR_COMPOSITE_CACHE_VERSION = "v11-aurelia-album-qr-center";
+export const QR_COMPOSITE_CACHE_VERSION = "v12-destination-aware";
 
 /** Preferred preview size for Event Guide QRs in the admin Signs tab. */
 export const QR_GUIDE_PREVIEW_SIZE: QrExportSize = 1024;
