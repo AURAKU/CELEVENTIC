@@ -13,6 +13,8 @@ interface TemplateCanvasProps {
   onSelectBlock?: (blockId: string) => void;
   selectedBlockId?: string;
   onDragBlock?: (blockId: string, x: number, y: number) => void;
+  onResizeBlock?: (blockId: string, width: number, height: number) => void;
+  qrSrc?: string;
 }
 
 export function TemplateCanvas({
@@ -24,6 +26,8 @@ export function TemplateCanvas({
   onSelectBlock,
   selectedBlockId,
   onDragBlock,
+  onResizeBlock,
+  qrSrc,
 }: TemplateCanvasProps) {
   const sorted = [...blocks].sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
 
@@ -33,27 +37,66 @@ export function TemplateCanvas({
     return "";
   }
 
-  function handleMouseDown(e: React.MouseEvent, block: TemplateBlock) {
+  function handlePointerDown(e: React.PointerEvent, block: TemplateBlock) {
     if (!interactive || !onDragBlock) return;
+    if ((e.target as HTMLElement).closest("[data-ticket-resize]")) return;
     e.preventDefault();
     const startX = e.clientX;
     const startY = e.clientY;
     const origX = block.x;
     const origY = block.y;
 
-    function onMove(ev: MouseEvent) {
+    function onMove(ev: PointerEvent) {
       const dx = (ev.clientX - startX) / scale;
       const dy = (ev.clientY - startY) / scale;
       onDragBlock?.(block.id, Math.round(origX + dx), Math.round(origY + dy));
     }
 
     function onUp() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
     }
 
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  function beginResize(e: React.PointerEvent, block: TemplateBlock) {
+    if (!interactive || !onResizeBlock) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origW = block.type === "qr" ? (block.size ?? 120) : (block.width ?? 120);
+    const origH = block.type === "qr" ? (block.size ?? 120) : (block.height ?? 120);
+
+    function onMove(ev: PointerEvent) {
+      const width = origW + (ev.clientX - startX) / scale;
+      const height = origH + (ev.clientY - startY) / scale;
+      onResizeBlock?.(block.id, Math.round(width), Math.round(height));
+    }
+
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  function resizeHandle(block: TemplateBlock) {
+    if (!interactive || !onResizeBlock || selectedBlockId !== block.id) return null;
+    if (block.type !== "qr" && block.type !== "image" && block.type !== "logo" && block.type !== "frame") return null;
+    return (
+      <button
+        type="button"
+        data-ticket-resize="se"
+        aria-label="Resize block"
+        onPointerDown={(e) => beginResize(e, block)}
+        style={{ position: "absolute", right: -6, bottom: -6, width: 14, height: 14, borderRadius: 99, background: "#f5c16c", border: "2px solid #0b1220" }}
+      />
+    );
   }
 
   return (
@@ -76,24 +119,26 @@ export function TemplateCanvas({
           top: block.y * scale,
           zIndex: block.zIndex ?? 1,
           outline: isSelected ? "2px solid #6366F1" : undefined,
-          cursor: interactive ? (onDragBlock ? "grab" : "pointer") : undefined,
+          cursor: interactive ? (onDragBlock ? "grab" : "pointer") : undefined, touchAction: interactive ? "none" : undefined,
         };
 
         if (block.type === "text") {
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               onClick={() => interactive && onSelectBlock?.(block.id)}
               style={{
                 ...baseStyle,
-                transform: block.align === "center" || !block.align ? "translateX(-50%)" : undefined,
+                transform: block.align === "right" ? "translateX(-100%)" : block.align === "center" || !block.align ? "translateX(-50%)" : undefined,
                 fontFamily: block.font,
                 fontSize: (block.fontSize ?? 24) * scale,
                 color: block.color ?? "#fff",
                 textAlign: block.align ?? "center",
-                whiteSpace: "nowrap",
-                maxWidth: canvas.width * scale * 0.9,
+                whiteSpace: block.width ? "normal" : "nowrap",
+                width: block.width ? block.width * scale : undefined,
+                maxWidth: block.width ? block.width * scale : canvas.width * scale * 0.9,
+                lineHeight: 1.15,
               }}
             >
               {text}
@@ -103,14 +148,20 @@ export function TemplateCanvas({
 
         if (block.type === "qr") {
           const size = (block.size ?? 120) * scale;
+          const protectedTicketQr = block.variable === "{{qr_credential}}";
           const qrValue = context.qr_code || context.rsvp_link || "https://celeventic.com";
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{ ...baseStyle, width: size, height: size }}
             >
-              <QrBlock value={qrValue} size={size} />
+              {protectedTicketQr ? (
+                <img src="/api/ticketing/studio/qr" alt="Protected ticket QR" style={{ width: size, height: size }} />
+              ) : (
+                <QrBlock value={qrValue} size={size} src={qrSrc} />
+              )}
+              {resizeHandle(block)}
             </div>
           );
         }
@@ -119,7 +170,7 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{
                 ...baseStyle,
                 transform: "translateX(-50%)",
@@ -145,7 +196,7 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{ ...baseStyle, width: (block.width ?? 200) * scale, height: (block.height ?? 2) * scale, background: block.color ?? "#FBBF24" }}
             />
           );
@@ -155,7 +206,7 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
@@ -173,7 +224,7 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
@@ -183,7 +234,9 @@ export function TemplateCanvas({
                 boxSizing: "border-box",
                 pointerEvents: interactive ? "auto" : "none",
               }}
-            />
+            >
+              {resizeHandle(block)}
+            </div>
           );
         }
 
@@ -194,7 +247,7 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{ ...baseStyle, width: w, height: h }}
             >
               {src ? (
@@ -204,6 +257,7 @@ export function TemplateCanvas({
                   {block.type === "logo" ? "LOGO" : "IMAGE"}
                 </div>
               )}
+              {resizeHandle(block)}
             </div>
           );
         }

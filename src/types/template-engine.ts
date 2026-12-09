@@ -32,6 +32,8 @@ export interface TemplateBlock {
   variable?: string;
   visible?: boolean;
   zIndex?: number;
+  /** Ticket studio locks admission placeholders and the QR payload. */
+  locked?: boolean;
 }
 
 export interface TemplateSchema {

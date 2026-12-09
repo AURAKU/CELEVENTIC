@@ -91,6 +91,7 @@
     "test:guest-import-e2e": "tsx --test --test-concurrency=1 src/services/guest-import/__tests__/*.test.ts",
     "test:guest-search": "tsx --test src/lib/guest-search/__tests__/*.test.ts",
     "test:guest-search-e2e": "tsx --test --test-concurrency=1 src/services/guest-search/__tests__/*.test.ts",
+    "test:ticketing-studio": "tsx --test --test-concurrency=1 src/lib/ticketing-studio/__tests__/model.test.ts src/services/ticketing-studio/__tests__/draft.service.test.ts",
     "test:integrity": "tsx --test src/lib/tickets/__tests__/*.test.ts src/lib/payments/__tests__/*.test.ts src/lib/crypto/__tests__/*.test.ts src/lib/rsvp/__tests__/*.test.ts src/lib/privacy/__tests__/*.test.ts src/lib/workspace/__tests__/*.test.ts src/lib/events/__tests__/*.test.ts src/lib/security/__tests__/*.test.ts src/services/tickets/__tests__/*.test.ts src/services/support/__tests__/*.test.ts",
     "test:accept-sqlite": "tsx scripts/phase12-isolated-sqlite-acceptance.ts",
     "test:recovery": "bash scripts/phase12-backup-restore-drill.sh",
