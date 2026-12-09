@@ -44,7 +44,7 @@ describe("CeleYou share metadata", () => {
   it("exposes relative live plate URLs for same-origin Share Card fetch", () => {
     const source = readFileSync(join(process.cwd(), "src/lib/digital-business-card/share.ts"), "utf8");
     assert.match(source, /export function celeYouRelativeLivePlateShareUrls/);
-    assert.match(source, /CELECARD_PLATE_SHARE_GEN = "p6"/);
+    assert.match(source, /CELECARD_PLATE_SHARE_GEN = "p7"/);
     const view = readFileSync(
       join(process.cwd(), "src/components/digital-business-card/digital-card-public-view.tsx"),
       "utf8"
@@ -59,7 +59,7 @@ describe("CeleYou share metadata", () => {
     assert.equal(celeCardShareTitle(DEMO_CARD), "Ama Serwaa on CeleYou");
     const description = celeCardShareDescription(DEMO_CARD);
     assert.equal(description, celeCardShareCommentary(DEMO_CARD));
-    assert.equal(description, "Meet Ama Serwaa. Their live CeleYou Card.");
+    assert.equal(description, "Meet Ama Serwaa, Their Live CeleYou Card");
     assert.equal(description.includes(" · "), false);
     assert.equal(description.includes(" - "), false);
     assert.equal(description.includes("This is my CeleYou"), false);
@@ -67,18 +67,18 @@ describe("CeleYou share metadata", () => {
     assert.equal(digitalCardPresentPath("ama-serwaa"), "/card/ama-serwaa/present");
     assert.equal(digitalCardPresentPath("ama-serwaa", { immersive: true }), "/card/ama-serwaa/present?immersive=1");
     assert.equal(digitalCardOgImagePath("ama-serwaa", "card-tile"), "/card/ama-serwaa/og?v=card-tile");
-    assert.equal(celeCardShareMessage(DEMO_CARD), "Meet Ama Serwaa. Their live CeleYou Card.");
+    assert.equal(celeCardShareMessage(DEMO_CARD), "Meet Ama Serwaa, Their Live CeleYou Card");
     assert.equal(
       celeCardShareMessage(DEMO_CARD, "https://www.celeventic.com/u/ama-serwaa"),
-      "Meet Ama Serwaa. Their live CeleYou Card.\nhttps://www.celeventic.com/u/ama-serwaa"
+      "Meet Ama Serwaa, Their Live CeleYou Card\nhttps://www.celeventic.com/u/ama-serwaa"
     );
     assert.equal(
       celeCardShareClipboard(DEMO_CARD, "https://www.celeventic.com/c/demo-ama-serwaa"),
-      "Meet Ama Serwaa. Their live CeleYou Card.\nhttps://www.celeventic.com/c/demo-ama-serwaa"
+      "Meet Ama Serwaa, Their Live CeleYou Card\nhttps://www.celeventic.com/c/demo-ama-serwaa"
     );
     assert.equal(
       celeCardShareCommentary({ displayName: "Kojo Mensah" }),
-      "Meet Kojo Mensah. Their live CeleYou Card."
+      "Meet Kojo Mensah, Their Live CeleYou Card"
     );
     assert.equal(
       celeCardShareCommentary({
@@ -86,15 +86,15 @@ describe("CeleYou share metadata", () => {
         title: "CEO",
         company: "Spark & Drive",
       }),
-      "Meet AuraTheKing. Their live CeleYou Card."
+      "Meet AuraTheKing, Their Live CeleYou Card"
     );
     assert.equal(
       celeCardShareCommentary({ displayName: "Kojo Mensah", title: "Principal" }),
-      "Meet Kojo Mensah. Their live CeleYou Card."
+      "Meet Kojo Mensah, Their Live CeleYou Card"
     );
     assert.equal(
       celeCardShareCommentary({ displayName: "Kojo Mensah", company: "Frost House" }),
-      "Meet Kojo Mensah. Their live CeleYou Card."
+      "Meet Kojo Mensah, Their Live CeleYou Card"
     );
     assert.equal(celeCardQrTapPath("ama-serwaa"), "/card/ama-serwaa");
     assert.equal(celeCardStableQrUrl("demo-ama-serwaa", "https://www.celeventic.com"), "https://www.celeventic.com/c/demo-ama-serwaa");
@@ -148,11 +148,21 @@ describe("CeleYou share metadata", () => {
     assert.equal(String(metadata.openGraph?.url).includes("localhost"), false);
     const icons = metadata.icons && typeof metadata.icons === "object" && "icon" in metadata.icons ? metadata.icons : null;
     const iconList = icons && "icon" in icons ? icons.icon : undefined;
-    const iconUrl = Array.isArray(iconList) ? iconList[0] : iconList;
-    const iconHref = typeof iconUrl === "object" && iconUrl && "url" in iconUrl ? String(iconUrl.url) : String(iconUrl || "");
-    assert.match(iconHref, /\/card\/ama-serwaa\/og\?v=demo/);
-    assert.equal(iconHref.includes("/brand/icon.png"), false);
-    assert.equal(iconHref.includes("/icon.png"), false);
+    const iconUrls = (Array.isArray(iconList) ? iconList : [iconList])
+      .map((entry) => (typeof entry === "object" && entry && "url" in entry ? String(entry.url) : String(entry || "")))
+      .filter(Boolean);
+    assert.ok(iconUrls.some((href) => href.includes("/brand/icon.png")));
+    assert.ok(iconUrls.every((href) => !href.includes("/card/") && !href.includes("/og")));
+    const appleList = icons && "apple" in icons ? icons.apple : undefined;
+    const appleHref = Array.isArray(appleList)
+      ? typeof appleList[0] === "object" && appleList[0] && "url" in appleList[0]
+        ? String(appleList[0].url)
+        : String(appleList[0] || "")
+      : typeof appleList === "object" && appleList && "url" in appleList
+        ? String(appleList.url)
+        : String(appleList || "");
+    assert.match(appleHref, /\/brand\/apple-icon\.png/);
+    assert.equal(appleHref.includes("/card/"), false);
   });
 
   it("withholds unpublished cards from social previews", () => {
@@ -214,6 +224,9 @@ describe("CeleYou share metadata", () => {
     assert.match(bitmap, /paperSrc/);
     assert.match(bitmap, /isEmbeddedImage\(markSrc\)/);
     assert.match(bitmap, /containPlateSize/);
+    assert.match(bitmap, /stageBackground/);
+    assert.match(bitmap, /containInset/);
+    assert.match(bitmap, /boxShadow/);
     assert.doesNotMatch(bitmap, /logo-full\.png|brand\/icon\.png|celeventic-logo/i);
     // Company logo badge may use right/bottom; the plate face itself stays uncropped.
     assert.match(bitmap, /companyLogoSrc/);
@@ -248,6 +261,8 @@ describe("CeleYou share metadata", () => {
     assert.match(capture, /looksLikeId1Plate/);
     assert.match(capture, /CELEYOU_PLATE_FILE_NAME/);
     assert.match(ogImage, /published ID-1 plate from saved card/);
+    assert.match(ogImage, /dataImageBuffer/);
+    assert.match(ogImage, /stageBackground/);
     assert.doesNotMatch(ogImage, /livePlateOgFromSnapshot|readLivePlateSnapshotPng/);
     const cardRoute = readFileSync(
       join(process.cwd(), "src/app/api/digital-business-cards/public/[slug]/card/route.tsx"),

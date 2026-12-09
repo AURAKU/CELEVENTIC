@@ -7,17 +7,14 @@ import {
   ArrowUpRight,
   Check,
   Contact,
-  Facebook,
   Handshake,
-  Linkedin,
-  Mail,
-  MessageCircle,
   Send,
   Share2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DigitalCardFace } from "@/components/digital-business-card/digital-card-face";
+import { DigitalCardBrandMark } from "@/components/digital-business-card/digital-card-brand-mark";
 import { DigitalCardReachGrid } from "@/components/digital-business-card/digital-card-reach-grid";
 import { CeleCardStageField, DigitalCardAtmosphere } from "@/components/digital-business-card/digital-card-atmosphere";
 import { celecardMotionMood, resolveDigitalCardTheme } from "@/lib/digital-business-card/themes";
@@ -31,9 +28,9 @@ import {
   DigitalCardContinuityView,
   DigitalCardUnavailableView,
 } from "@/components/digital-business-card/digital-card-continuity-view";
-import { SMARTCARD_BRAND_TAGLINE } from "@/lib/digital-business-card/product";
-import { demoCardPreviewExplorePath } from "@/lib/digital-business-card/demo-card";
 import { COMPANY_NAME } from "@/lib/constants";
+import { demoCardPreviewExplorePath } from "@/lib/digital-business-card/demo-card";
+import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
 import { celeYouCameraScanUrl } from "@/lib/digital-business-card/share-identity";
 import {
   celeCardShareCommentary,
@@ -41,7 +38,6 @@ import {
   celeCardShareTitle,
   celeYouRelativeLivePlateShareUrls,
 } from "@/lib/digital-business-card/share";
-import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
 import { useLocale } from "@/components/i18n/locale-provider";
 import {
   DigitalCardConnectExchange,
@@ -54,13 +50,7 @@ import { contactSaveHintKey } from "@/lib/celeyou-share/namedrop";
 import { detectTapPlatform } from "@/lib/celeyou-proximity/capabilities";
 import { useCelecardSilentHold } from "@/components/digital-business-card/use-celecard-silent-hold";
 import { celecardHoldPresent } from "@/lib/digital-business-card/hold-viewport";
-import {
-  CELEYOU_GUEST_SHARE_CHANNELS,
-  openCeleYouShareChannel,
-  type CeleYouGuestShareChannel,
-} from "@/lib/digital-business-card/share-channels";
 import { copyText } from "@/lib/clipboard";
-import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
 
 export interface CeleYouPublicProfileActions {
   allowCeleMeMessage: boolean;
@@ -72,25 +62,9 @@ function GuestLayer({ children }: { children: ReactNode }) {
   return createPortal(children, document.body);
 }
 
-const GUEST_SHARE_CHANNEL_UI: Array<{
-  id: CeleYouGuestShareChannel;
-  labelKey?: string;
-  label?: string;
-  Icon: typeof Share2;
-}> = [
-  { id: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
-  { id: "sms", labelKey: "celeyou.share_channel_sms", Icon: MessageCircle },
-  { id: "telegram", label: "Telegram", Icon: Send },
-  { id: "facebook", label: "Facebook", Icon: Facebook },
-  { id: "x", label: "X", Icon: Share2 },
-  { id: "linkedin", label: "LinkedIn", Icon: Linkedin },
-  { id: "email", labelKey: "celeyou.share_channel_email", Icon: Mail },
-];
-
 export function DigitalCardPublicView({
   card,
   origin,
-  publicActions,
 }: {
   card: DigitalCardPublicPayload;
   origin: string;
@@ -190,63 +164,10 @@ export function DigitalCardPublicView({
     };
   }, [card, profileUrl, scanUrl, shareCommentary]);
 
-  const openShareChannel = useCallback(
-    (channel: CeleYouGuestShareChannel) => {
-      if (!sharePayload) return;
-      trackCeleYouGuestEvent(card.slug, "share_tap");
-      openCeleYouShareChannel(channel, sharePayload);
-    },
-    [card.slug, sharePayload]
-  );
-
-  const shareCard = useCallback(async () => {
-    if (!sharePayload) return;
-    setHoldIntent("closed");
-    setShareHint(null);
-    setSharing(true);
-    try {
-      const result = await shareCeleYouProfile({
-        title: sharePayload.title,
-        // Caption only — engine attaches one plate file; URL in text makes iMessage duplicate the card.
-        text: sharePayload.text,
-        url: sharePayload.url,
-        imageUrl: plateShareUrls,
-        // Attach the cardholder's saved + published plate; DOM capture is engine fallback only.
-        capturePlate: true,
-      });
-      if (result === "cancelled") return;
-      if (result === "shared") {
-        trackCeleYouGuestEvent(card.slug, "share_tap");
-        setShareOpen(false);
-        return;
-      }
-      if (result === "copied" || result === "downloaded") {
-        trackCeleYouGuestEvent(card.slug, "share_tap");
-        if (result === "copied") {
-          setShareHint(t("celeyou.copied"));
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        } else {
-          setShareHint(t("celeyou.plate_downloaded"));
-        }
-        // Keep sheet open so guests can still pick WhatsApp / socials on desktop.
-        return;
-      }
-      if (result === "unavailable") {
-        // Last resort: open WhatsApp with Meet… + live URL so Share Card never dead-ends.
-        trackCeleYouGuestEvent(card.slug, "share_tap");
-        openCeleYouShareChannel("whatsapp", sharePayload);
-        setShareHint(t("celeyou.share_pick_app"));
-      }
-    } finally {
-      setSharing(false);
-    }
-  }, [card.slug, plateShareUrls, sharePayload, setHoldIntent, t]);
-
   const copyCard = useCallback(async () => {
     const shareUrl = (profileUrl || scanUrl || "").trim();
     if (!shareUrl) {
-      setShareHint(t("celeyou.share_pick_app"));
+      setShareHint(t("celeyou.could_not_share"));
       return;
     }
     setCopying(true);
@@ -287,6 +208,46 @@ export function DigitalCardPublicView({
       setCopying(false);
     }
   }, [card, plateShareUrls, profileUrl, scanUrl, t]);
+
+  const shareCard = useCallback(async () => {
+    if (!sharePayload) return;
+    setHoldIntent("closed");
+    setShareHint(null);
+    setSharing(true);
+    try {
+      const result = await shareCeleYouProfile({
+        title: sharePayload.title,
+        // Caption only — engine attaches one plate file; URL in text makes iMessage duplicate the card.
+        text: sharePayload.text,
+        url: sharePayload.url,
+        imageUrl: plateShareUrls,
+        // Attach the cardholder's saved + published plate; DOM capture is engine fallback only.
+        capturePlate: true,
+      });
+      if (result === "cancelled") return;
+      if (result === "shared") {
+        trackCeleYouGuestEvent(card.slug, "share_tap");
+        setShareOpen(false);
+        return;
+      }
+      if (result === "copied" || result === "downloaded") {
+        trackCeleYouGuestEvent(card.slug, "share_tap");
+        if (result === "copied") {
+          setShareHint(t("celeyou.copied"));
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } else {
+          setShareHint(t("celeyou.plate_downloaded"));
+        }
+        return;
+      }
+      if (result === "unavailable") {
+        await copyCard();
+      }
+    } finally {
+      setSharing(false);
+    }
+  }, [card.slug, copyCard, plateShareUrls, sharePayload, setHoldIntent, t]);
 
   const submitConnect = useCallback(async () => {
     if (connecting) return;
@@ -531,6 +492,7 @@ export function DigitalCardPublicView({
           aria-label={t("celeyou.create_aria")}
           data-celecard-ad="create"
         >
+          <span className="celecard-guest-brand-kicker">{t("celeyou.create_ad_kicker")}</span>
           <span className="celecard-guest-brand-main">
             <CeleYouMarkIcon className="celecard-guest-mark overflow-visible" />
             <span className="celecard-guest-brand-copy">
@@ -539,14 +501,18 @@ export function DigitalCardPublicView({
                 <span className="celecard-guest-brand-you">You</span>
                 <sup>®</sup>
               </span>
-              <span className="celecard-guest-brand-tag">{SMARTCARD_BRAND_TAGLINE}</span>
+              <span className="celecard-guest-brand-tag">
+                {card.displayName.trim()
+                  ? t("celeyou.create_ad_personal", { name: card.displayName.trim() })
+                  : t("celeyou.create_ad_line")}
+              </span>
             </span>
           </span>
           <span className="celecard-guest-brand-action">
             <span className="celecard-guest-brand-cta">{t("celeyou.create_yours")}</span>
-            <span className="celecard-guest-brand-cta-sub">{t("celeyou.create_templates")}</span>
             <ArrowUpRight className="celecard-guest-brand-cta-icon" aria-hidden />
           </span>
+          <span className="celecard-guest-brand-cta-sub">{t("celeyou.create_templates")}</span>
         </Link>
         <Link
           href="/"
@@ -649,33 +615,6 @@ export function DigitalCardPublicView({
               </span>
             </span>
           </button>
-          {publicActions?.allowCeleMeMessage && !card.isDemo ? (
-            <a
-              href={`/api/v2/celeme/profile-action?handle=${encodeURIComponent(card.username || card.slug)}&action=message`}
-              data-kind="ghost"
-              data-celeme-action="message"
-              aria-label={`Message ${card.displayName} on CeleMe`}
-              className="celecard-action"
-              style={{
-                backgroundColor: dock.ghostBg,
-                color: dock.ghostFg,
-                borderColor: dock.ghostBorder,
-                borderWidth: 1,
-                borderStyle: "solid",
-                fontFamily: dock.font,
-                letterSpacing: dock.tracking,
-                textTransform: dock.labelTransform,
-                borderRadius: dock.actionRadius,
-              }}
-            >
-              <span className="celecard-action-mark" aria-hidden>
-                <EcosystemProductIcon iconId="celeme-bubble" size={18} />
-              </span>
-              <span className="celecard-action-copy">
-                <span className="celecard-action-label">CeleMe</span>
-              </span>
-            </a>
-          ) : null}
           {card.connectBackEnabled && !card.isDemo && !connectDone && !exchangeAvailable ? (
             <button
               type="button"
@@ -804,50 +743,20 @@ export function DigitalCardPublicView({
                 type="button"
                 disabled={sharing || copying || !sharePayload}
                 onClick={() => void shareCard()}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold text-white disabled:opacity-70"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold text-white disabled:opacity-70"
                 style={{ background: "#0B8A83" }}
               >
-                <Share2 className="h-4 w-4" />
-                {sharing ? t("celeyou.preparing_card") : t("celeyou.share_card")}
+                {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                {sharing || copying
+                  ? t("celeyou.preparing_card")
+                  : copied
+                    ? t("celeyou.copied_check")
+                    : t("celeyou.share_card")}
               </button>
-              <button
-                type="button"
-                disabled={sharing || copying}
-                onClick={() => void copyCard()}
-                className="inline-flex min-h-11 items-center justify-center rounded-full border text-sm font-semibold disabled:opacity-70"
-                style={{ borderColor: "rgba(28,25,23,0.14)", color: "#0B8A83" }}
-              >
-                {copying ? t("celeyou.copying") : t("celeyou.copy_link")}
-              </button>
-              {sharePayload ? (
-                <div className="mt-1 grid gap-2">
-                  <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B8A83]/opacity-80">
-                    {t("celeyou.share_via")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {GUEST_SHARE_CHANNEL_UI.filter((channel) =>
-                      CELEYOU_GUEST_SHARE_CHANNELS.includes(channel.id)
-                    ).map((channel) => {
-                      const Icon = channel.Icon;
-                      const label = channel.labelKey ? t(channel.labelKey) : channel.label || channel.id;
-                      return (
-                        <button
-                          key={channel.id}
-                          type="button"
-                          disabled={sharing || copying}
-                          onClick={() => openShareChannel(channel.id)}
-                          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border bg-white px-3 text-xs font-semibold disabled:opacity-70"
-                          style={{ borderColor: "rgba(28,25,23,0.12)", color: "#1c1917" }}
-                        >
-                          <Icon className="h-3.5 w-3.5 text-[#0B8A83]" aria-hidden />
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
-              {shareHint ? (
+              <p className="text-center text-xs leading-relaxed text-[#57534e]">
+                {t("celeyou.share_sheet_hint")}
+              </p>
+              {shareHint && !copied ? (
                 <p className="text-center text-xs font-medium text-[#0B8A83]" role="status">
                   {shareHint}
                 </p>
@@ -863,7 +772,7 @@ export function DigitalCardPublicView({
         <div className="celecard-connect-layer celecard-guest-overlay fixed inset-0 z-[200] grid place-items-center bg-black/70 p-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal aria-labelledby="celecard-connect-title">
           <button type="button" className="absolute inset-0" aria-label={t("celeyou.close_connect")} onClick={() => setConnectOpen(false)} />
           <form
-            className="celecard-sheet relative z-10 w-full max-w-md space-y-3 rounded-[1.6rem] border p-4 shadow-2xl"
+            className="celecard-sheet relative z-10 w-full max-w-md max-h-[min(92dvh,42rem)] space-y-3 overflow-y-auto rounded-[1.6rem] border p-4 shadow-2xl"
             style={{
               borderColor: theme.border,
               background: darkStage ? "rgba(16,18,24,0.96)" : "#fffbf5",
@@ -874,15 +783,31 @@ export function DigitalCardPublicView({
               void submitConnect();
             }}
           >
-            <p
-              id="celecard-connect-title"
-              className="text-base font-semibold"
-              style={{ fontFamily: typeVoice.heading, color: darkStage ? "#f8f4ec" : "#1c1917" }}
-            >
-              {t("celeyou.connect_back")}
-            </p>
-            <p className="text-xs font-medium" style={{ color: copyInk, fontFamily: typeVoice.meta }}>
-              {t("celeyou.connect_back_intro")}
+            <div className="flex items-start gap-3">
+              <DigitalCardBrandMark id="celeme" className="h-11 w-11 rounded-[13px]" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0EA5A4]">
+                  CeleMe
+                </p>
+                <p
+                  id="celecard-connect-title"
+                  className="text-base font-semibold tracking-tight"
+                  style={{ fontFamily: typeVoice.heading, color: darkStage ? "#f8f4ec" : "#1c1917" }}
+                >
+                  {t("celeyou.connect_back")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConnectOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-full bg-black/5"
+                aria-label={t("celeyou.close_connect")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs font-medium leading-relaxed" style={{ color: copyInk, fontFamily: typeVoice.meta }}>
+              {t("celeyou.connect_back_intro", { name: card.displayName })}
             </p>
             <label className="grid gap-1 text-xs font-semibold" style={{ color: copyInk }}>
               <span>{t("celeyou.your_name")} <span className="font-medium opacity-70">({t("celeyou.required")})</span></span>
@@ -1009,10 +934,11 @@ export function DigitalCardPublicView({
               <Button
                 type="submit"
                 disabled={connecting}
-                style={{ background: dock.saveBg, color: dock.saveFg }}
-                className="border-0 hover:brightness-110"
+                style={{ background: "#0EA5A4", color: "#F4FFFD" }}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 border-0 hover:brightness-110"
               >
-                {connecting ? t("celeyou.connecting") : t("celeyou.send_contact")}
+                <Send className="h-4 w-4" aria-hidden />
+                {connecting ? t("celeyou.connecting") : t("celeyou.send_in_celeme")}
               </Button>
               <Button
                 type="button"

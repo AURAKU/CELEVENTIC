@@ -12,6 +12,7 @@ import { isCeleCardPubliclyReachable } from "@/lib/digital-business-card/access"
 import { toPublicPayload } from "@/services/digital-business-card/digital-business-card.service";
 import { getCeleCardLifecyclePolicy } from "@/services/digital-business-card/lifecycle-policy.service";
 import { scheduleCeleYouConnectSideEffects } from "@/services/celeyou-connect/delivery.service";
+import { deliverConnectBackToCeleMe } from "@/services/celeme/connect-back-delivery.service";
 
 function shareOrigin(): string {
   return celeYouProductionOrigin(getAppUrlFromEnv());
@@ -57,6 +58,11 @@ export async function finalizeGuestConnectBack(input: {
   ownerEmail?: string | null;
   visitorName: string;
   visitorEmail?: string | null;
+  visitorPhone?: string | null;
+  visitorCompany?: string | null;
+  visitorTitle?: string | null;
+  note?: string | null;
+  visitorUserId?: string | null;
   followupConsent: boolean;
   source?: string;
 }) {
@@ -73,6 +79,17 @@ export async function finalizeGuestConnectBack(input: {
     kind: "CONNECTION_CREATED",
     meta: { source: input.source || "connect_back" },
   });
+  await deliverConnectBackToCeleMe({
+    connectionId: input.connectionId,
+    ownerUserId: input.ownerUserId,
+    visitorName: input.visitorName,
+    visitorEmail: input.visitorEmail,
+    visitorPhone: input.visitorPhone,
+    visitorCompany: input.visitorCompany,
+    visitorTitle: input.visitorTitle,
+    note: input.note,
+    visitorUserId: input.visitorUserId,
+  }).catch(() => undefined);
   await scheduleCeleYouConnectSideEffects({
     flags,
     kind: "connect_back",

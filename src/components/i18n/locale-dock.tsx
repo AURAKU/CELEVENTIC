@@ -15,9 +15,9 @@ export function LocaleDock() {
   if (HIDDEN_PATH.test(pathname)) return null;
 
   return (
-    <div className="celeventic-locale-dock pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[70]">
+    <div className="celeventic-locale-dock pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-[70]">
       <div className="pointer-events-auto">
-        <PreferencesMenu compact iconOnly chrome={false} panelPlacement="above" />
+        <PreferencesMenu compact iconOnly chrome={false} panelPlacement="below" />
       </div>
     </div>
   );

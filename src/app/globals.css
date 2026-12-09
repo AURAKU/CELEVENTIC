@@ -2356,19 +2356,19 @@ html:active-view-transition .celecard-plate-motion {
   pointer-events: auto;
   cursor: pointer;
   display: flex;
-  width: min(100%, 22.5rem);
-  max-width: min(100%, 22.5rem);
+  width: min(100%, 24rem);
+  max-width: min(100%, 24rem);
   flex-direction: column;
   align-items: stretch;
-  gap: 0.7rem;
-  padding: 0.85rem 0.9rem 0.8rem;
-  border: 1px solid rgba(11, 138, 131, 0.22);
-  border-radius: 1.15rem;
+  gap: 0.72rem;
+  padding: 0.78rem 0.9rem 0.85rem;
+  border: 1px solid rgba(11, 138, 131, 0.16);
+  border-radius: 1.35rem;
   background:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.98) 0%, rgba(236, 253, 245, 0.92) 100%);
+    linear-gradient(165deg, rgba(255, 253, 248, 0.96) 0%, rgba(240, 253, 250, 0.9) 52%, rgba(236, 253, 245, 0.88) 100%);
   box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.1),
-    0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+    0 14px 32px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.62) inset;
   text-decoration: none;
   transition:
     transform 0.18s ease,
@@ -2408,20 +2408,29 @@ html:active-view-transition .celecard-plate-motion {
   text-align: left;
 }
 
+.celecard-guest-brand-kicker {
+  align-self: flex-start;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #0b8a83;
+  opacity: 0.72;
+}
+
 .celecard-guest-brand-action {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  column-gap: 0.55rem;
-  row-gap: 0.12rem;
+  display: inline-flex;
   align-items: center;
-  min-height: 2.65rem;
-  padding: 0.55rem 0.75rem;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.55rem;
+  padding: 0.55rem 1rem;
   border-radius: 999px;
   background: #0b8a83;
   color: #fffef8;
-  box-shadow: 0 8px 18px rgba(11, 138, 131, 0.28);
+  box-shadow: 0 8px 18px rgba(11, 138, 131, 0.26);
 }
 
 .celecard-guest-powered {
@@ -2509,35 +2518,30 @@ html:active-view-transition .celecard-plate-motion {
 }
 
 .celecard-guest-brand-tag {
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #57534e;
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #44403c;
 }
 
 .celecard-guest-brand-cta {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  letter-spacing: -0.02em;
+  line-height: 1;
   color: #fffef8;
 }
 
 .celecard-guest-brand-cta-sub {
-  grid-column: 1;
-  grid-row: 2;
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  color: rgba(255, 254, 248, 0.82);
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: #57534e;
 }
 
 .celecard-guest-brand-cta-icon {
-  grid-column: 2;
-  grid-row: 1 / span 2;
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
@@ -2574,7 +2578,15 @@ html:active-view-transition .celecard-plate-motion {
 }
 
 .celecard-guest-footer[data-tone="dark"] .celecard-guest-brand-tag {
-  color: rgba(244, 230, 200, 0.72);
+  color: rgba(244, 230, 200, 0.78);
+}
+
+.celecard-guest-footer[data-tone="dark"] .celecard-guest-brand-kicker {
+  color: #5eead4;
+}
+
+.celecard-guest-footer[data-tone="dark"] .celecard-guest-brand-cta-sub {
+  color: rgba(244, 230, 200, 0.62);
 }
 
 .celecard-guest-mark {

@@ -17,7 +17,7 @@ interface PreferencesMenuProps {
   iconOnly?: boolean;
   /** Header/admin chrome. When true, the floating LocaleDock hides itself. */
   chrome?: boolean;
-  /** Where the picker opens relative to the trigger. Bottom docks should use `above`. */
+  /** Where the picker opens relative to the trigger. Top docks should use `below`. */
   panelPlacement?: "below" | "above";
 }
 
@@ -121,9 +121,9 @@ export function PreferencesMenu({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // Floating LocaleDock sits at the bottom edge — always open upward there.
-  const openAbove = panelPlacement === "above" || (!chrome && iconOnly);
-  const usePortal = openAbove && mounted;
+  const floatingDock = !chrome && iconOnly;
+  const openAbove = panelPlacement === "above";
+  const usePortal = floatingDock && mounted;
 
   useEffect(() => {
     setMounted(true);
@@ -140,13 +140,25 @@ export function PreferencesMenu({
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const right = Math.max(PANEL_EDGE_PAD_PX, window.innerWidth - rect.right);
-      const bottom = Math.max(PANEL_EDGE_PAD_PX, window.innerHeight - rect.top + PANEL_GAP_PX);
+      if (openAbove) {
+        const bottom = Math.max(PANEL_EDGE_PAD_PX, window.innerHeight - rect.top + PANEL_GAP_PX);
+        setPortalStyle({
+          position: "fixed",
+          top: "auto",
+          left: "auto",
+          right,
+          bottom,
+          zIndex: PANEL_Z_INDEX,
+        });
+        return;
+      }
+      const top = Math.max(PANEL_EDGE_PAD_PX, rect.bottom + PANEL_GAP_PX);
       setPortalStyle({
         position: "fixed",
-        top: "auto",
+        top,
         left: "auto",
         right,
-        bottom,
+        bottom: "auto",
         zIndex: PANEL_Z_INDEX,
       });
     }
@@ -158,7 +170,7 @@ export function PreferencesMenu({
       window.removeEventListener("resize", placePanel);
       window.removeEventListener("scroll", placePanel, true);
     };
-  }, [open, usePortal]);
+  }, [open, openAbove, usePortal]);
 
   useEffect(() => {
     if (!open) return;
@@ -282,7 +294,7 @@ export function PreferencesMenu({
           iconOnly
             ? cn(
                 "min-h-11 min-w-11",
-                openAbove
+                floatingDock
                   ? "bg-white/92 text-slate-700 shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-black/5 backdrop-blur-md hover:bg-white hover:text-brand-700"
                   : "text-slate-600 hover:bg-slate-100 hover:text-brand-700"
               )
@@ -297,8 +309,8 @@ export function PreferencesMenu({
           open &&
             !iconOnly &&
             "shadow-[0_0_0_1px_rgba(20,184,166,0.22),0_6px_18px_rgba(15,118,110,0.12)]",
-          open && iconOnly && !openAbove && "bg-slate-100 text-brand-700",
-          open && iconOnly && openAbove && "bg-white text-brand-700 ring-brand-500/30"
+          open && iconOnly && !floatingDock && "bg-slate-100 text-brand-700",
+          open && iconOnly && floatingDock && "bg-white text-brand-700 ring-brand-500/30"
         )}
         aria-expanded={open}
         aria-haspopup="dialog"
