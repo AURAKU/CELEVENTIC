@@ -72,7 +72,6 @@ export async function deliverConnectBackToCeleMe(input: {
       note: input.note,
       guestHasAccount,
     }),
-    bypassMessagingPolicy: true,
   });
 
   return { delivered: true, threadId };

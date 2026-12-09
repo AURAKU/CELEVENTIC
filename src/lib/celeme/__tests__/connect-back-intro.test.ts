@@ -43,7 +43,7 @@ describe("CeleMe Connect Back intro", () => {
     const route = source("src/app/api/digital-business-cards/connect/route.ts");
     const view = source("src/components/digital-business-card/digital-card-public-view.tsx");
     assert.match(service, /deliverConnectBackToCeleMe/);
-    assert.match(delivery, /bypassMessagingPolicy: true/);
+    assert.match(delivery, /messageService\.send/);
     assert.match(delivery, /celeMeConnectBackThreadId/);
     assert.match(route, /visitorUserId/);
     assert.match(view, /DigitalCardBrandMark id="celeme"/);
