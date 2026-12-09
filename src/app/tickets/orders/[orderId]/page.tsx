@@ -33,9 +33,13 @@ export default async function TicketOrderExperiencePage({
           title: true,
           startDate: true,
           endDate: true,
-          location: true,
+          venueName: true,
+          landmark: true,
+          city: true,
+          region: true,
+          country: true,
           slug: true,
-          coverImage: true,
+          coverImageUrl: true,
         },
       },
       ticket: {
@@ -50,6 +54,14 @@ export default async function TicketOrderExperiencePage({
     },
   });
   if (!order) notFound();
+
+  const eventLocation = [
+    order.event.venueName,
+    order.event.landmark,
+    order.event.city,
+    order.event.region,
+    order.event.country,
+  ].filter(Boolean).join(", ");
 
   const ms = order.event.startDate.getTime() - Date.now();
   const countdown =
@@ -80,8 +92,8 @@ export default async function TicketOrderExperiencePage({
             <Badge className="bg-white/15 text-white">{order.status}</Badge>
           </div>
           <p className="mt-2 text-xs text-violet-100">Countdown · {countdown}</p>
-          {order.event.location ? (
-            <p className="mt-2 text-sm">📍 {order.event.location}</p>
+          {eventLocation ? (
+            <p className="mt-2 text-sm">📍 {eventLocation}</p>
           ) : null}
         </div>
         <div className="border-t border-white/10 bg-black/20 px-5 py-4">

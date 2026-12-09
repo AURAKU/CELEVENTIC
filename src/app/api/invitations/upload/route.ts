@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { invitationInspirationService } from "@/services/invitations/invitation-inspiration.service";
-import { getInvitationMediaLimits } from "@/lib/invitation/media-limits";
+import { getInvitationMediaLimits } from "@/lib/invitation/media-limits.server";
 import { storeUploadFile } from "@/lib/uploads/file-storage";
 import { ALLOWED_VIDEO_EXTENSIONS, ALLOWED_VIDEO_MIME_TYPES } from "@/lib/video/constants";
 import { extractExtension } from "@/lib/video/validation";

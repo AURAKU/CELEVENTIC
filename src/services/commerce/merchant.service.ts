@@ -9,7 +9,7 @@ function slugify(input: string): string {
 }
 
 async function uniqueStoreSlug(base: string): Promise<string> {
-  let slug = slugify(base) || `store-${Date.now().toString(36)}`;
+  const slug = slugify(base) || `store-${Date.now().toString(36)}`;
   for (let i = 0; i < 20; i++) {
     const candidate = i === 0 ? slug : `${slug}-${i + 1}`;
     const exists = await prisma.commerceStorefront.findUnique({

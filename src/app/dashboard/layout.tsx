@@ -8,7 +8,7 @@ import { isUnifiedConsumerShellEnabled } from "@/lib/ecosystem/feature-flags";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect("/auth/login");
+  if (!session?.user?.id) redirect("/auth/login");
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },

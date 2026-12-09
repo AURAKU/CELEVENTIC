@@ -226,7 +226,11 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
-export const getSession = cache(() => getServerSession(authOptions));
+export const getSession = cache(async () => {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+  return session;
+});
 
 export async function requireAuth() {
   const session = await getSession();

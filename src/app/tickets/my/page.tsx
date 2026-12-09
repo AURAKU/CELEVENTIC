@@ -39,7 +39,7 @@ export default async function MyTicketsPage({
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
-        event: { select: { id: true, title: true, startDate: true, location: true, slug: true } },
+        event: { select: { id: true, title: true, startDate: true, venueName: true, landmark: true, city: true, region: true, country: true, slug: true } },
         ticket: { select: { id: true, name: true, offerClass: true, qrToken: true } },
       },
     }),
@@ -119,10 +119,18 @@ function OrderCard({
     id: string;
     status: string;
     quantity: number;
-    event: { id: string; title: string; startDate: Date; location: string | null };
+    event: { id: string; title: string; startDate: Date; venueName: string | null; landmark: string | null; city: string | null; region: string | null; country: string | null };
     ticket: { name: string; offerClass: string };
   };
 }) {
+  const eventLocation = [
+    o.event.venueName,
+    o.event.landmark,
+    o.event.city,
+    o.event.region,
+    o.event.country,
+  ].filter(Boolean).join(", ");
+
   return (
     <Link
       href={`/tickets/orders/${o.id}`}
@@ -136,7 +144,7 @@ function OrderCard({
           </p>
           <p className="text-xs text-slate-500">
             {o.event.startDate.toLocaleString()}
-            {o.event.location ? ` · ${o.event.location}` : ""}
+            {eventLocation ? ` · ${eventLocation}` : ""}
           </p>
         </div>
         <Badge variant="outline">{o.status}</Badge>

@@ -6,6 +6,7 @@
 import {
   ECOSYSTEM_PRODUCTS,
   type EcosystemIconId,
+  type EcosystemProductId,
   type EcosystemProductDescriptor,
   type ProductAvailabilityStage,
 } from "@/lib/ecosystem/brand-registry";
@@ -78,7 +79,7 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
   },
 ];
 
-const LAUNCHER_PRODUCT_ORDER: readonly string[] = [
+const LAUNCHER_PRODUCT_ORDER: readonly EcosystemProductId[] = [
   "celeyou",
   "celeme",
   "celewallet",
