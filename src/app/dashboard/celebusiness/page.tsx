@@ -39,6 +39,9 @@ export default async function CeleBusinessPage() {
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {celebusinessCopy("gated", locale)}
         </p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {celebusinessCopy("merchantOperation", locale)}
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href={CELEBUSINESS_OPERATIONS_PATH}
