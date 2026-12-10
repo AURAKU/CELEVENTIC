@@ -44,9 +44,14 @@ export function Features() {
                         <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-[#0B8A83] shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
                           <item.icon className={item.iconClassName ?? "h-5 w-5"} aria-hidden />
                         </span>
-                        <span className="mt-1.5 max-w-full text-balance text-center text-xs font-semibold leading-snug text-slate-800 [overflow-wrap:normal] [word-break:keep-all]">
+                        <span className="mt-1.5 max-w-full text-balance text-center text-[11px] font-semibold leading-snug tracking-tight text-slate-800 min-[380px]:text-xs min-[380px]:tracking-normal">
                           {t(item.nameKey)}
                         </span>
+                        {item.detailKey ? (
+                          <span className="mt-0.5 line-clamp-2 text-center text-[11px] leading-snug text-slate-600 [overflow-wrap:normal]">
+                            {t(item.detailKey)}
+                          </span>
+                        ) : null}
                         {item.availability === "soon" ? (
                           <span className="mt-0.5 text-[11px] font-medium leading-none text-slate-500">
                             {t("landing.eco_soon")}

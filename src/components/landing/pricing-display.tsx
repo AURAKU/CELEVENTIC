@@ -244,7 +244,7 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
           <p className="text-slate-600">{t("landing.pricing_taste_lead")}</p>
           <Link
             href="/auth/register?intent=host"
-            className="inline-flex items-center gap-1 font-semibold text-[#0B8A83] hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 px-1 font-semibold text-[#0B8A83] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
           >
             {t("landing.pricing_taste_cta")}
             <ArrowRight className="h-3.5 w-3.5" />

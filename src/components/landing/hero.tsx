@@ -26,24 +26,24 @@ function HeroServicePanel({
 
   return (
     <div className="relative">
-      <div className="absolute -inset-4 rounded-3xl bg-gradient-to-r from-brand-500/20 to-accent-500/20 blur-2xl" />
-      <div className="relative rounded-2xl border border-white/15 bg-white/5 p-4 shadow-2xl backdrop-blur-md sm:p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-300">
+      <div className="relative rounded-2xl border border-white/30 bg-slate-950/75 p-4 shadow-[0_24px_60px_rgba(2,6,23,0.45)] sm:p-6">
+        <div className="mb-4 h-px w-16 bg-gradient-to-r from-gold-300 to-transparent" aria-hidden />
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-200">
           {t("landing.hero_os_kicker")}
         </p>
         <p className="mt-2 text-lg font-semibold leading-snug text-white">{t("landing.hero_os_title")}</p>
-        <p className="mt-1 text-sm leading-relaxed text-white/75">{t("landing.hero_os_support")}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <p className="mt-2 text-sm leading-relaxed text-slate-100">{t("landing.hero_os_support")}</p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
           {shortcuts.map((item) => (
             <Link
               key={item.id}
               href={item.exploreHref!}
-              className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border border-white/10 bg-white/8 px-2.5 py-2 text-left transition hover:border-brand-300/40 hover:bg-white/12"
+              className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-2 py-2.5 text-center transition hover:border-gold-300/70 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
             >
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/20 text-gold-300">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0B8A83] text-white">
                 <item.icon className={item.iconClassName ?? "h-4 w-4"} aria-hidden />
               </span>
-              <span className="min-w-0 text-sm font-semibold leading-snug text-white [overflow-wrap:normal]">
+              <span className="w-full px-0.5 text-[12px] font-semibold leading-tight tracking-tight text-white min-[380px]:text-[13px] min-[380px]:tracking-normal">
                 {t(item.nameKey)}
               </span>
             </Link>
@@ -67,16 +67,15 @@ export function Hero() {
 
   return (
     <section className="relative overflow-hidden bg-gradient-hero text-white lg:min-h-app-viewport">
-      <ClientErrorBoundary>
-        <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden>
-          <HeroScene />
-        </div>
-      </ClientErrorBoundary>
-      <div className="absolute inset-0 z-0 grid-pattern opacity-20 pointer-events-none" aria-hidden />
-      <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-20 left-10 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl animate-shimmer" />
-        <div className="absolute bottom-10 right-10 h-[500px] w-[500px] rounded-full bg-accent-500/20 blur-3xl" />
-      </div>
+      {reduceMotion ? null : (
+        <ClientErrorBoundary>
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden w-1/2 opacity-25 lg:block" aria-hidden>
+            <HeroScene />
+          </div>
+        </ClientErrorBoundary>
+      )}
+      <div className="absolute inset-0 z-0 grid-pattern opacity-15 pointer-events-none" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-px bg-gradient-to-r from-transparent via-gold-300/70 to-transparent" aria-hidden />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8 lg:py-[clamp(2.25rem,5.5vh,7rem)]">
         <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-16">
@@ -105,20 +104,23 @@ export function Hero() {
                 <Link href="#services">{t("landing.hero_explore")}</Link>
               </Button>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-white/85">
-              <span className="min-w-0">{t("landing.hero_guest_lead")}</span>
+            <div className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-base text-slate-100">
+              <span className="min-w-0 py-2 pr-2">{t("landing.hero_guest_lead")}</span>
               <Link
                 href="/auth/register?intent=guest"
-                className="whitespace-nowrap font-semibold text-gold-300 hover:text-gold-200 hover:underline"
+                className="inline-flex min-h-11 items-center whitespace-nowrap px-2 font-semibold text-gold-200 hover:text-gold-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
               >
                 {t("landing.hero_guest_cta")}
               </Link>
-              <Link href="/auth/login" className="whitespace-nowrap font-medium text-white hover:underline">
+              <Link
+                href="/auth/login"
+                className="inline-flex min-h-11 items-center whitespace-nowrap px-2 font-medium text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+              >
                 {t("common.sign_in")}
               </Link>
               <Link
                 href="/auth/register?intent=vendor"
-                className="whitespace-nowrap font-medium text-white hover:underline"
+                className="inline-flex min-h-11 items-center whitespace-nowrap px-2 font-medium text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
               >
                 {t("landing.hero_vendor_cta")}
               </Link>

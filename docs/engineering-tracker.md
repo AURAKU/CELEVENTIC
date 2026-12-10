@@ -58,11 +58,12 @@ Protected sqlite counts stayed unchanged across the same 26 tables. `prisma/inte
 
 Commit `bca75855` is the landing-page implementation milestone. Final visual sign-off and this production build remain the acceptance gate. Not pushed. Ports 3000 and 3001 were not modified. The dev server on 127.0.0.1:3025 was left running.
 
-The compact directory and availability classes stay as committed:
+The compact directory and availability classes stay as committed, with vendor onboarding matched to the authenticated route:
 
-- Public: Invitations, Tickets, Discover, CeleYou, Marketplace, Vendors.
-- Account: Events, RSVP, Seating, QR admission, CeleMe, Venues, Design Studio, Memory Vault, Event workspace.
-- Soon, with an explanation and no payment or biometric route: CeleWallet, CelePay, CelePocket, CeleFind, CeleBusiness, CeleRewards, CelePalm.
+- Public: Invitations, Tickets, Discover, CeleYou, Marketplace.
+- Account: Events, RSVP, Seating, QR admission, CeleMe, Vendors, Venues, Design Studio, Memory Vault, Event workspace.
+- Soon, with an explanation and no payment or biometric route: CelePay (wallet included), CelePocket, CeleFind, CeleBusiness, CeleRewards.
+- CeleWallet is the CelePay wallet, not a separate landing product. CelePalm is the gated biometric feature of CeleYou, with NFC and QR. CeleAI is not a separate product.
 
 Hero shortcuts for guests are Invitations (`/invitations/catalogue`), Tickets (`/discover`), Marketplace (`/marketplace`), and CeleYou (`/digital-cards`). Create account, invited guest, and vendor signup stay on `/auth/register` with `intent=host`, `intent=guest`, and `intent=vendor`.
 
@@ -70,9 +71,11 @@ Checked on http://127.0.0.1:3025 at 390, 768, and 1440. No horizontal overflow. 
 
 `NEXT_DIST_DIR=.next-verify npm run build` exited 0. The dev server on 3025 stayed up and still returned 200. `.next-verify/` is gitignored.
 
-`/vendor/onboarding` is classified public and still redirects a guest to login. That redirect is recorded here and was not reclassified in this pass. The login callback still points at port 3002 through the existing auth URL.
+`/vendor/onboarding` stays behind the existing session gate. The directory now treats it as account-required, so a guest opens registration with `intent=vendor` and returns to that route after sign-in. Marketplace remains the public vendor browse.
 
-The landing directory uses Lucide icons plus the existing CeleYou mark. When `feature/celeventic-universal-icon-system` (`83d52468`) is approved and merged, replace those icon components from the centralized registry. Do not copy the 75 SVGs into the landing page, and do not change who can open each service.
+In development, a loopback request host replaces the configured auth origin for the callback, so a browser on the SSH-forwarded server is not sent to a different local port. Production still uses the configured origin. Authentication rules and production settings were not weakened.
+
+The landing directory uses Lucide icons plus the existing CeleYou mark. `feature/celeventic-universal-icon-system` (`83d52468`) has not received independent visual approval, so its registry is not integrated. Do not copy the 75 SVGs into the landing page.
 
 ## Future event-catalog expansion
 

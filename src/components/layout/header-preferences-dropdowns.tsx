@@ -4,8 +4,6 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { useCurrency } from "@/components/commerce/currency-provider";
 import { DISPLAY_CURRENCIES, type DisplayCurrency } from "@/lib/commerce/constants";
 import type { AppLocale } from "@/lib/i18n/constants";
-import { LOCALE_FLAGS } from "@/lib/i18n/locale-flags";
-import { CURRENCY_FLAGS } from "@/lib/i18n/locale-flags";
 import {
   Select,
   SelectContent,
@@ -42,19 +40,13 @@ export function HeaderPreferencesDropdowns({
             aria-label={t("header.language")}
           >
             <SelectValue>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="text-base leading-none">{LOCALE_FLAGS[locale]}</span>
-                <span>{locale.toUpperCase()}</span>
-              </span>
+              <span>{locale === "zh" ? labels.zh : locale.toUpperCase()}</span>
             </SelectValue>
           </SelectTrigger>
           <SelectContent align="end">
             {availableLocales.map((code) => (
               <SelectItem key={code} value={code}>
-                <span className="inline-flex items-center gap-2">
-                  <span>{LOCALE_FLAGS[code]}</span>
-                  <span>{compact ? code.toUpperCase() : labels[code]}</span>
-                </span>
+                <span>{compact ? (code === "zh" ? labels.zh : code.toUpperCase()) : labels[code]}</span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -75,19 +67,13 @@ export function HeaderPreferencesDropdowns({
           aria-label={t("header.currency")}
         >
           <SelectValue>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="text-base leading-none">{CURRENCY_FLAGS[currency]}</span>
-              <span>{currency}</span>
-            </span>
+            <span>{currency}</span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent align="end">
           {CURRENCIES.map((c) => (
             <SelectItem key={c} value={c}>
-              <span className="inline-flex items-center gap-2">
-                <span>{CURRENCY_FLAGS[c]}</span>
-                <span>{c}</span>
-              </span>
+              <span>{c}</span>
             </SelectItem>
           ))}
         </SelectContent>

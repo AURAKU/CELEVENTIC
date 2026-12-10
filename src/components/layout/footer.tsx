@@ -16,7 +16,7 @@ function FooterLinks({ links }: { links: FooterLink[] }) {
         <li key={link.href + link.label}>
           <Link
             href={link.href}
-            className="inline-flex min-h-11 items-center text-sm leading-snug text-slate-400 transition-colors hover:text-white"
+            className="inline-flex min-h-11 items-center text-sm leading-snug text-slate-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
           >
             {link.label}
           </Link>
@@ -105,16 +105,14 @@ export function Footer() {
   ];
 
   return (
-    <footer className="relative bg-slate-950 text-slate-400 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-t from-brand-900/20 to-transparent pointer-events-none" />
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-brand-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-accent-500/10 rounded-full blur-3xl pointer-events-none" />
+    <footer className="relative overflow-hidden bg-slate-950 text-slate-200">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
           <div className="max-w-sm shrink-0">
             <Logo variant="light" size="md" />
-            <p className="mt-3 text-sm text-slate-400 leading-relaxed">
+            <p className="mt-3 text-sm leading-relaxed text-slate-200">
               {t("footer.tagline")}
             </p>
           </div>
@@ -138,7 +136,7 @@ export function Footer() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-sm text-slate-400 hover:text-white transition-colors"
+                  className="inline-flex min-h-11 items-center text-sm text-slate-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
                 >
                   {link.label}
                 </Link>

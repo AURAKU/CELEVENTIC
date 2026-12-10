@@ -80,8 +80,8 @@ function NavLink({
         className={cn(
           "inline-flex items-center gap-1.5 rounded-[0.88rem] font-semibold tracking-wide transition-colors",
           mobile
-            ? "w-full justify-start px-3.5 py-3 text-sm whitespace-nowrap"
-            : "px-3 py-2 text-sm whitespace-nowrap",
+            ? "min-h-11 w-full justify-start px-3.5 text-sm whitespace-nowrap"
+            : "min-h-11 px-3 text-sm whitespace-nowrap",
           active
             ? "bg-white/70 text-[#0B8A83] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] supports-[backdrop-filter]:bg-white/55 backdrop-blur-md"
             : "bg-transparent text-slate-600 group-hover/nav:bg-white/50 group-hover/nav:text-slate-900 group-hover/nav:backdrop-blur-md supports-[backdrop-filter]:group-hover/nav:bg-white/35"
@@ -138,7 +138,7 @@ function SignInLink({
     >
       <span
         className={cn(
-          "inline-flex h-10 items-center justify-center gap-2 rounded-[1.02rem] px-4",
+          "inline-flex min-h-11 h-11 items-center justify-center gap-2 rounded-[1.02rem] px-4",
           "bg-white/55 backdrop-blur-md supports-[backdrop-filter]:bg-white/40",
           "shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]",
           "text-sm font-semibold tracking-wide text-[#0B8A83]",

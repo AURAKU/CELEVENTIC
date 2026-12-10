@@ -35,6 +35,21 @@ const EVENT_TYPE_KEYS: Record<string, string> = {
   CUSTOM: "events.type_custom",
 };
 
+const PURPOSE_KEYS: Record<string, string> = {
+  WEDDING: "landing.cat_purpose_wedding",
+  FUNERAL: "landing.cat_purpose_funeral",
+  BIRTHDAY: "landing.cat_purpose_birthday",
+  CONFERENCE: "landing.cat_purpose_conference",
+  CHURCH_PROGRAM: "landing.cat_purpose_church",
+  CORPORATE_EVENT: "landing.cat_purpose_corporate",
+  CONCERT: "landing.cat_purpose_concert",
+  FESTIVAL: "landing.cat_purpose_festival",
+  SCHOOL_EVENT: "landing.cat_purpose_school",
+  PRODUCT_LAUNCH: "landing.cat_purpose_launch",
+  PRIVATE_EVENT: "landing.cat_purpose_private",
+  CUSTOM: "landing.cat_purpose_custom",
+};
+
 const TYPE_ICONS: Record<string, LucideIcon> = {
   WEDDING: Heart,
   FUNERAL: Flower2,
@@ -62,10 +77,10 @@ export function EventCategories() {
             {t("landing.cat_title_1")}{" "}
             <span className="text-gradient-gold">{t("landing.cat_title_highlight")}</span>
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400 sm:text-base">{t("landing.cat_subtitle_long")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-200 sm:text-base">{t("landing.cat_subtitle_long")}</p>
         </div>
 
-        <ul className="grid grid-cols-3 gap-2 min-[520px]:grid-cols-4 md:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {EVENT_TYPES.map((type) => {
             const Icon = TYPE_ICONS[type.value] ?? Sparkles;
             const name = t(EVENT_TYPE_KEYS[type.value]);
@@ -74,11 +89,16 @@ export function EventCategories() {
                 <Link
                   href={catalogBrowseHref(type.value)}
                   aria-label={`${t("landing.cat_browse")} ${name}`}
-                  className="flex min-h-11 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] px-2 py-3 text-center transition hover:border-brand-400/40 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70"
+                  className="flex min-h-11 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06] px-2 py-3 text-center transition hover:border-gold-300/70 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
                 >
-                  <Icon className="h-5 w-5 text-brand-200" aria-hidden />
-                  <span className="mt-1.5 text-balance text-xs font-semibold leading-snug text-white [overflow-wrap:normal]">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B8A83] text-white">
+                    <Icon className="h-4 w-4" aria-hidden />
+                  </span>
+                  <span className="mt-1.5 w-full min-w-0 text-balance text-xs font-semibold leading-snug text-white">
                     {name}
+                  </span>
+                  <span className="mt-1 line-clamp-2 w-full min-w-0 text-[11px] leading-snug text-slate-200">
+                    {t(PURPOSE_KEYS[type.value])}
                   </span>
                 </Link>
               </li>

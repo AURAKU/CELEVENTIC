@@ -6,7 +6,7 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { useCurrency } from "@/components/commerce/currency-provider";
 import { DISPLAY_CURRENCIES } from "@/lib/commerce/constants";
 import type { AppLocale } from "@/lib/i18n/constants";
-import { LOCALE_FLAGS, CURRENCY_FLAGS } from "@/lib/i18n/locale-flags";
+import { LOCALE_FLAGS } from "@/lib/i18n/locale-flags";
 import { cn } from "@/lib/utils";
 
 interface PreferencesMenuProps {
@@ -268,8 +268,7 @@ export function PreferencesMenu({
                   )}
                   aria-pressed={currency === c}
                 >
-                  <span className="text-base leading-none">{CURRENCY_FLAGS[c]}</span>
-                  <span className="tracking-wide">{c}</span>
+                  <span className="text-sm tracking-wide">{c}</span>
                 </button>
               ))}
             </div>
@@ -305,7 +304,7 @@ export function PreferencesMenu({
                 "transition-[transform,box-shadow] duration-300 ease-out",
                 "hover:scale-[1.02] hover:shadow-[0_0_0_1px_rgba(20,184,166,0.16),0_6px_18px_rgba(15,118,110,0.1)]"
               ),
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+          "focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B8A83]",
           open &&
             !iconOnly &&
             "shadow-[0_0_0_1px_rgba(20,184,166,0.22),0_6px_18px_rgba(15,118,110,0.12)]",
@@ -325,9 +324,9 @@ export function PreferencesMenu({
               "bg-white/45 backdrop-blur-md supports-[backdrop-filter]:bg-white/30",
               "shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]",
               "text-xs font-semibold tracking-wide text-slate-700",
-              compact
-                ? "min-h-[44px] min-w-[44px] px-2.5 sm:min-h-9 sm:min-w-0 sm:px-3"
-                : "h-9 px-3"
+                compact
+                ? "min-h-11 min-w-11 px-2.5 sm:px-3"
+                : "min-h-11 px-3"
             )}
           >
             <GlobeMark className="h-[1.125rem] w-[1.125rem] shrink-0 text-[#0B8A83]" />

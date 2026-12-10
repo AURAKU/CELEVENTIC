@@ -6,6 +6,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { canAccessAdminPanel } from "@/lib/rbac";
 import { verifyCredentials, toSafeLoginMessage, LoginFailureReason } from "@/lib/auth/login-diagnostics";
+import { localCallbackBase, sameOriginCallback } from "@/lib/auth/local-callback-origin";
 import { evaluateOAuthSignInPolicy } from "@/lib/auth/oauth-linking-policy";
 import { authLog } from "@/lib/auth/auth-logger";
 import {
@@ -112,6 +113,24 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    async redirect({ url, baseUrl }) {
+      let effective = baseUrl;
+      if (process.env.NODE_ENV !== "production") {
+        try {
+          const { headers } = await import("next/headers");
+          const h = await headers();
+          effective = localCallbackBase({
+            baseUrl,
+            host: h.get("x-forwarded-host") ?? h.get("host"),
+            protocol: h.get("x-forwarded-proto"),
+            nodeEnv: process.env.NODE_ENV ?? "development",
+          });
+        } catch {
+          effective = baseUrl;
+        }
+      }
+      return sameOriginCallback(url, effective);
+    },
     async signIn({ account, profile, user }) {
       if (!account || account.provider === "credentials") {
         return true;

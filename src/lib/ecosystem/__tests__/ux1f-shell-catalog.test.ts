@@ -29,7 +29,7 @@ describe("UX-1F existing product integration catalogs", () => {
     const ids = YOU_HUB_LINKS.map((t) => t.id);
     assert.ok(ids.includes("celeyou"));
     assert.ok(ids.includes("celepay"));
-    assert.equal(ids.includes("celewallet"), false);
+    assert.equal((ids as readonly string[]).includes("celewallet"), false);
     assert.ok(ids.includes("celeme"));
     assert.ok(ids.includes("celepocket"));
     assert.ok(ids.includes("privacy"));

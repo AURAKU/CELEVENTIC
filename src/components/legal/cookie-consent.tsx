@@ -67,24 +67,28 @@ export function CookieConsent() {
   if (!checked || !visible) return null;
 
   return (
-    <div role="dialog" aria-label={t("legal.cookie_title")} className="fixed bottom-0 inset-x-0 z-[100] p-4 sm:p-6 pointer-events-none">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-[0_12px_48px_rgba(15,23,42,0.15)] p-5 sm:p-6 pointer-events-auto">
-        <p className="text-sm font-semibold text-slate-900">{t("legal.cookie_title")}</p>
-        <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+    <div
+      role="dialog"
+      aria-label={t("legal.cookie_title")}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] border-t border-slate-200 bg-white/95 shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+    >
+      <div className="pointer-events-auto mx-auto flex max-w-7xl flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+        <p className="min-w-0 text-sm leading-snug text-slate-700">
+          <span className="font-semibold text-slate-900">{t("legal.cookie_title")}. </span>
           {t("legal.cookie_body")}{" "}
-          <Link href="/legal/cookie" className="text-brand-600 font-medium hover:underline">
+          <Link href="/legal/cookie" className="font-medium text-brand-700 underline-offset-2 hover:underline">
             {t("legal.cookie_policy")}
           </Link>
           {" · "}
-          <Link href="/legal/privacy" className="text-brand-600 font-medium hover:underline">
+          <Link href="/legal/privacy" className="font-medium text-brand-700 underline-offset-2 hover:underline">
             {t("legal.privacy_policy")}
           </Link>
         </p>
-        <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:justify-end">
-          <Button variant="outline" size="sm" onClick={() => accept("essential")}>
+        <div className="flex shrink-0 gap-2 sm:ml-auto">
+          <Button variant="outline" className="min-h-11 flex-1 sm:flex-none" onClick={() => accept("essential")}>
             {t("legal.cookie_essential")}
           </Button>
-          <Button size="sm" onClick={() => accept("all")}>
+          <Button className="min-h-11 flex-1 sm:flex-none" onClick={() => accept("all")}>
             {t("legal.cookie_accept_all")}
           </Button>
         </div>
