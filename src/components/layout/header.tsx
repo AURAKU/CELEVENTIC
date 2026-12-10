@@ -15,7 +15,7 @@ import {
   Tag,
 } from "lucide-react";
 import { useState } from "react";
-import { CloseIcon, InspirationIcon, MenuIcon } from "@/components/icons/shell-icon";
+import { CloseIcon, InspirationIcon, LogoutIcon, MenuIcon, YouIcon } from "@/components/icons/shell-icon";
 import { Logo } from "@/components/layout/logo";
 import { PreferencesMenu } from "@/components/layout/preferences-menu";
 import { Button } from "@/components/ui/button";

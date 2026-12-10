@@ -74,7 +74,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
             className="hidden sm:inline-flex h-10 rounded-xl px-3.5 bg-gradient-to-r from-[#D4A63A] to-[#C4952E] text-slate-900 font-semibold border-0 shadow-sm hover:opacity-95"
           >
             <CreateIcon className="h-4 w-4 mr-1" strokeWidth={2.2} />
-            Create
+            {t("ecosystem.create_action")}
           </Button>
         </Link>
 

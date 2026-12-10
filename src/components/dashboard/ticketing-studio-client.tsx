@@ -346,7 +346,7 @@ export function TicketingStudioClient() {
 
       {!eventId ? (
         <Card>
-          <CardContent className="py-12 text-center text-slate-500">Select an event to manage ticketing.</CardContent>
+          <CardContent className="py-12 text-center text-slate-500">{t("ecosystem.tickets_select_prompt")}</CardContent>
         </Card>
       ) : (
         <>

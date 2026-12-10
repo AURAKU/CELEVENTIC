@@ -74,7 +74,7 @@ export function EcosystemHubClient({
   qrPolicies,
   passiveCardManifest,
 }: EcosystemHubClientProps) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const [privacy, setPrivacy] = useState<PrivacyConsentPreferences>(initialPrivacy);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyMessage, setPrivacyMessage] = useState<string | null>(null);
@@ -140,15 +140,13 @@ export function EcosystemHubClient({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/15 px-3 py-1 text-xs font-medium text-teal-200">
               <EcosystemProductIcon iconId="brand-logo" size={14} className="text-teal-300" />
-              <span>You · Celeventic account</span>
+              <span>{t("ecosystem.you_eyebrow")}</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Your profile &amp; services
+              {t("ecosystem.you_heading")}
             </h1>
             <p className="max-w-2xl text-sm text-slate-300">
-              Signed in as <span className="font-semibold text-white">{user.name}</span>. Your single
-              Celeventic account anchors CeleYou, CeleMe, CelePass, and upcoming feature-gated
-              services without duplicate profiles.
+              {t("ecosystem.you_signed_in", { name: user.name })}
             </p>
           </div>
 
@@ -164,18 +162,24 @@ export function EcosystemHubClient({
                 }
               />
               <span>
-                Realtime SSE:{" "}
-                <strong className="capitalize text-white">{streamStatus}</strong>
+                {t("ecosystem.you_realtime", {
+                  status: t(
+                    streamStatus === "connected"
+                      ? "ecosystem.you_stream_connected"
+                      : streamStatus === "connecting"
+                        ? "ecosystem.you_stream_connecting"
+                        : "ecosystem.you_stream_error"
+                  ),
+                })}
               </span>
             </div>
             <span className="text-slate-300">
-              Transport: <code className="text-teal-200">{streamTransport}</code> · Outbox Replay Enabled
+              {t("ecosystem.you_transport", { transport: streamTransport })}
             </span>
             <span className="text-slate-400">
-              Live Real-Money Rails:{" "}
-              <strong className="text-amber-300">
-                {featureFlags.liveWallet ? "ENABLED" : "DISABLED (Regulatory Gate)"}
-              </strong>
+              {t("ecosystem.you_money", {
+                state: featureFlags.liveWallet ? t("ecosystem.you_money_on") : t("ecosystem.you_money_off"),
+              })}
             </span>
           </div>
         </div>

@@ -108,7 +108,7 @@ export function MessagesClient() {
   const [uploading, setUploading] = useState(false);
   const [replyToId, setReplyToId] = useState<string | null>(null);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
-  const [realtimeLabel, setRealtimeLabel] = useState("Realtime off");
+  const [realtimeLabel, setRealtimeLabel] = useState("");
   const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [groupAdminOpen, setGroupAdminOpen] = useState(false);
@@ -207,7 +207,7 @@ export function MessagesClient() {
     if (evt.eventType === "celeme.typing") {
       const threadId = String(evt.payload.threadId ?? "");
       if (threadId === activeThread) {
-        setTypingLabel("Typing…");
+        setTypingLabel(t("ecosystem.messages_typing"));
         window.setTimeout(() => setTypingLabel(null), 2500);
       }
     }
@@ -219,14 +219,14 @@ export function MessagesClient() {
   useEffect(() => {
     setRealtimeLabel(
       realtimeStatus === "live"
-        ? "Live"
+        ? t("ecosystem.messages_realtime_live")
         : realtimeStatus === "connecting"
-          ? "Connecting…"
+          ? t("ecosystem.messages_realtime_connecting")
           : realtimeStatus === "error"
-            ? "Reconnecting…"
-            : "Realtime off"
+            ? t("ecosystem.messages_realtime_reconnecting")
+            : t("ecosystem.messages_realtime_off")
     );
-  }, [realtimeStatus]);
+  }, [realtimeStatus, t]);
 
   useEffect(() => {
     if (!celeMeReturnToken) return;
@@ -739,7 +739,7 @@ export function MessagesClient() {
             {t("ecosystem.messages_intro")}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-500">
-            Realtime · {realtimeLabel}
+            {t("ecosystem.messages_realtime", { status: realtimeLabel })}
             {typingLabel ? ` · ${typingLabel}` : ""}
           </p>
         </div>
@@ -915,7 +915,7 @@ export function MessagesClient() {
                       activeMeta?.subject ??
                       "Group"
                     : activeMeta?.subject ?? activeMeta?.otherParty.name ?? "Conversation"
-                  : "Select a conversation"}
+                  : t("ecosystem.messages_select")}
               </span>
               {peerPresence ? (
                 <span className="hidden text-[10px] font-medium text-teal-700 sm:inline">{peerPresence}</span>

@@ -14,10 +14,10 @@ import {
 import { useLocale } from "@/components/i18n/locale-provider";
 
 const SAMPLE_PAYLOADS = [
-  { label: "CeleYou Profile QR", value: "cele://v1/profile/demo-card" },
-  { label: "Event Admission QR", value: "cele://v1/ticket/pass-demo-2026" },
-  { label: "Gated CelePay QR", value: "cele://v1/pay-receive/demo-user" },
-  { label: "Untrusted External Link", value: "https://untrusted.example/phish" },
+  { labelKey: "ecosystem.scan_sample_profile", value: "cele://v1/profile/demo-card" },
+  { labelKey: "ecosystem.scan_sample_ticket", value: "cele://v1/ticket/pass-demo-2026" },
+  { labelKey: "ecosystem.scan_sample_pay", value: "cele://v1/pay-receive/demo-user" },
+  { labelKey: "ecosystem.scan_sample_external", value: "https://untrusted.example/phish" },
 ] as const;
 
 export function UniversalScannerClient() {
@@ -38,7 +38,7 @@ export function UniversalScannerClient() {
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back
+          {t("ecosystem.scan_back")}
         </Link>
         <EcosystemStatusBadge tone="info">{t("ecosystem.scan_safe")}</EcosystemStatusBadge>
       </div>
@@ -53,8 +53,7 @@ export function UniversalScannerClient() {
               {t("ecosystem.scan_title")}
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              Safely inspect CeleYou profiles, invitations, event tickets, and NFC token URLs.
-              {t("ecosystem.scan_intro")}
+              {t("ecosystem.scan_inspect")} {t("ecosystem.scan_intro")}
             </p>
           </div>
         </div>
@@ -71,16 +70,16 @@ export function UniversalScannerClient() {
             type="text"
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder="Paste cele://v1/... or https://www.celeventic.com/..."
+            placeholder={t("ecosystem.scan_placeholder")}
             className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#0B8A83] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B8A83]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
           <div className="flex flex-wrap gap-2">
             <EcosystemTouchButton type="submit" fullWidth className="sm:w-auto">
-              Classify Safely
+              {t("ecosystem.scan_classify")}
             </EcosystemTouchButton>
             {SAMPLE_PAYLOADS.map((sample) => (
               <button
-                key={sample.label}
+                key={sample.labelKey}
                 type="button"
                 onClick={() => {
                   setRawInput(sample.value);
@@ -88,7 +87,7 @@ export function UniversalScannerClient() {
                 }}
                 className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                {sample.label}
+                {t(sample.labelKey)}
               </button>
             ))}
           </div>

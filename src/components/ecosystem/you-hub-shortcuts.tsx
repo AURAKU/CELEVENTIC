@@ -29,22 +29,16 @@ export function YouHubShortcuts() {
             iconId={SURFACE_ICON[link.id] ?? "nav-you"}
             href={link.webPath}
             label={link.title}
-            description={text(t, `ecosystem.tile_${link.id}`, link.description)}
+            description={text(t, `ecosystem.tile_${link.id.replace(/-/g, "_")}`, link.description)}
             availability={
-              link.id === "celepay" || link.id === "celewallet"
-                ? "restricted"
-                : link.id === "celepocket"
-                  ? "preview"
-                  : "available"
+              link.id === "celepay" ? "restricted" : link.id === "celepocket" ? "preview" : "available"
             }
             availabilityLabel={
               link.id === "celepay"
                 ? text(t, "ecosystem.availability_gated_status", "Gated — open for status")
-                : link.id === "celewallet"
-                  ? text(t, "ecosystem.availability_restricted", "Restricted")
-                  : link.id === "celepocket"
-                    ? text(t, "ecosystem.availability_preview", "Preview")
-                    : undefined
+                : link.id === "celepocket"
+                  ? text(t, "ecosystem.availability_preview", "Preview")
+                  : undefined
             }
           />
         ))}
