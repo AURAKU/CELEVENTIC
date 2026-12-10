@@ -5,6 +5,7 @@ import type { QrScanResult } from "@prisma/client";
 import { QR_TYPES, ADMISSION_QR_TYPES, INVITE_QR_TYPES, type QrIntentType } from "@/lib/qr/qr-types";
 import { QR_DEFAULT_SIZE } from "@/lib/qr/qr-constants";
 import { parseQrToken } from "@/lib/qr/parse-qr-payload";
+import { isTicketDesignPreviewPayload } from "@/lib/ticketing-studio/model";
 import { ensureGuestManualCode, isManualAdmissionCode } from "@/lib/qr/manual-code";
 import { qrBrandingService } from "@/services/qr/qr-branding.service";
 import { syncAdmissionAfterCheckIn, resetAdmission } from "@/services/admission/admission.service";
@@ -246,6 +247,14 @@ export class QrService {
     override: boolean
   ): Promise<QrLookupResult> {
     const trimmed = rawToken.trim();
+    if (isTicketDesignPreviewPayload(trimmed)) {
+      return {
+        status: "not_found",
+        result: "INVALID",
+        scan: { id: "design-preview", createdAt: new Date() },
+        feedback: "This QR is a ticket design preview and cannot grant event admission.",
+      };
+    }
     const parsed = parseQrToken(rawToken);
     const isManual = isManualAdmissionCode(trimmed);
     if (!parsed && !trimmed) {

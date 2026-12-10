@@ -4,6 +4,8 @@ export const TICKET_DESIGN_KIND = "ticket-design-v1" as const;
 export const TICKET_PRODUCT_TYPE = "TICKET_DESIGN" as const;
 export const TICKET_QR_PREVIEW_PAYLOAD = "celeventic-ticket-design-preview";
 export const QR_MIN_SIZE = 96;
+/** Keep the protected code off the canvas edge so its quiet zone is not clipped. */
+export const QR_EDGE_INSET = 16;
 export const VERSION_LIMIT = 20;
 export const HISTORY_LIMIT = 40;
 export const DOCUMENT_BYTE_LIMIT = 500_000;
@@ -41,6 +43,7 @@ export const LOCKED_TICKET_FIELDS = [
 ] as const;
 
 const LOCKED_VARIABLES = new Set<string>(LOCKED_TICKET_FIELDS.map((field) => field.variable));
+const ALLOWED_BLOCK_TYPES = new Set(["text", "qr", "image", "logo", "frame", "divider", "rsvp_button", "pattern_overlay"]);
 const FORBIDDEN_KEYS = new Set([
   "price",
   "ticketOrderId",
@@ -115,19 +118,58 @@ function blockSize(block: TemplateBlock): { width: number; height: number } {
 
 export function clampBlock(block: TemplateBlock, canvas: Pick<TemplateCanvas, "width" | "height">): TemplateBlock {
   const next = { ...block };
-  const box = blockSize(next);
-  const maxX = Math.max(0, canvas.width - (next.type === "text" ? 8 : box.width));
-  const maxY = Math.max(0, canvas.height - (next.type === "text" ? next.fontSize ?? 16 : box.height));
-  next.x = Math.round(Math.min(maxX, Math.max(0, next.x)));
-  next.y = Math.round(Math.min(maxY, Math.max(0, next.y)));
   if (next.type === "qr") {
-    const fitted = Math.max(QR_MIN_SIZE, Math.min(next.size ?? QR_MIN_SIZE, canvas.width - 32, canvas.height - 32));
+    const inset = QR_EDGE_INSET;
+    const maxSize = Math.max(QR_MIN_SIZE, Math.min(canvas.width - inset * 2, canvas.height - inset * 2));
+    const requested = Math.round(next.size ?? next.width ?? QR_MIN_SIZE);
+    const fitted = Math.max(QR_MIN_SIZE, Math.min(Number.isFinite(requested) ? requested : QR_MIN_SIZE, maxSize));
     next.size = fitted;
     next.width = fitted;
     next.height = fitted;
     next.locked = true;
     next.variable = "{{qr_credential}}";
+    delete next.content;
+    const maxX = Math.max(inset, canvas.width - fitted - inset);
+    const maxY = Math.max(inset, canvas.height - fitted - inset);
+    next.x = Math.round(Math.min(maxX, Math.max(inset, Number.isFinite(next.x) ? next.x : inset)));
+    next.y = Math.round(Math.min(maxY, Math.max(inset, Number.isFinite(next.y) ? next.y : inset)));
+    return next;
   }
+
+  if (next.type === "text") {
+    const font = Math.max(8, next.fontSize ?? 16);
+    const width = Math.max(0, Number.isFinite(next.width) ? (next.width as number) : 0);
+    if (next.align === "center") {
+      const half = Math.max(8, width / 2);
+      const min = Math.min(half, canvas.width / 2);
+      const max = Math.max(min, canvas.width - half);
+      next.x = Math.round(Math.min(max, Math.max(min, next.x || 0)));
+    } else if (next.align === "right") {
+      const min = Math.min(Math.max(8, width), Math.max(8, canvas.width - 8));
+      const max = Math.max(min, canvas.width - 8);
+      next.x = Math.round(Math.min(max, Math.max(min, next.x || 0)));
+    } else {
+      const maxX = Math.max(0, canvas.width - Math.max(8, width));
+      next.x = Math.round(Math.min(maxX, Math.max(0, next.x || 0)));
+    }
+    const maxY = Math.max(0, canvas.height - font);
+    next.y = Math.round(Math.min(maxY, Math.max(0, next.y || 0)));
+    return next;
+  }
+
+  const box = blockSize(next);
+  const minH = next.type === "divider" ? 1 : 12;
+  const minW = next.type === "divider" ? 8 : 12;
+  const width = Math.min(Math.max(box.width, minW), canvas.width);
+  const height = Math.min(Math.max(box.height, minH), canvas.height);
+  if (next.width != null) next.width = width;
+  if (next.height != null) next.height = height;
+  const drawnW = next.width ?? width;
+  const drawnH = next.height ?? height;
+  const maxX = Math.max(0, canvas.width - drawnW);
+  const maxY = Math.max(0, canvas.height - drawnH);
+  next.x = Math.round(Math.min(maxX, Math.max(0, Number.isFinite(next.x) ? next.x : 0)));
+  next.y = Math.round(Math.min(maxY, Math.max(0, Number.isFinite(next.y) ? next.y : 0)));
   return next;
 }
 
@@ -164,14 +206,23 @@ export function createTicketSnapshot(kind: TicketTemplateKind, format: TicketFor
   const canvas = TICKET_FORMATS[format];
   const compact = format === "compact";
   const portrait = format === "portrait";
-  const margin = compact ? 28 : 48;
-  const qrSize = compact ? 112 : portrait ? 188 : 168;
-  const titleSize = compact ? 22 : portrait ? 40 : 34;
+  const margin = compact ? 24 : 48;
+  const qrSize = compact ? 128 : portrait ? 188 : 176;
+  const titleSize = compact ? 24 : portrait ? 38 : 34;
   const bodySize = compact ? 14 : 16;
-  const step = compact ? 24 : portrait ? 34 : 30;
+  const step = compact ? 26 : portrait ? 34 : 30;
   const left = margin;
-  const textWidth = portrait ? canvas.width - margin * 2 : canvas.width - margin * 2 - qrSize - 36;
-  let y = portrait ? 190 : compact ? 96 : 170;
+  const textWidth = portrait ? canvas.width - margin * 2 : canvas.width - margin * 2 - qrSize - 40;
+  const markY = compact ? 22 : 40;
+  const titleY = compact ? 46 : portrait ? 78 : 72;
+  const ruleY = titleY + Math.round(titleSize * 1.15) + 12;
+  const fieldsY = ruleY + (compact ? 22 : 28);
+  const artworkBox = portrait
+    ? { x: margin, y: 448, width: canvas.width - margin * 2, height: 500 }
+    : compact
+      ? { x: margin, y: 248, width: 250, height: 112 }
+      : { x: margin, y: 500, width: 620, height: 160 };
+  let y = fieldsY;
   const fields = LOCKED_TICKET_FIELDS.filter((field) => (compact ? ["holder", "event", "gate", "seat", "class"].includes(field.key) : true));
   const blocks: TemplateBlock[] = [
     {
@@ -190,7 +241,7 @@ export function createTicketSnapshot(kind: TicketTemplateKind, format: TicketFor
       type: "text",
       key: "mark",
       x: left,
-      y: compact ? 36 : 56,
+      y: markY,
       font: "Inter",
       fontSize: compact ? 12 : 14,
       color: theme.accent,
@@ -203,7 +254,7 @@ export function createTicketSnapshot(kind: TicketTemplateKind, format: TicketFor
       type: "text",
       key: "title",
       x: left,
-      y: compact ? 44 : 68,
+      y: titleY,
       width: textWidth,
       font: "Playfair Display",
       fontSize: titleSize,
@@ -215,13 +266,24 @@ export function createTicketSnapshot(kind: TicketTemplateKind, format: TicketFor
       zIndex: 4,
     },
     {
+      id: `${kind}-rule`,
+      type: "divider",
+      key: "rule",
+      x: left,
+      y: ruleY,
+      width: compact ? 72 : 96,
+      height: 2,
+      color: theme.accent,
+      zIndex: 4,
+    },
+    {
       id: `${kind}-artwork`,
       type: "image",
       key: "artwork",
-      x: margin,
-      y: portrait ? 860 : compact ? 250 : 470,
-      width: portrait ? canvas.width - margin * 2 : compact ? 220 : 360,
-      height: portrait ? 180 : compact ? 96 : 140,
+      x: artworkBox.x,
+      y: artworkBox.y,
+      width: artworkBox.width,
+      height: artworkBox.height,
       zIndex: 2,
     },
     {
@@ -241,7 +303,10 @@ export function createTicketSnapshot(kind: TicketTemplateKind, format: TicketFor
 
   for (const field of fields) {
     if (field.key === "event") continue;
-    blocks.push(fieldBlock(kind, field.key, field.variable, field.label, left, y, field.key === "holder" ? bodySize + 2 : bodySize, field.key === "holder" ? theme.ink : theme.muted, 5));
+    blocks.push({
+      ...fieldBlock(kind, field.key, field.variable, field.label, left, y, field.key === "holder" ? bodySize + 2 : bodySize, field.key === "holder" ? theme.ink : theme.muted, 5),
+      width: textWidth,
+    });
     y += step;
   }
 
@@ -359,10 +424,68 @@ export function alignBlock(snapshot: EditorSnapshot, blockId: string, edge: Alig
 }
 
 export function restackBlock(snapshot: EditorSnapshot, blockId: string, direction: "up" | "down"): EditorSnapshot {
-  const block = snapshot.schema.blocks.find((item) => item.id === blockId);
-  if (!block) return snapshot;
-  const current = block.zIndex ?? 0;
-  return patchBlock(snapshot, blockId, { zIndex: current + (direction === "up" ? 1 : -1) });
+  const indexed = snapshot.schema.blocks.map((block, index) => ({ block, index }));
+  indexed.sort((a, b) => (a.block.zIndex ?? 0) - (b.block.zIndex ?? 0) || a.index - b.index);
+  const pos = indexed.findIndex((item) => item.block.id === blockId);
+  if (pos < 0) return snapshot;
+  const target = direction === "up" ? pos + 1 : pos - 1;
+  if (target < 0 || target >= indexed.length) return snapshot;
+  const nextOrder = [...indexed];
+  const [moved] = nextOrder.splice(pos, 1);
+  nextOrder.splice(target, 0, moved);
+  const zById = new Map(nextOrder.map((item, index) => [item.block.id, index + 1]));
+  return {
+    ...snapshot,
+    schema: {
+      ...snapshot.schema,
+      blocks: snapshot.schema.blocks.map((block) => ({ ...block, zIndex: zById.get(block.id) ?? block.zIndex })),
+    },
+  };
+}
+
+/** One undo step for a whole drag or resize. Later samples replace the present snapshot only. */
+export function historyCoalesce(history: HistoryState, next: EditorSnapshot, coalescing: boolean): HistoryState {
+  if (JSON.stringify(history.present) === JSON.stringify(next)) return history;
+  if (!coalescing) return historyPush(history, next);
+  return { past: history.past, present: clone(next), future: [] };
+}
+
+export function shouldWriteRecovery(state: { hydrated: boolean; recoveryPending: boolean; dirty: boolean }): boolean {
+  return state.hydrated && !state.recoveryPending && state.dirty;
+}
+
+/**
+ * A save that started on an older edit must not clear recovery or retarget the
+ * editor after the user has moved on. The in-flight request still finishes.
+ */
+export function settleSaveResult(input: {
+  capturedRevision: number;
+  currentRevision: number;
+  currentDraftId: string | null;
+  draftIdAtStart: string | null;
+}): { clearRecovery: boolean; adoptDraftId: boolean } {
+  return {
+    clearRecovery: input.capturedRevision === input.currentRevision,
+    adoptDraftId: input.currentDraftId === input.draftIdAtStart,
+  };
+}
+
+export function createSerialQueue() {
+  let tail: Promise<unknown> = Promise.resolve();
+  return function enqueue<T>(job: () => Promise<T>): Promise<T> {
+    const run = tail.then(job, job);
+    tail = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
+  };
+}
+
+export function isTicketDesignPreviewPayload(raw: string): boolean {
+  const compact = raw.trim().replace(/\s+/g, "");
+  if (!compact) return false;
+  return compact === TICKET_QR_PREVIEW_PAYLOAD || compact.includes(TICKET_QR_PREVIEW_PAYLOAD);
 }
 
 export function nudgeBlock(snapshot: EditorSnapshot, blockId: string, dx: number, dy: number): EditorSnapshot {
@@ -424,12 +547,22 @@ export function removeBlock(snapshot: EditorSnapshot, blockId: string): EditorSn
 
 export function recordVersion(versions: TicketDesignVersion[], snapshot: EditorSnapshot, label: string, now = new Date().toISOString()): TicketDesignVersion[] {
   const entry: TicketDesignVersion = {
-    id: `v-${now}`,
+    id: `v-${now}-${Math.random().toString(36).slice(2, 8)}`,
     label,
     savedAt: now,
     snapshot: clone(snapshot),
   };
   return [entry, ...versions].slice(0, VERSION_LIMIT);
+}
+
+function sanitizeDesignBlock(block: unknown, canvas: Pick<TemplateCanvas, "width" | "height">): TemplateBlock {
+  if (!block || typeof block !== "object") throw new Error("Ticket design block is invalid");
+  const raw = block as Partial<TemplateBlock>;
+  if (typeof raw.id !== "string" || !raw.id.trim()) throw new Error("Ticket design block is invalid");
+  if (typeof raw.type !== "string" || !ALLOWED_BLOCK_TYPES.has(raw.type)) throw new Error("Ticket design block is invalid");
+  if (typeof raw.key !== "string" || !raw.key.trim()) throw new Error("Ticket design block is invalid");
+  if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) throw new Error("Ticket design block is invalid");
+  return clampBlock(raw as TemplateBlock, canvas);
 }
 
 export function readTicketDesignDocument(input: unknown): TicketDesignDocument {
@@ -452,6 +585,11 @@ export function readTicketDesignDocument(input: unknown): TicketDesignDocument {
   if (schema.canvas.width !== expected.width || schema.canvas.height !== expected.height) {
     throw new Error("Ticket canvas does not match the selected format");
   }
+  if (schema.blocks.length > 80) throw new Error("Ticket design is too large");
+  const blocks = schema.blocks.map((block) => sanitizeDesignBlock(block, schema.canvas));
+  if (!blocks.some((block) => block.type === "qr" && block.locked === true && block.variable === "{{qr_credential}}")) {
+    throw new Error("Ticket design must keep the protected preview QR");
+  }
   const versions = Array.isArray(raw.versions) ? raw.versions.slice(0, VERSION_LIMIT) : [];
   return {
     kind: TICKET_DESIGN_KIND,
@@ -462,7 +600,7 @@ export function readTicketDesignDocument(input: unknown): TicketDesignDocument {
       schema: {
         ...schema,
         productType: TICKET_PRODUCT_TYPE,
-        blocks: schema.blocks.map((block) => clampBlock(block, schema.canvas)),
+        blocks,
       },
     },
     versions: versions as TicketDesignVersion[],

@@ -26,7 +26,14 @@ export async function POST(req: Request) {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
-    const body = await req.json();
+    const raw = await req.text();
+    if (!raw.trim()) return NextResponse.json({ error: "Ticket design is missing" }, { status: 400 });
+    let body: { document?: unknown };
+    try {
+      body = JSON.parse(raw) as { document?: unknown };
+    } catch {
+      return NextResponse.json({ error: "Ticket design is invalid" }, { status: 400 });
+    }
     const document = readTicketDesignDocument(body.document ?? body);
     const data = await createTicketDraft(id, document);
     return NextResponse.json({ success: true, data }, { status: 201 });

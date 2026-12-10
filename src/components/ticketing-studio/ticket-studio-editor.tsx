@@ -12,11 +12,15 @@ import {
   addDecoration,
   alignBlock,
   changeFormat,
+  createSerialQueue,
   createTicketSnapshot,
+  historyCoalesce,
   historyInit,
   historyPush,
   historyRedo,
   historyUndo,
+  settleSaveResult,
+  shouldWriteRecovery,
   nudgeBlock,
   patchBlock,
   readTicketDesignDocument,
@@ -38,6 +42,9 @@ import {
 const RECOVERY_KEY = "celeventic-ticket-studio-recovery";
 const FONTS = ["Inter", "Playfair Display", "Cinzel", "Cormorant Garamond"];
 const SAMPLE = syntheticTicketContext();
+const VERSION_PAGE_SIZE = 5;
+const controlButton =
+  "rounded-full border border-white/15 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
 type DraftSummary = {
   id: string;
@@ -84,16 +91,55 @@ export function TicketStudioEditor() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingMore = useRef(false);
   const dirty = useRef(false);
+  const revision = useRef(0);
+  const saveRetries = useRef(0);
+  const [savePulse, setSavePulse] = useState(0);
+  const hydrated = useRef(false);
+  const gesture = useRef(false);
+  const draftIdRef = useRef<string | null>(null);
+  const versionsRef = useRef<TicketDesignVersion[]>([]);
+  const saveQueue = useRef(createSerialQueue());
   const snapshot = history.present;
   const selected = snapshot.schema.blocks.find((block) => block.id === selectedId) ?? null;
 
-  const commit = useCallback((next: EditorSnapshot) => {
+  const markDirty = useCallback(() => {
+    revision.current += 1;
     dirty.current = true;
-    setHistory((current) => historyPush(current, next));
   }, []);
+
+  const commit = useCallback((next: EditorSnapshot) => {
+    gesture.current = false;
+    markDirty();
+    setHistory((current) => historyPush(current, next));
+  }, [markDirty]);
+
+  const stepHistory = useCallback((direction: "undo" | "redo") => {
+    const canStep = direction === "undo" ? history.past.length > 0 : history.future.length > 0;
+    if (!canStep) return;
+    gesture.current = false;
+    markDirty();
+    setHistory((current) => (direction === "undo" ? historyUndo(current) : historyRedo(current)));
+  }, [history.future.length, history.past.length, markDirty]);
+
+  const previewGesture = useCallback((next: EditorSnapshot) => {
+    const coalescing = gesture.current;
+    if (!coalescing && JSON.stringify(snapshot) === JSON.stringify(next)) return;
+    if (!coalescing) gesture.current = true;
+    markDirty();
+    setHistory((current) => historyCoalesce(current, next, coalescing));
+  }, [markDirty, snapshot]);
+
+  useEffect(() => {
+    draftIdRef.current = draftId;
+  }, [draftId]);
+
+  useEffect(() => {
+    versionsRef.current = versions;
+  }, [versions]);
 
   useEffect(() => {
     const stored = window.localStorage.getItem(RECOVERY_KEY);
+    hydrated.current = true;
     if (!stored) return;
     try {
       const parsed = JSON.parse(stored) as RecoveryPayload;
@@ -104,6 +150,7 @@ export function TicketStudioEditor() {
   }, []);
 
   useEffect(() => {
+    if (!shouldWriteRecovery({ hydrated: hydrated.current, recoveryPending: recovery !== null, dirty: dirty.current })) return;
     const payload: RecoveryPayload = {
       draftId,
       name,
@@ -112,7 +159,7 @@ export function TicketStudioEditor() {
       updatedAt: new Date().toISOString(),
     };
     window.localStorage.setItem(RECOVERY_KEY, JSON.stringify(payload));
-  }, [draftId, name, snapshot, versions]);
+  }, [draftId, name, recovery, snapshot, versions]);
 
   const loadDrafts = useCallback(async (nextPage: number, append: boolean) => {
     loadingMore.current = true;
@@ -170,31 +217,64 @@ export function TicketStudioEditor() {
   }, [snapshot.format]);
 
   const persist = useCallback(async (mode: "autosave" | "explicit") => {
-    const nextVersions = mode === "explicit" ? recordVersion(versions, snapshot, "Saved design") : versions;
-    if (mode === "explicit") setVersions(nextVersions);
-    const document = documentFrom(name, snapshot, nextVersions);
-    setStatus(mode === "explicit" ? "Saving design" : "Autosaving");
-    const response = await fetch(draftId ? `/api/ticketing/studio/drafts/${draftId}` : "/api/ticketing/studio/drafts", {
-      method: draftId ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ document }),
+    const savedName = name;
+    const savedSnapshot = snapshot;
+    const saveRevision = revision.current;
+    const idAtStart = draftIdRef.current;
+    return saveQueue.current(async () => {
+      const nextVersions = mode === "explicit" ? recordVersion(versionsRef.current, savedSnapshot, "Saved design") : versionsRef.current;
+      const document = documentFrom(savedName, savedSnapshot, nextVersions);
+      setStatus(mode === "explicit" ? "Saving design" : "Autosaving");
+      const response = await fetch(idAtStart ? `/api/ticketing/studio/drafts/${idAtStart}` : "/api/ticketing/studio/drafts", {
+        method: idAtStart ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        if (revision.current === saveRevision) setStatus("Save failed");
+        throw new Error(body.error ?? "Save failed");
+      }
+      const settlement = settleSaveResult({
+        capturedRevision: saveRevision,
+        currentRevision: revision.current,
+        currentDraftId: draftIdRef.current,
+        draftIdAtStart: idAtStart,
+      });
+      if (mode === "explicit" && settlement.adoptDraftId) {
+        versionsRef.current = nextVersions;
+        setVersions(nextVersions);
+      }
+      if (settlement.adoptDraftId) {
+        draftIdRef.current = body.data.id;
+        setDraftId(body.data.id);
+      }
+      if (settlement.clearRecovery) {
+        dirty.current = false;
+        saveRetries.current = 0;
+        window.localStorage.removeItem(RECOVERY_KEY);
+        setStatus(mode === "explicit" ? "Design saved" : "Autosaved");
+        setError(null);
+        if (mode === "explicit") void loadDrafts(1, false);
+      }
     });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error ?? "Save failed");
-    setDraftId(body.data.id);
-    dirty.current = false;
-    setStatus(mode === "explicit" ? "Design saved" : "Autosaved");
-    setError(null);
-    if (mode === "explicit") void loadDrafts(1, false);
-  }, [draftId, loadDrafts, name, snapshot, versions]);
+  }, [loadDrafts, name, snapshot]);
 
   useEffect(() => {
     if (!dirty.current) return;
     const timer = window.setTimeout(() => {
-      void persist("autosave").catch((cause) => setError(cause instanceof Error ? cause.message : "Autosave failed"));
+      void persist("autosave").catch((cause) => {
+        setError(cause instanceof Error ? cause.message : "Autosave failed");
+        if (saveRetries.current < 2) {
+          saveRetries.current += 1;
+          window.setTimeout(() => {
+            if (dirty.current) setSavePulse((value) => value + 1);
+          }, 2000);
+        }
+      });
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [persist, snapshot, name]);
+  }, [persist, snapshot, name, savePulse]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -202,7 +282,7 @@ export function TicketStudioEditor() {
       const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
-        setHistory((current) => (event.shiftKey ? historyRedo(current) : historyUndo(current)));
+        stepHistory(event.shiftKey ? "redo" : "undo");
         return;
       }
       if (typing || !selectedId) return;
@@ -227,7 +307,7 @@ export function TicketStudioEditor() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [commit, selected, selectedId, snapshot]);
+  }, [commit, selected, selectedId, snapshot, stepHistory]);
 
   async function openDraft(id: string) {
     const response = await fetch(`/api/ticketing/studio/drafts/${id}`, { cache: "no-store" });
@@ -238,9 +318,13 @@ export function TicketStudioEditor() {
     }
     const document = readTicketDesignDocument(body.data.document);
     dirty.current = false;
+    revision.current += 1;
+    gesture.current = false;
     setHistory(historyInit(document.snapshot));
     setVersions(document.versions);
+    versionsRef.current = document.versions;
     setName(document.name);
+    draftIdRef.current = body.data.id;
     setDraftId(body.data.id);
     setSelectedId(null);
     setPreview(false);
@@ -249,12 +333,13 @@ export function TicketStudioEditor() {
 
   function applyRecovery() {
     if (!recovery) return;
+    window.localStorage.removeItem(RECOVERY_KEY);
     setHistory(historyInit(recovery.snapshot));
     setVersions(recovery.versions ?? []);
     setName(recovery.name || "Recovered ticket");
     setDraftId(recovery.draftId);
     setRecovery(null);
-    dirty.current = true;
+    markDirty();
     setStatus("Recovered unsaved draft");
   }
 
@@ -278,10 +363,10 @@ export function TicketStudioEditor() {
             <p className="max-w-2xl text-sm text-slate-400">Design the ticket. Admission, price, inventory, and ownership stay outside this canvas.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="rounded-full border border-white/15 px-3 py-2 text-sm" onClick={() => setHistory((current) => historyUndo(current))} disabled={history.past.length === 0}>Undo</button>
-            <button type="button" className="rounded-full border border-white/15 px-3 py-2 text-sm" onClick={() => setHistory((current) => historyRedo(current))} disabled={history.future.length === 0}>Redo</button>
-            <button type="button" className="rounded-full border border-white/15 px-3 py-2 text-sm" aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? "Back to editor" : "Preview"}</button>
-            <button type="button" className="rounded-full bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
+            <button type="button" className={controlButton} onClick={() => stepHistory("undo")} disabled={history.past.length === 0}>Undo</button>
+            <button type="button" className={controlButton} onClick={() => stepHistory("redo")} disabled={history.future.length === 0}>Redo</button>
+            <button type="button" className={controlButton} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? "Back to editor" : "Preview"}</button>
+            <button type="button" className="rounded-full bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
           </div>
         </div>
         <p className="mt-3 text-sm text-emerald-200" aria-live="polite">{status}</p>
@@ -301,7 +386,7 @@ export function TicketStudioEditor() {
             <h2 className="text-sm font-semibold">Starting templates</h2>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {TICKET_TEMPLATES.map((template) => (
-                <button key={template.id} type="button" aria-pressed={snapshot.templateKind === template.id} className="rounded-xl border border-white/10 px-2 py-2 text-left text-sm aria-pressed:border-amber-300 aria-pressed:text-amber-100" onClick={() => chooseTemplate(template.id)}>{template.label}</button>
+                <button key={template.id} type="button" aria-pressed={snapshot.templateKind === template.id} className="rounded-xl border border-white/10 px-2 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 aria-pressed:border-amber-300 aria-pressed:text-amber-100" onClick={() => chooseTemplate(template.id)}>{template.label}</button>
               ))}
             </div>
           </section>
@@ -309,7 +394,7 @@ export function TicketStudioEditor() {
             <h2 className="text-sm font-semibold">Format</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {(Object.keys(TICKET_FORMATS) as TicketFormat[]).map((format) => (
-                <button key={format} type="button" aria-pressed={snapshot.format === format} className="rounded-full border border-white/10 px-3 py-1 text-sm capitalize aria-pressed:bg-white aria-pressed:text-slate-950" onClick={() => commit(changeFormat(snapshot, format))}>{TICKET_FORMATS[format].label}</button>
+                <button key={format} type="button" aria-pressed={snapshot.format === format} className="min-h-11 rounded-full border border-white/10 px-3 py-1 text-sm capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 aria-pressed:bg-white aria-pressed:text-slate-950" onClick={() => commit(changeFormat(snapshot, format))}>{TICKET_FORMATS[format].label}</button>
               ))}
             </div>
           </section>
@@ -332,11 +417,11 @@ export function TicketStudioEditor() {
           </section>
         </aside>
 
-        <section ref={stageRef} className="order-1 overflow-auto rounded-3xl border border-white/10 bg-slate-900 p-3 lg:order-2" data-ticket-canvas={preview ? "preview" : "editor"}>
+        <section ref={stageRef} className="order-1 overflow-auto rounded-3xl border border-white/10 bg-slate-900 p-3 lg:order-2" data-ticket-canvas={preview ? "preview" : "editor"} data-ticket-format={snapshot.format} data-ticket-template={snapshot.templateKind}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label className="text-sm text-slate-300">
               Design name
-              <input aria-label="Design name" className="ml-2 rounded-lg border border-white/10 bg-slate-950 px-2 py-1" value={name} onChange={(event) => { dirty.current = true; setName(event.target.value); }} />
+              <input aria-label="Design name" className="ml-2 min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" value={name} onChange={(event) => { markDirty(); setName(event.target.value); }} />
             </label>
             <p className="text-xs text-slate-400">{preview ? "Sample render with synthetic holder data" : "Drag, resize, and select on the canvas"}</p>
           </div>
@@ -348,9 +433,13 @@ export function TicketStudioEditor() {
             interactive={!preview}
             selectedBlockId={selectedId ?? undefined}
             onSelectBlock={setSelectedId}
-            onDragBlock={(id, x, y) => commit(patchBlock(snapshot, id, { x, y }))}
-            onResizeBlock={(id, width, height) => commit(resizeBlock(snapshot, id, width, height))}
+            onDragBlock={(id, x, y) => previewGesture(patchBlock(snapshot, id, { x, y }))}
+            onResizeBlock={(id, width, height) => previewGesture(resizeBlock(snapshot, id, width, height))}
+            onGestureEnd={() => {
+              gesture.current = false;
+            }}
             qrSrc="/api/ticketing/studio/qr"
+            emptyImageLabel="Artwork"
           />
         </section>
 
@@ -361,15 +450,16 @@ export function TicketStudioEditor() {
             backgroundImage={snapshot.schema.canvas.backgroundImage}
             fieldLabel={selected?.variable ? fieldLabels.get(selected.variable) : undefined}
             onBackground={(color) => commit(setCanvasBackground(snapshot, color))}
-            onBackgroundImage={(url) => commit({ ...snapshot, schema: { ...snapshot.schema, canvas: { ...snapshot.schema.canvas, backgroundImage: url } } })}
+            onBackgroundImage={(url) => commit({ ...snapshot, schema: { ...snapshot.schema, canvas: { ...snapshot.schema.canvas, backgroundImage: url || undefined } } })}
             onPatch={(patch) => selected && commit(patchBlock(snapshot, selected.id, patch))}
             onAlign={(edge) => selected && commit(alignBlock(snapshot, selected.id, edge))}
             onLayer={(direction) => selected && commit(restackBlock(snapshot, selected.id, direction))}
             onResize={(size) => selected && commit(resizeBlock(snapshot, selected.id, size, size))}
             onArtwork={(url) => {
               const artwork = snapshot.schema.blocks.find((block) => block.key === "artwork");
-              if (artwork) commit(patchBlock(snapshot, artwork.id, { content: url }));
+              if (artwork) commit(patchBlock(snapshot, artwork.id, { content: url || undefined }));
             }}
+            onImageError={(message) => setError(message)}
             artworkUrl={snapshot.schema.blocks.find((block) => block.key === "artwork")?.content}
             onAdd={(kind) => commit(addDecoration(snapshot, kind))}
             versions={versions}
@@ -399,10 +489,15 @@ function Inspector(props: {
   onLayer: (direction: "up" | "down") => void;
   onResize: (size: number) => void;
   onArtwork: (url: string) => void;
+  onImageError: (message: string) => void;
   onAdd: (kind: "text" | "frame" | "divider") => void;
   onRestore: (version: TicketDesignVersion) => void;
 }) {
   const locked = props.selected?.locked || props.selected?.type === "qr";
+  const [versionPage, setVersionPage] = useState(1);
+  const versionPages = Math.max(1, Math.ceil(props.versions.length / VERSION_PAGE_SIZE));
+  const safeVersionPage = Math.min(versionPage, versionPages);
+  const visibleVersions = props.versions.slice((safeVersionPage - 1) * VERSION_PAGE_SIZE, safeVersionPage * VERSION_PAGE_SIZE);
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
@@ -414,16 +509,28 @@ function Inspector(props: {
         <div className="mt-3">
           <ImageUploadCropper
             label="Background image"
+            tone="dark"
             previewUrl={props.backgroundImage}
+            readyLabel="Background ready"
             onUploaded={(result) => props.onBackgroundImage(result.url)}
             onClear={() => props.onBackgroundImage(undefined)}
+            onError={props.onImageError}
             enableCamera
           />
         </div>
       </section>
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
         <h2 className="text-sm font-semibold">Artwork</h2>
-        <ImageUploadCropper label="Ticket image" previewUrl={props.artworkUrl} onUploaded={(result) => props.onArtwork(result.url)} enableCamera />
+        <ImageUploadCropper
+          label="Ticket image"
+          tone="dark"
+          previewUrl={props.artworkUrl}
+          readyLabel="Artwork ready"
+          onUploaded={(result) => props.onArtwork(result.url)}
+          onClear={() => props.onArtwork("")}
+          onError={props.onImageError}
+          enableCamera
+        />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("text")}>Add note</button>
           <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("frame")}>Add frame</button>
@@ -435,7 +542,7 @@ function Inspector(props: {
         {!props.selected ? <p className="mt-2 text-sm text-slate-400">Select a block to edit type, color, alignment, or layer.</p> : null}
         {props.selected?.type === "qr" ? (
           <div className="mt-2 space-y-2 text-sm">
-            <p>The QR credential is generated by the server. Move it or resize the protected region. The code itself cannot be edited.</p>
+            <p>The preview QR is generated by the server. You can move it or resize the protected region. The code cannot be replaced, and it cannot admit anyone to an event.</p>
             <label className="flex items-center justify-between gap-3">
               Size
               <input aria-label="QR size" type="range" min={96} max={320} value={props.selected.size ?? 96} onChange={(event) => props.onResize(Number(event.target.value))} />
@@ -480,16 +587,23 @@ function Inspector(props: {
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
         <h2 className="text-sm font-semibold">Version history</h2>
         {props.versions.length === 0 ? <p className="mt-2 text-sm text-slate-400">Explicit saves appear here.</p> : null}
-        <ul className="mt-2 max-h-48 space-y-2 overflow-auto">
-          {props.versions.map((version) => (
+        <ul className="mt-2 space-y-2">
+          {visibleVersions.map((version) => (
             <li key={version.id}>
-              <button type="button" className="w-full rounded-xl border border-white/10 px-2 py-2 text-left text-sm" onClick={() => props.onRestore(version)}>
+              <button type="button" className="w-full rounded-xl border border-white/10 px-2 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => props.onRestore(version)}>
                 {version.label}
                 <span className="block text-xs text-slate-400">{new Date(version.savedAt).toLocaleString()}</span>
               </button>
             </li>
           ))}
         </ul>
+        {props.versions.length > VERSION_PAGE_SIZE ? (
+          <div className="mt-2 flex items-center justify-between text-xs text-slate-300">
+            <button type="button" className={controlButton} disabled={safeVersionPage <= 1} onClick={() => setVersionPage(safeVersionPage - 1)}>Previous</button>
+            <span>Page {safeVersionPage} of {versionPages}</span>
+            <button type="button" className={controlButton} disabled={safeVersionPage >= versionPages} onClick={() => setVersionPage(safeVersionPage + 1)}>Next</button>
+          </div>
+        ) : null}
       </section>
     </div>
   );

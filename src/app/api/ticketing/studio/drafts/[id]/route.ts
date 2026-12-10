@@ -31,7 +31,14 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { id: draftId } = await context.params;
-    const body = await req.json();
+    const raw = await req.text();
+    if (!raw.trim()) return NextResponse.json({ error: "Ticket design is missing" }, { status: 400 });
+    let body: { document?: unknown };
+    try {
+      body = JSON.parse(raw) as { document?: unknown };
+    } catch {
+      return NextResponse.json({ error: "Ticket design is invalid" }, { status: 400 });
+    }
     const document = readTicketDesignDocument(body.document ?? body);
     const data = await updateTicketDraft(id, draftId, document);
     return NextResponse.json({ success: true, data });
