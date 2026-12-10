@@ -4,16 +4,18 @@ Updated: 10 Dec 2026 — integration branch. Continue from the commits below. Do
 
 ## Current
 
-- Landing visual refinement is committed. Icon registry `83d52468` stays unmerged until independent visual approval.
-- CelePocket is the only intelligence product. Signed-in memory, tasks, and the local calendar work without the preview flag. A due or reminder time writes a private local calendar block. Conversation, live voice, autonomous actions, and external calendars stay off. CeleAI ids remain as compatibility.
-- CelePay is the fintech product. CeleWallet is its ledger and redirects to `/dashboard/celepay`. Live-money flags stay off.
-- CelePalm is a gated CeleYou biometric beside NFC and QR.
-- CeleBusiness opens the existing vendor portal. Payroll and merchant collection stay gated.
-- CeleFind dashboard is `/dashboard/celefind`. A standard passive card does not gain GPS.
-- CeleRewards has a gated dashboard at `/dashboard/celerewards`. No points balance is stored.
-- CelePass remains the existing ticket surface at `/dashboard/tickets`.
+Integration HEAD records the local product behavior below. Do not rebuild these surfaces.
 
-## Checkpoint
+- Landing visual refinement is committed. Icon registry `83d52468` stays unmerged until independent visual approval.
+- CelePocket is the only intelligence product. Signed-in memory, tasks, and the local calendar work without the preview flag. A due or reminder time writes a private local calendar block. A local command can create a task, complete an owned task, save an explicit memory, or list what is due, and mutations run only when `confirm` is boolean `true`. Conversation, live voice, remote models, and Google or Microsoft stay off. CeleAI ids remain as compatibility. Commit `b8494c4c`, merged as `e79efa7b`.
+- CelePay is the fintech product. CeleWallet is its ledger and redirects to `/dashboard/celepay`. A sandbox transfer preview posts a journal only when the environment is sandbox and both `sandboxWallet` and `sandboxInternalTransfers` are on. Otherwise it refuses and does not post. Live-money flags stay off. Commit `88d77f41`, merged as `10762fae`.
+- CeleBusiness opens the existing vendor portal. A vendor can mark an owned booking `IN_PROGRESS`. Payroll and merchant collection stay gated.
+- CeleRewards stores a non-cash points account that opens at 0. A redemption at zero is saved as `REJECTED` and does not move GHS or post to the CeleWallet journal. There is no earn endpoint.
+- CeleFind dashboard is `/dashboard/celefind`. A signed-in owner can mark their own card `MISSING` or later `RECOVERED`. The row stores the owner, card reference, status, and timestamps. GPS, Bluetooth, Find My, and Find Hub stay unsupported. Commit `453f9cfa`.
+- CelePalm is a gated CeleYou biometric beside NFC and QR. A signed-in user can accept or withdraw consent policy `celepalm-consent-2026-12-07-draft`. Synthetic capture stays `refused` and stores no image, template, or camera frame. Enrollment flags stay default off. Commit `d313119b`, merged as `407f4e79`.
+- CelePass reads the admission already stored on a ticket the user owns. It does not mint a QR secret. Seat holds already expire. Commit `1abe4525`.
+
+The CeleRewards and CeleFind migrations are in the repo and have not been applied to production.
 
 ## Checkpoint
 
