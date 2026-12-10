@@ -33,9 +33,11 @@ export function Features() {
             const items = LANDING_DIRECTORY.filter((item) => item.group === group.id);
             return (
               <div key={group.id}>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  {t(group.titleKey)}
-                </h3>
+                {group.id === "later" ? null : (
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    {t(group.titleKey)}
+                  </h3>
+                )}
                 <ul className="grid grid-cols-3 gap-1.5 min-[520px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
                   {items.map((item) => {
                     const href = serviceOpenHref(item, signedIn);

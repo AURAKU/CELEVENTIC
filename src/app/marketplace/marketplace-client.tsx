@@ -30,6 +30,8 @@ export function MarketplaceClient() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [listing, setListing] = useState<"" | "vendors" | "venues">("");
+  const [queryReady, setQueryReady] = useState(false);
   const [city, setCity] = useState("");
   const [debouncedCity, setDebouncedCity] = useState("");
   const [feedTab, setFeedTab] = useState<FeedTab>("foryou");
@@ -61,6 +63,7 @@ export function MarketplaceClient() {
     const params = appendToParams(new URLSearchParams());
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (category) params.set("category", category);
+    if (listing) params.set("listing", listing);
     if (debouncedCity) params.set("city", debouncedCity);
     if (verified) params.set("verified", "true");
     if (feedTab === "featured") params.set("featured", "true");
@@ -74,15 +77,25 @@ export function MarketplaceClient() {
       setCategories(mergeStoryCategories(d.data.categories ?? []));
     }
     setLoading(false);
-  }, [debouncedSearch, category, debouncedCity, verified, feedTab, sort, appendToParams]);
+  }, [debouncedSearch, category, listing, debouncedCity, verified, feedTab, sort, appendToParams]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextCategory = params.get("category")?.trim() ?? "";
+    const nextListing = params.get("listing");
+    setCategory(nextCategory);
+    setListing(nextListing === "vendors" || nextListing === "venues" ? nextListing : "");
+    setQueryReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!queryReady) return;
     void load();
-  }, [load]);
+  }, [load, queryReady]);
 
   useEffect(() => {
     resetPage();
-  }, [debouncedSearch, category, debouncedCity, feedTab, resetPage]);
+  }, [debouncedSearch, category, listing, debouncedCity, feedTab, resetPage]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -113,6 +126,11 @@ export function MarketplaceClient() {
       ],
     [t]
   );
+
+  const selectCategory = (name: string) => {
+    setListing("");
+    setCategory(name);
+  };
 
   const selectTab = (id: FeedTab) => {
     setFeedTab(id);
@@ -192,7 +210,7 @@ export function MarketplaceClient() {
             categories={categories}
             selected={category}
             allLabel={t("marketplace.all")}
-            onSelect={setCategory}
+            onSelect={selectCategory}
           />
           <div
             role="tablist"
@@ -295,7 +313,7 @@ export function MarketplaceClient() {
               <CategoryExploreGrid
                 categories={categories}
                 openLabel={t("marketplace.open_story")}
-                onSelect={setCategory}
+                onSelect={selectCategory}
               />
             </div>
           </div>
