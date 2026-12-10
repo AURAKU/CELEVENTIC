@@ -14,6 +14,7 @@ import {
   getEcosystemFeatureSnapshot,
   type EcosystemFeatureKey,
 } from "@/lib/ecosystem/feature-flags";
+import { CELEPOCKET_COPY, CELEPOCKET_PRODUCT_NAME } from "@/lib/ecosystem/celepocket-identity";
 
 export type LauncherAvailabilityState =
   | "available"
@@ -84,7 +85,7 @@ const LAUNCHER_PRODUCT_ORDER: readonly EcosystemProductId[] = [
   "celeme",
   "celewallet",
   "celepay",
-  "celeai", // CelePocket / CeleAI working name — gated
+  "celeai", // legacy id; public name is CelePocket, preview-gated
   "celefind",
   "celebusiness",
   "celerewards",
@@ -171,12 +172,14 @@ function mapProduct(
   }
 
   const label =
-    product.id === "celeai" ? "CelePocket" : product.displayName.replace(/^Celeventic /, "");
+    product.id === "celeai"
+      ? CELEPOCKET_PRODUCT_NAME
+      : product.displayName.replace(/^Celeventic /, "");
 
   return {
     id: product.id,
     label,
-    purpose: product.tagline,
+    purpose: product.id === "celeai" ? CELEPOCKET_COPY.slogan.en : product.tagline,
     href: product.primaryRoute,
     iconId: product.iconId,
     accentHex: product.tokens.accentHex,

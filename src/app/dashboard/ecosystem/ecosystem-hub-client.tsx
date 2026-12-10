@@ -12,7 +12,14 @@ import {
   qrNamespaceMayAuthorizeDebit,
   type QrNamespacePolicy,
 } from "@/lib/ecosystem/qr-namespaces";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import {
+  CELEPOCKET_LEGACY_PRODUCT_ID,
+  celepocketCopy,
+  celepocketSlogan,
+  resolveCelePocketDisplayName,
+} from "@/lib/ecosystem/celepocket-identity";
 import { IntelligentHomeDock } from "@/components/dashboard/intelligent-home-dock";
 import { YouHubShortcuts } from "@/components/ecosystem/you-hub-shortcuts";
 import type { IntelligentHomeSummary } from "@/lib/ecosystem/intelligent-home";
@@ -67,6 +74,7 @@ export function EcosystemHubClient({
   qrPolicies,
   passiveCardManifest,
 }: EcosystemHubClientProps) {
+  const { locale } = useLocale();
   const [privacy, setPrivacy] = useState<PrivacyConsentPreferences>(initialPrivacy);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyMessage, setPrivacyMessage] = useState<string | null>(null);
@@ -196,7 +204,23 @@ export function EcosystemHubClient({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => {
-            const badge = AVAILABILITY_BADGE[product.availability];
+            const isPocket = product.id === CELEPOCKET_LEGACY_PRODUCT_ID;
+            const pocketPreview = isPocket && featureFlags.celeaiPreview;
+            const badge = isPocket
+              ? {
+                  label: celepocketCopy(
+                    pocketPreview ? "availabilityEarlyAccess" : "availabilityGated",
+                    locale
+                  ),
+                  className: pocketPreview
+                    ? AVAILABILITY_BADGE.FOUNDATION.className
+                    : "bg-slate-100 text-slate-700 border-slate-200",
+                }
+              : AVAILABILITY_BADGE[product.availability];
+            const title = isPocket
+              ? resolveCelePocketDisplayName(product.displayName)
+              : product.displayName;
+            const tagline = isPocket ? celepocketSlogan(locale) : product.tagline;
             return (
               <div
                 key={product.id}
@@ -220,10 +244,10 @@ export function EcosystemHubClient({
 
                   <div>
                     <h3 className="text-base font-semibold text-slate-900">
-                      {product.displayName}
+                      {title}
                     </h3>
                     <p className="text-xs font-medium text-teal-700">
-                      {product.tagline}
+                      {tagline}
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                       {product.description}

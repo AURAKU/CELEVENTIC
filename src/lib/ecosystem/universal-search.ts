@@ -11,6 +11,12 @@
  */
 
 import { ECOSYSTEM_PRODUCTS } from "@/lib/ecosystem/brand-registry";
+import {
+  CELEPOCKET_COPY,
+  CELEPOCKET_LEGACY_PRODUCT_ID,
+  CELEPOCKET_PRODUCT_NAME,
+  isLegacyCeleAiProductName,
+} from "@/lib/ecosystem/celepocket-identity";
 import { INTELLIGENT_HOME_QUICK_ACTIONS } from "@/lib/ecosystem/intelligent-home";
 import {
   parseEcosystemQrPayload,
@@ -64,17 +70,21 @@ export function searchAuthorizedQuickActionsAndServices(
     if (product.primaryRoute.startsWith("/admin") && !isAdmin) {
       continue;
     }
+    const legacyPocket = product.id === CELEPOCKET_LEGACY_PRODUCT_ID;
+    const pocketAliases = legacyPocket ? " celeai cele ai cele-ai cele_ai " : "";
     if (
       product.displayName.toLowerCase().includes(q) ||
       product.tagline.toLowerCase().includes(q) ||
       product.description.toLowerCase().includes(q) ||
-      product.id.toLowerCase().includes(q)
+      product.id.toLowerCase().includes(q) ||
+      pocketAliases.includes(` ${q} `) ||
+      (legacyPocket && isLegacyCeleAiProductName(q))
     ) {
       results.push({
         id: product.id,
         kind: "service",
-        title: product.displayName,
-        subtitle: product.tagline,
+        title: legacyPocket ? CELEPOCKET_PRODUCT_NAME : product.displayName,
+        subtitle: legacyPocket ? CELEPOCKET_COPY.slogan.en : product.tagline,
         href: product.primaryRoute,
       });
     }

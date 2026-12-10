@@ -136,7 +136,9 @@ test("Product-brand registry covers all 15 ecosystem domains, marks working name
   assert.equal(getEcosystemProduct("celeyou-connect").displayName, "CeleYou Connect");
   assert.equal(getEcosystemProduct("celefind").serviceDomain, "location");
   assert.equal(getEcosystemProduct("celeid").displayName, "CeleID");
-  assert.equal(getEcosystemProduct("celeai").isWorkingName, true);
+  assert.equal(getEcosystemProduct("celeai").displayName, "CelePocket");
+  assert.equal(getEcosystemProduct("celeai").isWorkingName, false);
+  assert.equal(getEcosystemProduct("celeai").internalNamespace, "celeai");
   assert.equal(getEcosystemProduct("celerewards").isWorkingName, true);
 });
 

@@ -1,5 +1,7 @@
 # CelePocket CP-0 / CP-1 — status (updated)
 
+> **Product name (10 Dec 2026):** The only product name is **CelePocket**. Slogan: "Your Life. Your Agent. Your Pocket." `celeai` and `celeaiPreview` are legacy identifiers. CeleAI is not a separate product. This dated audit is not rewritten into a claim that later phases are live.
+
 Audit against CP-0–11. **Not an architecture essay.**
 
 | CP | Intent | Status | Evidence |

@@ -1,6 +1,8 @@
 # CelePocket CP-4 / CP-5 — Calendar & connected email architecture prep
 
-**Status:** Architecture preparation only — **no simulated connections**, no OAuth live wiring in this checkpoint.
+**Product name:** CelePocket. Slogan: "Your Life. Your Agent. Your Pocket." CeleAI is only the legacy internal id (`celeai`).
+
+**Status:** Architecture preparation only — **no simulated connections**, no OAuth live wiring in this checkpoint. Local calendar storage that already exists stays labeled as a personal calendar, not as live Google or Microsoft sync.
 
 ## CP-4 — Calendar (planned)
 

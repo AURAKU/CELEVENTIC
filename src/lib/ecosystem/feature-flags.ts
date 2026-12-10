@@ -130,7 +130,8 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     envVar: "NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW",
     defaultEnabled: false,
     regulatedFinancialGate: false,
-    description: "CeleAI shared intelligence & agent orchestration preview (working name, gated to AI Foundation workstream).",
+    description:
+      "CelePocket unified intelligence preview. Legacy flag key celeaiPreview and env NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW stay in place. Default off; does not enable live voice, autonomous execution, or paid models.",
   },
   celepalmCameraPreview: {
     key: "celepalmCameraPreview",

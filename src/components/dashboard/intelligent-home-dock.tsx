@@ -16,7 +16,12 @@ import {
   Ticket,
   Wallet,
 } from "lucide-react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import type { EcosystemFeatureKey } from "@/lib/ecosystem/feature-flags";
+import {
+  CELEPOCKET_PRODUCT_NAME,
+  celepocketCopy,
+} from "@/lib/ecosystem/celepocket-identity";
 import {
   getTimeOfDayGreeting,
   INTELLIGENT_HOME_QUICK_ACTIONS,
@@ -49,6 +54,7 @@ export function IntelligentHomeDock({
   summary: IntelligentHomeSummary;
   featureFlags: Record<EcosystemFeatureKey, boolean>;
 }) {
+  const { locale } = useLocale();
   const [greeting, setGreeting] = useState("Welcome back");
   const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
     INTELLIGENT_HOME_QUICK_ACTIONS.filter((a) => a.defaultPinned).map((a) => a.id)
@@ -334,7 +340,11 @@ export function IntelligentHomeDock({
             </EcosystemStatusBadge>
             <EcosystemStatusBadge tone="gated">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
-              CelePocket: {featureFlags.celeaiPreview ? "Preview" : "Coming soon"}
+              {CELEPOCKET_PRODUCT_NAME}:{" "}
+              {celepocketCopy(
+                featureFlags.celeaiPreview ? "availabilityEarlyAccess" : "availabilityGated",
+                locale
+              )}
             </EcosystemStatusBadge>
           </div>
         </div>

@@ -2,6 +2,8 @@
  * Web shell catalogs (UX-1F). Keep in sync with packages/contracts/src/navigation.ts (UX-1J).
  */
 
+import { CELEPOCKET_COPY } from "./celepocket-identity";
+
 export const DISCOVER_CATALOG = [
   {
     id: "events",
@@ -105,7 +107,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celepocket",
     title: "CelePocket",
-    description: "Personal assistant identity and privacy",
+    description: CELEPOCKET_COPY.slogan.en,
     webPath: "/dashboard/celepocket",
   },
   {

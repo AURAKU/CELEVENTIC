@@ -138,7 +138,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celepocket",
     title: "CelePocket",
-    description: "Personal assistant identity and privacy",
+    description: "Your Life. Your Agent. Your Pocket.",
     webPath: "/dashboard/celepocket",
     screenId: "celepocket.home",
   },

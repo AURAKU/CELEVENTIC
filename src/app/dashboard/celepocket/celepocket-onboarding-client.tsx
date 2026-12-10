@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
 import { CelePocketMemoryPanel } from "@/components/celepocket/celepocket-memory-panel";
+import { CelePocketProductMark } from "@/components/celepocket/celepocket-product-mark";
 import { CelePocketTasksPanel } from "@/components/celepocket/celepocket-tasks-panel";
 
 type Tab = "home" | "configure" | "trust" | "workspace" | "memory" | "tasks";
@@ -155,13 +156,10 @@ export function CelePocketOnboardingClient() {
             <EcosystemProductIcon iconId="ai-spark" size={24} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">CelePocket</p>
+            <CelePocketProductMark detail="Personal intelligence · identity, memory, and tasks · preview" />
             <h1 className="truncate text-xl font-bold text-slate-900 dark:text-white">
               {onboarded ? assistantName : "Meet your assistant"}
             </h1>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-              Personal intelligence · CP-1 identity · CP-2 memory · CP-3 tasks
-            </p>
           </div>
           {onboarded ? <Badge variant="secondary">Configured</Badge> : <Badge variant="outline">Setup</Badge>}
         </div>

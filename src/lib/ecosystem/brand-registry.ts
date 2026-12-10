@@ -1,5 +1,6 @@
 import type { EcosystemFeatureKey } from "./feature-flags";
 import type { ServiceDomain } from "./identity-contracts";
+import { CELEPOCKET_COPY, CELEPOCKET_PRODUCT_NAME } from "./celepocket-identity";
 
 export type EcosystemProductId =
   | "celeventic"
@@ -271,10 +272,11 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
   },
   {
     id: "celeai",
-    displayName: "CeleAI",
-    isWorkingName: true,
-    tagline: "Ecosystem-wide intelligent orchestration.",
-    description: "Permission-aware AI orchestration and specialized agents across Celeventic (working name, separately gated).",
+    displayName: CELEPOCKET_PRODUCT_NAME,
+    isWorkingName: false,
+    tagline: CELEPOCKET_COPY.slogan.en,
+    description:
+      "CelePocket personal intelligence for this account: identity, consented memory, tasks, and a local calendar. Preview-gated. Conversation, live voice, and autonomous actions are not enabled.",
     internalNamespace: "celeai",
     serviceDomain: "identity",
     iconId: "ai-spark",

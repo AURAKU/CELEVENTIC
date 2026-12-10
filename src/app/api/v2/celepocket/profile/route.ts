@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
+import { celepocketApiProduct } from "@/lib/ecosystem/celepocket-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,10 @@ const patchSchema = z.object({
 function gate() {
   if (!isEcosystemFeatureEnabled("celeaiPreview")) {
     return NextResponse.json(
-      { error: "CelePocket preview is not enabled for this environment" },
+      {
+        error: "CelePocket preview is not enabled for this environment",
+        product: celepocketApiProduct("en"),
+      },
       { status: 403 }
     );
   }
@@ -96,6 +100,7 @@ export async function GET() {
   });
   return NextResponse.json({
     success: true,
+    product: celepocketApiProduct(profile?.language),
     data: profile ? serializeProfile(profile) : null,
   });
 }
@@ -168,6 +173,7 @@ export async function PUT(req: Request) {
 
     return NextResponse.json({
       success: true,
+      product: celepocketApiProduct(profile.language),
       data: {
         id: profile.id,
         assistantName: profile.assistantName,
