@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, PanelLeftClose, Plus } from "lucide-react";
+import { MenuIcon, CloseIcon, CreateIcon } from "@/components/icons/shell-icon";
 import { Button } from "@/components/ui/button";
 import { PreferencesMenu } from "@/components/layout/preferences-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -29,8 +29,8 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 flex h-14 sm:h-16 items-center gap-2 sm:gap-3",
-        "border-b border-slate-200/60 bg-white/90 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75",
+        "shell-bar sticky top-0 z-40 flex h-14 sm:h-16 items-center gap-2 sm:gap-3",
+        "border-b backdrop-blur-xl",
         "px-3 sm:px-5 lg:px-8 pt-[env(safe-area-inset-top)]",
         className
       )}
@@ -39,12 +39,13 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
       <button
         type="button"
         onClick={onMenuClick}
-        className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors touch-manipulation shrink-0"
+        id="dashboard-nav-toggle"
+        className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0 md:hidden"
         aria-label={menuOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
         aria-expanded={menuOpen}
         aria-controls="dashboard-sidebar"
       >
-        {menuOpen ? <PanelLeftClose className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
       </button>
 
       {/* Center: search owns the bar */}
@@ -54,7 +55,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
 
       {/* Right: primary actions. Same size/rhythm as social apps */}
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-        <div className="hidden xl:flex items-center gap-1.5 mr-1 pr-2 border-r border-slate-200/80">
+        <div className="hidden xl:flex items-center gap-1.5 mr-1 pr-2 border-r border-[color:var(--shell-border)]">
           <EventSwitcher compact />
           <WorkspaceSwitcher compact />
         </div>
@@ -66,13 +67,13 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
           data-tour="nav-create"
         >
           <span className="sm:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-[#D4A63A] to-[#C4952E] text-slate-900 shadow-sm">
-            <Plus className="h-5 w-5" strokeWidth={2.5} />
+            <CreateIcon className="h-5 w-5" strokeWidth={2.2} />
           </span>
           <Button
             size="sm"
             className="hidden sm:inline-flex h-10 rounded-xl px-3.5 bg-gradient-to-r from-[#D4A63A] to-[#C4952E] text-slate-900 font-semibold border-0 shadow-sm hover:opacity-95"
           >
-            <Plus className="h-4 w-4 mr-1" strokeWidth={2.5} />
+            <CreateIcon className="h-4 w-4 mr-1" strokeWidth={2.2} />
             Create
           </Button>
         </Link>
@@ -84,7 +85,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
         <span data-tour="nav-notifications" className="inline-flex">
           <NotificationBell />
         </span>
-        <div className="pl-1 ml-0.5 border-l border-slate-200/80" data-tour="nav-account">
+        <div className="pl-1 ml-0.5 border-l border-[color:var(--shell-border)]" data-tour="nav-account">
           <UserAccountMenu compact />
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
   EcosystemStatusBadge,
   EcosystemTouchButton,
 } from "@/components/ecosystem/ecosystem-primitives";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 const SAMPLE_PAYLOADS = [
   { label: "CeleYou Profile QR", value: "cele://v1/profile/demo-card" },
@@ -20,6 +21,7 @@ const SAMPLE_PAYLOADS = [
 ] as const;
 
 export function UniversalScannerClient() {
+  const { t } = useLocale();
   const [rawInput, setRawInput] = useState("");
   const [resolution, setResolution] = useState<SafeQrResolution | null>(null);
 
@@ -38,7 +40,7 @@ export function UniversalScannerClient() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
         </Link>
-        <EcosystemStatusBadge tone="info">Safe Classification Mode</EcosystemStatusBadge>
+        <EcosystemStatusBadge tone="info">{t("ecosystem.scan_safe")}</EcosystemStatusBadge>
       </div>
 
       <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
@@ -48,11 +50,11 @@ export function UniversalScannerClient() {
           </div>
           <div className="min-w-0">
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              Universal Celeventic Scanner
+              {t("ecosystem.scan_title")}
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Safely inspect CeleYou profiles, invitations, event tickets, and NFC token URLs.
-              Scanning never triggers payments, ownership transfers, or unverified redirects automatically.
+              {t("ecosystem.scan_intro")}
             </p>
           </div>
         </div>
@@ -62,7 +64,7 @@ export function UniversalScannerClient() {
             htmlFor="universal-qr-payload"
             className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
           >
-            Scanned or Pasted QR Payload
+            {t("ecosystem.scan_payload")}
           </label>
           <input
             id="universal-qr-payload"

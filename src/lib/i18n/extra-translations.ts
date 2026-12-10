@@ -1,4 +1,6 @@
 import type { TranslationSeed } from "./default-translations";
+import { iconTranslationRows } from "@/lib/icons/registry";
+import { ICON_SHELL_TRANSLATIONS } from "@/lib/icons/shell-copy";
 
 /** Extended EN/FR copy for landing, dashboard shell, marketplace, privacy, and legal UI */
 export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
@@ -1028,4 +1030,6 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "payment", key: "method_alipay_hint", enValue: "Pay with Alipay", frValue: "Payer avec Alipay" },
   { namespace: "payment", key: "method_wechat_pay", enValue: "WeChat Pay", frValue: "WeChat Pay" },
   { namespace: "payment", key: "method_wechat_pay_hint", enValue: "Pay with WeChat Pay", frValue: "Payer avec WeChat Pay" },
+  ...iconTranslationRows(),
+  ...ICON_SHELL_TRANSLATIONS,
 ];

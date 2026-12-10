@@ -3,19 +3,72 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Heart, Mail, Users, Armchair, Clock, Store, Gift, QrCode, Image, Sparkles,
-  MessageSquare, Wallet, UsersRound, Flower2, Video, Archive, Cake, Ticket,
-  Palette, Presentation, UserPlus, Calendar, BarChart3, Music, Layers, Mic,
-  BadgeCheck, Star, Tent, Map, LayoutDashboard, BookOpen, Lock,
-} from "lucide-react";
+  HeartIcon,
+  InviteIcon,
+  PeopleIcon,
+  SeatingIcon,
+  ClockIcon,
+  VendorsIcon,
+  GiftIcon,
+  ScanIcon,
+  MemoryIcon,
+  InspirationIcon,
+  MessagesIcon,
+  WalletIcon,
+  BloomIcon,
+  VideoIcon,
+  ArchiveIcon,
+  EventsIcon,
+  TicketingIcon,
+  SwatchIcon,
+  WorkspaceIcon,
+  AnalyticsIcon,
+  MusicIcon,
+  LayersIcon,
+  MicIcon,
+  PassIcon,
+  StarIcon,
+  VenuesIcon,
+  FindIcon,
+  HelpIcon,
+  LockIcon,
+} from "@/components/icons/shell-icon";
 import { cn } from "@/lib/utils";
 import type { WorkspaceNavItem } from "@/hooks/use-event-workspace";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Heart, Mail, Users, Armchair, Clock, Store, Gift, QrCode, Image, Sparkles,
-  MessageSquare, Wallet, UsersRound, Flower2, Video, Archive, Cake, Ticket,
-  Palette, Presentation, UserPlus, Calendar, BarChart3, Music, Layers, Mic,
-  BadgeCheck, Star, Tent, Map, LayoutDashboard, BookOpen,
+  Heart: HeartIcon,
+  Mail: InviteIcon,
+  Users: PeopleIcon,
+  Armchair: SeatingIcon,
+  Clock: ClockIcon,
+  Store: VendorsIcon,
+  Gift: GiftIcon,
+  QrCode: ScanIcon,
+  Image: MemoryIcon,
+  Sparkles: InspirationIcon,
+  MessageSquare: MessagesIcon,
+  Wallet: WalletIcon,
+  UsersRound: PeopleIcon,
+  Flower2: BloomIcon,
+  Video: VideoIcon,
+  Archive: ArchiveIcon,
+  Cake: EventsIcon,
+  Ticket: TicketingIcon,
+  Palette: SwatchIcon,
+  Presentation: WorkspaceIcon,
+  UserPlus: PeopleIcon,
+  Calendar: EventsIcon,
+  BarChart3: AnalyticsIcon,
+  Music: MusicIcon,
+  Layers: LayersIcon,
+  Mic: MicIcon,
+  BadgeCheck: PassIcon,
+  Star: StarIcon,
+  Tent: VenuesIcon,
+  Map: FindIcon,
+  LayoutDashboard: WorkspaceIcon,
+  BookOpen: HelpIcon,
 };
 
 interface EventWorkspaceNavProps {
@@ -43,7 +96,7 @@ export function EventWorkspaceNav({ items, eventTitle, eventType }: EventWorkspa
       </div>
       <div className="space-y-0.5">
         {items.map((item) => {
-          const Icon = ICON_MAP[item.icon] ?? LayoutDashboard;
+          const Icon = ICON_MAP[item.icon] ?? WorkspaceIcon;
           const active = isActive(item.href);
           return (
             <Link
@@ -69,7 +122,7 @@ export function EventWorkspaceNav({ items, eventTitle, eventType }: EventWorkspa
             >
               <Icon className={cn("h-4 w-4 shrink-0", active && !item.isLocked && "text-brand-300")} />
               <span className="truncate flex-1">{item.label}</span>
-              {item.isLocked && <Lock className="h-3 w-3 shrink-0 text-slate-500" />}
+              {item.isLocked && <LockIcon className="h-3 w-3 shrink-0 text-slate-500" />}
             </Link>
           );
         })}

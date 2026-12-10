@@ -214,7 +214,7 @@ export function PreferencesMenu({
               : "absolute right-0 top-[calc(100%+0.55rem)] z-[100]")
         )}
       >
-        <div className="max-h-[min(24rem,70vh)] overflow-y-auto rounded-[1.2rem] bg-white p-4 shadow-sm">
+        <div className="shell-panel max-h-[min(24rem,70vh)] overflow-y-auto rounded-[1.2rem] p-4 shadow-sm">
           {showLanguage && (
             <div className="space-y-2">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
@@ -233,7 +233,7 @@ export function PreferencesMenu({
                       "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors touch-manipulation",
                       locale === code
                         ? "bg-[#0B8A83] text-white shadow-sm"
-                        : "bg-slate-50/90 text-slate-700 hover:bg-slate-100"
+                        : "shell-chip"
                     )}
                     aria-pressed={locale === code}
                   >
@@ -263,7 +263,7 @@ export function PreferencesMenu({
                     "flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-xs font-semibold transition-colors touch-manipulation",
                     currency === c
                       ? "bg-[#0B8A83] text-white shadow-sm"
-                      : "bg-slate-50/90 text-slate-700 hover:bg-slate-100",
+                      : "shell-chip",
                     ratesLoading && "opacity-60"
                   )}
                   aria-pressed={currency === c}
@@ -295,7 +295,7 @@ export function PreferencesMenu({
                 "min-h-11 min-w-11",
                 floatingDock
                   ? "bg-white/92 text-slate-700 shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-black/5 backdrop-blur-md hover:bg-white hover:text-brand-700"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-brand-700"
+                  : "shell-control"
               )
             : cn(
                 "rounded-[1.15rem] p-[1px]",
@@ -308,7 +308,7 @@ export function PreferencesMenu({
           open &&
             !iconOnly &&
             "shadow-[0_0_0_1px_rgba(20,184,166,0.22),0_6px_18px_rgba(15,118,110,0.12)]",
-          open && iconOnly && !floatingDock && "bg-slate-100 text-brand-700",
+          open && iconOnly && !floatingDock && "shell-control",
           open && iconOnly && floatingDock && "bg-white text-brand-700 ring-brand-500/30"
         )}
         aria-expanded={open}
