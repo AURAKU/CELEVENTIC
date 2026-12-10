@@ -58,7 +58,7 @@ export const PHASE1_OPEN_LIMITS = [
   { id: "gallery-drop-after-upload", status: "open" },
   { id: "two-browser-sessions", status: "open" },
   { id: "postgresql-concurrency", status: "open" },
-  { id: "qa-login-cleanup", status: "open" },
+  { id: "qa-login-cleanup", status: "resolved" },
 ] as const;
 
 /** Elite layouts are published, and they still need an independent visual review. */

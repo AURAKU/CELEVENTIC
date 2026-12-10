@@ -60,7 +60,7 @@ describe("premium template catalog", () => {
     assert.equal(published.length * 3, 45);
     assert.ok(published.every((template) => template.version === 1));
     assert.ok(published.every((template) => template.marketplace.payments === "not-in-this-phase" && template.marketplace.eligible));
-    assert.deepEqual(PHASE1_OPEN_LIMITS.map((item) => item.status), ["open", "open", "open", "open", "open", "open"]);
+    assert.deepEqual(PHASE1_OPEN_LIMITS.map((item) => item.status), ["open", "open", "open", "open", "open", "resolved"]);
     assert.equal(ELITE_VISUAL_REVIEW.status, "open");
   });
 
