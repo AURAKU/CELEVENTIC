@@ -164,6 +164,12 @@ function mapProduct(
     }
   }
 
+  if (product.id === "celerewards") {
+    navigable = true;
+    availability = "restricted";
+    availabilityLabel = "No funded balance";
+  }
+
   if (product.id === "celefind") {
     navigable = true;
     availability = flags.celefindPreview ? "foundation" : "restricted";

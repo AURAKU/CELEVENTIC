@@ -10,7 +10,7 @@ Updated: 10 Dec 2026 — integration branch. Continue from the commits below. Do
 - CelePalm is a gated CeleYou biometric beside NFC and QR.
 - CeleBusiness opens the existing vendor portal. Payroll and merchant collection stay gated.
 - CeleFind dashboard is `/dashboard/celefind`. A standard passive card does not gain GPS.
-- CeleRewards remains planned. No points balance exists yet, so none is invented.
+- CeleRewards has a gated dashboard at `/dashboard/celerewards`. No points balance is stored.
 - CelePass remains the existing ticket surface at `/dashboard/tickets`.
 
 ## Checkpoint

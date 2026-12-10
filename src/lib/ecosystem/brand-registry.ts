@@ -224,9 +224,9 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "rewards",
     serviceDomain: "commerce",
     iconId: "reward-star",
-    primaryRoute: "/dashboard/ecosystem#celerewards",
+    primaryRoute: "/dashboard/celerewards",
     featureFlag: "celeRewardsPreview",
-    availability: "PLANNED",
+    availability: "FOUNDATION",
     requiredPermissions: ["commerce:rewards:read"],
     tokens: {
       accentHex: "#9A3412",
