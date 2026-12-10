@@ -2718,6 +2718,37 @@ model CelePocketCalendarAccount {
   @@map("celepocket_calendar_accounts")
 }
 
+/// One personal preference row per user. No voice id, spend limit, or connected-account token.
+model CelePocketPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  displayName          String   @default("CelePocket")
+  /// assistant | employee | executive_assistant | secretary | planner | scheduler | reminder_manager | task_manager | researcher | organizer | companion | agent
+  primaryRole          String   @default("assistant")
+  communicationStyle   String   @default("")
+  /// suggest_only | ask_before_action
+  autonomy             String   @default("ask_before_action")
+  memoryEnabled        Boolean  @default(true)
+  notificationsEnabled Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("celepocket_preferences")
+}
+
+/// Local log of refused external tool attempts. The outcome cannot be a completed action.
+model CelePocketAutonomyRefusal {
+  id        String   @id @default(cuid())
+  userId    String
+  toolName  String
+  /// Always refused.
+  outcome   String   @default("refused")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("celepocket_autonomy_refusals")
+}
+
 /// Non-cash loyalty points. Opening balance is zero ledger rows.
 /// These tables are not the CeleWallet journal and must not store GHS.
 model CeleRewardsProgram {

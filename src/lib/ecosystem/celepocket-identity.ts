@@ -43,9 +43,19 @@ export const CELEPOCKET_COPY = {
     zh: "预览未开启",
   },
   localReady: {
-    en: "CelePocket is the personal system for everyday life, work, and business. It does not require an event. Memory, tasks, and the local calendar are available. Conversation, live voice, and external actions stay off until a provider is verified.",
-    fr: "CelePocket est le système personnel pour la vie quotidienne, le travail et l'activité. Il n'exige pas d'événement. La mémoire, les tâches et le calendrier local sont disponibles. La conversation, la voix en direct et les actions externes restent désactivées tant qu'un fournisseur n'est pas vérifié.",
-    zh: "CelePocket 是用于日常生活、工作和业务的个人系统。它不要求你创建或参加活动。记忆、任务和本地日历可用。在供应商得到验证之前，对话、实时语音和外部操作保持关闭。",
+    en: "CelePocket is the personal system for everyday life, work, and business. CelePocket does not require an event. Memory, tasks, and the local calendar are available. Conversation, live voice, and external actions stay off until a provider is verified.",
+    fr: "CelePocket est le système personnel pour la vie quotidienne, le travail et l'activité. CelePocket n'exige pas d'événement. La mémoire, les tâches et le calendrier local sont disponibles. La conversation, la voix en direct et les actions externes restent désactivées tant qu'un fournisseur n'est pas vérifié.",
+    zh: "CelePocket 是用于日常生活、工作和业务的个人系统。CelePocket 不要求你创建或参加活动。记忆、任务和本地日历可用。在供应商得到验证之前，对话、实时语音和外部操作保持关闭。",
+  },
+  noEventRequired: {
+    en: "CelePocket does not require an event. Life, work, and business use does not require an event.",
+    fr: "CelePocket n'exige pas d'événement. L'usage pour la vie, le travail et l'activité n'exige pas d'événement.",
+    zh: "CelePocket 不要求活动。生活、工作和业务用途不要求活动。",
+  },
+  noExternalAction: {
+    en: "No external action ran.",
+    fr: "Aucune action externe n'a été exécutée.",
+    zh: "没有运行任何外部操作。",
   },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
