@@ -44,56 +44,75 @@ function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: num
 }
 
 describe("premium template catalog", () => {
-  it("publishes Elite, Live, Arena, Cinema, and Festival and leaves the other collections empty", () => {
+  it("publishes all twelve collections", () => {
     assert.equal(TICKET_COLLECTIONS.length, 12);
     assert.deepEqual(TICKET_COLLECTIONS.map((collection) => collection.id), [
       "elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future",
     ]);
-    assert.deepEqual(COLLECTION_MODULES.map((collection) => collection.collectionId), ["elite", "live", "arena", "cinema", "festival"]);
+    assert.deepEqual(COLLECTION_MODULES.map((collection) => collection.collectionId), ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future"]);
     assert.deepEqual(
       TICKET_COLLECTIONS.filter((collection) => collection.publication === "published").map((collection) => collection.id),
-      ["elite", "live", "arena", "cinema", "festival"],
+      ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future"],
     );
     assert.deepEqual(
       TICKET_COLLECTIONS.filter((collection) => collection.publication === "draft").map((collection) => collection.id),
-      ["signature", "summit", "theatre", "nightlife", "expo", "community", "future"],
+      [],
     );
     const published = listPremiumTemplates().filter((template) => template.publication === "published");
     assert.equal(published.length, COLLECTION_MODULES.reduce((count, collection) => count + collection.templates.length, 0));
-    assert.equal(published.length, 25);
-    for (const collectionId of ["elite", "live", "arena", "cinema", "festival"]) {
+    assert.equal(published.length, 60);
+    for (const collectionId of ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future"]) {
       assert.equal(published.filter((template) => template.collectionId === collectionId).length, 5);
     }
-    assert.equal(published.length * 3, 75);
+    assert.equal(published.length * 3, 180);
     assert.ok(published.every((template) => template.version === 1));
     assert.ok(published.every((template) => template.marketplace.payments === "not-in-this-phase" && template.marketplace.eligible));
     assert.deepEqual(PHASE1_OPEN_LIMITS.map((item) => item.status), ["open", "open", "open", "open", "open", "resolved"]);
     assert.equal(ELITE_VISUAL_REVIEW.status, "open");
   });
 
-  it("pages, searches, and leaves unfinished collections empty", () => {
+  it("pages and searches the published catalog", () => {
     const first = queryPremiumTemplates({ limit: 4, page: 1 });
     assert.equal(first.items.length, 4);
-    assert.equal(first.total, 25);
-    assert.equal(first.pages, 7);
+    assert.equal(first.total, 60);
+    assert.equal(first.pages, 15);
     assert.equal(first.hasMore, true);
-    const last = queryPremiumTemplates({ limit: 4, page: 7 });
-    assert.equal(last.items.length, 1);
+    const last = queryPremiumTemplates({ limit: 4, page: 15 });
+    assert.equal(last.items.length, 4);
     assert.equal(last.hasMore, false);
     assert.equal(queryPremiumTemplates({ collectionId: "live" }).total, 5);
     assert.equal(queryPremiumTemplates({ collectionId: "arena" }).total, 5);
     assert.equal(queryPremiumTemplates({ collectionId: "cinema" }).total, 5);
     assert.equal(queryPremiumTemplates({ collectionId: "festival" }).total, 5);
-    assert.equal(queryPremiumTemplates({ collectionId: "signature" }).total, 0);
-    assert.equal(queryPremiumTemplates({ collectionId: "summit" }).total, 0);
+    assert.equal(queryPremiumTemplates({ collectionId: "signature" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "summit" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "theatre" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "nightlife" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "expo" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "community" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "future" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Concert" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Cinema" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Festival" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Celebration" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Conference" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Theatre" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Nightlife" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Exhibition" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Community" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Technology" }).total, 5);
     assert.equal(queryPremiumTemplates({ query: "ivory salon" }).items[0]?.id, "elite-ivory-salon");
     assert.equal(queryPremiumTemplates({ query: "neon pulse" }).items[0]?.id, "live-neon-pulse");
     assert.equal(queryPremiumTemplates({ query: "final whistle" }).items[0]?.id, "arena-final-whistle");
     assert.equal(queryPremiumTemplates({ query: "premiere marquee" }).items[0]?.id, "cinema-premiere-marquee");
     assert.equal(queryPremiumTemplates({ query: "solstice field" }).items[0]?.id, "festival-solstice-field");
+    assert.equal(queryPremiumTemplates({ query: "gala crest" }).items[0]?.id, "signature-gala-crest");
+    assert.equal(queryPremiumTemplates({ query: "closing session" }).items[0]?.id, "summit-closing-session");
+    assert.equal(queryPremiumTemplates({ query: "playbill" }).items[0]?.id, "theatre-playbill");
+    assert.equal(queryPremiumTemplates({ query: "afterhours" }).items[0]?.id, "nightlife-afterhours");
+    assert.equal(queryPremiumTemplates({ query: "grand pavilion" }).items[0]?.id, "expo-grand-pavilion");
+    assert.equal(queryPremiumTemplates({ query: "town green" }).items[0]?.id, "community-town-green");
+    assert.equal(queryPremiumTemplates({ query: "launchpad" }).items[0]?.id, "future-launchpad");
     assert.equal(queryPremiumTemplates({ publication: "archived" }).total, 0);
   });
 

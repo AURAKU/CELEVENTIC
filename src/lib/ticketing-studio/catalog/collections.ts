@@ -48,7 +48,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Signature",
     description: "Galas, private dinners, and exclusive celebrations.",
     category: "Celebration",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "summit",
@@ -56,7 +56,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Summit",
     description: "Conferences, seminars, and business events.",
     category: "Conference",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "theatre",
@@ -64,7 +64,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Theatre",
     description: "Theatrical productions and stage performances.",
     category: "Theatre",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "nightlife",
@@ -72,7 +72,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Nightlife",
     description: "Clubs, parties, and premium nightlife.",
     category: "Nightlife",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "expo",
@@ -80,7 +80,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Expo",
     description: "Exhibitions, trade shows, and product launches.",
     category: "Exhibition",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "community",
@@ -88,7 +88,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Community",
     description: "Schools, charity, cultural, and community events.",
     category: "Community",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "future",
@@ -96,6 +96,6 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Future",
     description: "Technology, gaming, and futuristic experiences.",
     category: "Technology",
-    publication: "draft",
+    publication: "published",
   },
 ];
