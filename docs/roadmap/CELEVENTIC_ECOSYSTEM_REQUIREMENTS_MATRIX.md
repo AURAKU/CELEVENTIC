@@ -55,7 +55,7 @@ Stable IDs for the 10 Dec 2026 invitation, thumbnail, and sound directive. A row
 | ID | Requirement | Evidence | Status | Remaining gap |
 |---|---|---|---|---|
 | INV-DNA-001 | Creative identity is recorded per catalogue SKU | `template-creative-registry.ts` fingerprints universe, opening, type, motion, and audio. | PARTIAL | Rendered comparison of every template is not done. |
-| INV-AUD-001 | No two catalogue defaults share one recording | `sound-dna.ts` keeps one owner per canonical recording. Other SKUs resolve silent. Organizer-selected audio still plays. | PARTIAL | Unique licensed replacements for the silent SKUs are not sourced. |
+| INV-AUD-001 | No two catalogue defaults share one recording | `sound-dna.ts` keeps one owner per canonical recording. Other SKUs resolve silent. Organizer-selected audio still plays. Local merge `ee4d8b5039fe3a080779aef929edc84adaf5d313`. | PARTIAL | Unique licensed replacements for the silent SKUs are not sourced. |
 | INV-AUD-002 | Memorial defaults stay off cheerful tracks | Funeral rows in `CATALOG_MUSIC_IDENTITY` still exclude party, jazz, and celebration files. | VERIFIED | Verification is the catalogue map, not a listening test. |
 | INV-PUB-001 | Publication needs human fidelity review | `evaluateCataloguePublication` can block duplicate audio and weak creative fingerprints. It reports that automation does not prove fidelity. | PARTIAL | The admin save path does not call the gate yet. |
 | INV-ADM-001 | Reviewers can compare two templates | `/admin/invitation-templates/compare` shows concept, opening, type, motion, recording, and shared-recording owners. | IMPLEMENTED — UNVERIFIED | No browser pass of the admin page in this session. |
