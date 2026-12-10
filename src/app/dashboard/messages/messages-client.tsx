@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   Archive,
   BellOff,
@@ -80,6 +81,7 @@ interface DiscoverPerson {
 }
 
 export function MessagesClient() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const initialThread = searchParams.get("thread");
   const celeMeReturnToken = searchParams.get("celemeReturn");
@@ -106,7 +108,7 @@ export function MessagesClient() {
   const [uploading, setUploading] = useState(false);
   const [replyToId, setReplyToId] = useState<string | null>(null);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
-  const [realtimeLabel, setRealtimeLabel] = useState("Realtime off");
+  const [realtimeLabel, setRealtimeLabel] = useState("");
   const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [groupAdminOpen, setGroupAdminOpen] = useState(false);
@@ -205,7 +207,7 @@ export function MessagesClient() {
     if (evt.eventType === "celeme.typing") {
       const threadId = String(evt.payload.threadId ?? "");
       if (threadId === activeThread) {
-        setTypingLabel("Typing…");
+        setTypingLabel(t("ecosystem.messages_typing"));
         window.setTimeout(() => setTypingLabel(null), 2500);
       }
     }
@@ -217,14 +219,14 @@ export function MessagesClient() {
   useEffect(() => {
     setRealtimeLabel(
       realtimeStatus === "live"
-        ? "Live"
+        ? t("ecosystem.messages_realtime_live")
         : realtimeStatus === "connecting"
-          ? "Connecting…"
+          ? t("ecosystem.messages_realtime_connecting")
           : realtimeStatus === "error"
-            ? "Reconnecting…"
-            : "Realtime off"
+            ? t("ecosystem.messages_realtime_reconnecting")
+            : t("ecosystem.messages_realtime_off")
     );
-  }, [realtimeStatus]);
+  }, [realtimeStatus, t]);
 
   useEffect(() => {
     if (!celeMeReturnToken) return;
@@ -715,7 +717,7 @@ export function MessagesClient() {
   }
 
   if (loading) {
-    return <p className="text-slate-500 py-12 text-center">Loading CeleMe…</p>;
+    return <p className="text-slate-700 dark:text-slate-200 py-12 text-center">{t("ecosystem.messages_loading")}</p>;
   }
 
   const activeMeta = threads.find((t) => t.threadId === activeThread);
@@ -730,14 +732,14 @@ export function MessagesClient() {
             </span>
             <span>CeleMe</span>
             <Badge variant="secondary" className="text-[11px] font-medium">
-              Messages
+              {t("ecosystem.messages_badge")}
             </Badge>
           </h1>
-          <p className="page-subtitle">
-            Personal, event and vendor conversations — start new chats with discoverable Celeventic people
+          <p className="page-subtitle text-slate-700 dark:text-slate-200">
+            {t("ecosystem.messages_intro")}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-500">
-            Realtime · {realtimeLabel}
+            {t("ecosystem.messages_realtime", { status: realtimeLabel })}
             {typingLabel ? ` · ${typingLabel}` : ""}
           </p>
         </div>
@@ -749,7 +751,7 @@ export function MessagesClient() {
             onClick={() => setGroupSheetOpen(true)}
           >
             <Users className="h-4 w-4" />
-            New group
+            {t("ecosystem.messages_new_group")}
           </Button>
           <Button
             type="button"
@@ -760,7 +762,7 @@ export function MessagesClient() {
             }}
           >
             <MessageSquarePlus className="h-4 w-4" />
-            New conversation
+            {t("ecosystem.messages_new_conversation")}
           </Button>
         </div>
       </div>
@@ -801,7 +803,7 @@ export function MessagesClient() {
           }`}
         >
           <CardHeader className="pb-2 space-y-3">
-            <CardTitle className="text-base">Inbox</CardTitle>
+            <CardTitle className="text-base">{t("ecosystem.messages_inbox")}</CardTitle>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <Input
@@ -810,9 +812,9 @@ export function MessagesClient() {
                   setInboxQuery(e.target.value);
                   setThreadPage(1);
                 }}
-                placeholder="Search conversations"
+                placeholder={t("ecosystem.messages_search")}
                 className="min-h-[44px] pl-9"
-                aria-label="Search conversations"
+                aria-label={t("ecosystem.messages_search")}
               />
             </div>
             {groups.length > 0 ? (
@@ -836,16 +838,16 @@ export function MessagesClient() {
               {threads.length === 0 ? (
                 <div className="p-4">
                   <EcosystemEmptyState
-                    title={debouncedQuery ? "No matching conversations" : "No conversations yet"}
+                    title={debouncedQuery ? t("ecosystem.messages_no_match") : t("ecosystem.messages_empty")}
                     description={
                       debouncedQuery
-                        ? "Try another name or message snippet."
-                        : "Start a conversation with someone on Celeventic, or reply when they message you."
+                        ? t("ecosystem.messages_no_match_hint")
+                        : t("ecosystem.messages_empty_hint")
                     }
                     action={
                       <Button type="button" onClick={() => setComposeOpen(true)} className="min-h-[44px]">
                         <MessageSquarePlus className="h-4 w-4" />
-                        New conversation
+                        {t("ecosystem.messages_new_conversation")}
                       </Button>
                     }
                   />
@@ -900,7 +902,7 @@ export function MessagesClient() {
                 <button
                   type="button"
                   className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 touch-manipulation"
-                  aria-label="Back to inbox"
+                  aria-label={t("ecosystem.messages_back")}
                   onClick={() => setActiveThread(null)}
                 >
                   <ChevronLeft className="h-5 w-5" />
@@ -913,7 +915,7 @@ export function MessagesClient() {
                       activeMeta?.subject ??
                       "Group"
                     : activeMeta?.subject ?? activeMeta?.otherParty.name ?? "Conversation"
-                  : "Select a conversation"}
+                  : t("ecosystem.messages_select")}
               </span>
               {peerPresence ? (
                 <span className="hidden text-[10px] font-medium text-teal-700 sm:inline">{peerPresence}</span>
@@ -999,7 +1001,7 @@ export function MessagesClient() {
                         disabled={loadingOlder}
                         onClick={() => void loadThread(activeThread, msgPage + 1, true)}
                       >
-                        {loadingOlder ? "Loading…" : "Load older messages"}
+                        {loadingOlder ? t("ecosystem.messages_loading_older") : t("ecosystem.messages_older")}
                       </Button>
                     </div>
                   )}
@@ -1010,7 +1012,7 @@ export function MessagesClient() {
                         <p className="mt-1 text-[10px] text-slate-500">Replying to a message</p>
                       ) : null}
                       <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap dark:text-slate-100">
-                        {m.deletedAt ? "This message was deleted" : m.body}
+                        {m.deletedAt ? t("ecosystem.messages_deleted") : m.body}
                       </p>
                       {m.attachmentId && !m.deletedAt ? (
                         <div className="mt-2 space-y-1">
@@ -1084,12 +1086,12 @@ export function MessagesClient() {
                 </>
               ) : (
                 <EcosystemEmptyState
-                  title="Choose a conversation"
-                  description="Select a thread from your inbox, or start a new CeleMe conversation."
+                  title={t("ecosystem.messages_select")}
+                  description={t("ecosystem.messages_select_hint")}
                   action={
                     <Button type="button" onClick={() => setComposeOpen(true)} className="min-h-[44px]">
                       <MessageSquarePlus className="h-4 w-4" />
-                      New conversation
+                      {t("ecosystem.messages_new_conversation")}
                     </Button>
                   }
                 />
@@ -1139,7 +1141,7 @@ export function MessagesClient() {
                       setReply(e.target.value);
                       emitTyping();
                     }}
-                    placeholder="Type your reply…"
+                    placeholder={t("ecosystem.messages_reply")}
                     rows={2}
                     className="resize-none flex-1 min-h-[44px]"
                   />

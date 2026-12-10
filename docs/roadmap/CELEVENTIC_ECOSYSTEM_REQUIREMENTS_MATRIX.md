@@ -8,7 +8,7 @@ Status words: VERIFIED, IMPLEMENTED — UNVERIFIED, PARTIAL, MISSING, BLOCKED.
 
 ## Hierarchy that must stay
 
-CelePocket is the only intelligence product and the personal system for life, work, and business. It does not require an event. CelePay is the fintech product and CeleWallet is its ledger. CeleFind, NFC, QR, and CelePalm are CeleYou capabilities. CeleFind keeps `/dashboard/celefind`. CelePalm is not a public directory tile and not debit authority. A standard passive card is not a live tracker. CelePass is the existing ticket surface. Icon registry `83d52468` stays unmerged until independent visual approval.
+CelePocket is the only intelligence product and the personal system for life, work, and business. It does not require an event. CelePay is the fintech product and CeleWallet is its ledger. CeleFind, NFC, QR, and CelePalm are CeleYou capabilities. CeleFind keeps `/dashboard/celefind`. CelePalm is not a public directory tile and not debit authority. A standard passive card is not a live tracker. CelePass is the existing ticket surface. The revised icon direction is approved at `128270c7`. CelePalm is a whole hand. The closed phone drawer stays off the page. Authenticated acceptance used a synthetic account on an isolated database.
 
 ## Product matrix
 
@@ -25,7 +25,7 @@ CelePocket is the only intelligence product and the personal system for life, wo
 | Venue marketplace | Venue listings inside the marketplace | Venue match is vendor type `venue_owner`, a venue category, or the Venues assignment. | IMPLEMENTED — UNVERIFIED | Same browser-cache limit as the vendor directory. |
 | Template marketplace | Browse and paid unlock | CEL-TPL-001 returns 402 until checkout. | BLOCKED | Paid template unlock needs the gated checkout path. |
 | CeleYou | NFC, QR, privacy, subscriptions, card management | Production card models and public card routes exist. CeleCard spec is a separate MVP. | PARTIAL | Subscription and revocation workflows were not re-accepted here. |
-| CeleMe | Profiles and messages | CM-1–3 messaging exists. Calling is 501. | PARTIAL | Authenticated browser acceptance is still open. |
+| CeleMe | Profiles and messages | CM-1–3 messaging exists. Calling is 501. The signed-in inbox loads, including the French empty state. | PARTIAL | Calling stays 501. Thread actions beyond the empty inbox were not exercised. |
 | CelePalm | Consent, synthetic refusal, gated enrollment | Consent row and synthetic refusal are `d313119b`. Flags default off. | PARTIAL | Real matching, templates, and camera enrollment stay blocked until hardware, privacy, and regulatory acceptance. |
 | CelePocket | Personal system for life, work, and business, including former CeleAI. Usable with no event. | Memory, tasks, local calendar, and confirmed local commands are committed. `b8494c4c`. Copy now says it does not require an event. | PARTIAL | Conversation, voice, research, travel, documents, and external tools are not connected. A provider must be verified before any of those can be claimed. Preferences for name, personality, and autonomy are not stored yet. |
 | CelePay | Sandbox internal transfer preview on the CeleWallet ledger | Preview posts only when both sandbox flags are on. `88d77f41`. Live flags default off. | PARTIAL | Payment-link, QR, NFC, merchant collection, refund, dispute, payroll, and cross-border flows are not live. Phase 10.3 remains sandbox-only. |
@@ -33,7 +33,7 @@ CelePocket is the only intelligence product and the personal system for life, wo
 | CeleBusiness | Operations beyond the vendor portal | Dashboard links to the vendor portal. Owned booking can move to `IN_PROGRESS`. | PARTIAL | Registration, inventory, staff, POS, invoices, and payroll are not a separate operating system yet. |
 | CeleRewards | Non-cash points account | Account opens at 0. Zero-balance redemption is `REJECTED` and does not move GHS. | PARTIAL | No earn, referral, campaign, tier, expiry, or merchant-funding rule is implemented. |
 | CeleFind | CeleYou device and accessory management, plus discovery of events, vendors, venues, and businesses | Lost-mode mark is `453f9cfa`. Device classes name passive cards and unverified trackers. The You hub links `/dashboard/celefind`. Passive cards stay unsupported for live tracking. | PARTIAL | Pairing, ownership transfer, location history, proximity, sound, battery, geofence, and certified Apple or Android networks are not implemented. No location is fabricated. |
-| Landing | Public directory and honest availability | Marketplace, Vendors, and Venues open the marketplace filter. Account tools no longer say Soon. `9686e6e4`. | IMPLEMENTED — UNVERIFIED | Icon registry is unapproved. Authenticated screenshots of the new directory were not captured in this session. |
+| Landing | Public directory and honest availability | Marketplace, Vendors, and Venues open the marketplace filter. Account tools no longer say Soon. `9686e6e4`. | IMPLEMENTED — UNVERIFIED | The approved icon registry is integrated locally after signed-in acceptance. The public directory itself was not re-shot in this pass. |
 | Admin command centers | Investigation and maker-checker | Admin routes exist, including CeleWallet and CeleRewards summary. | PARTIAL | Not every product has an admin control that was re-tested. |
 | Shared infrastructure | Auth, flags, i18n, outbox | Local callback follows the browser port. EN/FR/ZH keys exist for landing copy. | PARTIAL | GitHub Actions has not run. PostgreSQL concurrency tests skip without a test URL. |
 
@@ -45,7 +45,6 @@ These are not implementation gaps that another local commit can close:
 - Real palm matching and biometric template storage.
 - Certified GPS, Bluetooth, Find My, and Find Hub on a standard passive card.
 - A verified remote model, voice model, or Google/Microsoft calendar connection.
-- Icon registry `83d52468` until independent visual approval.
 - Paystack sandbox settlement, private GitHub remote, production deploy authorization, and production database migration.
 - The CeleRewards and CeleFind SQL files are in the repo and have not been applied to production.
 

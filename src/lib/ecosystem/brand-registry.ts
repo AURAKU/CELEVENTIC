@@ -1,3 +1,4 @@
+import type { CeleventicIconId } from "@/lib/icons/registry";
 import type { EcosystemFeatureKey } from "./feature-flags";
 import type { ServiceDomain } from "./identity-contracts";
 import { CELEPOCKET_COPY, CELEPOCKET_PRODUCT_NAME } from "./celepocket-identity";
@@ -19,22 +20,7 @@ export type EcosystemProductId =
   | "marketplace"
   | "memory-vault";
 
-export type EcosystemIconId =
-  | "brand-logo"
-  | "identity-shield"
-  | "contact-card"
-  | "celeme-bubble"
-  | "wallet"
-  | "pay-qr"
-  | "find-radar"
-  | "ai-spark"
-  | "nfc-usb"
-  | "storefront"
-  | "reward-star"
-  | "digital-ticket"
-  | "studio-pen"
-  | "marketplace-bag"
-  | "memory-vault";
+export type EcosystemIconId = CeleventicIconId;
 
 export type ProductAvailabilityStage =
   | "ACTIVE"
@@ -219,8 +205,8 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celerewards",
     displayName: "CeleRewards",
     isWorkingName: true,
-    tagline: "Value for everyday utility.",
-    description: "Loyalty programmes, rewards and transparent ecosystem incentives.",
+    tagline: "Points, not cash.",
+    description: "Non-cash points. Opening balance is zero. Redemption does not post to the CelePay wallet.",
     internalNamespace: "rewards",
     serviceDomain: "commerce",
     iconId: "reward-star",
@@ -237,8 +223,8 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
   {
     id: "celepass",
     displayName: "CelePass",
-    tagline: "Tickets, passes and memberships.",
-    description: "Digital admission passes, event tickets and policy-controlled memberships.",
+    tagline: "Access credentials, not a second ticket.",
+    description: "CelePass reads the admission already stored on an owned ticket. It does not create another ticket or QR.",
     internalNamespace: "tickets",
     serviceDomain: "events",
     iconId: "digital-ticket",

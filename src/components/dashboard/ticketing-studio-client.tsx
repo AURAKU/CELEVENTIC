@@ -17,6 +17,7 @@ import {
   EyeOff,
   Download,
 } from "lucide-react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,6 +82,7 @@ interface TicketPromo {
 }
 
 export function TicketingStudioClient() {
+  const { t } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const { page: ordersPage, setPage: setOrdersPage, appendToParams: ordersPageParams } = usePagination(ADMIN_TABLE_LIMIT);
   const [tickets, setTickets] = useState<TicketItem[]>([]);
@@ -158,7 +160,7 @@ export function TicketingStudioClient() {
       if (sRes.ok) setStats(sData.data);
       if (pRes.ok) setPromos(pData.data);
     } catch {
-      setError("Failed to load ticketing data");
+      setError(t("ecosystem.tickets_load_error"));
     } finally {
       setLoading(false);
     }
@@ -308,9 +310,9 @@ export function TicketingStudioClient() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Ticketing Studio</h1>
-          <p className="page-subtitle">
-            Advanced ticket types, orders, promo codes, revenue analytics, and QR admission tools.
+          <h1 className="text-2xl font-bold text-slate-950 dark:text-white">{t("ecosystem.tickets_title")}</h1>
+          <p className="page-subtitle text-slate-700 dark:text-slate-200">
+            {t("ecosystem.tickets_intro")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -344,7 +346,7 @@ export function TicketingStudioClient() {
 
       {!eventId ? (
         <Card>
-          <CardContent className="py-12 text-center text-slate-500">Select an event to manage ticketing.</CardContent>
+          <CardContent className="py-12 text-center text-slate-500">{t("ecosystem.tickets_select_prompt")}</CardContent>
         </Card>
       ) : (
         <>

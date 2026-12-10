@@ -1,11 +1,46 @@
 # Engineering tracker
 
-Workstream: Ticketing Studio Phase 2 collections on the existing catalog and editor.
-Branch: `integration/post-hetzner-migration`
-Host: celeventic-dev-01
-Not pushed. Production, port 3000, and port 3001 were not modified.
+Workstream: Celeventic universal icon system.
+Branch: `feature/celeventic-universal-icon-system`
+Base: `9635b3eb`
+Host worktree: `/home/celeadmin/apps/celeventic-icon-system`
+Not pushed. Ports 3000, 3001, 3025, and 3027 were not modified. This pass served the shell only on 127.0.0.1:3028.
 
-## Status
+## Icon system status
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Invisible CeleWallet and CelePass on dark tiles | VERIFIED, then corrected | Glyphs now use mid-tone accents on a light well. Brand registry hex values were left in place. |
+| Events matching Event workspace | VERIFIED, then corrected | Calendar-and-spark versus a management board. |
+| Studio matching Invitations | VERIFIED, then corrected | Pen nib versus an open envelope. |
+| CelePocket label clipping | VERIFIED | Compact 4-column `line-clamp` plus the CeleAI registry name. Tiles now show the full name. |
+| Uniform dark cards | VERIFIED | Light tiles stay white on the ivory shell canvas. Dark mode uses the shell tokens for the canvas (`#0b1220`), bar, type, borders, and hover, focus, selected, and disabled controls. Ticket publishing and studio routes keep `data-canvas="preserve"`. |
+| Repeated Available badges | VERIFIED, then corrected | Available services omit the badge. Restricted, preview, sandbox, hardware, and coming soon stay labeled. |
+| Small glyphs | VERIFIED, then corrected | Service wells are 56px with a 32px glyph. Featured Ticketing is 64px. |
+| “Nav Discover / Scan / You” | VERIFIED, then corrected | English and French keys exist for Home, Discover, Scan, Messages, and You. |
+| Prominent Ticketing | VERIFIED missing, then added | One launcher entry to the existing `/dashboard/tickets` route. CelePass stays on the product registry and is not a second home link. |
+| Floating nav covering content | VERIFIED, then corrected | Mobile padding clears the raised Scan control and the safe area. Tablet and desktop use the sidebar. The phone bar is `md:hidden`. |
+| Original registry | ADDED | `src/lib/icons/registry.ts`. |
+| Live payments, biometrics, admission, entitlements | BLOCKED / unchanged | Flags and settlement code were not switched on. |
+
+Browser, typecheck, and build results:
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Registry, shell, search, and locale tests | VERIFIED | 27 tests passed, 0 failed. Includes registry uniqueness, one Ticketing route, restricted flags, search aliases, and nav labels. |
+| Typecheck | VERIFIED | `tsc --noEmit` exited 0 after the temporary screenshot route was removed. |
+| Production build | VERIFIED | `npm run build` exited 0 with `NODE_ENV` unset so Next could set production. A first attempt inherited `NODE_ENV=development` from the dev shell and failed prerender. |
+| Browser on 127.0.0.1:3026 | VERIFIED for the real shell | The dev page mounts `DashboardShell`. Light and dark, 320 through 1920. Sidebar from 768 up. Phone bar below 768. French nav: Accueil, Découvrir, Scanner, Messages, Vous. Scan motion runs and stops under reduced motion. |
+| Signed-in consumer home feed | VERIFIED | Local `prisma/icon-acceptance.db` only. Signed in on `http://127.0.0.1:3028/dashboard`. Opened Discover, Scan, Messages, You (`/dashboard/ecosystem`), and Ticketing (`/dashboard/tickets`). Pay and Receive stayed disabled. |
+| Recognizability | Heuristic, not user research | Contact sheets and signed-in screens were reviewed for shape, contrast, and reflow. This is not human usability testing. |
+| Live payments, biometrics, admission, entitlements | BLOCKED / unchanged | Flags and settlement code were not switched on. |
+
+Source size, measured, not a runtime benchmark: the launcher, bottom nav, quick actions, and icon adapter are 13,447 bytes, down from 17,126. The registry that holds the geometry is 30,655 bytes, 8,624 gzipped.
+
+
+## Previous ticketing note
+
+The base commit published Cinema and Festival. This branch does not edit ticket layouts, draft save, the catalog registry, or admission.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -88,3 +123,9 @@ The landing directory uses Lucide icons plus the existing CeleYou mark. `feature
 ## Future event-catalog expansion
 
 Sporting events, cinema, exhibitions, and graduations are not `EVENT_TYPES` and are not landing categories. They are the next catalog expansion, tied to the advanced ticketing collections and to venue seating (`feature/venue-seating-architecture` `1b7d7a4f`, `feature/venue-seating-studio` `a238ffc6`). Cinema and Expo ticket faces already exist in the studio catalog. They do not become public occasion tiles until the event type, invitation catalogue, and seating layout can share one destination. See `docs/landing/event-catalog-expansion.md`.
+
+## Icon system
+
+The revised icon direction is approved at `128270c742efe9dbdc303bce76f9254c0eb3fd4d`. Archive SHA-256 `86b39173edda6c6c26d795393ad6896b8e4fe6224385413299235e89466ef112`. CelePalm is a whole hand. The closed 320px French drawer is off the page (`right` edge -21) and Accueil is fully visible. Escape closes the open drawer and returns focus to `#dashboard-nav-toggle`. Bottom-nav padding is 5.775px where the safe-area inset is 0.
+
+Authenticated acceptance used `icon-acceptance@celeventic.test` on `prisma/icon-acceptance.db`, a copy of the integration database plus that one account. Existing passwords were not reset. Loaded pages on 127.0.0.1:3055: Dashboard, Discover, Messages, Scan, You (`/dashboard/ecosystem`), and Ticketing (`/dashboard/tickets`). Cookie consent was captured before and after Essential Only. French copy covers the shell, inbox, scanner, ticketing empty state, and You hub. English and Chinese catalogs still match. Relevant registry, permission, locale, and product tests passed 69 to 0. Live payments, real biometrics, and tracking stayed off. The local merge commit is recorded in the requirements matrix after this candidate joins the integration branch.
