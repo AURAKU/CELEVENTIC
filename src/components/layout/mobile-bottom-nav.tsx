@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Calendar, Store, MessageSquare, UserCircle, Compass, ScanLine } from "lucide-react";
+import { CeleventicIcon, type CeleventicIconId } from "@/components/icons/celeventic-icon";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/i18n/locale-provider";
 
 const LEGACY_NAV_ITEMS = [
-  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
-  { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", fallback: "Events", icon: Calendar, exact: false },
-  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", fallback: "Market", icon: Store, exact: false },
-  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
-  { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", fallback: "Profile", icon: UserCircle, exact: false },
+  { href: "/dashboard", labelKey: "ecosystem.nav_home", fallback: "Home", iconId: "nav-home" as CeleventicIconId, exact: true, prominent: false },
+  { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", fallback: "Events", iconId: "events-calendar" as CeleventicIconId, exact: false, prominent: false },
+  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", fallback: "Market", iconId: "marketplace-bag" as CeleventicIconId, exact: false, prominent: false },
+  { href: "/dashboard/messages", labelKey: "ecosystem.nav_messages", fallback: "Messages", iconId: "celeme-bubble" as CeleventicIconId, exact: false, prominent: false },
+  { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", fallback: "Profile", iconId: "nav-you" as CeleventicIconId, exact: false, prominent: false },
 ] as const;
 
 /**
@@ -21,11 +21,11 @@ const LEGACY_NAV_ITEMS = [
  * Preserves legacy routes until regression acceptance completes.
  */
 const UNIFIED_NAV_ITEMS = [
-  { href: "/dashboard", labelKey: "dashboard.mobile_nav_home", fallback: "Home", icon: Home, exact: true },
-  { href: "/dashboard/discover", labelKey: "ecosystem.nav_discover", fallback: "Discover", icon: Compass, exact: false },
-  { href: "/dashboard/scan", labelKey: "ecosystem.nav_scan", fallback: "Scan", icon: ScanLine, exact: false },
-  { href: "/dashboard/messages", labelKey: "dashboard.mobile_nav_messages", fallback: "Messages", icon: MessageSquare, exact: false },
-  { href: "/dashboard/ecosystem", labelKey: "ecosystem.nav_you", fallback: "You", icon: UserCircle, exact: false },
+  { href: "/dashboard", labelKey: "ecosystem.nav_home", fallback: "Home", iconId: "nav-home" as CeleventicIconId, exact: true, prominent: false },
+  { href: "/dashboard/discover", labelKey: "ecosystem.nav_discover", fallback: "Discover", iconId: "nav-discover" as CeleventicIconId, exact: false, prominent: false },
+  { href: "/dashboard/scan", labelKey: "ecosystem.nav_scan", fallback: "Scan", iconId: "scan-qr" as CeleventicIconId, exact: false, prominent: true },
+  { href: "/dashboard/messages", labelKey: "ecosystem.nav_messages", fallback: "Messages", iconId: "celeme-bubble" as CeleventicIconId, exact: false, prominent: false },
+  { href: "/dashboard/ecosystem", labelKey: "ecosystem.nav_you", fallback: "You", iconId: "nav-you" as CeleventicIconId, exact: false, prominent: false },
 ] as const;
 
 function readScrollY() {
@@ -105,7 +105,7 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
   return (
     <nav
       className={cn(
-        "lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 transition-[transform,translate] duration-300 ease-out motion-reduce:transition-none",
+        "md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 transition-[transform,translate] duration-300 ease-out motion-reduce:transition-none",
         "pb-[max(0.35rem,env(safe-area-inset-bottom))]"
       )}
       style={{ transform: tucked ? "translateY(calc(100% + 0.5rem))" : "translateY(0)" }}
@@ -114,20 +114,20 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
       data-tucked={tucked ? "true" : "false"}
       onFocusCapture={() => setTucked(false)}
     >
-      <div className="pointer-events-auto mx-auto flex min-h-[56px] max-w-md items-stretch justify-around overflow-hidden rounded-full border border-slate-200/80 bg-white/95 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
+      <div className="pointer-events-auto mx-auto flex min-h-[64px] max-w-md items-end justify-around overflow-visible rounded-full border border-slate-200/80 bg-white/95 px-1 pb-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
         {navItems.map((item) => {
           const active = isActive(item.href.split("#")[0], item.exact);
-          const Icon = item.icon;
           const translated = t(item.labelKey);
           const label = translated && translated !== item.labelKey ? translated : item.fallback;
+          const prominent = "prominent" in item && item.prominent;
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                // Phase 10.2G: keep dock targets ≥44×44 CSS px (use 48 for thumb comfort).
                 "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-1 text-[11px] font-semibold leading-none transition-colors motion-reduce:transition-none touch-manipulation",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B8A83]",
+                prominent && "-mt-3",
                 active
                   ? "text-[#0B8A83] dark:text-[#2DD4BF]"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -135,7 +135,22 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
               aria-current={active ? "page" : undefined}
               aria-label={label}
             >
-              <Icon className={cn("h-5 w-5 shrink-0", active && "text-[#0B8A83] dark:text-[#2DD4BF]")} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <span
+                className={cn(
+                  "flex items-center justify-center",
+                  prominent
+                    ? "h-12 w-12 rounded-full bg-[#0B8A83] text-white shadow-md"
+                    : "h-6 w-6"
+                )}
+              >
+                <CeleventicIcon
+                  id={item.iconId}
+                  size={prominent ? 26 : 22}
+                  tone={prominent ? "inherit" : "duotone"}
+                  motion={prominent}
+                  className={cn(!prominent && active && "text-[#0B8A83] dark:text-[#2DD4BF]")}
+                />
+              </span>
               <span className="max-w-full truncate whitespace-nowrap" aria-hidden="true">{label}</span>
             </Link>
           );

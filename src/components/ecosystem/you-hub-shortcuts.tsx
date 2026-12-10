@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { YOU_HUB_LINKS } from "@/lib/ecosystem/shell-catalog";
+import { SURFACE_ICON } from "@/lib/icons/registry";
+import { ServiceTile } from "@/components/icons/service-tile";
 
 export function YouHubShortcuts() {
   return (
@@ -12,16 +13,31 @@ export function YouHubShortcuts() {
           CeleYou identity, wallet, messaging and privacy — existing products, one place to open them.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {YOU_HUB_LINKS.map((link) => (
-          <Link
+          <ServiceTile
             key={link.id}
+            iconId={SURFACE_ICON[link.id] ?? "nav-you"}
             href={link.webPath}
-            className="flex min-h-[64px] flex-col justify-center rounded-2xl border border-slate-200 bg-white px-3 py-2.5 transition-colors hover:border-[#0B8A83]/40 hover:bg-teal-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-800 dark:bg-slate-950"
-          >
-            <span className="text-[13px] font-semibold text-slate-900 dark:text-white">{link.title}</span>
-            <span className="line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">{link.description}</span>
-          </Link>
+            label={link.title}
+            description={link.description}
+            availability={
+              link.id === "celepay" || link.id === "celewallet"
+                ? "restricted"
+                : link.id === "celepocket"
+                  ? "preview"
+                  : "available"
+            }
+            availabilityLabel={
+              link.id === "celepay"
+                ? "Gated — open for status"
+                : link.id === "celewallet"
+                  ? "Restricted"
+                  : link.id === "celepocket"
+                    ? "Preview"
+                    : undefined
+            }
+          />
         ))}
       </div>
     </section>

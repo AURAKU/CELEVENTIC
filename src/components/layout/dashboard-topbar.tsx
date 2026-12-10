@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, PanelLeftClose, Plus } from "lucide-react";
+import { MenuIcon, CloseIcon, CreateIcon } from "@/components/icons/shell-icon";
 import { Button } from "@/components/ui/button";
 import { PreferencesMenu } from "@/components/layout/preferences-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -39,12 +39,12 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
       <button
         type="button"
         onClick={onMenuClick}
-        className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors touch-manipulation shrink-0"
+        className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors touch-manipulation shrink-0 md:hidden"
         aria-label={menuOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
         aria-expanded={menuOpen}
         aria-controls="dashboard-sidebar"
       >
-        {menuOpen ? <PanelLeftClose className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
       </button>
 
       {/* Center: search owns the bar */}
@@ -66,13 +66,13 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
           data-tour="nav-create"
         >
           <span className="sm:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-[#D4A63A] to-[#C4952E] text-slate-900 shadow-sm">
-            <Plus className="h-5 w-5" strokeWidth={2.5} />
+            <CreateIcon className="h-5 w-5" strokeWidth={2.2} />
           </span>
           <Button
             size="sm"
             className="hidden sm:inline-flex h-10 rounded-xl px-3.5 bg-gradient-to-r from-[#D4A63A] to-[#C4952E] text-slate-900 font-semibold border-0 shadow-sm hover:opacity-95"
           >
-            <Plus className="h-4 w-4 mr-1" strokeWidth={2.5} />
+            <CreateIcon className="h-4 w-4 mr-1" strokeWidth={2.2} />
             Create
           </Button>
         </Link>

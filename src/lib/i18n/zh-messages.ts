@@ -1,4 +1,9 @@
+import { iconZhMessages } from "@/lib/icons/registry";
+import { ICON_SHELL_ZH } from "@/lib/icons/shell-copy";
+
 export const ZH_MESSAGES: Record<string, string> = {
+  ...iconZhMessages(),
+  ...ICON_SHELL_ZH,
   "common.save": "保存",
   "common.cancel": "取消",
   "common.continue": "继续",

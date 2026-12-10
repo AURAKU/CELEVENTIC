@@ -73,7 +73,7 @@ export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardS
       <TermsAcceptanceGate />
       {navOpen ? (
         <div
-          className="fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-sm md:hidden"
           onClick={closeNav}
           aria-hidden
         />
@@ -86,7 +86,7 @@ export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardS
       <div className="flex min-h-app-viewport min-w-0 flex-1 flex-col">
         {adminBanner}
         <DashboardTopbar menuOpen={navOpen} onMenuClick={toggleNav} />
-        <main className="page-scaffold-host min-w-0 flex-1 overflow-x-hidden bg-dashboard grid-pattern p-3 pb-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.5rem))] sm:p-5 lg:p-6 lg:pb-8 xl:p-8">
+        <main className="page-scaffold-host min-w-0 flex-1 overflow-x-hidden bg-dashboard grid-pattern p-3 pb-[max(6.75rem,calc(env(safe-area-inset-bottom)+5.75rem))] sm:p-5 md:p-6 md:pb-8 xl:p-8">
           <div className="page-scaffold mx-auto w-full max-w-7xl">{children}</div>
         </main>
         <MobileBottomNav unifiedNav={unifiedNav} />

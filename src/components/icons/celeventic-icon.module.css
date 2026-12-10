@@ -1,0 +1,15 @@
+@media (prefers-reduced-motion: no-preference) {
+  .scanPart {
+    animation: celeventic-scan 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes celeventic-scan {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}

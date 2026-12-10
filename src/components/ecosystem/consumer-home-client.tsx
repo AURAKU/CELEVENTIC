@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, UserRound } from "lucide-react";
+import { BellIcon, YouIcon } from "@/components/icons/shell-icon";
 import type { EcosystemFeatureKey } from "@/lib/ecosystem/feature-flags";
 import type { IntelligentHomeSummary } from "@/lib/ecosystem/intelligent-home";
 import type { AppLauncherItem } from "@/lib/ecosystem/app-launcher";
@@ -24,7 +24,7 @@ export function ConsumerHomeClient({
   profileHref?: string;
 }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:max-w-5xl sm:space-y-5 sm:pb-6">
+    <div className="mx-auto max-w-3xl space-y-4 pb-4 sm:max-w-5xl sm:space-y-5 sm:pb-6">
       <header className="flex items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-gradient-to-br from-teal-50/80 via-white to-white px-4 py-3 dark:border-slate-800 dark:from-teal-950/30 dark:via-slate-950 dark:to-slate-950">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0B8A83]">Celeventic</p>
@@ -39,14 +39,14 @@ export function ConsumerHomeClient({
             className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             aria-label="Notifications"
           >
-            <Bell className="h-5 w-5" />
+            <BellIcon className="h-5 w-5" />
           </Link>
           <Link
             href={profileHref}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             aria-label="You — profile and ecosystem"
           >
-            <UserRound className="h-5 w-5" />
+            <YouIcon className="h-5 w-5" />
           </Link>
         </div>
       </header>

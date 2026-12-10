@@ -1,86 +1,87 @@
 "use client";
 
-import Link from "next/link";
-import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import { useState } from "react";
 import type { AppLauncherItem } from "@/lib/ecosystem/app-launcher";
-import { EcosystemStatusBadge } from "@/components/ecosystem/ecosystem-primitives";
+import type { AvailabilityKind } from "@/components/icons/availability-indicator";
+import { ServiceTile } from "@/components/icons/service-tile";
+import { useLocale } from "@/components/i18n/locale-provider";
 
-function toneFor(availability: AppLauncherItem["availability"]): "success" | "warning" | "info" | "gated" | "neutral" {
-  switch (availability) {
-    case "available":
-    case "foundation":
-      return "success";
-    case "sandbox":
-      return "warning";
-    case "restricted":
-    case "hardware":
-      return "gated";
-    case "coming_soon":
-      return "neutral";
-    default:
-      return "info";
-  }
+const GROUPS: Array<{ id: AppLauncherItem["category"]; labelKey: string; en: string; fr: string }> = [
+  { id: "events", labelKey: "ecosystem.group_events", en: "Events", fr: "Événements" },
+  { id: "identity", labelKey: "ecosystem.group_identity", en: "Identity", fr: "Identité" },
+  { id: "communication", labelKey: "ecosystem.group_messages", en: "Messages", fr: "Messages" },
+  { id: "financial", labelKey: "ecosystem.group_money", en: "Money", fr: "Argent" },
+  { id: "commerce", labelKey: "ecosystem.group_commerce", en: "Commerce", fr: "Commerce" },
+  { id: "intelligence", labelKey: "ecosystem.group_assistant", en: "Assistant", fr: "Assistant" },
+  { id: "accessories", labelKey: "ecosystem.group_find", en: "Find", fr: "Recherche" },
+];
+
+const COLLAPSED_COUNT = 4;
+
+function kindFor(item: AppLauncherItem): AvailabilityKind {
+  if (item.availabilityLabel === "Preview" || item.availabilityLabel === "Preview gated") return "preview";
+  if (item.availability === "foundation" && item.availabilityLabel === "Available") return "available";
+  return item.availability;
 }
 
 export function AppLauncherGrid({
   items,
-  title = "Apps",
+  title = "Services",
 }: {
   items: AppLauncherItem[];
   title?: string;
 }) {
+  const { t, locale } = useLocale();
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const french = locale.startsWith("fr");
+
   return (
-    <section aria-label="Ecosystem application launcher" className="space-y-3">
-      <div className="flex items-end justify-between gap-2">
+    <section aria-label="Ecosystem application launcher" className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h2>
-        <p className="text-[11px] text-slate-500">Availability is verified per service</p>
       </div>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6">
-        {items.map((item) => {
-          const inner = (
-            <>
-              <span
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900"
-                style={{ color: item.accentHex }}
+      {GROUPS.map((group) => {
+        const groupItems = items.filter((item) => item.category === group.id);
+        if (groupItems.length === 0) return null;
+        const featured = groupItems.filter((item) => item.featured);
+        const rest = groupItems.filter((item) => !item.featured);
+        const expanded = open[group.id] === true;
+        const hidden = !expanded && rest.length > COLLAPSED_COUNT ? rest.slice(COLLAPSED_COUNT) : [];
+        const visible = expanded ? rest : rest.slice(0, COLLAPSED_COUNT);
+        const label = t(group.labelKey);
+        const heading = label && label !== group.labelKey ? label : french ? group.fr : group.en;
+        return (
+          <div key={group.id} className="space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+              {heading}
+            </h3>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {[...featured, ...visible].map((item) => (
+                <ServiceTile
+                  key={item.id}
+                  iconId={item.iconId}
+                  href={item.href}
+                  label={item.label}
+                  description={item.purpose}
+                  availability={kindFor(item)}
+                  availabilityLabel={item.availabilityLabel}
+                  navigable={item.navigable}
+                  featured={item.featured}
+                />
+              ))}
+            </div>
+            {hidden.length > 0 ? (
+              <button
+                type="button"
+                className="min-h-11 rounded-xl px-3 text-sm font-semibold text-[#0B8A83] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
+                onClick={() => setOpen((current) => ({ ...current, [group.id]: true }))}
               >
-                <EcosystemProductIcon iconId={item.iconId} size={20} />
-              </span>
-              <span className="mt-1.5 line-clamp-1 text-center text-[11px] font-semibold text-slate-900 dark:text-slate-100">
-                {item.label}
-              </span>
-              <span className="mt-0.5">
-                <EcosystemStatusBadge tone={toneFor(item.availability)} className="text-[8px] px-1.5">
-                  {item.availabilityLabel}
-                </EcosystemStatusBadge>
-              </span>
-            </>
-          );
-
-          if (!item.navigable) {
-            return (
-              <div
-                key={item.id}
-                title={`${item.purpose} — ${item.availabilityLabel}`}
-                className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-1.5 py-2.5 opacity-80 dark:border-slate-700 dark:bg-slate-900/40"
-                aria-disabled="true"
-              >
-                {inner}
-              </div>
-            );
-          }
-
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              title={item.purpose}
-              className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 transition-colors hover:border-[#0B8A83]/40 hover:bg-teal-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-800 dark:bg-slate-950 dark:hover:border-teal-700"
-            >
-              {inner}
-            </Link>
-          );
-        })}
-      </div>
+                {french ? `Voir tout (${groupItems.length})` : `View all (${groupItems.length})`}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
     </section>
   );
 }

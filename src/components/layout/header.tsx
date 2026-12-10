@@ -4,19 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
-import {
-  Compass,
-  LogIn,
-  LogOut,
-  Mail,
-  Menu,
-  Sparkles,
-  Store,
-  Tag,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import type { ComponentType } from "react";
 import { useState } from "react";
+import {
+  DiscoverIcon,
+  InviteIcon,
+  MarketplaceIcon,
+  SwatchIcon,
+  InspirationIcon,
+  YouIcon,
+  LogoutIcon,
+  CloseIcon,
+  MenuIcon,
+} from "@/components/icons/shell-icon";
 import { Logo } from "@/components/layout/logo";
 import { PreferencesMenu } from "@/components/layout/preferences-menu";
 import { Button } from "@/components/ui/button";
@@ -30,18 +30,20 @@ interface HeaderProps {
   initialSession?: Session | null;
 }
 
+type NavGlyph = ComponentType<{ className?: string; strokeWidth?: number }>;
+
 const navLinkKeys: ReadonlyArray<{
   href: string;
   key: string;
-  icon: LucideIcon;
+  icon: NavGlyph;
   /** Match pathname for active state (route links only) */
   match?: string;
 }> = [
-  { href: "/#services", key: "header.services", icon: Sparkles },
-  { href: "/invitations/catalogue", key: "header.invitations", icon: Mail, match: "/invitations" },
-  { href: "/marketplace", key: "header.marketplace", icon: Store, match: "/marketplace" },
-  { href: "/#pricing", key: "header.pricing", icon: Tag },
-  { href: "/discover", key: "header.discover", icon: Compass, match: "/discover" },
+  { href: "/#services", key: "header.services", icon: InspirationIcon },
+  { href: "/invitations/catalogue", key: "header.invitations", icon: InviteIcon, match: "/invitations" },
+  { href: "/marketplace", key: "header.marketplace", icon: MarketplaceIcon, match: "/marketplace" },
+  { href: "/#pricing", key: "header.pricing", icon: SwatchIcon },
+  { href: "/discover", key: "header.discover", icon: DiscoverIcon, match: "/discover" },
 ];
 
 function NavLink({
@@ -54,7 +56,7 @@ function NavLink({
 }: {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: NavGlyph;
   active: boolean;
   onNavigate?: () => void;
   mobile?: boolean;
@@ -143,7 +145,7 @@ function SignInLink({
           "transition-colors group-hover/signin:bg-white/70 group-hover/signin:text-[#097068]"
         )}
       >
-        <LogIn className="h-4 w-4 shrink-0 opacity-90" strokeWidth={2.2} aria-hidden />
+        <YouIcon className="h-4 w-4 shrink-0 opacity-90" strokeWidth={2.2} aria-hidden />
         {label}
       </span>
     </Link>
@@ -183,7 +185,7 @@ function GetStartedLink({
           "transition-colors group-hover/cta:from-[#097068] group-hover/cta:to-[#0B8A83]"
         )}
       >
-        <Sparkles className="h-3.5 w-3.5 shrink-0 opacity-90" aria-hidden />
+        <InspirationIcon className="h-3.5 w-3.5 shrink-0 opacity-90" aria-hidden />
         {label}
       </span>
     </Link>
@@ -258,7 +260,7 @@ export function Header({ initialSession }: HeaderProps) {
                   }}
                   className="text-slate-600 hover:text-red-600"
                 >
-                  <LogOut className="h-4 w-4 mr-1.5" />
+                  <LogoutIcon className="h-4 w-4 mr-1.5" />
                   {loggingOut ? t("common.signing_out") : t("common.sign_out")}
                 </Button>
               </>
@@ -284,7 +286,7 @@ export function Header({ initialSession }: HeaderProps) {
             aria-label={mobileOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
           >
             <span className="inline-flex h-full w-full min-h-[42px] min-w-[42px] items-center justify-center rounded-[0.92rem] bg-white/50 backdrop-blur-md text-slate-700">
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
             </span>
           </button>
         </div>
@@ -326,7 +328,7 @@ export function Header({ initialSession }: HeaderProps) {
                   }}
                   className="text-red-600 border-red-200 hover:bg-red-50"
                 >
-                  <LogOut className="h-4 w-4 mr-2" />
+                  <LogoutIcon className="h-4 w-4 mr-2" />
                   {loggingOut ? t("common.signing_out") : t("common.sign_out")}
                 </Button>
               </>

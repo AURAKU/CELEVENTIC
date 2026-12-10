@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import {
-  LayoutDashboard, Users, CreditCard, Settings, Shield,
-  BarChart3, Palette, Globe, Key, ScrollText, Eye, Calendar, X,
-  Mail, Layers, Star, FileText, Phone, RefreshCw, Store, Music, Sparkles, LogOut, BookOpen,
-  Cpu, MessageSquare, Bot,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { performLogout } from "@/lib/auth/logout";
-import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
+import {
+  WorkspaceIcon, SettingsIcon, AnalyticsIcon, PeopleIcon, ShieldIcon, EventsIcon,
+  LayersIcon, InspirationIcon, HelpIcon, WalletIcon, PayIcon, PackageIcon, InboxIcon,
+  MessagesIcon, CeleYouIcon, NfcIcon, PocketIcon, VendorsIcon, MusicIcon, RefreshIcon,
+  StarIcon, StudioIcon, FlyerIcon, DiscoverIcon, PlugIcon, ReceiptIcon, CloseIcon, LogoutIcon,
+} from "@/components/icons/shell-icon";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { Eye } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavSection = { title: string; items: NavItem[] };
@@ -24,89 +24,89 @@ const adminSections: NavSection[] = [
   {
     title: "Executive Command Centre",
     items: [
-      { href: "/admin", label: "Command Centre", icon: LayoutDashboard },
-      { href: "/admin/services", label: "Service health", icon: Settings },
-      { href: "/admin/analytics", label: "Analytics & reporting", icon: BarChart3 },
+      { href: "/admin", label: "Command Centre", icon: WorkspaceIcon },
+      { href: "/admin/services", label: "Service health", icon: SettingsIcon },
+      { href: "/admin/analytics", label: "Analytics & reporting", icon: AnalyticsIcon },
     ],
   },
   {
     title: "Identity and Users",
     items: [
-      { href: "/admin/users", label: "CeleID / Users", icon: Users },
-      { href: "/admin/security", label: "Security", icon: Shield },
+      { href: "/admin/users", label: "CeleID / Users", icon: PeopleIcon },
+      { href: "/admin/security", label: "Security", icon: ShieldIcon },
     ],
   },
   {
     title: "Events and Experiences",
     items: [
-      { href: "/admin/events", label: "Events", icon: Calendar },
-      { href: "/admin/modules", label: "EventOS modules", icon: Layers },
-      { href: "/admin/experience", label: "Experience engine", icon: Sparkles },
-      { href: "/admin/guides", label: "Celeventic Guide", icon: BookOpen },
-      { href: "/admin/guides/coverage", label: "Guide coverage", icon: BarChart3 },
+      { href: "/admin/events", label: "Events", icon: EventsIcon },
+      { href: "/admin/modules", label: "EventOS modules", icon: LayersIcon },
+      { href: "/admin/experience", label: "Experience engine", icon: InspirationIcon },
+      { href: "/admin/guides", label: "Celeventic Guide", icon: HelpIcon },
+      { href: "/admin/guides/coverage", label: "Guide coverage", icon: AnalyticsIcon },
     ],
   },
   {
     title: "Financial Services",
     items: [
-      { href: "/admin/celewallet", label: "CeleWallet", icon: Shield },
-      { href: "/admin/payments", label: "CelePay / Payments", icon: CreditCard },
-      { href: "/admin/invitation-orders", label: "Orders", icon: Mail },
-      { href: "/admin/commerce", label: "Packages & add-ons", icon: Settings },
-      { href: "/admin/packages", label: "Event packages", icon: Layers },
+      { href: "/admin/celewallet", label: "CeleWallet", icon: WalletIcon },
+      { href: "/admin/payments", label: "CelePay / Payments", icon: PayIcon },
+      { href: "/admin/invitation-orders", label: "Orders", icon: PackageIcon },
+      { href: "/admin/commerce", label: "Packages & add-ons", icon: PackageIcon },
+      { href: "/admin/packages", label: "Event packages", icon: LayersIcon },
     ],
   },
   {
     title: "Messaging and Communications",
     items: [
-      { href: "/admin/contact", label: "Contact inbox", icon: Phone },
-      { href: "/admin/integrations", label: "Comms providers", icon: MessageSquare },
+      { href: "/admin/contact", label: "Contact inbox", icon: InboxIcon },
+      { href: "/admin/integrations", label: "Comms providers", icon: MessagesIcon },
     ],
   },
   {
     title: "Digital Identity and Accessories",
     items: [
-      { href: "/admin/celecard", label: "CeleYou", icon: CeleYouMarkIcon },
-      { href: "/admin/celeyou/production", label: "CeleYou Production", icon: Cpu },
-      { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: Sparkles },
+      { href: "/admin/celecard", label: "CeleYou", icon: CeleYouIcon },
+      { href: "/admin/celeyou/production", label: "CeleYou Production", icon: NfcIcon },
+      { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: InspirationIcon },
     ],
   },
   {
     title: "AI and Personal Intelligence",
     items: [
-      { href: "/admin/inspiration", label: "Inspiration / AI tools", icon: Bot },
+      { href: "/admin/inspiration", label: "Inspiration / AI tools", icon: PocketIcon },
     ],
   },
   {
     title: "Marketplace and Commerce",
     items: [
-      { href: "/admin/vendors", label: "Vendors", icon: Store },
-      { href: "/admin/music", label: "Music library", icon: Music },
-      { href: "/admin/revisions", label: "Revisions", icon: RefreshCw },
-      { href: "/admin/reviews", label: "Reviews", icon: Star },
+      { href: "/admin/vendors", label: "Vendors", icon: VendorsIcon },
+      { href: "/admin/music", label: "Music library", icon: MusicIcon },
+      { href: "/admin/revisions", label: "Revisions", icon: RefreshIcon },
+      { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
     ],
   },
   {
     title: "Studio and Content",
     items: [
-      { href: "/admin/invitation-templates", label: "Templates", icon: Palette },
-      { href: "/admin/templates", label: "Event templates", icon: Layers },
-      { href: "/admin/pages", label: "CMS pages", icon: Eye },
-      { href: "/admin/translations", label: "Languages", icon: Globe },
-      { href: "/admin/legal", label: "Legal centre", icon: FileText },
+      { href: "/admin/invitation-templates", label: "Templates", icon: StudioIcon },
+      { href: "/admin/templates", label: "Event templates", icon: LayersIcon },
+      { href: "/admin/pages", label: "CMS pages", icon: FlyerIcon },
+      { href: "/admin/translations", label: "Languages", icon: DiscoverIcon },
+      { href: "/admin/legal", label: "Legal centre", icon: HelpIcon },
     ],
   },
   {
     title: "Infrastructure and Integrations",
     items: [
-      { href: "/admin/integrations", label: "Integrations & API", icon: Key },
+      { href: "/admin/integrations", label: "Integrations & API", icon: PlugIcon },
     ],
   },
   {
     title: "Security and Compliance",
     items: [
-      { href: "/admin/audit-logs", label: "Audit logs", icon: ScrollText },
-      { href: "/admin/security", label: "Security controls", icon: Shield },
+      { href: "/admin/audit-logs", label: "Audit logs", icon: ReceiptIcon },
+      { href: "/admin/security", label: "Security controls", icon: ShieldIcon },
     ],
   },
 ];
@@ -144,10 +144,10 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
         <button
           type="button"
           onClick={onClose}
-          className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0"
+          className="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-white/10 transition-colors shrink-0"
           aria-label="Close menu"
         >
-          <X className="h-5 w-5" />
+          <CloseIcon className="h-5 w-5" />
         </button>
       </div>
 
@@ -197,7 +197,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
           onClick={() => void handleLogout()}
           className="w-full min-h-[44px] justify-start text-slate-300 hover:text-red-300 hover:bg-red-500/10 touch-manipulation"
         >
-          <LogOut className="h-4 w-4" />
+          <LogoutIcon className="h-4 w-4" />
           {loggingOut ? t("common.signing_out") : t("common.sign_out")}
         </Button>
       </div>

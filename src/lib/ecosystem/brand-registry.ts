@@ -1,3 +1,4 @@
+import type { CeleventicIconId } from "@/lib/icons/registry";
 import type { EcosystemFeatureKey } from "./feature-flags";
 import type { ServiceDomain } from "./identity-contracts";
 
@@ -18,22 +19,7 @@ export type EcosystemProductId =
   | "marketplace"
   | "memory-vault";
 
-export type EcosystemIconId =
-  | "brand-logo"
-  | "identity-shield"
-  | "contact-card"
-  | "celeme-bubble"
-  | "wallet"
-  | "pay-qr"
-  | "find-radar"
-  | "ai-spark"
-  | "nfc-usb"
-  | "storefront"
-  | "reward-star"
-  | "digital-ticket"
-  | "studio-pen"
-  | "marketplace-bag"
-  | "memory-vault";
+export type EcosystemIconId = CeleventicIconId;
 
 export type ProductAvailabilityStage =
   | "ACTIVE"

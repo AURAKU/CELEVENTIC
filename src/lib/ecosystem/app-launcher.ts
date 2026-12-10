@@ -35,6 +35,8 @@ export interface AppLauncherItem {
   /** When false, tile is visible but navigation is blocked with explanation. */
   navigable: boolean;
   category: "identity" | "communication" | "financial" | "events" | "commerce" | "intelligence" | "accessories";
+  /** Home grid leads with this tile. Still one existing route. */
+  featured?: boolean;
 }
 
 const HUMAN_AVAILABILITY: Record<
@@ -51,12 +53,22 @@ const HUMAN_AVAILABILITY: Record<
 /** Extra EventOS surfaces required by UX-1C that are not standalone brand-registry products. */
 const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "availabilityLabel" | "navigable">[] = [
   {
+    id: "ticketing",
+    label: "Ticketing",
+    purpose: "Admissions, sales, and CelePass on the existing tickets route",
+    href: "/dashboard/tickets",
+    iconId: "ticketing-ticket",
+    accentHex: "#1E3A8A",
+    category: "events",
+    featured: true,
+  },
+  {
     id: "events",
     label: "Events",
     purpose: "Create and manage events, guests and admission",
     href: "/dashboard/events",
-    iconId: "brand-logo",
-    accentHex: "#0B8A83",
+    iconId: "events-calendar",
+    accentHex: "#BE123C",
     category: "events",
   },
   {
@@ -64,8 +76,8 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
     label: "Invitations",
     purpose: "Design, send and track digital invitations",
     href: "/dashboard/invitations",
-    iconId: "studio-pen",
-    accentHex: "#0F766E",
+    iconId: "invitation-envelope",
+    accentHex: "#881337",
     category: "events",
   },
   {
@@ -73,8 +85,71 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
     label: "Event workspace",
     purpose: "Professional EventOS organizer dashboard",
     href: "/dashboard/workspace",
-    iconId: "brand-logo",
-    accentHex: "#0B8A83",
+    iconId: "workspace-board",
+    accentHex: "#334155",
+    category: "events",
+  },
+  {
+    id: "venues",
+    label: "Venues",
+    purpose: "Find spaces for your next event",
+    href: "/dashboard/venues",
+    iconId: "venues-building",
+    accentHex: "#166534",
+    category: "events",
+  },
+  {
+    id: "vendors",
+    label: "Vendors",
+    purpose: "Suppliers and service bookings",
+    href: "/dashboard/vendors",
+    iconId: "vendors-badge",
+    accentHex: "#92400E",
+    category: "commerce",
+  },
+  {
+    id: "seating",
+    label: "Seating",
+    purpose: "Theatre rows and table plans",
+    href: "/dashboard/seating",
+    iconId: "seating-rows",
+    accentHex: "#1E1B4B",
+    category: "events",
+  },
+  {
+    id: "rsvp",
+    label: "RSVP",
+    purpose: "Guest lists and response tracking",
+    href: "/dashboard/guests?focus=rsvp",
+    iconId: "rsvp-reply",
+    accentHex: "#15803D",
+    category: "events",
+  },
+  {
+    id: "analytics",
+    label: "Analytics",
+    purpose: "Invitation and event response trends",
+    href: "/dashboard/invitation-analytics",
+    iconId: "analytics-chart",
+    accentHex: "#1E40AF",
+    category: "events",
+  },
+  {
+    id: "admission",
+    label: "QR admission",
+    purpose: "Door scanning and check-in",
+    href: "/dashboard/qr-admission",
+    iconId: "action-admission",
+    accentHex: "#1E3A8A",
+    category: "events",
+  },
+  {
+    id: "inspiration",
+    label: "Inspiration",
+    purpose: "Ideas and creative direction",
+    href: "/dashboard/inspiration",
+    iconId: "action-inspiration",
+    accentHex: "#A16207",
     category: "events",
   },
 ];
@@ -217,8 +292,22 @@ export function buildAppLauncherItems(
     navigable: true,
   }));
 
-  // Prefer a stable consumer-facing order: core apps then EventOS extras
-  return [...products, ...extras];
+  const celepalm: AppLauncherItem = {
+    id: "celepalm",
+    label: "CelePalm",
+    purpose: "Consent and enrollment status. Biometric templates are not stored here.",
+    href: "/dashboard/celeid/celepalm",
+    iconId: "celepalm",
+    accentHex: "#0F766E",
+    category: "identity",
+    navigable: true,
+    availability: flags.celepalmEnrollmentUi ? "foundation" : "restricted",
+    availabilityLabel: flags.celepalmEnrollmentUi ? "Preview" : "Restricted",
+  };
+
+  const productsWithoutDuplicateTickets = products.filter((item) => item.href !== "/dashboard/tickets");
+
+  return [...productsWithoutDuplicateTickets, celepalm, ...extras];
 }
 
 export function financialQuickActions(flags: Record<EcosystemFeatureKey, boolean>): Array<{

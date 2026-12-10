@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { HelpIcon } from "@/components/icons/shell-icon";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/i18n/locale-provider";
 
@@ -31,14 +31,14 @@ export function HelpLink({
         aria-label={resolvedLabel}
         className={cn(
           "hidden sm:inline-flex items-center justify-center",
-          "h-10 w-10 rounded-xl text-slate-600",
+          "h-11 w-11 rounded-xl text-slate-600",
           "hover:bg-slate-100 hover:text-brand-700",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
           "transition-colors touch-manipulation",
           className
         )}
       >
-        <BookOpen className="h-5 w-5" strokeWidth={2} aria-hidden />
+        <HelpIcon className="h-5 w-5" strokeWidth={2} aria-hidden />
       </Link>
     );
   }
@@ -51,7 +51,7 @@ export function HelpLink({
         className
       )}
     >
-      <BookOpen className="h-4 w-4" aria-hidden />
+      <HelpIcon className="h-4 w-4" aria-hidden />
       <span>{resolvedLabel}</span>
     </Link>
   );

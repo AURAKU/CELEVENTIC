@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { AlertTriangle, Inbox, RefreshCw, X } from "lucide-react";
+import { WarningIcon, InboxIcon, RefreshIcon, CloseIcon } from "@/components/icons/shell-icon";
 import { cn } from "@/lib/utils";
 import {
   ECOSYSTEM_DESIGN_TOKENS,
@@ -152,7 +152,7 @@ export function EcosystemBottomSheet({
             aria-label="Close dialog"
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <CloseIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         <div className="mt-4">{children}</div>
@@ -203,7 +203,7 @@ export function EcosystemEmptyState({
       )}
     >
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-slate-500 shadow-xs dark:bg-slate-800 dark:text-slate-300">
-        {icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}
+        {icon ?? <InboxIcon className="h-6 w-6" aria-hidden="true" />}
       </div>
       <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
       <p className="mt-1 max-w-sm text-sm text-slate-600 dark:text-slate-300">{description}</p>
@@ -232,7 +232,7 @@ export function EcosystemErrorState({
       )}
     >
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+        <WarningIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">{title}</p>
           <p className="mt-0.5 text-sm opacity-90">{message}</p>
@@ -240,7 +240,7 @@ export function EcosystemErrorState({
       </div>
       {onRetry ? (
         <EcosystemTouchButton variant="secondary" onClick={onRetry} className="shrink-0">
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          <RefreshIcon className="h-4 w-4" aria-hidden="true" />
           Retry
         </EcosystemTouchButton>
       ) : null}

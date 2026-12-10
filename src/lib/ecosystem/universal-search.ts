@@ -34,6 +34,75 @@ export interface UniversalSearchResultItem {
 
 const ADMIN_ROLES = new Set(["ADMIN", "SUPER_ADMIN"]);
 
+const SEARCH_ALIASES: ReadonlyArray<{
+  phrases: readonly string[];
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+}> = [
+  {
+    phrases: ["digital business card", "business card"],
+    id: "alias-celeyou",
+    title: "CeleYou",
+    subtitle: "Digital identity card",
+    href: "/dashboard/business-card",
+  },
+  {
+    phrases: ["tickets", "ticketing", "ticket"],
+    id: "alias-ticketing",
+    title: "Ticketing",
+    subtitle: "Admissions and CelePass",
+    href: "/dashboard/tickets",
+  },
+  {
+    phrases: ["suppliers", "supplier"],
+    id: "alias-marketplace",
+    title: "Marketplace",
+    subtitle: "Vendors and services",
+    href: "/marketplace",
+  },
+  {
+    phrases: ["vendors", "vendor"],
+    id: "alias-vendors",
+    title: "Vendors",
+    subtitle: "Event suppliers",
+    href: "/dashboard/vendors",
+  },
+  {
+    phrases: ["invitations", "invitation"],
+    id: "alias-invitations",
+    title: "Invitations",
+    subtitle: "Design, send and track invitations",
+    href: "/dashboard/invitations",
+  },
+  {
+    phrases: ["scan", "scanner"],
+    id: "alias-scan",
+    title: "Scan",
+    subtitle: "Scan a Celeventic code",
+    href: "/dashboard/scan",
+  },
+  {
+    phrases: ["venue", "venues"],
+    id: "alias-venues",
+    title: "Venues",
+    subtitle: "Spaces for an event",
+    href: "/dashboard/venues",
+  },
+  {
+    phrases: ["photographs", "photograph", "photos", "photo"],
+    id: "alias-memory",
+    title: "Memory Vault",
+    subtitle: "Photographs and galleries",
+    href: "/dashboard/memory",
+  },
+];
+
+function aliasMatches(query: string, phrase: string): boolean {
+  return query === phrase;
+}
+
 export function searchAuthorizedQuickActionsAndServices(
   rawQuery: string,
   actorRole: string
@@ -43,6 +112,20 @@ export function searchAuthorizedQuickActionsAndServices(
 
   const isAdmin = ADMIN_ROLES.has(actorRole.toUpperCase());
   const results: UniversalSearchResultItem[] = [];
+  const seenHrefs = new Set<string>();
+
+  for (const alias of SEARCH_ALIASES) {
+    if (!alias.phrases.some((phrase) => aliasMatches(q, phrase))) continue;
+    if (seenHrefs.has(alias.href)) continue;
+    seenHrefs.add(alias.href);
+    results.push({
+      id: alias.id,
+      kind: "service",
+      title: alias.title,
+      subtitle: alias.subtitle,
+      href: alias.href,
+    });
+  }
 
   for (const action of INTELLIGENT_HOME_QUICK_ACTIONS) {
     if (
@@ -50,6 +133,7 @@ export function searchAuthorizedQuickActionsAndServices(
       action.description.toLowerCase().includes(q) ||
       action.category.toLowerCase().includes(q)
     ) {
+      if (seenHrefs.has(action.href)) continue;
       results.push({
         id: action.id,
         kind: "action",
@@ -57,6 +141,7 @@ export function searchAuthorizedQuickActionsAndServices(
         subtitle: action.description,
         href: action.href,
       });
+      seenHrefs.add(action.href);
     }
   }
 
@@ -64,6 +149,7 @@ export function searchAuthorizedQuickActionsAndServices(
     if (product.primaryRoute.startsWith("/admin") && !isAdmin) {
       continue;
     }
+    if (seenHrefs.has(product.primaryRoute)) continue;
     if (
       product.displayName.toLowerCase().includes(q) ||
       product.tagline.toLowerCase().includes(q) ||
@@ -75,8 +161,9 @@ export function searchAuthorizedQuickActionsAndServices(
         kind: "service",
         title: product.displayName,
         subtitle: product.tagline,
-        href: product.primaryRoute,
-      });
+      href: product.primaryRoute,
+    });
+    seenHrefs.add(product.primaryRoute);
     }
   }
 

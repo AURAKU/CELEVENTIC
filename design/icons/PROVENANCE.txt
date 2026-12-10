@@ -1,0 +1,1 @@
+Celeventic original icons exported from src/lib/icons/registry.ts. These files do not claim trademark registration and are not copied from a third-party icon library.
