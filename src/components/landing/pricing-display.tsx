@@ -155,13 +155,13 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
           ))}
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
-          <div className="flex flex-col gap-1 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-end sm:justify-between sm:px-5">
-            <div>
-              <p className="font-display text-base font-semibold text-slate-900">What each package includes</p>
-              <p className="text-xs text-slate-500">Higher tiers keep everything in the ones before them.</p>
-            </div>
-          </div>
+        <details className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 py-3 sm:px-5">
+            <span>
+              <span className="block font-display text-base font-semibold text-slate-900">{t("landing.pricing_table")}</span>
+              <span className="block text-xs text-slate-500">{t("landing.pricing_table_hint")}</span>
+            </span>
+          </summary>
           <div className="overflow-x-auto">
             <table className="min-w-[640px] w-full text-left text-sm">
               <caption className="sr-only">Invitation package comparison</caption>
@@ -209,7 +209,7 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
               </tbody>
             </table>
           </div>
-        </div>
+        </details>
 
         {customisation ? (
           <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#D4A63A]/40 bg-[linear-gradient(135deg,#0F172A_0%,#0B8A83_70%)] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">

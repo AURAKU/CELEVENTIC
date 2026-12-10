@@ -3,63 +3,49 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Mail,
-  Store,
-  Ticket,
-} from "lucide-react";
-import type { ComponentType } from "react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMotto } from "@/components/brand/brand-motto";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { ClientErrorBoundary } from "@/components/ui/client-error-boundary";
-import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
+import { LANDING_DIRECTORY, PUBLIC_SHORTCUTS } from "@/components/landing/service-catalog";
 
 const HeroScene = dynamic(() => import("@/components/landing/hero-scene").then((m) => m.HeroScene), {
   ssr: false,
   loading: () => null,
 });
 
-const HERO_SERVICES: Array<{
-  href: string;
-  labelKey: string;
-  icon: ComponentType<{ className?: string }>;
-}> = [
-  { href: "/invitations/catalogue", labelKey: "landing.pill_invitations", icon: Mail },
-  { href: "/dashboard/tickets", labelKey: "landing.pill_tickets", icon: Ticket },
-  { href: "/marketplace", labelKey: "landing.pill_marketplace", icon: Store },
-  { href: "/digital-cards", labelKey: "landing.pill_cards", icon: CeleYouMarkIcon },
-];
-
 function HeroServicePanel({
   t,
 }: {
   t: (key: string) => string;
 }) {
+  const shortcuts = PUBLIC_SHORTCUTS.map((id) => LANDING_DIRECTORY.find((item) => item.id === id)).filter(
+    (item): item is NonNullable<typeof item> => Boolean(item?.exploreHref)
+  );
+
   return (
     <div className="relative">
       <div className="absolute -inset-4 rounded-3xl bg-gradient-to-r from-brand-500/20 to-accent-500/20 blur-2xl" />
-      <div className="relative rounded-2xl border border-white/15 bg-white/5 p-4 shadow-2xl backdrop-blur-md sm:p-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-gold-300">
+      <div className="relative rounded-2xl border border-white/15 bg-white/5 p-4 shadow-2xl backdrop-blur-md sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-300">
           {t("landing.hero_os_kicker")}
         </p>
-        <p className="mt-2 text-lg font-semibold text-white">{t("landing.hero_os_title")}</p>
-        <p className="mt-1 text-base leading-relaxed text-white/75">{t("landing.hero_os_support")}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3">
-          {HERO_SERVICES.map((item) => (
+        <p className="mt-2 text-lg font-semibold leading-snug text-white">{t("landing.hero_os_title")}</p>
+        <p className="mt-1 text-sm leading-relaxed text-white/75">{t("landing.hero_os_support")}</p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {shortcuts.map((item) => (
             <Link
-              key={`panel-${item.labelKey}`}
-              href={item.href}
-              className="flex min-h-11 items-center gap-2.5 rounded-xl border border-white/10 bg-white/8 p-3 transition hover:border-brand-300/40 hover:bg-white/12 sm:gap-3 sm:p-4"
+              key={item.id}
+              href={item.exploreHref!}
+              className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border border-white/10 bg-white/8 px-2.5 py-2 text-left transition hover:border-brand-300/40 hover:bg-white/12"
             >
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/20 text-gold-300 sm:h-10 sm:w-10">
-                <item.icon
-                  className={item.labelKey === "landing.pill_cards" ? "h-7 w-7 sm:h-8 sm:w-8" : "h-4 w-4 sm:h-5 sm:w-5"}
-                  aria-hidden
-                />
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/20 text-gold-300">
+                <item.icon className={item.iconClassName ?? "h-4 w-4"} aria-hidden />
               </span>
-              <span className="text-sm font-semibold text-white sm:text-base">{t(item.labelKey)}</span>
+              <span className="min-w-0 text-sm font-semibold leading-snug text-white [overflow-wrap:normal]">
+                {t(item.nameKey)}
+              </span>
             </Link>
           ))}
         </div>
