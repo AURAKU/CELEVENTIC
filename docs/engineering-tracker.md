@@ -53,3 +53,27 @@ Protected sqlite counts stayed unchanged across the same 26 tables. `prisma/inte
 - `qa-login-cleanup` stays resolved. `artifacts/ticketing-studio-phase1/qa-login.json` was not recreated.
 - Elite independent visual review stays open.
 - Artwork upload through the cropper was not part of this browser pass.
+
+## Landing page milestone
+
+Commit `bca75855` is the landing-page implementation milestone. Final visual sign-off and this production build remain the acceptance gate. Not pushed. Ports 3000 and 3001 were not modified. The dev server on 127.0.0.1:3025 was left running.
+
+The compact directory and availability classes stay as committed:
+
+- Public: Invitations, Tickets, Discover, CeleYou, Marketplace, Vendors.
+- Account: Events, RSVP, Seating, QR admission, CeleMe, Venues, Design Studio, Memory Vault, Event workspace.
+- Soon, with an explanation and no payment or biometric route: CeleWallet, CelePay, CelePocket, CeleFind, CeleBusiness, CeleRewards, CelePalm.
+
+Hero shortcuts for guests are Invitations (`/invitations/catalogue`), Tickets (`/discover`), Marketplace (`/marketplace`), and CeleYou (`/digital-cards`). Create account, invited guest, and vendor signup stay on `/auth/register` with `intent=host`, `intent=guest`, and `intent=vendor`.
+
+Checked on http://127.0.0.1:3025 at 390, 768, and 1440. No horizontal overflow. One `h1`. Directory targets are at least 44px. Language control switches the services heading between English and French. CelePalm opens the public “not available” note. Review images are in `artifacts/landing-review/bca75855/` and are not part of the commit.
+
+`NEXT_DIST_DIR=.next-verify npm run build` exited 0. The dev server on 3025 stayed up and still returned 200. `.next-verify/` is gitignored.
+
+`/vendor/onboarding` is classified public and still redirects a guest to login. That redirect is recorded here and was not reclassified in this pass. The login callback still points at port 3002 through the existing auth URL.
+
+The landing directory uses Lucide icons plus the existing CeleYou mark. When `feature/celeventic-universal-icon-system` (`83d52468`) is approved and merged, replace those icon components from the centralized registry. Do not copy the 75 SVGs into the landing page, and do not change who can open each service.
+
+## Future event-catalog expansion
+
+Sporting events, cinema, exhibitions, and graduations are not `EVENT_TYPES` and are not landing categories. They are the next catalog expansion, tied to the advanced ticketing collections and to venue seating (`feature/venue-seating-architecture` `1b7d7a4f`, `feature/venue-seating-studio` `a238ffc6`). Cinema and Expo ticket faces already exist in the studio catalog. They do not become public occasion tiles until the event type, invitation catalogue, and seating layout can share one destination. See `docs/landing/event-catalog-expansion.md`.
