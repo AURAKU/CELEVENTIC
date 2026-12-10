@@ -23,9 +23,9 @@ export interface CeleventicIconProps extends Omit<SVGProps<SVGSVGElement>, "id">
 function paint(fill: "none" | "soft" | "solid", tone: IconVariant, accent: string) {
   if (fill === "none") return { color: "none", opacity: undefined as number | undefined };
   if (tone === "duotone") {
-    return { color: accent, opacity: fill === "soft" ? 0.2 : 1 };
+    return { color: accent, opacity: fill === "soft" ? 0.34 : 1 };
   }
-  return { color: "currentColor", opacity: fill === "soft" ? 0.18 : 1 };
+  return { color: "currentColor", opacity: fill === "soft" ? 0.34 : 1 };
 }
 
 /**

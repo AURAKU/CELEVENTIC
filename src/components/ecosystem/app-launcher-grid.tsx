@@ -16,7 +16,28 @@ const GROUPS: Array<{ id: AppLauncherItem["category"]; labelKey: string; en: str
   { id: "accessories", labelKey: "ecosystem.group_find", en: "Find", fr: "Recherche" },
 ];
 
-const COLLAPSED_COUNT = 4;
+const COLLAPSED_COUNT = 8;
+
+const AVAILABILITY_KEYS: Record<string, string> = {
+  Available: "ecosystem.availability_available",
+  "Early access": "ecosystem.availability_early",
+  Sandbox: "ecosystem.availability_sandbox",
+  "Sandbox / restricted": "ecosystem.availability_sandbox",
+  "Coming soon": "ecosystem.availability_soon",
+  "Hardware required": "ecosystem.availability_hardware",
+  Restricted: "ecosystem.availability_restricted",
+  Preview: "ecosystem.availability_preview",
+  "Preview gated": "ecosystem.availability_preview_gated",
+  "Not enabled yet": "ecosystem.availability_not_enabled",
+  "Gated — open for status": "ecosystem.availability_gated_status",
+  "No funded balance": "ecosystem.availability_no_balance",
+  "Sandbox QR": "ecosystem.availability_sandbox_qr",
+};
+
+function translated(t: (key: string) => string, key: string, fallback: string) {
+  const value = t(key);
+  return value && value !== key ? value : fallback;
+}
 
 function kindFor(item: AppLauncherItem): AvailabilityKind {
   if (item.availabilityLabel === "Preview" || item.availabilityLabel === "Preview gated") return "preview";
@@ -55,20 +76,30 @@ export function AppLauncherGrid({
             <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
               {heading}
             </h3>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {[...featured, ...visible].map((item) => (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+              {[...featured, ...visible].map((item) => {
+                const availabilityKey = AVAILABILITY_KEYS[item.availabilityLabel];
+                const purposeId = item.id === "celeai" ? "celepocket" : item.id;
+                const purposeKey = `ecosystem.tile_${purposeId}`;
+                return (
                 <ServiceTile
                   key={item.id}
                   iconId={item.iconId}
                   href={item.href}
                   label={item.label}
-                  description={item.purpose}
+                  description={translated(t, purposeKey, item.purpose)}
                   availability={kindFor(item)}
-                  availabilityLabel={item.availabilityLabel}
+                  availabilityLabel={
+                    availabilityKey
+                      ? translated(t, availabilityKey, item.availabilityLabel)
+                      : item.availabilityLabel
+                  }
                   navigable={item.navigable}
                   featured={item.featured}
+                  layout="stack"
                 />
-              ))}
+                );
+              })}
             </div>
             {hidden.length > 0 ? (
               <button

@@ -75,7 +75,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou",
     title: "CeleYou",
-    description: "Digital identity and business cards",
+    description: "NFC, QR, CelePalm and CeleFind",
     webPath: "/dashboard/business-card",
   },
   {
@@ -86,14 +86,14 @@ export const YOU_HUB_LINKS = [
   },
   {
     id: "celewallet",
-    title: "CeleWallet",
-    description: "Balances and transfers",
+    title: "CelePay wallet",
+    description: "Wallet inside CelePay. Live money stays off.",
     webPath: "/dashboard/celewallet",
   },
   {
     id: "celepay",
     title: "CelePay",
-    description: "Payment readiness (gated)",
+    description: "Payment readiness. The wallet is inside CelePay.",
     webPath: "/dashboard/celepay",
   },
   {
@@ -105,7 +105,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celepocket",
     title: "CelePocket",
-    description: "Personal assistant identity and privacy",
+    description: "Personal agent for life, work and business",
     webPath: "/dashboard/celepocket",
   },
   {

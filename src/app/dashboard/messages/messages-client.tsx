@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   Archive,
   BellOff,
@@ -80,6 +81,7 @@ interface DiscoverPerson {
 }
 
 export function MessagesClient() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const initialThread = searchParams.get("thread");
   const celeMeReturnToken = searchParams.get("celemeReturn");
@@ -715,7 +717,7 @@ export function MessagesClient() {
   }
 
   if (loading) {
-    return <p className="text-slate-500 py-12 text-center">Loading CeleMe…</p>;
+    return <p className="text-slate-700 dark:text-slate-200 py-12 text-center">{t("ecosystem.messages_loading")}</p>;
   }
 
   const activeMeta = threads.find((t) => t.threadId === activeThread);
@@ -730,11 +732,11 @@ export function MessagesClient() {
             </span>
             <span>CeleMe</span>
             <Badge variant="secondary" className="text-[11px] font-medium">
-              Messages
+              {t("ecosystem.messages_badge")}
             </Badge>
           </h1>
-          <p className="page-subtitle">
-            Personal, event and vendor conversations — start new chats with discoverable Celeventic people
+          <p className="page-subtitle text-slate-700 dark:text-slate-200">
+            {t("ecosystem.messages_intro")}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-500">
             Realtime · {realtimeLabel}

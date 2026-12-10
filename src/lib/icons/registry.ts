@@ -124,9 +124,9 @@ export const CELEVENTIC_ICONS = {
   },
   wallet: {
     serviceId: "celewallet",
-    en: "CeleWallet",
-    fr: "CeleWallet",
-    zh: "CeleWallet",
+    en: "CelePay wallet",
+    fr: "Portefeuille CelePay",
+    zh: "CelePay 钱包",
     accent: A.deepGreen,
     category: "service",
     marks: [
@@ -144,11 +144,10 @@ export const CELEVENTIC_ICONS = {
     accent: A.royalBlue,
     category: "service",
     marks: [
-      P("M12 3.4 20.2 12 12 20.6 3.8 12 12 3.4Z", "soft"),
-      P("M8.6 14.6 14.8 8.4"),
-      P("M11.6 8.4h3.2v3.2"),
-      P("M15.4 15.6H11.2"),
-      P("M11.2 12.6v3"),
+      R(3.2, 6.2, 17.6, 11.6, 2.2, "soft"),
+      P("M3.2 10.2h17.6"),
+      P("M6.6 14.4 12.4 10.8"),
+      P("M9.6 10.2h3.2v3.2"),
     ],
   },
   "find-radar": {
@@ -159,10 +158,10 @@ export const CELEVENTIC_ICONS = {
     accent: A.sky,
     category: "service",
     marks: [
-      P("M12 21.2s5.4-4.7 5.4-9.4a5.4 5.4 0 1 0-10.8 0c0 4.7 5.4 9.4 5.4 9.4Z", "soft"),
-      P("M9.3 10.6a2.7 2.7 0 0 1 5.4 0"),
-      P("M10.5 10.6a1.5 1.5 0 0 1 3 0"),
-      C(12, 10.7, 0.7, "solid", { stroke: false }),
+      C(12, 12, 8.2),
+      C(12, 12, 4.8, "soft"),
+      C(12, 12, 1.7, "solid", { stroke: false }),
+      P("M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4"),
     ],
   },
   "ai-spark": {
@@ -173,10 +172,12 @@ export const CELEVENTIC_ICONS = {
     accent: A.turquoise,
     category: "service",
     marks: [
-      P("M12 2.8 12.9 5.4 15.5 6.3 12.9 7.2 12 9.8 11.1 7.2 8.5 6.3 11.1 5.4Z", "solid"),
-      P("M5.2 10.2h13.6v7.6a2.2 2.2 0 0 1-2.2 2.2H7.4a2.2 2.2 0 0 1-2.2-2.2v-7.6Z", "soft"),
-      P("M5.2 10.2c2.3 2.3 11.3 2.3 13.6 0"),
-      P("M8.2 14.2h7.6", "none", { dash: true }),
+      C(12, 6.4, 3.2, "soft"),
+      C(10.8, 6.2, 0.45, "solid", { stroke: false }),
+      C(13.2, 6.2, 0.45, "solid", { stroke: false }),
+      P("M10.7 7.5c.7.55 1.9.55 2.6 0"),
+      R(5.2, 11, 13.6, 9, 2.4, "soft"),
+      P("M8.2 11c1.2 1.5 6.4 1.5 7.6 0"),
     ],
   },
   "nfc-usb": {
@@ -202,10 +203,11 @@ export const CELEVENTIC_ICONS = {
     accent: A.amber,
     category: "service",
     marks: [
-      P("M4 10.4 5.5 4.6h13L20 10.4"),
-      P("M4 10.4a2.55 2.55 0 0 0 5.1 0 2.55 2.55 0 0 0 5.1 0 2.55 2.55 0 0 0 5.1 0"),
-      P("M5.6 12.4V20h12.8v-7.6"),
-      P("M10.2 20v-4.2h3.6V20"),
+      R(4, 4.8, 16, 15.2, 1.6, "soft"),
+      R(6.2, 7.4, 3.1, 3.1, 0.4),
+      R(10.45, 7.4, 3.1, 3.1, 0.4),
+      R(14.7, 7.4, 3.1, 3.1, 0.4),
+      R(10.2, 13.6, 3.6, 6.4, 0.4),
     ],
   },
   "reward-star": {
@@ -232,11 +234,11 @@ export const CELEVENTIC_ICONS = {
     accent: A.indigo,
     category: "service",
     marks: [
-      R(6.2, 3, 9.2, 16.4, 1.8, "soft"),
-      P("M8.3 8.2h5.2"),
-      P("M8.3 10.8h4"),
-      C(15.8, 16.4, 3.15, "solid"),
-      P("M14.2 16.4 15.4 17.6 17.6 15.2"),
+      R(4.6, 3.2, 14.8, 17.6, 2.4, "soft"),
+      C(12, 8.2, 2.15, "solid"),
+      P("M7.6 13.2h8.8"),
+      P("M8.2 16h7.6"),
+      P("M7.4 19.2 9.6 21.2 16.2 15.4"),
     ],
   },
   "studio-pen": {
@@ -247,11 +249,10 @@ export const CELEVENTIC_ICONS = {
     accent: A.electricBlue,
     category: "service",
     marks: [
-      P("M12 20.2 7.8 12.2h8.4L12 20.2Z", "soft"),
-      P("M12 14.4v4.2"),
-      P("M5.6 7.4c3.2 1.4 6.6 1.2 10.2-1.4"),
-      R(4.6, 4.4, 2.3, 2.3, 0.3),
-      R(15.2, 3.2, 2.3, 2.3, 0.3),
+      R(3.2, 3.4, 13.4, 12.2, 1.6, "soft"),
+      P("M13.4 12.8 20.4 19.8"),
+      P("M11.8 14.2 16.6 9.4"),
+      C(15.4, 10.2, 1.15, "solid", { stroke: false }),
     ],
   },
   "marketplace-bag": {
@@ -288,17 +289,12 @@ export const CELEVENTIC_ICONS = {
     zh: "CelePalm",
     accent: A.teal,
     category: "service",
+    motion: "scan",
     marks: [
-      R(8.1, 4.6, 2, 7.2, 1, "soft"),
-      R(10.7, 3.2, 2.1, 8.4, 1, "soft"),
-      R(13.4, 4.5, 2, 7, 1, "soft"),
-      R(16, 6.2, 1.8, 5.2, 0.9, "soft"),
-      P("M7.4 12.2h11.2l-.6 6.2a1.6 1.6 0 0 1-1.6 1.4H9.6a1.6 1.6 0 0 1-1.6-1.4l-.6-6.2Z", "soft"),
-      P("M7.2 14.2 4.4 16.4 5.8 18.4 8.2 16.2"),
-      P("M4.2 3.6V6M4.2 3.6H6.6", "none", { motion: true }),
-      P("M19.8 3.6V6M19.8 3.6H17.4", "none", { motion: true }),
-      P("M4.2 20.4V18M4.2 20.4H6.6", "none", { motion: true }),
-      P("M19.8 20.4V18M19.8 20.4H17.4", "none", { motion: true }),
+      P("M9.2 12.2c.2-4.2 1.4-7.2 2.8-7.2s2.6 3 2.8 7.2v3.4c0 2.6-1.2 4.6-2.8 4.6s-2.8-2-2.8-4.6Z", "soft"),
+      P("M9.2 13.2c-1.8.4-3.4 2.2-3 4.2"),
+      P("M4.2 4.2h3.4M4.2 4.2v3.4", "none", { motion: true }),
+      P("M19.8 4.2h-3.4M19.8 4.2v3.4", "none", { motion: true }),
     ],
   },
   "events-calendar": {
@@ -1102,7 +1098,7 @@ export function renderIconSvg(id: CeleventicIconId, size: IconSize = 24): string
     .map((mark) => {
       const fill =
         mark.fill === "none" ? "none" : mark.fill === "soft" ? icon.accent : icon.accent;
-      const opacity = mark.fill === "soft" ? ' fill-opacity="0.18"' : "";
+      const opacity = mark.fill === "soft" ? ' fill-opacity="0.34"' : "";
       const stroke = mark.stroke === false ? ' stroke="none"' : ' stroke="currentColor"';
       const dash = mark.dash ? ' stroke-dasharray="1.6 1.6"' : "";
       if (mark.d) {

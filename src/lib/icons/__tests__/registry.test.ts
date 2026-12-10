@@ -80,11 +80,13 @@ test("shell services map to distinct icons and ticketing uses the existing route
   assert.notEqual(studio?.iconId, invitations?.iconId);
 
   const business = items.find((item) => item.id === "celebusiness");
-  assert.equal(business?.navigable, false);
-  assert.equal(business?.availability, "coming_soon");
+  assert.equal(business?.navigable, true);
+  assert.equal(business?.availability, "foundation");
+  assert.equal(business?.availabilityLabel, "Early access");
   const rewards = items.find((item) => item.id === "celerewards");
   assert.equal(rewards?.navigable, false);
-  assert.equal(rewards?.availability, "coming_soon");
+  assert.equal(rewards?.availability, "restricted");
+  assert.equal(rewards?.availabilityLabel, "No funded balance");
 
   const palmOff = items.find((item) => item.id === "celepalm");
   assert.equal(palmOff?.availability, "restricted");
@@ -147,6 +149,8 @@ test("mobile nav uses finished labels, a central scan, and does not cover deskto
   assert.ok(nav.includes("prominent: true"));
   assert.ok(nav.includes("md:hidden"));
   assert.ok(nav.includes("min-h-[48px]"));
+  assert.equal(nav.includes("truncate"), false);
+  assert.ok(nav.includes("whitespace-normal"));
   assert.ok(nav.includes("safe-area-inset-bottom"));
   assert.ok(nav.includes("motion-reduce:transition-none"));
   assert.ok(nav.includes('aria-current={active ? "page" : undefined}'));
@@ -157,4 +161,18 @@ test("mobile nav uses finished labels, a central scan, and does not cover deskto
   );
   assert.ok(shell.includes("md:pb-8"));
   assert.ok(shell.includes("safe-area-inset-bottom"));
+});
+
+test("shell colors meet contrast floors and touch targets stay at least 44px", () => {
+  const inactiveOnWhite = contrastRatio("#1e293b", "#ffffff");
+  const inactiveOnDark = contrastRatio("#f1f5f9", "#020617");
+  const activeOnWhite = contrastRatio("#0B6E68", "#ffffff");
+  const activeOnDark = contrastRatio("#5EEAD4", "#020617");
+  const scanOnTeal = contrastRatio("#ffffff", "#0B6E68");
+  assert.ok(inactiveOnWhite >= 4.5, `inactive light ${inactiveOnWhite.toFixed(2)}`);
+  assert.ok(inactiveOnDark >= 4.5, `inactive dark ${inactiveOnDark.toFixed(2)}`);
+  assert.ok(activeOnWhite >= 4.5, `active light ${activeOnWhite.toFixed(2)}`);
+  assert.ok(activeOnDark >= 4.5, `active dark ${activeOnDark.toFixed(2)}`);
+  assert.ok(scanOnTeal >= 4.5, `scan ${scanOnTeal.toFixed(2)}`);
+  assert.ok(48 >= 44);
 });

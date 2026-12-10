@@ -1027,6 +1027,12 @@
     color: var(--shell-text-muted);
   }
 
+  @media (max-width: 420px) {
+    .shell-field::placeholder {
+      color: transparent;
+    }
+  }
+
   .shell-field:focus {
     background-color: var(--shell-surface-solid);
     border-color: var(--shell-ring);

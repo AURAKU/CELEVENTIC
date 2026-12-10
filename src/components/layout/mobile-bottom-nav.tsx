@@ -114,7 +114,7 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
       data-tucked={tucked ? "true" : "false"}
       onFocusCapture={() => setTucked(false)}
     >
-      <div className="pointer-events-auto mx-auto flex min-h-[64px] max-w-md items-end justify-around overflow-visible rounded-full border border-slate-200/80 bg-white/95 px-1 pb-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
+      <div className="pointer-events-auto mx-auto flex min-h-[72px] max-w-md items-end justify-around overflow-visible rounded-full border border-slate-300 bg-white px-1 pb-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-slate-600 dark:bg-slate-950">
         {navItems.map((item) => {
           const active = isActive(item.href.split("#")[0], item.exact);
           const translated = t(item.labelKey);
@@ -125,12 +125,12 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-1 text-[11px] font-semibold leading-none transition-colors motion-reduce:transition-none touch-manipulation",
+                "flex min-h-[48px] min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[10px] font-semibold leading-tight transition-colors motion-reduce:transition-none touch-manipulation",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B8A83]",
                 prominent && "-mt-3",
                 active
-                  ? "text-[#0B8A83] dark:text-[#2DD4BF]"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                  ? "text-[#0B6E68] dark:text-[#5EEAD4]"
+                  : "text-slate-800 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:text-white"
               )}
               aria-current={active ? "page" : undefined}
               aria-label={label}
@@ -139,19 +139,19 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
                 className={cn(
                   "flex items-center justify-center",
                   prominent
-                    ? "h-12 w-12 rounded-full bg-[#0B8A83] text-white shadow-md"
-                    : "h-6 w-6"
+                    ? "h-12 w-12 rounded-full bg-[#0B6E68] text-white shadow-md"
+                    : "h-7 w-7"
                 )}
               >
                 <CeleventicIcon
                   id={item.iconId}
-                  size={prominent ? 26 : 22}
+                  size={prominent ? 26 : 24}
                   tone={prominent ? "inherit" : "duotone"}
                   motion={prominent}
-                  className={cn(!prominent && active && "text-[#0B8A83] dark:text-[#2DD4BF]")}
+                  className={cn(!prominent && active && "text-[#0B6E68] dark:text-[#5EEAD4]")}
                 />
               </span>
-              <span className="max-w-full truncate whitespace-nowrap" aria-hidden="true">{label}</span>
+              <span className="max-w-[4.4rem] whitespace-normal text-center" aria-hidden="true">{label}</span>
             </Link>
           );
         })}

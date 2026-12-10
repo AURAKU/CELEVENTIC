@@ -245,6 +245,18 @@ function mapProduct(
     availabilityLabel = "Available";
   }
 
+  if (product.id === "celebusiness") {
+    navigable = true;
+    availability = "foundation";
+    availabilityLabel = "Early access";
+  }
+
+  if (product.id === "celerewards") {
+    navigable = false;
+    availability = "restricted";
+    availabilityLabel = "No funded balance";
+  }
+
   const label =
     product.id === "celeai" ? "CelePocket" : product.displayName.replace(/^Celeventic /, "");
 

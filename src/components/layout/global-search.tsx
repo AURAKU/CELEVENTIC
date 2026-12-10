@@ -91,7 +91,7 @@ export function GlobalSearch({ className }: { className?: string }) {
         onFocus={() => setOpen(true)}
         placeholder={t("dashboard.search_placeholder")}
         aria-label={t("dashboard.search_placeholder")}
-        className="shell-field w-full min-h-11 h-11 pl-10 pr-3 sm:pr-4 rounded-full border text-sm transition-all"
+        className="shell-field w-full min-h-11 h-11 pl-10 pr-3 sm:pr-4 rounded-full border text-sm transition-all max-[420px]:placeholder:text-transparent"
       />
       {open && query.length >= 2 && (
         <>
