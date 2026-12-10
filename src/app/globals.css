@@ -69,6 +69,42 @@
   --text-xl--line-height: 1.85rem;
 }
 
+:root {
+  --shell-canvas: #faf8f4;
+  --shell-canvas-image:
+    radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(15, 168, 160, 0.06) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(212, 166, 58, 0.05) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(255, 107, 87, 0.04) 0px, transparent 50%);
+  --shell-surface: rgba(255, 255, 255, 0.92);
+  --shell-surface-solid: #ffffff;
+  --shell-muted: #f1f5f9;
+  --shell-border: rgba(226, 232, 240, 0.9);
+  --shell-text: #0f172a;
+  --shell-text-muted: #475569;
+  --shell-hover: #f8fafc;
+  --shell-ring: #0b8a83;
+  --shell-grid: rgba(11, 138, 131, 0.03);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shell-canvas: #0b1220;
+    --shell-canvas-image: none;
+    --shell-surface: rgba(15, 23, 42, 0.92);
+    --shell-surface-solid: #111827;
+    --shell-muted: #1e293b;
+    --shell-border: rgba(51, 65, 85, 0.95);
+    --shell-text: #f8fafc;
+    --shell-text-muted: #cbd5e1;
+    --shell-hover: #1e293b;
+    --shell-ring: #5eead4;
+    --shell-grid: rgba(255, 255, 255, 0.045);
+    color-scheme: dark;
+  }
+}
+
 @layer base {
   * {
     @apply border-slate-200/80;
@@ -189,12 +225,9 @@
   }
 
   .bg-dashboard {
-    background-color: #faf8f4;
-    background-image:
-      radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(15, 168, 160, 0.06) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(212, 166, 58, 0.05) 0px, transparent 50%),
-      radial-gradient(at 0% 100%, rgba(255, 107, 87, 0.04) 0px, transparent 50%);
+    background-color: var(--shell-canvas);
+    background-image: var(--shell-canvas-image);
+    color: var(--shell-text);
     min-height: 100%;
   }
 
@@ -958,6 +991,159 @@
     background-size: 32px 32px;
   }
 
+  .app-shell .grid-pattern {
+    background-image:
+      linear-gradient(var(--shell-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--shell-grid) 1px, transparent 1px);
+  }
+
+  .app-shell {
+    background-color: var(--shell-canvas);
+    color: var(--shell-text);
+  }
+
+  .shell-bar {
+    background-color: var(--shell-surface);
+    color: var(--shell-text);
+    border-color: var(--shell-border);
+  }
+
+  .shell-control {
+    color: var(--shell-text-muted);
+  }
+
+  .shell-control:hover {
+    background-color: var(--shell-hover);
+    color: var(--shell-text);
+  }
+
+  .shell-field {
+    background-color: var(--shell-muted);
+    color: var(--shell-text);
+    border-color: var(--shell-border);
+  }
+
+  .shell-field::placeholder {
+    color: var(--shell-text-muted);
+  }
+
+  .shell-field:focus {
+    background-color: var(--shell-surface-solid);
+    border-color: var(--shell-ring);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--shell-ring) 25%, transparent);
+  }
+
+  .shell-control:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--shell-ring);
+  }
+
+  .shell-control[aria-expanded="true"],
+  .shell-control[aria-current="page"] {
+    background-color: var(--shell-hover);
+    color: var(--shell-text);
+  }
+
+  .shell-control:disabled,
+  .shell-control[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .shell-panel {
+    background-color: var(--shell-surface-solid);
+    color: var(--shell-text);
+    border-color: var(--shell-border);
+  }
+
+  .shell-panel :where(.text-slate-900, .text-slate-800, .text-slate-700) {
+    color: var(--shell-text);
+  }
+
+  .shell-panel :where(.text-slate-600, .text-slate-500, .text-slate-400) {
+    color: var(--shell-text-muted);
+  }
+
+  .shell-panel :where(.bg-white, .bg-slate-50, .bg-slate-50\/80, .bg-slate-50\/90) {
+    background-color: var(--shell-muted);
+  }
+
+  .shell-panel :where(.border-slate-100, .border-slate-200, .border-slate-200\/80) {
+    border-color: var(--shell-border);
+  }
+
+  .shell-panel :where(.hover\:bg-slate-50:hover, .hover\:bg-slate-50\/80:hover, .hover\:bg-slate-100:hover) {
+    background-color: var(--shell-hover);
+  }
+
+  body:has(.app-shell[data-canvas="themed"]) {
+    background-color: var(--shell-canvas);
+    background-image: none;
+    color: var(--shell-text);
+  }
+
+  .shell-menu-item {
+    color: var(--shell-text);
+  }
+
+  .shell-menu-item:hover,
+  .shell-menu-item:focus-visible {
+    background-color: var(--shell-hover);
+    outline: none;
+  }
+
+  .shell-chip {
+    background-color: var(--shell-muted);
+    color: var(--shell-text);
+  }
+
+  .shell-chip:hover {
+    background-color: var(--shell-hover);
+  }
+
+  .shell-chip[aria-pressed="true"] {
+    background-color: #0b8a83;
+    color: #ffffff;
+  }
+
+  .shell-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .page-heading,
+  .app-shell:not([data-canvas="preserve"]) .section-heading {
+    color: var(--shell-text);
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .page-subtitle,
+  .app-shell:not([data-canvas="preserve"]) .section-subheading {
+    color: var(--shell-text-muted);
+  }
+
+  /* Ticket publishing and studio editors keep their own surfaces. */
+  .app-shell[data-canvas="preserve"],
+  .app-shell[data-canvas="preserve"] .bg-dashboard {
+    --shell-canvas: #faf8f4;
+    --shell-canvas-image:
+      radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(15, 168, 160, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(212, 166, 58, 0.05) 0px, transparent 50%),
+      radial-gradient(at 0% 100%, rgba(255, 107, 87, 0.04) 0px, transparent 50%);
+    --shell-surface: rgba(255, 255, 255, 0.92);
+    --shell-surface-solid: #ffffff;
+    --shell-muted: #f1f5f9;
+    --shell-border: rgba(226, 232, 240, 0.9);
+    --shell-text: #0f172a;
+    --shell-text-muted: #475569;
+    --shell-hover: #f8fafc;
+    --shell-grid: rgba(11, 138, 131, 0.03);
+    background-color: var(--shell-canvas);
+    background-image: var(--shell-canvas-image);
+    color: var(--shell-text);
+  }
+
   .table-responsive {
     @apply w-full overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 overscroll-x-contain;
     -webkit-overflow-scrolling: touch;
@@ -1174,22 +1360,24 @@ button.onboarding-intent-tile .onboarding-intent-tile__body {
   }
 }
 
-/* Light UI: muted copy must stay readable (WCAG-ish body contrast) */
-.bg-mesh p.text-slate-400,
-.bg-dashboard p.text-slate-400,
-.page-scaffold .text-slate-400:not(svg):not(button) {
-  color: #475569;
-}
+/* Light UI: muted copy must stay readable. Dark mode uses the shell tokens. */
+@media (prefers-color-scheme: light) {
+  .bg-mesh p.text-slate-400,
+  .bg-dashboard p.text-slate-400,
+  .page-scaffold .text-slate-400:not(svg):not(button) {
+    color: #475569;
+  }
 
-.bg-mesh .text-slate-500,
-.bg-dashboard .text-slate-500,
-.page-scaffold .text-slate-500,
-.celecard-studio .text-slate-500,
-.bg-mesh .text-muted-foreground,
-.bg-dashboard .text-muted-foreground,
-.page-scaffold .text-muted-foreground,
-.celecard-studio .text-muted-foreground {
-  color: #3f3a36;
+  .bg-mesh .text-slate-500,
+  .bg-dashboard .text-slate-500,
+  .page-scaffold .text-slate-500,
+  .celecard-studio .text-slate-500,
+  .bg-mesh .text-muted-foreground,
+  .bg-dashboard .text-muted-foreground,
+  .page-scaffold .text-muted-foreground,
+  .celecard-studio .text-muted-foreground {
+    color: #3f3a36;
+  }
 }
 
 /* Dark invitation / cinematic gold must read as gold, not mud */

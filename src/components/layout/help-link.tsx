@@ -30,9 +30,8 @@ export function HelpLink({
         title={resolvedLabel}
         aria-label={resolvedLabel}
         className={cn(
-          "hidden sm:inline-flex items-center justify-center",
-          "h-11 w-11 rounded-xl text-slate-600",
-          "hover:bg-slate-100 hover:text-brand-700",
+          "shell-control hidden sm:inline-flex items-center justify-center",
+          "h-11 w-11 rounded-xl",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
           "transition-colors touch-manipulation",
           className

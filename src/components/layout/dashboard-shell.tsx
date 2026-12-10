@@ -68,8 +68,19 @@ export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardS
     );
   }
 
+  const preserveCanvas =
+    pathname.startsWith("/dashboard/tickets") ||
+    pathname.startsWith("/dashboard/ticketing") ||
+    pathname.startsWith("/dashboard/design-studio") ||
+    pathname.startsWith("/dashboard/invitations") ||
+    pathname.startsWith("/dashboard/business-card") ||
+    pathname.includes("/studio");
+
   return (
-    <div className="relative flex min-h-app-viewport bg-mesh overflow-x-hidden">
+    <div
+      className="app-shell relative flex min-h-app-viewport overflow-x-hidden"
+      data-canvas={preserveCanvas ? "preserve" : "themed"}
+    >
       <TermsAcceptanceGate />
       {navOpen ? (
         <div

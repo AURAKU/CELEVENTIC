@@ -29,8 +29,8 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 flex h-14 sm:h-16 items-center gap-2 sm:gap-3",
-        "border-b border-slate-200/60 bg-white/90 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75",
+        "shell-bar sticky top-0 z-40 flex h-14 sm:h-16 items-center gap-2 sm:gap-3",
+        "border-b backdrop-blur-xl",
         "px-3 sm:px-5 lg:px-8 pt-[env(safe-area-inset-top)]",
         className
       )}
@@ -39,7 +39,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
       <button
         type="button"
         onClick={onMenuClick}
-        className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors touch-manipulation shrink-0 md:hidden"
+        className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0 md:hidden"
         aria-label={menuOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
         aria-expanded={menuOpen}
         aria-controls="dashboard-sidebar"
@@ -54,7 +54,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
 
       {/* Right: primary actions. Same size/rhythm as social apps */}
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-        <div className="hidden xl:flex items-center gap-1.5 mr-1 pr-2 border-r border-slate-200/80">
+        <div className="hidden xl:flex items-center gap-1.5 mr-1 pr-2 border-r border-[color:var(--shell-border)]">
           <EventSwitcher compact />
           <WorkspaceSwitcher compact />
         </div>
@@ -84,7 +84,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
         <span data-tour="nav-notifications" className="inline-flex">
           <NotificationBell />
         </span>
-        <div className="pl-1 ml-0.5 border-l border-slate-200/80" data-tour="nav-account">
+        <div className="pl-1 ml-0.5 border-l border-[color:var(--shell-border)]" data-tour="nav-account">
           <UserAccountMenu compact />
         </div>
       </div>

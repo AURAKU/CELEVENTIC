@@ -80,7 +80,7 @@ export function GlobalSearch({ className }: { className?: string }) {
 
   return (
     <div className={cn("relative w-full", className)}>
-      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none text-[color:var(--shell-text-muted)]" />
       <input
         type="search"
         value={query}
@@ -91,25 +91,25 @@ export function GlobalSearch({ className }: { className?: string }) {
         onFocus={() => setOpen(true)}
         placeholder={t("dashboard.search_placeholder")}
         aria-label={t("dashboard.search_placeholder")}
-        className="w-full min-h-11 h-11 pl-10 pr-3 sm:pr-4 rounded-full border border-slate-200/80 bg-slate-100/80 text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 transition-all"
+        className="shell-field w-full min-h-11 h-11 pl-10 pr-3 sm:pr-4 rounded-full border text-sm transition-all"
       />
       {open && query.length >= 2 && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
           <div
-            className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-slate-200 bg-white shadow-xl max-h-80 overflow-y-auto"
+            className="shell-panel absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border shadow-xl max-h-80 overflow-y-auto"
             role="listbox"
           >
             {loading ? (
-              <p className="flex items-center gap-2 px-4 py-3 text-sm text-slate-500">
+              <p className="flex items-center gap-2 px-4 py-3 text-sm text-[color:var(--shell-text-muted)]">
                 <Loader2 className="h-4 w-4 animate-spin" /> {t("dashboard.searching")}
               </p>
             ) : totalHits === 0 ? (
-              <p className="px-4 py-3 text-sm text-slate-500">{t("dashboard.search_no_results")}</p>
+              <p className="px-4 py-3 text-sm text-[color:var(--shell-text-muted)]">{t("dashboard.search_no_results")}</p>
             ) : (
               orderedGroups.map((group) => (
                 <div key={group.key}>
-                  <p className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-b border-slate-100">
+                  <p className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[color:var(--shell-text-muted)] bg-[var(--shell-muted)] border-b border-[color:var(--shell-border)]">
                     {GROUP_LABELS[group.key]}, {group.items.length} {group.items.length === 1 ? "result" : "results"}
                   </p>
                   {group.items.map((hit) => (
@@ -120,11 +120,11 @@ export function GlobalSearch({ className }: { className?: string }) {
                         setOpen(false);
                         setQuery("");
                       }}
-                      className="block px-4 py-2.5 hover:bg-slate-50 border-b border-slate-50 last:border-0"
+                      className="shell-menu-item block px-4 py-2.5 border-b border-[color:var(--shell-border)] last:border-0"
                       role="option"
                     >
-                      <p className="text-sm font-medium text-slate-900 truncate">{hit.name ?? hit.title}</p>
-                      {hit.subtitle && <p className="text-xs text-slate-500 truncate">{hit.subtitle}</p>}
+                      <p className="text-sm font-medium truncate">{hit.name ?? hit.title}</p>
+                      {hit.subtitle && <p className="text-xs text-[color:var(--shell-text-muted)] truncate">{hit.subtitle}</p>}
                     </Link>
                   ))}
                 </div>

@@ -175,7 +175,7 @@ export function NotificationBell({ className }: { className?: string }) {
       <Button
         variant="ghost"
         size="icon"
-        className="relative h-11 w-11 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-brand-700"
+        className="shell-control relative h-11 w-11 rounded-xl"
         onClick={() => {
           setOpen((o) => {
             if (o) setSelectedId(null);
@@ -195,7 +195,7 @@ export function NotificationBell({ className }: { className?: string }) {
       </Button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[min(100vw-2rem,22rem)] rounded-2xl border border-slate-200 bg-white shadow-[0_16px_48px_rgba(15,23,42,0.12)] z-50 overflow-hidden">
+        <div className="shell-panel absolute right-0 top-full mt-2 w-[min(100vw-2rem,22rem)] rounded-2xl border shadow-[0_16px_48px_rgba(15,23,42,0.12)] z-50 overflow-hidden">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 bg-slate-50/80">
             {selected ? (
               <>
