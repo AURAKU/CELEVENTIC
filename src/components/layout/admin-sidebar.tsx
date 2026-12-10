@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { performLogout } from "@/lib/auth/logout";
 import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavSection = { title: string; items: NavItem[] };
@@ -118,7 +119,7 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
@@ -162,19 +163,25 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
                 const active =
                   pathname === item.href ||
                   (item.href !== "/admin" && pathname.startsWith(item.href));
+                const label =
+                  item.href === "/admin/celewallet"
+                    ? celepayCopy("walletProductLabel", locale, { product: CELEPAY_PRODUCT_NAME })
+                    : item.href === "/admin/payments"
+                      ? celepayCopy("adminNavPayments", locale, { product: CELEPAY_PRODUCT_NAME })
+                      : item.label;
                 return (
                   <Link
                     key={item.href + item.label}
                     href={item.href}
                     onClick={onClose}
-                    title={item.label}
+                    title={label}
                     className={cn(
                       "nav-item",
                       active ? "nav-active" : "text-slate-400 hover:text-white hover:bg-white/8"
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{label}</span>
                   </Link>
                 );
               })}

@@ -8,6 +8,7 @@
  */
 
 import type { CwTransactionStatus } from "@/lib/celewallet/accounting-types";
+import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
 
 const ZERO = BigInt(0);
 const HALF_BPS = BigInt(5000);
@@ -188,7 +189,9 @@ export function quoteCeleWalletFees(
 
   const disclosureLines: string[] = [];
   if (policy.rail === "INTERNAL_WALLET_P2P" && isCompletelyFree) {
-    disclosureLines.push("Eligible internal CeleWallet transfer: 0.00 platform transfer fee.");
+    disclosureLines.push(
+      celepayCopy("internalFeeDisclosure", "en", { product: CELEPAY_PRODUCT_NAME })
+    );
   } else {
     disclosureLines.push(`Platform fee: ${platformFeeMinor.toString()} minor units`);
     if (externalProviderFeeMinor > ZERO) {

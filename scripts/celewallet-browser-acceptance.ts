@@ -123,8 +123,8 @@ async function main() {
     const tNav0 = Date.now();
     await page.goto(`${BASE_URL}/dashboard/celewallet`, { waitUntil: "domcontentloaded" });
     await dismissBlockingOverlays(page);
-    await page.waitForURL(/\/dashboard\/celewallet/, { timeout: 15_000 });
-    await page.waitForSelector('text=CeleWallet — SANDBOX MODE', { timeout: 20_000 });
+    await page.waitForURL(/\/dashboard\/celepay/, { timeout: 15_000 });
+    await page.waitForSelector("text=CelePay wallet — sandbox", { timeout: 20_000 });
     const navLoadMs = Date.now() - tNav0;
 
     // Check 375px horizontal overflow & touch target dimensions
@@ -208,7 +208,7 @@ async function main() {
     // Hard re-enter wallet Overview to avoid mobile-shell navigation races.
     await page.goto(`${BASE_URL}/dashboard/celewallet`, { waitUntil: "domcontentloaded" });
     await dismissBlockingOverlays(page);
-    await page.waitForSelector('text=CeleWallet — SANDBOX MODE', { timeout: 20_000 });
+    await page.waitForSelector("text=CelePay wallet — sandbox", { timeout: 20_000 });
     await page.getByRole("tab", { name: "Overview" }).click({ force: true }).catch(() => undefined);
 
     // Screenshot 1: Mobile CeleWallet Overview (375x812)
@@ -278,7 +278,7 @@ async function main() {
 
     await dPage.goto(`${BASE_URL}/dashboard/celewallet`, { waitUntil: "networkidle" });
     await dismissBlockingOverlays(dPage);
-    await dPage.waitForSelector('text=CeleWallet — SANDBOX MODE', { timeout: 15_000 });
+    await dPage.waitForSelector("text=CelePay wallet — sandbox", { timeout: 15_000 });
     await dPage.screenshot({
       path: path.join(OUT_DIR, "celewallet-desktop-1280.png"),
       fullPage: true,
@@ -286,7 +286,7 @@ async function main() {
 
     await dPage.goto(`${BASE_URL}/admin/celewallet`, { waitUntil: "networkidle" });
     await dismissBlockingOverlays(dPage);
-    await dPage.waitForSelector("text=CeleWallet Admin Financial Command Centre", { timeout: 15_000 });
+    await dPage.waitForSelector("text=CelePay wallet command centre", { timeout: 15_000 });
     // Wait for reconciliation strip (balanced or explicit mismatch) after API settles.
     await dPage.waitForFunction(
       () =>

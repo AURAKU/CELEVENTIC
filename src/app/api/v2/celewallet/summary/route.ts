@@ -11,6 +11,7 @@ import {
   ensureUserWalletBuckets,
 } from "@/services/celewallet/ledger-engine.service";
 import { getPaymentPinStatus } from "@/services/celewallet/payment-auth.service";
+import { celepayApiProduct } from "@/lib/fintech/celepay-wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
+        product: celepayApiProduct(),
         environment: "SANDBOX",
         liveFinancialEnabled: isEcosystemFeatureEnabled("liveWallet"),
         sandboxTopUpAllowed: process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ECOSYSTEM_SANDBOX_WALLET === "true",

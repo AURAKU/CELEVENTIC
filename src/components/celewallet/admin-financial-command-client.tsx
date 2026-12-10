@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -91,6 +93,8 @@ export function AdminFinancialCommandClient({
 }: {
   currentAdminUserId: string;
 }) {
+  const { locale } = useLocale();
+  const product = CELEPAY_PRODUCT_NAME;
   const [data, setData] = useState<AdminCommandData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -173,7 +177,7 @@ export function AdminFinancialCommandClient({
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-300">
             Phase 10.2 Financial Governance
           </p>
-          <h1 className="mt-1 text-2xl font-bold">CeleWallet Admin Financial Command Centre</h1>
+          <h1 className="mt-1 text-2xl font-bold">{celepayCopy("adminTitle", locale, { product })}</h1>
           <p className="mt-1 text-sm text-slate-300">
             Double-entry ledger explorer, real-time trial-balance reconciliation, risk alerts, and maker-checker adjustments.
           </p>
@@ -212,7 +216,7 @@ export function AdminFinancialCommandClient({
                 </h2>
                 <p className="mt-1 text-sm text-slate-700">
                   {error ||
-                    "CeleWallet PostgreSQL is not reachable. The regulatory gate remains locked; this panel is readiness-only."}
+                    celepayCopy("adminUnavailable", locale, { product })}
                 </p>
                 {errorCode ? (
                   <p className="mt-2 font-mono text-[11px] text-slate-500">code: {errorCode}</p>
@@ -264,7 +268,9 @@ export function AdminFinancialCommandClient({
                             : "font-medium text-slate-700"
                       }
                     >
-                      {value}
+                      {key === "hostingerSqliteProductDb"
+                        ? celepayCopy("hostingerLedgerCheck", locale, { product })
+                        : value}
                     </span>
                   </li>
                 ))}
@@ -273,8 +279,16 @@ export function AdminFinancialCommandClient({
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <h3 className="text-sm font-semibold text-slate-900">Operator guidance</h3>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">
-                {readiness.operatorGuidance.map((line) => (
-                  <li key={line}>{line}</li>
+                {(
+                  [
+                    "operatorKeepLocked",
+                    "operatorLedgerLine",
+                    "operatorRedis",
+                    "operatorNoSqlite",
+                    "operatorPreferStaging",
+                  ] as const
+                ).map((key) => (
+                  <li key={key}>{celepayCopy(key, locale, { product })}</li>
                 ))}
               </ul>
               <p className="mt-4 text-xs text-slate-500">
