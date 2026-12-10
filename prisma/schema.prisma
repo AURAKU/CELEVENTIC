@@ -218,6 +218,8 @@ model User {
   celeRewardsLedgerEntries   CeleRewardsLedgerEntry[]
   celeRewardsRedemptions     CeleRewardsRedemptionRequest[]
   celeFindRecoveryMarks      CeleFindRecoveryMark[]
+  celePayIntentsOwned        CelePayPaymentIntent[] @relation("CelePayIntentOwner")
+  celePayIntentsReceived     CelePayPaymentIntent[] @relation("CelePayIntentRecipient")
 
   @@index([role])
   @@index([status])
@@ -2816,6 +2818,30 @@ model CeleFindRecoveryMark {
   @@unique([ownerUserId, cardId])
   @@index([ownerUserId])
   @@map("celefind_recovery_marks")
+}
+
+/// Draft CelePay intent. This is not a payment and not a second ledger.
+/// Stores the owner, the recipient, an optional minor-unit amount, GHS,
+/// a scan namespace, DRAFT or CANCELLED, an expiry, and a created timestamp.
+model CelePayPaymentIntent {
+  id              String   @id @default(cuid())
+  ownerUserId     String
+  recipientUserId String
+  /// Minor units. Null means the payer has not set an amount.
+  amountMinor     Int?
+  currency        String   @default("GHS")
+  /// personal_receive, merchant_static, fixed_amount, invoice, payment_request, dynamic_pay, group_contribution, or event_payment.
+  namespace       String
+  /// DRAFT or CANCELLED.
+  status          String   @default("DRAFT")
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  owner     User @relation("CelePayIntentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  recipient User @relation("CelePayIntentRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, createdAt])
+  @@map("celepay_payment_intents")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
