@@ -104,26 +104,23 @@ export function Hero() {
                 <Link href="#services">{t("landing.hero_explore")}</Link>
               </Button>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-base text-slate-100">
-              <span className="min-w-0 py-2 pr-2">{t("landing.hero_guest_lead")}</span>
-              <Link
-                href="/auth/register?intent=guest"
-                className="inline-flex min-h-11 items-center whitespace-nowrap px-2 font-semibold text-gold-200 hover:text-gold-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/40 bg-transparent text-white hover:bg-white/15"
+                asChild
               >
-                {t("landing.hero_guest_cta")}
-              </Link>
-              <Link
-                href="/auth/login"
-                className="inline-flex min-h-11 items-center whitespace-nowrap px-2 font-medium text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+                <Link href="/auth/register?intent=guest">{t("landing.hero_guest_cta")}</Link>
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/40 bg-transparent text-white hover:bg-white/15"
+                asChild
               >
-                {t("common.sign_in")}
-              </Link>
-              <Link
-                href="/auth/register?intent=vendor"
-                className="inline-flex min-h-11 items-center whitespace-nowrap px-2 font-medium text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-              >
-                {t("landing.hero_vendor_cta")}
-              </Link>
+                <Link href="/auth/register?intent=vendor">{t("landing.hero_vendor_cta")}</Link>
+              </Button>
             </div>
           </motion.div>
 
