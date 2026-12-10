@@ -299,6 +299,56 @@ export const CELEPAY_COPY = {
     fr: "SÉPARÉ — n'héberge pas le grand livre du portefeuille {product}",
     zh: "独立 — 不托管 {product} 钱包分类账",
   },
+  draftsHeading: {
+    en: "Drafts",
+    fr: "Brouillons",
+    zh: "草稿",
+  },
+  draftsNoMoney: {
+    en: "No money has moved.",
+    fr: "Aucun argent n'a été déplacé.",
+    zh: "没有资金发生变动。",
+  },
+  draftsEmpty: {
+    en: "No payment drafts yet.",
+    fr: "Aucun brouillon de paiement pour le moment.",
+    zh: "尚无付款草稿。",
+  },
+  draftStatus: {
+    en: "Draft",
+    fr: "Brouillon",
+    zh: "草稿",
+  },
+  draftAmountUnset: {
+    en: "Amount not set",
+    fr: "Montant non défini",
+    zh: "未设置金额",
+  },
+  draftAmount: {
+    en: "{amount} {currency}",
+    fr: "{amount} {currency}",
+    zh: "{amount} {currency}",
+  },
+  draftRecipient: {
+    en: "Recipient {recipient}",
+    fr: "Destinataire {recipient}",
+    zh: "收款人 {recipient}",
+  },
+  draftExpires: {
+    en: "Expires {expires}",
+    fr: "Expire {expires}",
+    zh: "到期 {expires}",
+  },
+  draftCancel: {
+    en: "Cancel draft",
+    fr: "Annuler le brouillon",
+    zh: "取消草稿",
+  },
+  draftCancelFailed: {
+    en: "The draft could not be cancelled. No money has moved.",
+    fr: "Le brouillon n'a pas pu être annulé. Aucun argent n'a été déplacé.",
+    zh: "草稿无法取消。没有资金发生变动。",
+  },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
 export type CelePayCopyKey = keyof typeof CELEPAY_COPY;
