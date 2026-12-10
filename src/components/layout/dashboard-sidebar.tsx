@@ -127,14 +127,12 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
   return (
     <aside
       id="dashboard-sidebar"
+      data-state={navOpen ? "open" : "closed"}
+      inert={!desktopNav && !navOpen ? true : undefined}
       className={cn(
-        "fixed top-0 left-0 z-[60] flex h-[100dvh] max-h-[100dvh] max-md:w-[min(17.5rem,88vw)] flex-col",
+        "dashboard-drawer fixed top-0 left-0 z-[60] flex h-[100dvh] max-h-[100dvh] w-[min(17.5rem,calc(100vw-2.75rem))] max-w-[17.5rem] flex-col",
         "sidebar-gradient border-r border-white/10 pb-[env(safe-area-inset-bottom)] text-slate-200",
-        "transition-transform duration-300 ease-out will-change-transform",
-        "md:sticky md:z-30 md:w-72 md:max-w-none md:shrink-0 md:translate-x-0 md:pointer-events-auto",
-        navOpen
-          ? "translate-x-0 pointer-events-auto"
-          : "-translate-x-full pointer-events-none md:translate-x-0 md:pointer-events-auto"
+        "md:sticky md:z-30 md:w-72 md:max-w-none md:shrink-0"
       )}
       aria-hidden={!desktopNav && !navOpen}
       data-tour="nav-browse-desktop"

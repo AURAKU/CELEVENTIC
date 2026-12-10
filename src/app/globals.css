@@ -5952,3 +5952,28 @@ body[data-celecard-sheet="true"] .celecard-dock-bar,
   background: transparent;
   color: inherit;
 }
+
+/* Mobile workspace drawer. A closed drawer stays fully off the page, including its border. */
+.dashboard-drawer {
+  translate: calc(-100% - 1.25rem) 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.dashboard-drawer[data-state="open"] {
+  translate: 0 0;
+  visibility: visible;
+  pointer-events: auto;
+}
+@media (min-width: 768px) {
+  .dashboard-drawer,
+  .dashboard-drawer[data-state="open"] {
+    translate: none;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-drawer {
+    transition: translate 300ms ease;
+  }
+}

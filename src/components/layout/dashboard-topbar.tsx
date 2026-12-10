@@ -39,6 +39,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
       <button
         type="button"
         onClick={onMenuClick}
+        id="dashboard-nav-toggle"
         className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0 md:hidden"
         aria-label={menuOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
         aria-expanded={menuOpen}

@@ -40,7 +40,7 @@ export function UniversalScannerClient() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
         </Link>
-        <EcosystemStatusBadge tone="info">Safe Classification Mode</EcosystemStatusBadge>
+        <EcosystemStatusBadge tone="info">{t("ecosystem.scan_safe")}</EcosystemStatusBadge>
       </div>
 
       <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">

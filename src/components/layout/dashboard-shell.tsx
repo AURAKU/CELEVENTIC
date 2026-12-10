@@ -43,6 +43,7 @@ export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardS
 
   function closeNav() {
     setNavOpen(false);
+    queueMicrotask(() => document.getElementById("dashboard-nav-toggle")?.focus());
   }
 
   function toggleNav() {
@@ -51,8 +52,33 @@ export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardS
 
   useEffect(() => {
     if (!navOpen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeNav();
+    const sidebar = document.getElementById("dashboard-sidebar");
+    const focusable = () =>
+      sidebar
+        ? [...sidebar.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")].filter(
+            (el) => !el.hasAttribute("disabled") && el.tabIndex !== -1
+          )
+        : [];
+    focusable()[0]?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeNav();
+        document.getElementById("dashboard-nav-toggle")?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !sidebar) return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
