@@ -43,9 +43,9 @@ export const CELEPOCKET_COPY = {
     zh: "预览未开启",
   },
   localReady: {
-    en: "Memory, tasks, and the local calendar are available. Conversation, live voice, and autonomous actions stay off.",
-    fr: "La mémoire, les tâches et le calendrier local sont disponibles. La conversation, la voix en direct et les actions autonomes restent désactivées.",
-    zh: "记忆、任务和本地日历可用。对话、实时语音和自主操作仍然关闭。",
+    en: "CelePocket is the personal system for everyday life, work, and business. It does not require an event. Memory, tasks, and the local calendar are available. Conversation, live voice, and external actions stay off until a provider is verified.",
+    fr: "CelePocket est le système personnel pour la vie quotidienne, le travail et l'activité. Il n'exige pas d'événement. La mémoire, les tâches et le calendrier local sont disponibles. La conversation, la voix en direct et les actions externes restent désactivées tant qu'un fournisseur n'est pas vérifié.",
+    zh: "CelePocket 是用于日常生活、工作和业务的个人系统。它不要求你创建或参加活动。记忆、任务和本地日历可用。在供应商得到验证之前，对话、实时语音和外部操作保持关闭。",
   },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 

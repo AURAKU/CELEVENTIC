@@ -81,7 +81,7 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     envVar: "NEXT_PUBLIC_ECOSYSTEM_CELEFIND_PREVIEW",
     defaultEnabled: false,
     regulatedFinancialGate: false,
-    description: "CeleFind capability-aware accessory recovery interface.",
+    description: "CeleFind device and accessory management inside CeleYou. Does not simulate GPS, Bluetooth, or a tracking network.",
   },
   sandboxWallet: {
     key: "sandboxWallet",

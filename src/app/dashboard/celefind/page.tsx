@@ -7,6 +7,7 @@ import {
   celefindCopy,
   standardCardRecoveryFacts,
 } from "@/lib/ecosystem/celefind";
+import { CELEFIND_DEVICE_CLASSES } from "@/lib/ecosystem/celefind-devices";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { createPrismaCeleFindRecoveryRepository } from "@/services/celefind/recovery.repository";
 import { listCeleFindRecovery } from "@/services/celefind/recovery.service";
@@ -34,7 +35,7 @@ export default async function CeleFindPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <header className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0369A1]">Accessory recovery</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#0369A1]">CeleYou devices</p>
         <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{CELEFIND_PRODUCT_NAME}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {celefindCopy("intro", locale)}
@@ -43,8 +44,27 @@ export default async function CeleFindPage() {
           {celefindCopy(preview ? "previewOn" : "previewOff", locale)}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {celefindCopy("premium", locale)}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {celefindCopy("standardCard", locale)}
         </p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {celefindCopy("discovery", locale)}
+        </p>
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/discover">Events</a></li>
+          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/marketplace?listing=vendors">Vendors</a></li>
+          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/marketplace?category=Venues">Venues</a></li>
+          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/marketplace">Businesses</a></li>
+        </ul>
+        <ul className="mt-4 grid grid-cols-2 gap-2 text-sm text-slate-800 dark:text-slate-100">
+          {CELEFIND_DEVICE_CLASSES.map((item) => (
+            <li key={item.id} className="rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700">
+              {item.label}: {item.tracking}
+            </li>
+          ))}
+        </ul>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {celefindCopy("lostMode", locale)}
         </p>

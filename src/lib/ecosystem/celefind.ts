@@ -12,7 +12,9 @@ export const CELEFIND_DASHBOARD_PATH = "/dashboard/celefind";
 
 const COPY = {
   en: {
-    intro: "CeleFind manages CeleYou cards and accessories you already registered. It does not invent a location.",
+    intro: "CeleFind is part of CeleYou, together with NFC, QR, and CelePalm. It manages connected devices and accessories. It does not invent a location.",
+    premium: "A tracking-enabled CeleYou card is an optional premium device. Until that hardware is certified, location, Bluetooth, GPS, sound, and battery stay unavailable.",
+    discovery: "Event, vendor, venue, and business discovery uses the existing Celeventic directories. CeleFind does not invent a place.",
     standardCard: "A standard passive card has NFC and a printed QR. GPS, Bluetooth, and Find My are unsupported.",
     lostMode: "Lost mode records that the owner marked an accessory missing. It does not broadcast a position.",
     previewOn: "The preview flag is on. Tracking networks stay unsupported for a standard card.",
@@ -29,7 +31,9 @@ const COPY = {
     noLocation: "This mark does not store a location.",
   },
   fr: {
-    intro: "CeleFind gère les cartes et accessoires CeleYou déjà enregistrés. Il n'invente pas de position.",
+    intro: "CeleFind fait partie de CeleYou, avec le NFC, le QR et CelePalm. Il gère les appareils et accessoires connectés. Il n'invente pas de position.",
+    premium: "Une carte CeleYou avec suivi est une option premium. Tant que ce matériel n'est pas certifié, la position, le Bluetooth, le GPS, le son et la batterie restent indisponibles.",
+    discovery: "La découverte d'événements, de prestataires, de lieux et d'entreprises utilise les annuaires Celeventic existants. CeleFind n'invente pas un lieu.",
     standardCard: "Une carte passive standard a le NFC et un QR imprimé. GPS, Bluetooth et Find My ne sont pas pris en charge.",
     lostMode: "Le mode perdu note que le propriétaire a signalé un accessoire manquant. Il ne diffuse pas de position.",
     previewOn: "L'aperçu est activé. Les réseaux de localisation restent non pris en charge pour une carte standard.",
@@ -46,7 +50,9 @@ const COPY = {
     noLocation: "Cette marque n'enregistre pas de position.",
   },
   zh: {
-    intro: "CeleFind 管理你已经登记的 CeleYou 卡片和配件。它不会编造位置。",
+    intro: "CeleFind 属于 CeleYou，与 NFC、二维码和 CelePalm 一起使用。它管理已连接的设备和配件。它不会编造位置。",
+    premium: "具备追踪能力的 CeleYou 卡片是可选的高级设备。在该硬件获得认证之前，位置、蓝牙、GPS、声音和电量都不可用。",
+    discovery: "活动、服务商、场地和商家的发现使用现有的 Celeventic 目录。CeleFind 不会编造地点。",
     standardCard: "标准被动卡片具备 NFC 和印刷二维码。不支持 GPS、蓝牙和 Find My。",
     lostMode: "丢失模式只记录持有人标记配件丢失。它不会广播位置。",
     previewOn: "预览开关已打开。标准卡片的追踪网络仍然不受支持。",

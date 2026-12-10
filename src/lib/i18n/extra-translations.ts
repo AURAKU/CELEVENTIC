@@ -161,7 +161,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "landing", key: "eco_workspace", enValue: "Event workspace", frValue: "Espace événement" },
   { namespace: "landing", key: "eco_celeme", enValue: "CeleMe", frValue: "CeleMe" },
   { namespace: "landing", key: "eco_celewallet", enValue: "CeleWallet", frValue: "CeleWallet" },
-  { namespace: "landing", key: "eco_celeyou_detail", enValue: "NFC, QR, and CelePalm", frValue: "NFC, QR et CelePalm" },
+  { namespace: "landing", key: "eco_celeyou_detail", enValue: "NFC, QR, CelePalm, and CeleFind", frValue: "NFC, QR, CelePalm et CeleFind" },
   { namespace: "landing", key: "eco_celepay_detail", enValue: "Includes the CeleWallet account", frValue: "Comprend le compte CeleWallet" },
   { namespace: "landing", key: "eco_celepay", enValue: "CelePay", frValue: "CelePay" },
   { namespace: "landing", key: "eco_celepocket", enValue: "CelePocket", frValue: "CelePocket" },

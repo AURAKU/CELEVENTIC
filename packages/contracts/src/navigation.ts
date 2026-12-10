@@ -103,7 +103,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou",
     title: "CeleYou",
-    description: "Digital identity, NFC, QR, and CelePalm",
+    description: "Digital identity, NFC, QR, CelePalm, and CeleFind",
     webPath: "/dashboard/business-card",
     screenId: "celeyou.home",
   },
@@ -127,6 +127,13 @@ export const YOU_HUB_LINKS = [
     description: "Biometric feature of CeleYou. Enrollment stays gated.",
     webPath: "/dashboard/celeid/celepalm",
     screenId: "celeyou.celepalm",
+  },
+  {
+    id: "celefind",
+    title: "CeleFind",
+    description: "CeleYou devices and accessories. A passive card is not a live tracker.",
+    webPath: "/dashboard/celefind",
+    screenId: "celeyou.celefind",
   },
   {
     id: "celeme",

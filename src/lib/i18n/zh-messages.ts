@@ -428,7 +428,7 @@ export const ZH_MESSAGES: Record<string, string> = {
   "landing.eco_workspace": "活动工作台",
   "landing.eco_celeme": "CeleMe",
   "landing.eco_celewallet": "CeleWallet",
-  "landing.eco_celeyou_detail": "NFC、二维码和 CelePalm",
+  "landing.eco_celeyou_detail": "NFC、二维码、CelePalm 和 CeleFind",
   "landing.eco_celepay_detail": "包含 CeleWallet 账户",
   "landing.eco_celepay": "CelePay",
   "landing.eco_celepocket": "CelePocket",
