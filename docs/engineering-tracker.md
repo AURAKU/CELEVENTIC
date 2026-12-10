@@ -9,35 +9,43 @@ Not pushed. Production, port 3000, and port 3001 were not modified.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
-| Celeventic Cinema (5) | VERIFIED | `cinema-premiere-marquee`, `cinema-noir-aisle`, `cinema-festival-reel`, `cinema-balcony`, `cinema-matinee`. Portrait, landscape, and compact. Preview QR payload `celeventic-ticket-design-preview`. |
-| Celeventic Festival (5) | VERIFIED | `festival-solstice-field`, `festival-lantern-mile`, `festival-main-stage`, `festival-carnival-gate`, `festival-afterglow`. Same three formats and the same preview QR payload. |
+| Celeventic Cinema (5) | VERIFIED preserved | `cinema-premiere-marquee`, `cinema-noir-aisle`, `cinema-festival-reel`, `cinema-balcony`, `cinema-matinee`. |
+| Celeventic Festival (5) | VERIFIED preserved | `festival-solstice-field`, `festival-lantern-mile`, `festival-main-stage`, `festival-carnival-gate`, `festival-afterglow`. |
 | Celeventic Elite | VERIFIED preserved | Five existing layouts were not rewritten. Independent visual review remains open. |
 | Celeventic Live and Arena | VERIFIED preserved | Still published. Wrapped as registry modules without layout changes. |
-| Signature, Summit, Theatre, Nightlife, Expo, Community, Future | DRAFT | No templates. Those collections were not started in this workspace. |
+| Celeventic Signature (5) | VERIFIED | `signature-gala-crest`, `signature-private-supper`, `signature-black-tie`, `signature-candle-table`, `signature-host-card`. Self-contained module. Portrait, landscape, and compact. Preview QR payload `celeventic-ticket-design-preview`. |
+| Celeventic Summit (5) | VERIFIED | `summit-keynote`, `summit-delegate`, `summit-plenary`, `summit-breakout`, `summit-closing-session`. Self-contained module. Same three formats and the same preview QR payload. |
+| Celeventic Theatre (5) | VERIFIED | `theatre-proscenium`, `theatre-velvet-house`, `theatre-box-seat`, `theatre-footlights`, `theatre-playbill`. Same three formats and the same preview QR payload. |
+| Celeventic Nightlife (5) | VERIFIED | `nightlife-velvet-room`, `nightlife-neon-door`, `nightlife-vip-booth`, `nightlife-last-call`, `nightlife-afterhours`. Same three formats and the same preview QR payload. |
+| Celeventic Expo (5) | VERIFIED | `expo-grand-pavilion`, `expo-exhibit-hall`, `expo-trade-floor`, `expo-product-launch`, `expo-delegate-pass`. Same three formats and the same preview QR payload. |
+| Celeventic Community (5) | VERIFIED | `community-school-day`, `community-charity-fair`, `community-cultural-night`, `community-town-green`, `community-benefit`. Same three formats and the same preview QR payload. |
+| Celeventic Future (5) | VERIFIED | `future-horizon`, `future-arcade`, `future-circuit`, `future-launchpad`, `future-signal`. Registered last. Same three formats and the same preview QR payload. |
 
-Published catalog: 25 templates, 75 format combinations, 5 published collections, 7 collections still in preparation. The library sentence is counted from the catalog. Pagination stays at 4 per page, which is 7 pages.
+Published catalog: 60 templates, 180 format combinations, 12 published collections, 0 collections in preparation. The library sentence is counted from the catalog. Pagination stays at 4 per page, which is 15 pages.
 
-`src/lib/ticketing-studio/catalog/registry.ts` is the only module list. `TEMPLATES`, `premiumBlueprint`, and `premiumContrastSurface` walk that list. A later collection is registered by appending one module.
+`src/lib/ticketing-studio/catalog/registry.ts` is the only module list. `TEMPLATES`, `premiumBlueprint`, and `premiumContrastSurface` walk that list. A collection is registered by appending one module. Signature and Summit stay self-contained. Theatre, Nightlife, Expo, Community, and Future use the existing `blocks.ts` helpers.
 
 ## Browser
 
-Checked on http://localhost:3025 against the dev server bound to 127.0.0.1:3025. The credential callback used localhost:3025. The browser script did not POST `/api/qr/verify`.
+Checked on http://127.0.0.1:3025. The credential callback URL was `http://localhost:3025/dashboard/ticketing/studio`. The browser script did not request `/api/qr/verify`.
 
-Catalog text was "25 published templates across 5 collections. 7 collections are in preparation and have no templates yet." Signature, Summit, Theatre, and Nightlife still show the in-preparation empty state. All 10 new templates were opened in portrait, landscape, and compact. All 30 preview QR images decoded to `celeventic-ticket-design-preview`.
+Catalog text was "60 published templates across 12 collections. 0 collections are in preparation and have no templates yet." Celeventic Future is listed as a published collection. All 35 newly registered templates were opened in portrait, landscape, and compact. All 105 preview QR images decoded to `celeventic-ticket-design-preview`.
 
-One customized Premiere Marquee draft changed the unlocked mark to "Opening night". Explicit Save left the status "Design saved" after the autosave window. Reopen kept the design name, the edited mark, and the same preview QR payload.
+One customized Gala Crest draft changed the unlocked mark to "Opening night". Explicit Save left the status "Design saved" after the autosave window. Reopen kept the design name, the edited mark, and the same preview QR payload.
 
-Protected sqlite counts stayed unchanged across 26 tables. `prisma/integration-test.db` was not deleted. Artwork crop, live camera, and real-device touch were not exercised.
+A layout chunk load error was logged once during the pass. The catalog, the 105 QR decodes, and the save/reopen still completed.
+
+Protected sqlite counts stayed unchanged across the same 26 tables. `prisma/integration-test.db` was not deleted. Artwork crop, live camera, and real-device touch were not exercised.
 
 ## Tests and build
 
 | Suite | Result |
 | --- | --- |
-| `npm run test:ticketing-studio` | 28 pass, including the cinema and festival layout tests |
+| `npm run test:ticketing-studio` | 49 pass, including cinema, festival, signature, summit, theatre, nightlife, expo, community, and future layout tests |
 | `npm run typecheck` | pass |
 | `npm run build` | pass, after stopping only 127.0.0.1:3025 |
 
-`DATABASE_URL` was `file:/home/celeadmin/apps/celeventic-integration/prisma/integration-test.db`.
+`DATABASE_URL` was `file:/home/celeadmin/apps/celeventic-integration/prisma/integration-test.db`. The dev server was started again on 127.0.0.1:3025. Brand PNGs rewritten by predev were restored with git checkout and are not part of this commit.
 
 ## Open limitations
 

@@ -1,8 +1,15 @@
 import { arenaModule } from "./arena";
 import { cinemaModule } from "./cinema";
+import { communityModule } from "./community";
 import { eliteModule } from "./elite";
+import { expoModule } from "./expo";
 import { festivalModule } from "./festival";
+import { futureModule } from "./future";
 import { liveModule } from "./live";
+import { nightlifeModule } from "./nightlife";
+import { signatureModule } from "./signature";
+import { summitModule } from "./summit";
+import { theatreModule } from "./theatre";
 import type { CollectionModule } from "./types";
 
 /** The only list of ticket collection modules. Append a module to register a collection. */
@@ -12,4 +19,11 @@ export const COLLECTION_MODULES: CollectionModule[] = [
   arenaModule,
   cinemaModule,
   festivalModule,
+  signatureModule,
+  summitModule,
+  theatreModule,
+  nightlifeModule,
+  expoModule,
+  communityModule,
+  futureModule,
 ];
