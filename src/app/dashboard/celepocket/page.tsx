@@ -9,8 +9,9 @@ import { CelePocketOnboardingClient } from "./celepocket-onboarding-client";
 export const dynamic = "force-dynamic";
 
 /**
- * CelePocket local memory, tasks, and calendar for the signed-in account.
- * Conversation, live voice, and autonomous actions stay off.
+ * CelePocket local memory, tasks, calendar, and confirmed local commands
+ * for the signed-in account. Live voice, remote models, and unconfirmed
+ * actions stay off.
  */
 export default async function CelePocketPage() {
   const session = await getSession();
