@@ -7,7 +7,7 @@ import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 export const dynamic = "force-dynamic";
 
 /**
- * CeleRewards dashboard. Names the loyalty product and refuses to invent a balance.
+ * CeleRewards dashboard. Points open at zero and are not CelePay wallet funds.
  */
 export default async function CeleRewardsPage() {
   const session = await getSession();

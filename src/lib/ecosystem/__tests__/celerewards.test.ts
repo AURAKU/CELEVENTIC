@@ -7,8 +7,9 @@ describe("CeleRewards funding gate", () => {
     assert.equal(celerewardsPlaceholdersMatch(), true);
   });
 
-  it("does not describe a stored points balance", () => {
-    assert.match(celerewardsCopy("intro", "en"), /No points balance is stored yet/);
+  it("opens points at zero and keeps them separate from cash", () => {
+    assert.match(celerewardsCopy("intro", "en"), /opens at zero/);
     assert.match(celerewardsCopy("gated", "en"), /not cash/);
+    assert.match(celerewardsCopy("gated", "en"), /does not move GHS/);
   });
 });

@@ -91,15 +91,15 @@ export const CELEPAY_INTEGRATIONS = [
   {
     id: "celebusiness",
     name: "CeleBusiness",
-    role: "Merchant tools are planned. The preview flag defaults off. Ledger account types exist; live KYB collections do not.",
-    status: "gated",
+    role: "Vendor booking status uses the existing vendor portal models. Payroll and live merchant collections stay gated.",
+    status: "vendor_booking_status",
     movesMoney: false,
   },
   {
     id: "celerewards",
     name: "CeleRewards",
-    role: "Loyalty preview. Not a second balance or a settlement engine.",
-    status: "gated",
+    role: "Non-cash points with a zero opening balance. Points do not post to this wallet journal, and redemption does not move GHS.",
+    status: "points_ledger",
     movesMoney: false,
   },
   {

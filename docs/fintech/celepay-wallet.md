@@ -54,8 +54,8 @@ Sandbox flags also default off: `NEXT_PUBLIC_ECOSYSTEM_SANDBOX_WALLET`, `NEXT_PU
 | CeleYou | Recipient resolver can bind a handle, CeleID, verified phone, or receive QR to an immutable user id. Copying those details does not complete a payment. | No |
 | CelePalm | Eligible gated biometric inside CeleYou. Camera preview and enrollment flags default off. A scan is not debit authority. | No |
 | CelePocket | Intelligence layer. Read-only financial summaries are specified. CelePocket does not post journals. CeleAI is not a separate product; another workstream owns that rename. | No |
-| CeleBusiness | Merchant tools are planned. Preview flag defaults off. Merchant ledger account types exist; live KYB collections do not. | No |
-| CeleRewards | Loyalty preview. Not a second balance. | No |
+| CeleBusiness | A vendor can mark a booking they already own as in progress through `marketplaceBookingService.markInProgress`. Payroll and live collections stay gated. | No |
+| CeleRewards | Non-cash points account, program, ledger, and redemption request. Opening balance is zero. Points do not post to this journal, and redemption does not move GHS. | No |
 | EventOS | Ticketing and invitations keep their own payment and gift records. | Separate books, unchanged |
 | Marketplace | Settlement account types and fee contracts exist on the ledger. No live marketplace settlement rail in this release. | No |
 
@@ -68,3 +68,17 @@ Brand registry, feature-flag descriptions, landing catalog, shell navigation, an
 ## Surfaces left untouched
 
 Landing visual refinement owns the landing components, shared header and footer, locale catalogs (`default-translations.ts`, `extra-translations.ts`, `zh-messages.ts`), auth helpers, and `docs/engineering-tracker.md`. CelePocket consolidation owns CeleAI-to-CelePocket branding, including `brand-registry.ts`, `feature-flags.ts`, `shell-catalog.ts`, `app-launcher.ts`, and `packages/contracts/src/navigation.ts`, all of which were already modified. `src/components/landing/service-catalog.ts` was dirty, so the public directory was not reclassified here. No other worktree was edited. No server was started, no migration was run, and nothing was pushed.
+
+## Sandbox internal transfer preview
+
+`runDocumentedSandboxInternalTransferPreview` in `src/lib/fintech/sandbox-internal-transfer-preview.ts` is the only new CelePay write added here.
+
+It documents the sender, recipient, amount, and the existing internal-transfer fee quote. It posts by calling the existing `executeInternalWalletTransfer` on the CeleWallet ledger only when all of the following are true:
+
+- the environment is `SANDBOX`
+- `sandboxWallet` is enabled
+- `sandboxInternalTransfers` is enabled
+
+If either sandbox flag is off, or the environment is not `SANDBOX`, the function returns a gated refusal and does not call the journal writer. Live-money flags do not enable it. The response does not confirm settlement and does not call a payment provider. Sandbox flag defaults stay off. The pre-existing `/api/v2/celewallet/transfer` route is unchanged.
+
+The HTTP entry is `POST /api/v2/celewallet/transfer/preview`. The signed-in user is the sender. A client cannot choose a live environment on that route.

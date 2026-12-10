@@ -214,6 +214,9 @@ model User {
   celeMeBlocksCreated        CeleMeUserBlock[]          @relation("CeleMeBlocker")
   celeMeBlocksReceived       CeleMeUserBlock[]          @relation("CeleMeBlocked")
   celeMeReportsFiled         CeleMeSafetyReport[]       @relation("CeleMeReporter")
+  celeRewardsAccounts        CeleRewardsAccount[]
+  celeRewardsLedgerEntries   CeleRewardsLedgerEntry[]
+  celeRewardsRedemptions     CeleRewardsRedemptionRequest[]
 
   @@index([role])
   @@index([status])
@@ -2712,6 +2715,86 @@ model CelePocketCalendarAccount {
   @@unique([userId, provider])
   @@index([userId, status])
   @@map("celepocket_calendar_accounts")
+}
+
+/// Non-cash loyalty points. Opening balance is zero ledger rows.
+/// These tables are not the CeleWallet journal and must not store GHS.
+model CeleRewardsProgram {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  /// Display unit. This is points, not a currency code.
+  unit      String   @default("points")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts    CeleRewardsAccount[]
+  entries     CeleRewardsLedgerEntry[]
+  redemptions CeleRewardsRedemptionRequest[]
+
+  @@map("celerewards_programs")
+}
+
+model CeleRewardsAccount {
+  id        String   @id @default(cuid())
+  userId    String
+  programId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program     CeleRewardsProgram             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  entries     CeleRewardsLedgerEntry[]
+  redemptions CeleRewardsRedemptionRequest[]
+
+  @@unique([userId, programId])
+  @@index([userId])
+  @@map("celerewards_accounts")
+}
+
+model CeleRewardsLedgerEntry {
+  id        String   @id @default(cuid())
+  accountId String
+  programId String
+  userId    String
+  /// CREDIT or DEBIT of points. Not a money direction.
+  direction String
+  points    Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  account CeleRewardsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  program CeleRewardsProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([userId])
+  @@map("celerewards_ledger_entries")
+}
+
+model CeleRewardsRedemptionRequest {
+  id              String   @id @default(cuid())
+  accountId       String
+  programId       String
+  userId          String
+  pointsRequested Int
+  /// REJECTED or RECORDED. RECORDED debits points only.
+  status          String
+  rejectionCode   String?
+  idempotencyKey  String?
+  /// Always false. Redemption does not move GHS.
+  movesGhs        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  account CeleRewardsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  program CeleRewardsProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([accountId])
+  @@map("celerewards_redemption_requests")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
