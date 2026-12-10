@@ -220,6 +220,7 @@ model User {
   celeFindRecoveryMarks      CeleFindRecoveryMark[]
   celePayIntentsOwned        CelePayPaymentIntent[] @relation("CelePayIntentOwner")
   celePayIntentsReceived     CelePayPaymentIntent[] @relation("CelePayIntentRecipient")
+  celeFindDevices            CeleFindDevice[]
 
   @@index([role])
   @@index([status])
@@ -2873,6 +2874,26 @@ model CelePayPaymentIntent {
 
   @@index([ownerUserId, createdAt])
   @@map("celepay_payment_intents")
+}
+
+/// Owner registration of a CeleFind device class.
+/// Stores the owner, the class, the display name, ACTIVE or REMOVED, and timestamps.
+/// No coordinates or a tracking reading.
+model CeleFindDevice {
+  id          String   @id @default(cuid())
+  ownerUserId String
+  /// One of the CeleFind device class ids.
+  deviceClass String
+  displayName String
+  /// ACTIVE or REMOVED.
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, status])
+  @@map("celefind_devices")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
