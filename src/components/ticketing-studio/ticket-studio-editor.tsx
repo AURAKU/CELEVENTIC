@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TemplateCanvas } from "@/components/template-engine/template-canvas";
 import { ImageUploadCropper } from "@/components/media/image-upload-cropper";
+import { PublishingPanel } from "@/components/ticketing-studio/ticket-publishing-panel";
 import { TicketTemplateLibrary } from "@/components/ticketing-studio/ticket-template-library";
 import { findPremiumTemplate } from "@/lib/ticketing-studio/catalog";
 import type { TemplateBlock } from "@/types/template-engine";
@@ -455,6 +456,7 @@ export function TicketStudioEditor() {
             <div ref={sentinelRef} className="h-6" />
             {hasMore ? <button type="button" className="text-sm text-amber-200" onClick={() => void loadDrafts(page + 1, true)}>Load more</button> : null}
           </section>
+          <PublishingPanel draftId={draftId} />
         </aside>
 
         <section ref={stageRef} className="order-1 overflow-auto rounded-3xl border border-white/10 bg-slate-900 p-3 lg:order-2" data-ticket-canvas={preview ? "preview" : "editor"} data-ticket-format={snapshot.format} data-ticket-template={snapshot.templateKind}>
