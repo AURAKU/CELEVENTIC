@@ -164,6 +164,17 @@ function mapProduct(
     }
   }
 
+  if (product.id === "celebusiness") {
+    navigable = true;
+    if (flags.celeBusinessPreview) {
+      availability = "foundation";
+      availabilityLabel = "Vendor operations";
+    } else {
+      availability = "restricted";
+      availabilityLabel = "Vendor tools";
+    }
+  }
+
   if (product.id === "celeme") {
     navigable = true;
     availability = "foundation";
