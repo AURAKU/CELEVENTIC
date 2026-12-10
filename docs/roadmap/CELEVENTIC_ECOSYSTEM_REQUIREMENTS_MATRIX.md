@@ -61,6 +61,8 @@ Stable IDs for the 10 Dec 2026 invitation, thumbnail, and sound directive. A row
 | INV-ADM-001 | Reviewers can compare two templates | `/admin/invitation-templates/compare` shows concept, opening, type, motion, recording, and shared-recording owners. | IMPLEMENTED — UNVERIFIED | No browser pass of the admin page in this session. |
 | INV-THM-001 | Thumbnail, preview, and guest view are one revision | Existing poster and preview routes remain. | MISSING | No new thumbnail was published. Misleading promotional art was not added. |
 | INV-LIVE-001 | Published customer invitations stay unchanged | Edwin, Kojo & Fafa, and Femmora asset modules were not edited. Catalogue silence applies only when no event or order track is selected. | PARTIAL | Live guest playback was not re-opened on the public domain. |
+| INV-CAT-001 | Catalogue audio starts only from an explicit soundtrack control | Opening a catalogue preview no longer starts music. A Play soundtrack control starts one preview and stops the previous one. | IMPLEMENTED — UNVERIFIED | No browser pass of the control in this session. |
+| INV-PUB-002 | A new catalogue slug cannot be activated without review | Admin publish and reveal call `allowNewCatalogueActivation`. Code-defined templates stay editable. | PARTIAL | Existing database rows can still be restored by id. |
 
 ## Missing specification
 

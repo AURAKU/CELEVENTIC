@@ -3,8 +3,10 @@
  * Automated checks assist review. They do not prove that a thumbnail matches
  * the guest experience or that two designs are creatively original.
  */
+import { CATALOG_TEMPLATES } from "@/lib/invitation-mvp/catalogue";
 import { canPublishTemplateCreative } from "@/lib/invitation/template-creative-registry";
 import { catalogueSoundAssignment } from "@/lib/invitation/sound-dna";
+import { assessThumbnailFidelity } from "@/lib/invitation/thumbnail-fidelity";
 
 export interface PublicationGateResult {
   slug: string;
@@ -22,6 +24,10 @@ export function evaluateCataloguePublication(slug: string): PublicationGateResul
   const blockers: string[] = [];
   if (!creative.ok) blockers.push(...creative.reasons);
   if (sound?.status === "withheld") blockers.push(sound.reason);
+  const fidelity = assessThumbnailFidelity(slug);
+  if (fidelity.openingId && !fidelity.openingRegistered) {
+    blockers.push(`Opening "${fidelity.openingId}" is not a guest experience the renderer can play.`);
+  }
   return {
     slug,
     ok: blockers.length === 0,
@@ -32,4 +38,15 @@ export function evaluateCataloguePublication(slug: string): PublicationGateResul
     automatedOriginalityGuarantee: false,
     automatedFidelityGuarantee: false,
   };
+}
+
+/** Existing code-defined catalogue rows stay editable. A new slug needs a clean gate and a human confirmation. */
+export function allowNewCatalogueActivation(slug: string, humanReviewConfirmed: boolean) {
+  if (CATALOG_TEMPLATES.some((template) => template.slug === slug)) {
+    return { ok: true, blockers: [] as string[] };
+  }
+  const gate = evaluateCataloguePublication(slug);
+  const blockers = [...gate.blockers];
+  if (!humanReviewConfirmed) blockers.push(...gate.reviewRequired);
+  return { ok: blockers.length === 0, blockers };
 }

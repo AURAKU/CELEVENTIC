@@ -247,6 +247,7 @@ export function LiveTemplatePreview({
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activated, setActivated] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
   const [inView, setInView] = useState(true);
   /** Start true so above-the-fold tiles never flash blank gray before IO. */
   const [glimpseVisible, setGlimpseVisible] = useState(true);
@@ -263,7 +264,7 @@ export function LiveTemplatePreview({
       buildLivePreviewProps(layoutSlug, category, {
         features,
         musicEnabled: musicEnabled ?? true,
-        musicAutoplay: true,
+        musicAutoplay: false,
         skipIntro: true,
         skipTapGate: true,
         catalogSlug: catalogSlug ?? layoutSlug,
@@ -373,6 +374,7 @@ export function LiveTemplatePreview({
       const other = (e as CustomEvent<string>).detail;
       if (other !== previewKey) {
         setActivated(false);
+        setSoundOn(false);
         pauseAllInvitationAudio();
       }
     }
@@ -384,8 +386,22 @@ export function LiveTemplatePreview({
     e.stopPropagation();
     e.preventDefault();
     pauseAllInvitationAudio();
+    setSoundOn(false);
     window.dispatchEvent(new CustomEvent(IPHONE_PREVIEW_EVENT, { detail: previewKey }));
-    if (hasMusic && preview.musicSelection && !hasTheatricalOpen) {
+    setActivated(true);
+    setInView(true);
+  }
+
+  function toggleSoundtrack(e: React.MouseEvent) {
+    e.stopPropagation();
+    e.preventDefault();
+    if (soundOn) {
+      pauseAllInvitationAudio();
+      setSoundOn(false);
+      return;
+    }
+    pauseAllInvitationAudio();
+    if (preview.musicSelection) {
       const manager = createInvitationAudioManager(
         preview.musicSelection,
         preview.musicSelection.url
@@ -395,13 +411,13 @@ export function LiveTemplatePreview({
         holdInvitationAudio(manager);
       }
     }
-    setActivated(true);
-    setInView(true);
+    setSoundOn(true);
   }
 
   function closePreview(e?: React.MouseEvent) {
     e?.stopPropagation();
     pauseAllInvitationAudio();
+    setSoundOn(false);
     setActivated(false);
   }
 
@@ -458,9 +474,18 @@ export function LiveTemplatePreview({
               onClose={() => closePreview()}
               title={preview.invitationName || preview.event.title}
               category={category}
-              nowPlaying={hasMusic ? preview.musicSelection?.title ?? null : null}
+              nowPlaying={soundOn ? preview.musicSelection?.title ?? null : null}
               nowPlayingCredit="Live session"
             >
+              {hasMusic ? (
+                <button
+                  type="button"
+                  className="absolute right-3 top-3 z-40 min-h-11 rounded-full bg-black/70 px-3 text-xs font-semibold text-white"
+                  onClick={toggleSoundtrack}
+                >
+                  {soundOn ? "Mute soundtrack" : "Play soundtrack"}
+                </button>
+              ) : null}
               <LivePreviewExperience
                 preview={preview}
                 device="mobile"
@@ -472,8 +497,8 @@ export function LiveTemplatePreview({
                 skipSoftIntro
                 skipTapGate
                 autoOpenReveal={false}
-                musicEnabled={hasMusic}
-                musicAutoplay={hasMusic}
+                musicEnabled={soundOn}
+                musicAutoplay={false}
                 memoryUploadUrl={memoryUploadUrl}
                 memoryAlbumUrl={memoryAlbumUrl}
                 memoryUploadQrImageUrl={memoryUploadQrImageUrl}
@@ -506,7 +531,7 @@ export function LiveTemplatePreview({
               <X className="h-3.5 w-3.5" />
             </Button>
           )}
-          {hasMusic && inView && (
+          {soundOn && inView && (
             <div
               className={cn(
                 "absolute z-20 flex items-center gap-1 rounded-full bg-black/55 text-white text-[10px] font-medium px-2 py-0.5 backdrop-blur-sm",
@@ -583,8 +608,8 @@ export function LiveTemplatePreview({
                 skipSoftIntro={compactStage}
                 skipTapGate={skipTapGateForLive}
                 autoOpenReveal={false}
-                musicEnabled={hasMusic && inView}
-                musicAutoplay={hasMusic && inView}
+                musicEnabled={soundOn && inView}
+                musicAutoplay={false}
                 memoryUploadUrl={memoryUploadUrl}
                 memoryAlbumUrl={memoryAlbumUrl}
                 memoryUploadQrImageUrl={memoryUploadQrImageUrl}

@@ -435,7 +435,9 @@ export function buildLivePreviewProps(
     catalogSlug: identitySlug,
   }).musicSelection;
 
-  let resolvedMusic = withMusic ? (dnaMusic ?? buildDemoMusicSelection(theme)) : null;
+  let resolvedMusic = withMusic
+    ? dnaMusic ?? (options?.catalogSlug ? null : buildDemoMusicSelection(theme))
+    : null;
   if (resolvedMusic && theme === "Funeral") {
     resolvedMusic = {
       ...resolvedMusic,

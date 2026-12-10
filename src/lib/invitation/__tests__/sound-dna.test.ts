@@ -5,7 +5,9 @@ import {
   catalogueSoundAssignments,
   sharedCatalogueRecordings,
 } from "@/lib/invitation/sound-dna";
-import { evaluateCataloguePublication } from "@/lib/invitation/publication-gate";
+import { allowNewCatalogueActivation, evaluateCataloguePublication } from "@/lib/invitation/publication-gate";
+import { assessThumbnailFidelity } from "@/lib/invitation/thumbnail-fidelity";
+import { buildLivePreviewProps } from "@/lib/invitation-mvp/demo-preview-data";
 import { buildInvitationCatalogueAudit } from "@/lib/invitation/catalogue-audit";
 import { getDefaultDesignConfig } from "@/lib/invitation-templates";
 import { enrichDesignWithExperienceDNA } from "@/lib/experience/experience-engine-v2";
@@ -59,6 +61,26 @@ describe("catalogue sound DNA", () => {
     assert.equal(gate.automatedFidelityGuarantee, false);
     assert.equal(gate.automatedOriginalityGuarantee, false);
     assert.ok(gate.reviewRequired.length > 0);
+  });
+
+  it("leaves an existing catalogue slug editable and blocks an unknown slug", () => {
+    assert.equal(allowNewCatalogueActivation("classic-gold", false).ok, true);
+    const unknown = allowNewCatalogueActivation("unreviewed-new-template", false);
+    assert.equal(unknown.ok, false);
+    assert.ok(unknown.blockers.length > 0);
+  });
+
+  it("does not borrow another template's demo music when the catalogue default is silent", () => {
+    const withheld = catalogueSoundAssignments().find((row) => row.status === "withheld");
+    assert.ok(withheld);
+    const preview = buildLivePreviewProps(withheld.slug, "Wedding", { catalogSlug: withheld.slug });
+    assert.equal(preview.musicSelection, null);
+  });
+
+  it("reports thumbnail fidelity without claiming a pixel match", () => {
+    const report = assessThumbnailFidelity("classic-gold");
+    assert.equal(report.automatedFidelityGuarantee, false);
+    assert.equal(typeof report.openingRegistered, "boolean");
   });
 
   it("still records a funeral category on memorial catalogue rows", () => {

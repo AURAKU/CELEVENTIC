@@ -9,6 +9,7 @@ import {
   upsertAdminCreativeOverride,
   getAdminCreativeOverride,
 } from "@/lib/invitation/admin-creative-overrides";
+import { allowNewCatalogueActivation } from "@/lib/invitation/publication-gate";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -104,6 +105,15 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, data: result });
       }
       if (body.action === "set-visibility" && body.slug) {
+        if (body.visible !== false) {
+          const decision = allowNewCatalogueActivation(body.slug, raw.humanReviewConfirmed === true);
+          if (!decision.ok) {
+            return NextResponse.json(
+              { error: "Publication blocked", blockers: decision.blockers },
+              { status: 409 }
+            );
+          }
+        }
         const template = await invitationAdminService.setCatalogVisibility(
           body.slug,
           body.visible !== false,
@@ -129,6 +139,15 @@ export async function POST(req: Request) {
     }
 
     const body = upsertSchema.parse(raw);
+    if (body.isActive === true) {
+      const decision = allowNewCatalogueActivation(body.slug, raw.humanReviewConfirmed === true);
+      if (!decision.ok) {
+        return NextResponse.json(
+          { error: "Publication blocked", blockers: decision.blockers },
+          { status: 409 }
+        );
+      }
+    }
     const template = await invitationAdminService.upsertCatalogTemplate(body);
     await createAuditLog({
       userId: session.user.id,
