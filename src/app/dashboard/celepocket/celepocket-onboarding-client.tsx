@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import { CelePocketCommandPanel } from "@/components/celepocket/celepocket-command-panel";
 import { CelePocketMemoryPanel } from "@/components/celepocket/celepocket-memory-panel";
 import { CelePocketProductMark } from "@/components/celepocket/celepocket-product-mark";
 import { CelePocketTasksPanel } from "@/components/celepocket/celepocket-tasks-panel";
@@ -214,8 +215,9 @@ export function CelePocketOnboardingClient() {
                 <li>Proactive: {allowProactive ? "allowed with approval" : "off"}</li>
                 <li>Timezone: {timezone}</li>
               </ul>
+              <CelePocketCommandPanel />
               <p className="text-[11px] text-slate-500">
-                CP-4+ (calendar, email, voice chat, briefings, tools) remain prepared — not simulated.
+                Local commands run only after you confirm. Email, voice chat, and external calendars stay off.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="button" className="min-h-[44px]" onClick={() => setTab("configure")}>
