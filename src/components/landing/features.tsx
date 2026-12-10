@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { CeleYouFeatureTile } from "@/components/landing/celeyou-feature-tile";
 import {
   LANDING_DIRECTORY,
   SERVICE_GROUPS,
@@ -14,7 +14,6 @@ export function Features() {
   const { t } = useLocale();
   const { data: session, status } = useSession();
   const signedIn = status === "authenticated" && Boolean(session?.user);
-  const [soonId, setSoonId] = useState<string | null>(null);
 
   return (
     <section id="services" className="relative bg-mesh py-12 sm:py-16">
@@ -26,6 +25,10 @@ export function Features() {
           </span>
           <h2 className="section-heading mt-3">{t("landing.svc_title")}</h2>
           <p className="section-subheading mx-auto mt-2">{t("landing.svc_subtitle")}</p>
+        </div>
+
+        <div className="mb-6">
+          <CeleYouFeatureTile />
         </div>
 
         <div className="space-y-6">
@@ -54,11 +57,6 @@ export function Features() {
                             {t(item.detailKey)}
                           </span>
                         ) : null}
-                        {item.availability === "soon" ? (
-                          <span className="mt-0.5 text-[11px] font-medium leading-none text-slate-500">
-                            {t("landing.eco_soon")}
-                          </span>
-                        ) : null}
                       </>
                     );
                     const className =
@@ -66,14 +64,7 @@ export function Features() {
                     if (!href) {
                       return (
                         <li key={item.id} id={`service-${item.id}`}>
-                          <button
-                            type="button"
-                            className={className}
-                            aria-expanded={soonId === item.id}
-                            onClick={() => setSoonId((current) => (current === item.id ? null : item.id))}
-                          >
-                            {inner}
-                          </button>
+                          <div className={className}>{inner}</div>
                         </li>
                       );
                     }
@@ -86,11 +77,6 @@ export function Features() {
                     );
                   })}
                 </ul>
-                {items.some((item) => item.id === soonId) ? (
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600" role="status">
-                    {t("landing.eco_soon_note")}
-                  </p>
-                ) : null}
               </div>
             );
           })}

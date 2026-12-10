@@ -71,7 +71,7 @@ export const LANDING_DIRECTORY: LandingService[] = [
   { id: "studio", group: "creative", nameKey: "dashboard.nav_design_studio", availability: "account", appHref: "/dashboard/design-studio", intent: "host", icon: Palette },
   { id: "memory", group: "creative", nameKey: "dashboard.nav_memory", availability: "account", appHref: "/dashboard/memory", intent: "host", icon: Archive },
   { id: "workspace", group: "creative", nameKey: "landing.eco_workspace", availability: "account", appHref: "/dashboard/workspace", intent: "host", icon: LayoutDashboard },
-  { id: "celepay", group: "later", nameKey: "landing.eco_celepay", detailKey: "landing.eco_celepay_detail", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
+  { id: "celepay", group: "later", nameKey: "landing.eco_celepay", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
   { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: Sparkles },
   { id: "celefind", group: "later", nameKey: "landing.eco_celefind", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar },
   { id: "celebusiness", group: "later", nameKey: "landing.eco_celebusiness", availability: "account", appHref: "/dashboard/celebusiness", intent: "vendor", icon: Building2 },
