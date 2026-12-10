@@ -75,11 +75,11 @@ export function TicketTemplateLibrary({ onUse }: { onUse: (id: string, format: T
 
   return (
     <section className="border-b border-white/10 px-4 py-4 lg:px-6" data-ticket-library="premium" aria-labelledby="premium-template-heading">
-      <style>{`@media (prefers-reduced-motion: no-preference) { .ticket-template-card { animation: ticket-card-in 240ms ease; } } @keyframes ticket-card-in { from { opacity: 0; } to { opacity: 1; } }`}</style>
+      <style>{`@media (prefers-reduced-motion: no-preference) { .ticket-template-card { animation: ticket-card-in 240ms ease; } [data-ticket-motion="glow"] { animation: ticket-glow 2.8s ease-in-out infinite; } } @keyframes ticket-card-in { from { opacity: 0; } to { opacity: 1; } } @keyframes ticket-glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }`}</style>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="premium-template-heading" className="font-serif text-xl text-white">Premium collections</h2>
-          <p className="max-w-3xl text-sm text-slate-400">{publishedCount} published templates in Celeventic Elite. {preparing.length} collections are in preparation and have no templates yet.</p>
+          <p className="max-w-3xl text-sm text-slate-400">{publishedCount} published templates across {collections.length - preparing.length} collections. {preparing.length} collections are in preparation and have no templates yet.</p>
         </div>
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-12">

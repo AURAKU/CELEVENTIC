@@ -27,6 +27,7 @@ import {
   recordVersion,
   resizeBlock,
   restackBlock,
+  readSaveResponse,
   settleSaveResult,
   shouldWriteRecovery,
   syntheticTicketContext,
@@ -215,14 +216,27 @@ describe("ticket studio model", () => {
       currentDraftId: "draft-a",
       draftIdAtStart: "draft-a",
     });
-    assert.deepEqual(settled, { clearRecovery: true, adoptDraftId: true });
+    assert.deepEqual(settled, { clearRecovery: true, adoptDraftId: true, status: "Design saved" });
     const stale = settleSaveResult({
       capturedRevision: 2,
       currentRevision: 3,
       currentDraftId: "draft-b",
       draftIdAtStart: "draft-a",
     });
-    assert.deepEqual(stale, { clearRecovery: false, adoptDraftId: false });
+    assert.deepEqual(stale, { clearRecovery: false, adoptDraftId: false, status: null });
+    const trailingAutosave = settleSaveResult({
+      capturedRevision: 4,
+      currentRevision: 4,
+      currentDraftId: "draft-a",
+      draftIdAtStart: "draft-a",
+      mode: "autosave",
+      settledRevision: 4,
+    });
+    assert.deepEqual(trailingAutosave, { clearRecovery: false, adoptDraftId: true, status: null });
+    assert.deepEqual(readSaveResponse(201, JSON.stringify({ data: { id: "draft-1" } })), { ok: true, id: "draft-1" });
+    assert.deepEqual(readSaveResponse(500, ""), { ok: false, error: "Save failed (500)" });
+    assert.deepEqual(readSaveResponse(400, JSON.stringify({ error: "Ticket design is invalid" })), { ok: false, error: "Ticket design is invalid" });
+    assert.deepEqual(readSaveResponse(500, "<html>"), { ok: false, error: "Save failed (500)" });
 
     const enqueue = createSerialQueue();
     const order: string[] = [];

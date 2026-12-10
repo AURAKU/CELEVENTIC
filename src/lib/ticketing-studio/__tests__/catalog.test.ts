@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { contrastRatio } from "@/lib/event-guide/theme";
 import type { TemplateBlock } from "@/types/template-engine";
 import {
+  ELITE_VISUAL_REVIEW,
   PHASE1_OPEN_LIMITS,
   TICKET_COLLECTIONS,
   listPremiumTemplates,
@@ -42,34 +43,64 @@ function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: num
 }
 
 describe("premium template catalog", () => {
-  it("publishes the first collection without pretending the other eleven are designed", () => {
+  it("publishes Elite, Live, and Arena and leaves the other collections empty", () => {
     assert.equal(TICKET_COLLECTIONS.length, 12);
     assert.deepEqual(TICKET_COLLECTIONS.map((collection) => collection.id), [
       "elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future",
     ]);
-    assert.equal(TICKET_COLLECTIONS.filter((collection) => collection.publication === "published").length, 1);
+    assert.deepEqual(
+      TICKET_COLLECTIONS.filter((collection) => collection.publication === "published").map((collection) => collection.id),
+      ["elite", "live", "arena"],
+    );
     const published = listPremiumTemplates().filter((template) => template.publication === "published");
-    assert.equal(published.length, 5);
-    assert.ok(published.every((template) => template.collectionId === "elite" && template.version === 1));
+    assert.equal(published.length, 15);
+    assert.equal(published.filter((template) => template.collectionId === "elite").length, 5);
+    assert.equal(published.filter((template) => template.collectionId === "live").length, 5);
+    assert.equal(published.filter((template) => template.collectionId === "arena").length, 5);
+    assert.equal(published.length * 3, 45);
+    assert.ok(published.every((template) => template.version === 1));
     assert.ok(published.every((template) => template.marketplace.payments === "not-in-this-phase" && template.marketplace.eligible));
     assert.deepEqual(PHASE1_OPEN_LIMITS.map((item) => item.status), ["open", "open", "open", "open", "open", "open"]);
+    assert.equal(ELITE_VISUAL_REVIEW.status, "open");
   });
 
   it("pages, searches, and leaves unfinished collections empty", () => {
-    const first = queryPremiumTemplates({ limit: 2, page: 1 });
-    assert.equal(first.items.length, 2);
-    assert.equal(first.pages, 3);
+    const first = queryPremiumTemplates({ limit: 4, page: 1 });
+    assert.equal(first.items.length, 4);
+    assert.equal(first.total, 15);
+    assert.equal(first.pages, 4);
     assert.equal(first.hasMore, true);
-    const last = queryPremiumTemplates({ limit: 2, page: 3 });
-    assert.equal(last.items.length, 1);
+    const last = queryPremiumTemplates({ limit: 4, page: 4 });
+    assert.equal(last.items.length, 3);
     assert.equal(last.hasMore, false);
-    assert.equal(queryPremiumTemplates({ collectionId: "live" }).total, 0);
-    assert.equal(queryPremiumTemplates({ category: "Concert" }).total, 0);
+    assert.equal(queryPremiumTemplates({ collectionId: "live" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "arena" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "cinema" }).total, 0);
+    assert.equal(queryPremiumTemplates({ category: "Concert" }).total, 5);
     assert.equal(queryPremiumTemplates({ query: "ivory salon" }).items[0]?.id, "elite-ivory-salon");
+    assert.equal(queryPremiumTemplates({ query: "neon pulse" }).items[0]?.id, "live-neon-pulse");
+    assert.equal(queryPremiumTemplates({ query: "final whistle" }).items[0]?.id, "arena-final-whistle");
     assert.equal(queryPremiumTemplates({ publication: "archived" }).total, 0);
   });
 
-  it("renders five distinct protected layouts in every format", () => {
+  it("keeps sporting templates free of a hardcoded sport", () => {
+    for (const template of listPremiumTemplates().filter((item) => item.collectionId === "arena")) {
+      for (const format of FORMATS) {
+        const snapshot = createTicketSnapshot(template.id, format);
+        for (const key of ["home", "away", "competition"]) {
+          const block = snapshot.schema.blocks.find((item) => item.key === key);
+          assert.ok(block, `${template.id} ${format} ${key}`);
+          assert.notEqual(block?.locked, true);
+          assert.equal(block?.variable, undefined);
+          assert.match(block?.content ?? "", /Home team|Away team|Competition/);
+        }
+        const encoded = JSON.stringify(snapshot.schema.blocks);
+        assert.doesNotMatch(encoded, /football|basketball|tennis|boxing|athletics/i);
+      }
+    }
+  });
+
+  it("renders every published layout in every format", () => {
     const templates = listPremiumTemplates();
     for (const format of FORMATS) {
       const signatures = new Set<string>();
@@ -120,7 +151,11 @@ describe("premium template catalog", () => {
         assert.equal(artwork?.type, "image");
         assert.equal(sponsor?.type, "logo");
         const decor = snapshot.schema.blocks.filter((block) => block.type === "frame" || block.type === "pattern_overlay").map((block) => block.key).sort().join(",");
-        signatures.add(`${template.style}:${decor}`);
+        const titleBlock = snapshot.schema.blocks.find((block) => block.key === "title");
+        signatures.add(`${decor}|${titleBlock?.y}|${artwork?.x}|${qrBox.x}|${titleBlock?.align ?? "left"}`);
+        if (template.id === "live-neon-pulse" || template.id === "live-sonic-wave") {
+          assert.ok(snapshot.schema.blocks.some((block) => block.motion === "glow"));
+        }
         const encoded = JSON.stringify(snapshot);
         assert.equal(encoded.includes("\"price\""), false);
         assert.equal(encoded.includes("admissionToken"), false);

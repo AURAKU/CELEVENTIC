@@ -1,13 +1,15 @@
 import type { TemplateBlock, TemplateSchema } from "@/types/template-engine";
 import { TICKET_COLLECTIONS } from "./collections";
+import { ARENA_TEMPLATES, arenaBlocks, arenaContrastSurface } from "./arena";
 import { ELITE_TEMPLATES, eliteBlocks, eliteContrastSurface } from "./elite";
-import { PHASE1_OPEN_LIMITS } from "./types";
+import { LIVE_TEMPLATES, liveBlocks, liveContrastSurface } from "./live";
+import { ELITE_VISUAL_REVIEW, PHASE1_OPEN_LIMITS } from "./types";
 import type { PremiumBlueprint, PremiumTemplate, TemplatePublication, TicketCollection, TicketFormatId } from "./types";
 
-export { PHASE1_OPEN_LIMITS, TICKET_COLLECTIONS };
+export { ELITE_VISUAL_REVIEW, PHASE1_OPEN_LIMITS, TICKET_COLLECTIONS };
 export type { PremiumTemplate, TemplatePublication, TicketCollection, TicketFormatId };
 
-const TEMPLATES: PremiumTemplate[] = [...ELITE_TEMPLATES];
+const TEMPLATES: PremiumTemplate[] = [...ELITE_TEMPLATES, ...LIVE_TEMPLATES, ...ARENA_TEMPLATES];
 
 export function listCollections(): TicketCollection[] {
   return TICKET_COLLECTIONS.map((collection) => ({ ...collection }));
@@ -26,7 +28,7 @@ export function isPremiumTemplateId(value: string): boolean {
 }
 
 export function premiumContrastSurface(id: string, format: TicketFormatId, blockKey: string): string | null {
-  return eliteContrastSurface(id, format, blockKey);
+  return eliteContrastSurface(id, format, blockKey) ?? liveContrastSurface(id, format, blockKey) ?? arenaContrastSurface(id, format, blockKey);
 }
 
 export interface TemplateQuery {
@@ -70,7 +72,7 @@ export function queryPremiumTemplates(input: TemplateQuery = {}) {
 
 export function premiumBlueprint(id: string, format: TicketFormatId, canvas: { width: number; height: number }): PremiumBlueprint | null {
   const template = findPremiumTemplate(id);
-  const blocks = eliteBlocks(id, format, canvas);
+  const blocks = eliteBlocks(id, format, canvas) ?? liveBlocks(id, format, canvas) ?? arenaBlocks(id, format, canvas);
   if (!template || !blocks) return null;
   return { template, blocks };
 }

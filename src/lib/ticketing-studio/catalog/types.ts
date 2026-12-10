@@ -60,3 +60,6 @@ export const PHASE1_OPEN_LIMITS = [
   { id: "postgresql-concurrency", status: "open" },
   { id: "qa-login-cleanup", status: "open" },
 ] as const;
+
+/** Elite layouts are published, and they still need an independent visual review. */
+export const ELITE_VISUAL_REVIEW = { id: "elite-independent-visual-review", status: "open" } as const;

@@ -25,6 +25,7 @@ import {
   shouldWriteRecovery,
   nudgeBlock,
   patchBlock,
+  readSaveResponse,
   readTicketDesignDocument,
   recordVersion,
   removeBlock,
@@ -42,7 +43,7 @@ import {
 } from "@/lib/ticketing-studio/model";
 
 const RECOVERY_KEY = "celeventic-ticket-studio-recovery";
-const FONTS = ["Inter", "Playfair Display", "Cinzel", "Cormorant Garamond"];
+const FONTS = ["Inter", "Oswald", "Playfair Display", "Cinzel", "Cormorant Garamond"];
 const SAMPLE = syntheticTicketContext();
 const VERSION_PAGE_SIZE = 5;
 const controlButton =
@@ -101,7 +102,13 @@ export function TicketStudioEditor() {
   const draftIdRef = useRef<string | null>(null);
   const versionsRef = useRef<TicketDesignVersion[]>([]);
   const saveQueue = useRef(createSerialQueue());
+  const autosaveEpoch = useRef(0);
+  const settledRevision = useRef(0);
   const snapshot = history.present;
+  const snapshotRef = useRef(snapshot);
+  const nameRef = useRef(name);
+  snapshotRef.current = snapshot;
+  nameRef.current = name;
   const selected = snapshot.schema.blocks.find((block) => block.id === selectedId) ?? null;
 
   const markDirty = useCallback(() => {
@@ -219,11 +226,13 @@ export function TicketStudioEditor() {
   }, [snapshot.format]);
 
   const persist = useCallback(async (mode: "autosave" | "explicit") => {
-    const savedName = name;
-    const savedSnapshot = snapshot;
+    if (mode === "explicit") autosaveEpoch.current += 1;
+    const savedName = nameRef.current;
+    const savedSnapshot = snapshotRef.current;
     const saveRevision = revision.current;
     const idAtStart = draftIdRef.current;
     return saveQueue.current(async () => {
+      if (mode === "autosave" && saveRevision <= settledRevision.current) return;
       const nextVersions = mode === "explicit" ? recordVersion(versionsRef.current, savedSnapshot, "Saved design") : versionsRef.current;
       const document = documentFrom(savedName, savedSnapshot, nextVersions);
       setStatus(mode === "explicit" ? "Saving design" : "Autosaving");
@@ -232,39 +241,44 @@ export function TicketStudioEditor() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ document }),
       });
-      const body = await response.json();
-      if (!response.ok) {
+      const parsed = readSaveResponse(response.status, await response.text());
+      if (!parsed.ok) {
         if (revision.current === saveRevision) setStatus("Save failed");
-        throw new Error(body.error ?? "Save failed");
+        throw new Error(parsed.error);
       }
       const settlement = settleSaveResult({
         capturedRevision: saveRevision,
         currentRevision: revision.current,
         currentDraftId: draftIdRef.current,
         draftIdAtStart: idAtStart,
+        mode,
+        settledRevision: settledRevision.current,
       });
       if (mode === "explicit" && settlement.adoptDraftId) {
         versionsRef.current = nextVersions;
         setVersions(nextVersions);
       }
       if (settlement.adoptDraftId) {
-        draftIdRef.current = body.data.id;
-        setDraftId(body.data.id);
+        draftIdRef.current = parsed.id;
+        setDraftId(parsed.id);
       }
-      if (settlement.clearRecovery) {
+      if (settlement.clearRecovery && settlement.status) {
         dirty.current = false;
         saveRetries.current = 0;
+        settledRevision.current = saveRevision;
         window.localStorage.removeItem(RECOVERY_KEY);
-        setStatus(mode === "explicit" ? "Design saved" : "Autosaved");
+        setStatus(settlement.status);
         setError(null);
         if (mode === "explicit") void loadDrafts(1, false);
       }
     });
-  }, [loadDrafts, name, snapshot]);
+  }, [loadDrafts]);
 
   useEffect(() => {
     if (!dirty.current) return;
+    const epoch = autosaveEpoch.current;
     const timer = window.setTimeout(() => {
+      if (epoch !== autosaveEpoch.current) return;
       void persist("autosave").catch((cause) => {
         setError(cause instanceof Error ? cause.message : "Autosave failed");
         if (saveRetries.current < 2) {
@@ -325,6 +339,7 @@ export function TicketStudioEditor() {
     setHistory(historyInit(document.snapshot));
     setVersions(document.versions);
     versionsRef.current = document.versions;
+    nameRef.current = document.name;
     setName(document.name);
     draftIdRef.current = body.data.id;
     setDraftId(body.data.id);
@@ -338,7 +353,9 @@ export function TicketStudioEditor() {
     window.localStorage.removeItem(RECOVERY_KEY);
     setHistory(historyInit(recovery.snapshot));
     setVersions(recovery.versions ?? []);
-    setName(recovery.name || "Recovered ticket");
+    const recoveredName = recovery.name || "Recovered ticket";
+    nameRef.current = recoveredName;
+    setName(recoveredName);
     setDraftId(recovery.draftId);
     setRecovery(null);
     markDirty();
@@ -346,19 +363,27 @@ export function TicketStudioEditor() {
   }
 
   function chooseTemplate(kind: TicketTemplateKind, format?: TicketFormat) {
+    draftIdRef.current = null;
+    setDraftId(null);
+    versionsRef.current = [];
+    setVersions([]);
     const next = createTicketSnapshot(kind, format ?? snapshot.format);
     commit(next);
     const premium = findPremiumTemplate(kind);
     const starter = TICKET_TEMPLATES.find((item) => item.id === kind);
-    setName(premium ? premium.title : `${starter?.label ?? "Ticket"} ticket`);
+    const nextName = premium ? premium.title : `${starter?.label ?? "Ticket"} ticket`;
+    nameRef.current = nextName;
+    setName(nextName);
     setSelectedId(null);
   }
 
   function duplicateDesign() {
     draftIdRef.current = null;
     setDraftId(null);
-    const base = name.replace(/^Copy of /, "");
-    setName(`Copy of ${base}`.slice(0, 120));
+    const base = nameRef.current.replace(/^Copy of /, "");
+    const nextName = `Copy of ${base}`.slice(0, 120);
+    nameRef.current = nextName;
+    setName(nextName);
     markDirty();
     setStatus("Duplicated as a new design");
   }
@@ -367,7 +392,7 @@ export function TicketStudioEditor() {
 
   return (
     <div data-ticket-studio="editor" className="min-h-screen bg-slate-950 text-slate-100">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600&family=Playfair+Display:wght@600&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600&family=Oswald:wght@600&family=Playfair+Display:wght@600&display=swap" />
       <header className="border-b border-white/10 px-4 py-4 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -436,7 +461,7 @@ export function TicketStudioEditor() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label className="text-sm text-slate-300">
               Design name
-              <input aria-label="Design name" className="ml-2 min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" value={name} onChange={(event) => { markDirty(); setName(event.target.value); }} />
+              <input aria-label="Design name" className="ml-2 min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" value={name} onChange={(event) => { nameRef.current = event.target.value; markDirty(); setName(event.target.value); }} />
             </label>
             <p className="text-xs text-slate-400">{preview ? "Sample render with synthetic holder data" : "Drag, resize, and select on the canvas"}</p>
           </div>
@@ -606,6 +631,20 @@ function Inspector(props: {
             <label className="flex items-center justify-between">Color
               <input aria-label="Text color" type="color" value={props.selected.color ?? "#ffffff"} onChange={(event) => props.onPatch({ color: event.target.value })} />
             </label>
+          </div>
+        ) : null}
+        {props.selected && (props.selected.type === "image" || props.selected.type === "logo") && !props.selected.locked ? (
+          <div className="mt-2">
+            <ImageUploadCropper
+              label={props.selected.type === "logo" ? "Logo image" : "Image"}
+              tone="dark"
+              previewUrl={props.selected.content}
+              readyLabel="Image ready"
+              onUploaded={(result) => props.onPatch({ content: result.url })}
+              onClear={() => props.onPatch({ content: "" })}
+              onError={props.onImageError}
+              enableCamera
+            />
           </div>
         ) : null}
         {props.selected && (props.selected.type === "image" || props.selected.type === "logo" || props.selected.type === "frame" || props.selected.type === "divider" || props.selected.type === "pattern_overlay") ? (

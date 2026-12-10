@@ -16,7 +16,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Live",
     description: "Concerts, musicians, and live performances.",
     category: "Concert",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "arena",
@@ -24,7 +24,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Arena",
     description: "Sports, stadiums, and tournaments.",
     category: "Sports",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "cinema",

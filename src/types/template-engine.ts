@@ -37,6 +37,8 @@ export interface TemplateBlock {
   radius?: number;
   opacity?: number;
   borderWidth?: number;
+  /** Decorative motion. The canvas runs it only when the user allows motion. */
+  motion?: "glow";
   /** Ticket studio locks admission placeholders and the QR payload. */
   locked?: boolean;
 }

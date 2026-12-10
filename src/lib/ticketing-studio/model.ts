@@ -474,11 +474,38 @@ export function settleSaveResult(input: {
   currentRevision: number;
   currentDraftId: string | null;
   draftIdAtStart: string | null;
-}): { clearRecovery: boolean; adoptDraftId: boolean } {
+  mode?: "autosave" | "explicit";
+  /** Revision last announced as saved. A later autosave of that same edit must not replace the explicit status. */
+  settledRevision?: number;
+}): { clearRecovery: boolean; adoptDraftId: boolean; status: "Design saved" | "Autosaved" | null } {
+  const mode = input.mode ?? "explicit";
+  const alreadySettled = mode === "autosave" && input.settledRevision != null && input.capturedRevision <= input.settledRevision;
+  const current = input.capturedRevision === input.currentRevision && !alreadySettled;
   return {
-    clearRecovery: input.capturedRevision === input.currentRevision,
+    clearRecovery: current,
     adoptDraftId: input.currentDraftId === input.draftIdAtStart,
+    status: current ? (mode === "explicit" ? "Design saved" : "Autosaved") : null,
   };
+}
+
+/** Read a draft save response without throwing when the server returns an empty or non-JSON body. */
+export function readSaveResponse(status: number, raw: string): { ok: true; id: string } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  let body: { error?: unknown; data?: { id?: unknown } } | null = null;
+  if (trimmed) {
+    try {
+      body = JSON.parse(trimmed) as { error?: unknown; data?: { id?: unknown } };
+    } catch {
+      body = null;
+    }
+  }
+  if (status < 200 || status >= 300 || !body) {
+    const message = body && typeof body.error === "string" && body.error.trim() ? body.error : `Save failed (${status})`;
+    return { ok: false, error: message };
+  }
+  const id = body.data?.id;
+  if (typeof id !== "string" || !id.trim()) return { ok: false, error: "Save failed" };
+  return { ok: true, id };
 }
 
 export function createSerialQueue() {

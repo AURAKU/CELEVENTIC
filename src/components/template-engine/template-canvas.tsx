@@ -254,6 +254,7 @@ export function TemplateCanvas({
               key={block.id}
               {...blockA11y(block, isSelected)}
               onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
+              data-ticket-motion={block.motion}
               style={{
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
