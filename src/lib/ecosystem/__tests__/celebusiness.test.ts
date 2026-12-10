@@ -5,6 +5,7 @@ import { getEcosystemProduct } from "../brand-registry";
 import {
   CELEBUSINESS_DASHBOARD_PATH,
   CELEBUSINESS_MERCHANT_OPERATION,
+  CELEBUSINESS_ONBOARDING_PATH,
   CELEBUSINESS_OPERATIONS_PATH,
   celebusinessCopy,
   celebusinessPlaceholdersMatch,
@@ -20,6 +21,7 @@ describe("CeleBusiness vendor operations", () => {
     assert.equal(product.primaryRoute, CELEBUSINESS_DASHBOARD_PATH);
     assert.equal(product.internalNamespace, "vendor-os");
     assert.equal(CELEBUSINESS_OPERATIONS_PATH, "/dashboard/vendor-portal");
+    assert.equal(CELEBUSINESS_ONBOARDING_PATH, "/vendor/onboarding");
   });
 
   it("names one vendor-owned booking status write and does not collect money", () => {

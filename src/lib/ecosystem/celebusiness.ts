@@ -22,6 +22,7 @@ export const CELEBUSINESS_MERCHANT_OPERATION = {
 export const CELEBUSINESS_PRODUCT_NAME = "CeleBusiness";
 export const CELEBUSINESS_DASHBOARD_PATH = "/dashboard/celebusiness";
 export const CELEBUSINESS_OPERATIONS_PATH = "/dashboard/vendor-portal";
+export const CELEBUSINESS_ONBOARDING_PATH = "/vendor/onboarding";
 export const CELEBUSINESS_MARKETPLACE_PATH = "/marketplace";
 
 const COPY = {
@@ -36,6 +37,14 @@ const COPY = {
     marketplace: "Browse the marketplace",
     previewOn: "Preview is on. Operations still use the vendor portal.",
     previewOff: "The extra preview is off. Existing vendor operations stay available.",
+    recordsHeading: "Your commercial records",
+    noVendor:
+      "You do not have a vendor profile yet. This page does not create one. Bookings and services appear after vendor onboarding.",
+    noBookings: "No bookings are stored for this vendor yet.",
+    activeServices: "Active services",
+    openOnboarding: "Open vendor onboarding",
+    recordsError: "Vendor records could not be read.",
+    bookingsHeading: "Latest bookings",
   },
   fr: {
     intro:
@@ -48,6 +57,14 @@ const COPY = {
     marketplace: "Parcourir la marketplace",
     previewOn: "L'aperçu est activé. Les opérations utilisent toujours le portail prestataire.",
     previewOff: "L'aperçu supplémentaire est désactivé. Les opérations prestataire existantes restent disponibles.",
+    recordsHeading: "Vos enregistrements commerciaux",
+    noVendor:
+      "Vous n'avez pas encore de profil prestataire. Cette page n'en crée pas. Les réservations et services apparaissent après l'inscription prestataire.",
+    noBookings: "Aucune réservation n'est enregistrée pour ce prestataire.",
+    activeServices: "Services actifs",
+    openOnboarding: "Ouvrir l'inscription prestataire",
+    recordsError: "Les enregistrements prestataire n'ont pas pu être lus.",
+    bookingsHeading: "Dernières réservations",
   },
   zh: {
     intro: "CeleBusiness 的商户操作就是现有的服务商门户：资料、作品集、预订和报价。",
@@ -57,6 +74,13 @@ const COPY = {
     marketplace: "浏览市集",
     previewOn: "预览已开启。操作仍使用服务商门户。",
     previewOff: "额外预览已关闭。现有服务商操作仍然可用。",
+    recordsHeading: "你的商业记录",
+    noVendor: "你还没有服务商资料。此页面不会创建资料。完成服务商注册后才会显示预订和服务。",
+    noBookings: "该服务商还没有已保存的预订。",
+    activeServices: "有效服务",
+    openOnboarding: "打开服务商注册",
+    recordsError: "无法读取服务商记录。",
+    bookingsHeading: "最近的预订",
   },
 } as const;
 
