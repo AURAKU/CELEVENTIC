@@ -48,6 +48,20 @@ These are not implementation gaps that another local commit can close:
 - Paystack sandbox settlement, private GitHub remote, production deploy authorization, and production database migration.
 - The CeleRewards and CeleFind SQL files are in the repo and have not been applied to production.
 
+## Invitation experience standard
+
+Stable IDs for the 10 Dec 2026 invitation, thumbnail, and sound directive. A row is not visual acceptance.
+
+| ID | Requirement | Evidence | Status | Remaining gap |
+|---|---|---|---|---|
+| INV-DNA-001 | Creative identity is recorded per catalogue SKU | `template-creative-registry.ts` fingerprints universe, opening, type, motion, and audio. | PARTIAL | Rendered comparison of every template is not done. |
+| INV-AUD-001 | No two catalogue defaults share one recording | `sound-dna.ts` keeps one owner per canonical recording. Other SKUs resolve silent. Organizer-selected audio still plays. | PARTIAL | Unique licensed replacements for the silent SKUs are not sourced. |
+| INV-AUD-002 | Memorial defaults stay off cheerful tracks | Funeral rows in `CATALOG_MUSIC_IDENTITY` still exclude party, jazz, and celebration files. | VERIFIED | Verification is the catalogue map, not a listening test. |
+| INV-PUB-001 | Publication needs human fidelity review | `evaluateCataloguePublication` can block duplicate audio and weak creative fingerprints. It reports that automation does not prove fidelity. | PARTIAL | The admin save path does not call the gate yet. |
+| INV-ADM-001 | Reviewers can compare two templates | `/admin/invitation-templates/compare` shows concept, opening, type, motion, recording, and shared-recording owners. | IMPLEMENTED — UNVERIFIED | No browser pass of the admin page in this session. |
+| INV-THM-001 | Thumbnail, preview, and guest view are one revision | Existing poster and preview routes remain. | MISSING | No new thumbnail was published. Misleading promotional art was not added. |
+| INV-LIVE-001 | Published customer invitations stay unchanged | Edwin, Kojo & Fafa, and Femmora asset modules were not edited. Catalogue silence applies only when no event or order track is selected. | PARTIAL | Live guest playback was not re-opened on the public domain. |
+
 ## Missing specification
 
 The 10 Dec 2026 directive names full commercial products. Where an older document still says implementation is not authorized, sandbox work may continue and live activation may not. No separate founder document was found for payroll rules, reward-funding rates, loyalty tier thresholds, or cross-border fee schedules. Those numbers must not be invented.

@@ -57,40 +57,20 @@ describe("catalogue theme-matched media", () => {
     assert.equal((preview.event.coverImageUrl ?? "").includes("1454165804606"), false);
   });
 
-  it("each browse template resolves themed DNA music", () => {
+  it("browse templates keep a unique recording or stay silent", () => {
+    const heard = new Map<string, string>();
     for (const template of getBrowseCatalogTemplates()) {
       const design = enrichDesignWithExperienceDNA(
         getDefaultDesignConfig(template.slug) ?? getDefaultDesignConfig(template.layoutSlug)
       );
       const music = resolveInvitationMusic({ design, catalogSlug: template.slug }).musicSelection;
-      assert.ok(music?.url, `missing music for ${template.slug}`);
-      assert.ok(music?.title, `missing music title for ${template.slug}`);
-    }
-  });
-
-  it("browse templates never share the same music recording window", () => {
-    const windows: Array<{ slug: string; key: string; start: number; end: number }> = [];
-    for (const template of getBrowseCatalogTemplates()) {
-      const design = enrichDesignWithExperienceDNA(
-        getDefaultDesignConfig(template.slug) ?? getDefaultDesignConfig(template.layoutSlug)
-      );
-      const music = resolveInvitationMusic({ design, catalogSlug: template.slug }).musicSelection;
-      assert.ok(music?.url, `missing music for ${template.slug}`);
+      if (!music?.url) continue;
       const canon = music.url.includes("/templates/")
         ? music.url
         : canonicalBundledMusicFile(music.url);
-      const start = music.startSec ?? 0;
-      const end = music.endSec ?? start + 60;
-      for (const prior of windows) {
-        if (prior.key !== canon) continue;
-        const overlaps = start < prior.end && end > prior.start;
-        assert.equal(
-          overlaps,
-          false,
-          `music ${canon} overlaps for ${prior.slug} (${prior.start}-${prior.end}) and ${template.slug} (${start}-${end})`
-        );
-      }
-      windows.push({ slug: template.slug, key: canon, start, end });
+      const prior = heard.get(canon);
+      assert.equal(prior, undefined, `${template.slug} repeats ${canon}, already used by ${prior}`);
+      heard.set(canon, template.slug);
     }
   });
 
@@ -103,8 +83,8 @@ describe("catalogue theme-matched media", () => {
         getDefaultDesignConfig(template.slug) ?? getDefaultDesignConfig(template.layoutSlug)
       );
       const music = resolveInvitationMusic({ design, catalogSlug: template.slug }).musicSelection;
-      assert.ok(music?.url, `missing music for ${template.slug}`);
-      const file = (music.url.match(/\/music\/([^/?#]+)/)?.[1] ?? music.url).toLowerCase();
+      if (!music?.url) continue;
+      const file = canonicalBundledMusicFile(music.url);
       const prior = files.get(file);
       assert.equal(
         prior,

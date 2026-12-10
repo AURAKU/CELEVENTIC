@@ -116,6 +116,10 @@ export function resolveInvitationMusic(input: ResolveInvitationMusicInput): Reso
     return { musicSelection: dnaMusic, hasMusic: true };
   }
 
+  if (input.catalogSlug) {
+    return { musicSelection: null, hasMusic: false };
+  }
+
   const fallback = buildMusicSelectionForLayout("classic-gold");
   return { musicSelection: fallback, hasMusic: true };
 }
