@@ -5,7 +5,7 @@ Updated: 10 Dec 2026 — integration branch. Continue from the commits below. Do
 ## Current
 
 - Landing visual refinement is committed. Icon registry `83d52468` stays unmerged until independent visual approval.
-- CelePocket is the only intelligence product. CeleAI ids remain as compatibility.
+- CelePocket is the only intelligence product. Signed-in memory, tasks, and the local calendar work without the preview flag. A due or reminder time writes a private local calendar block. Conversation, live voice, autonomous actions, and external calendars stay off. CeleAI ids remain as compatibility.
 - CelePay is the fintech product. CeleWallet is its ledger and redirects to `/dashboard/celepay`. Live-money flags stay off.
 - CelePalm is a gated CeleYou biometric beside NFC and QR.
 - CeleBusiness opens the existing vendor portal. Payroll and merchant collection stay gated.

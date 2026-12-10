@@ -72,7 +72,11 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
     setDueLocal("");
     setRemindLocal("");
     setRecurWeekly(false);
-    setStatus("Task saved. Calendar/email connections remain CP-4/CP-5 — not simulated.");
+    setStatus(
+      dueLocal || remindLocal
+        ? "Task saved on your local calendar. Google and Microsoft stay disconnected."
+        : "Task saved. Add a due time to place it on your local calendar."
+    );
     await load();
   }
 

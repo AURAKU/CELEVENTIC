@@ -42,6 +42,11 @@ export const CELEPOCKET_COPY = {
     fr: "Aperçu restreint",
     zh: "预览未开启",
   },
+  localReady: {
+    en: "Memory, tasks, and the local calendar are available. Conversation, live voice, and autonomous actions stay off.",
+    fr: "La mémoire, les tâches et le calendrier local sont disponibles. La conversation, la voix en direct et les actions autonomes restent désactivées.",
+    zh: "记忆、任务和本地日历可用。对话、实时语音和自主操作仍然关闭。",
+  },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
 export type CelePocketCopyKey = keyof typeof CELEPOCKET_COPY;

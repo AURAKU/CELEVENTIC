@@ -1,20 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
-import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { celePocketTaskService } from "@/services/celepocket/task.service";
 
 export const dynamic = "force-dynamic";
-
-function gate() {
-  if (!isEcosystemFeatureEnabled("celeaiPreview")) {
-    return NextResponse.json(
-      { error: "CelePocket preview is not enabled for this environment" },
-      { status: 403 }
-    );
-  }
-  return null;
-}
 
 const createSchema = z.object({
   title: z.string().min(1).max(200),
@@ -30,8 +19,6 @@ const createSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const blocked = gate();
-  if (blocked) return blocked;
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -54,8 +41,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const blocked = gate();
-  if (blocked) return blocked;
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

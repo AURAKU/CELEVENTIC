@@ -1,22 +1,32 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
-import { CelePocketGatedNotice } from "@/components/celepocket/celepocket-product-mark";
+import { CelePocketProductMark } from "@/components/celepocket/celepocket-product-mark";
+import { celepocketCopy } from "@/lib/ecosystem/celepocket-identity";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { CelePocketOnboardingClient } from "./celepocket-onboarding-client";
 
 export const dynamic = "force-dynamic";
 
 /**
- * CelePocket CP-1–3 — identity, memory/privacy, and personal tasks (preview-gated).
- * No autonomous tool execution. Preview flag required.
+ * CelePocket local memory, tasks, and calendar for the signed-in account.
+ * Conversation, live voice, and autonomous actions stay off.
  */
 export default async function CelePocketPage() {
   const session = await getSession();
   if (!session?.user?.id) redirect("/auth/login?callbackUrl=/dashboard/celepocket");
 
-  if (!isEcosystemFeatureEnabled("celeaiPreview")) {
-    return <CelePocketGatedNotice />;
-  }
+  const preview = isEcosystemFeatureEnabled("celeaiPreview");
+  const { locale } = await getSafeServerI18nState();
 
-  return <CelePocketOnboardingClient />;
+  return (
+    <div className="space-y-4">
+      {preview ? null : (
+        <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+          <CelePocketProductMark detail={celepocketCopy("localReady", locale)} />
+        </div>
+      )}
+      <CelePocketOnboardingClient />
+    </div>
+  );
 }

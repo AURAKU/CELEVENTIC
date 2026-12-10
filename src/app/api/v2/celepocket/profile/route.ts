@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { celepocketApiProduct } from "@/lib/ecosystem/celepocket-identity";
 
 export const dynamic = "force-dynamic";
@@ -23,19 +22,6 @@ const patchSchema = z.object({
   trustJson: z.record(z.unknown()).optional(),
   completeOnboarding: z.boolean().optional(),
 });
-
-function gate() {
-  if (!isEcosystemFeatureEnabled("celeaiPreview")) {
-    return NextResponse.json(
-      {
-        error: "CelePocket preview is not enabled for this environment",
-        product: celepocketApiProduct("en"),
-      },
-      { status: 403 }
-    );
-  }
-  return null;
-}
 
 function parseJson(raw: string | null | undefined): Record<string, unknown> {
   try {
@@ -90,8 +76,6 @@ function serializeProfile(profile: {
 }
 
 export async function GET() {
-  const blocked = gate();
-  if (blocked) return blocked;
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -106,8 +90,6 @@ export async function GET() {
 }
 
 export async function PUT(req: Request) {
-  const blocked = gate();
-  if (blocked) return blocked;
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

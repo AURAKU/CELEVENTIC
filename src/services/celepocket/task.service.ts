@@ -1,9 +1,28 @@
 import { prisma } from "@/lib/prisma";
+import { celePocketCalendarService } from "@/services/celepocket/calendar.service";
 import { parseRecurrenceJson } from "@/services/celepocket/recurrence";
 
 export type TaskPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 export type TaskStatus = "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED";
 export type PlanningHorizon = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+
+/** Local calendar block for a task. External providers are not contacted. */
+export function taskScheduleWindow(
+  dueAt: Date | null | undefined,
+  remindAt: Date | null | undefined
+): { startsAt: Date; endsAt: Date } | null {
+  const startsAt = remindAt ?? dueAt ?? null;
+  if (!startsAt) return null;
+  const due = dueAt ?? null;
+  let endsAt =
+    due && due.getTime() > startsAt.getTime()
+      ? due
+      : new Date(startsAt.getTime() + 30 * 60 * 1000);
+  if (endsAt.getTime() <= startsAt.getTime()) {
+    endsAt = new Date(startsAt.getTime() + 30 * 60 * 1000);
+  }
+  return { startsAt, endsAt };
+}
 
 function normalizeRecurrence(raw: string | null): string | null {
   if (raw === null || raw === "") return null;
@@ -89,7 +108,7 @@ export class CelePocketTaskService {
       if (!parent) throw new Error("Parent task not found");
     }
 
-    return prisma.celePocketTask.create({
+    const created = await prisma.celePocketTask.create({
       data: {
         userId,
         title: input.title.trim(),
@@ -106,6 +125,28 @@ export class CelePocketTaskService {
         parentTaskId: input.parentTaskId ?? null,
         idempotencyKey: input.idempotencyKey ?? null,
       },
+    });
+    await this.scheduleLocalBlock(userId, created);
+    return created;
+  }
+
+  /** Writes a private local calendar block. Does not call Google or Microsoft. */
+  async scheduleLocalBlock(
+    userId: string,
+    task: { id: string; title: string; notes: string | null; dueAt: Date | null; remindAt: Date | null; timezone: string }
+  ) {
+    const window = taskScheduleWindow(task.dueAt, task.remindAt);
+    if (!window) return null;
+    return celePocketCalendarService.createEvent(userId, {
+      title: task.title,
+      kind: "APPOINTMENT",
+      notes: task.notes ?? undefined,
+      startsAt: window.startsAt,
+      endsAt: window.endsAt,
+      timezone: task.timezone,
+      linkedTaskId: task.id,
+      privacy: "PRIVATE",
+      idempotencyKey: `task-block-${task.id}`,
     });
   }
 

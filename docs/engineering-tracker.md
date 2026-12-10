@@ -51,6 +51,10 @@ Protected sqlite counts stayed unchanged across the same 26 tables. `prisma/inte
 
 CeleFind now has an authenticated dashboard at `/dashboard/celefind`. A standard passive card reports NFC and QR as verified and GPS, Bluetooth, and Find My as unsupported. The preview flag stays off. No location is invented.
 
+A dirty working tree once reverted the committed CeleBusiness route and the landing guest buttons. Those files were restored from git rather than rewritten. `committed-surfaces.test.ts` checks the product routes so a later edit that drops them fails the suite. Inspect a diff before discarding another agent's uncommitted work.
+
+CelePocket memory, tasks, and the local calendar are available to a signed-in account without the preview flag. A task with a due or reminder time writes a private local calendar block. Conversation, live voice, autonomous actions, and external calendar connections stay off.
+
 ## Open limitations
 
 - Phase 1 still open: real-device-touch, live-camera, gallery-drop-after-upload, two-browser-sessions, postgresql-concurrency.
