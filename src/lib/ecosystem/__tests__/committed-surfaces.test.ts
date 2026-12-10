@@ -5,6 +5,7 @@ import { CELEBUSINESS_OPERATIONS_PATH } from "../celebusiness";
 import { CELEFIND_DASHBOARD_PATH } from "../celefind";
 import { CELEREWARDS_DASHBOARD_PATH } from "../celerewards";
 import { CELEPAY_CANONICAL_DASHBOARD_PATH } from "@/lib/fintech/celepay-wallet";
+import { CELEPASS_DASHBOARD_PATH, CELEPASS_PRODUCT_ID } from "../celepass";
 import { LANDING_DIRECTORY } from "@/components/landing/service-catalog";
 
 describe("Committed product surfaces stay in place", () => {
@@ -15,6 +16,9 @@ describe("Committed product surfaces stay in place", () => {
     assert.equal(getEcosystemProduct("celerewards").primaryRoute, CELEREWARDS_DASHBOARD_PATH);
     assert.equal(getEcosystemProduct("celepay").primaryRoute, CELEPAY_CANONICAL_DASHBOARD_PATH);
     assert.equal(getEcosystemProduct("celeai").primaryRoute, "/dashboard/celepocket");
+    assert.equal(getEcosystemProduct("celepass").id, CELEPASS_PRODUCT_ID);
+    assert.equal(getEcosystemProduct("celepass").primaryRoute, CELEPASS_DASHBOARD_PATH);
+    assert.equal(CELEPASS_DASHBOARD_PATH, "/dashboard/tickets");
   });
 
   it("keeps CeleWallet and CelePalm off the public upcoming directory", () => {

@@ -23,6 +23,7 @@ import {
   ticketReservationTtlMs,
 } from "@/lib/tickets/lifecycle";
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
+import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 
 const TICKET_TX = { maxWait: 10_000, timeout: 10_000 } as const;
 const purchaseGates = new Map<string, Promise<unknown>>();
@@ -474,6 +475,11 @@ export class TicketService {
       }
       return tx.ticketOrder.findUniqueOrThrow({ where: { id: orderId } });
     });
+  }
+
+  /** Stored CelePass admission for a ticket this user owns. Does not mint a QR. */
+  readCelePassAdmission(userId: string, ticketId: string) {
+    return loadOwnedCelePassAdmission(userId, ticketId);
   }
 
   async expireStalePendingOrders(now = new Date()) {
