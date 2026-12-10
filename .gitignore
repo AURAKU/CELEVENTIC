@@ -107,3 +107,6 @@ public/uploads/**
 .celeventic-build-meta.json
 
 .next-gate/
+
+# Local CelePalm consent ledger (user id, policy version, timestamps only).
+/.data/
