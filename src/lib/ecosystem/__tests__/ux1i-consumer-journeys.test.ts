@@ -6,7 +6,7 @@ import { DISCOVER_CATALOG, YOU_HUB_LINKS } from "../shell-catalog";
 import { MOBILE_TAB_ROUTES } from "../../../../packages/contracts/src/navigation";
 
 describe("UX-1I authenticated consumer journey contracts", () => {
-  it("launcher exposes navigable CeleMe, CeleWallet and CelePocket routes", () => {
+  it("launcher exposes navigable CeleMe, CelePay and CelePocket routes", () => {
     const items = buildAppLauncherItems({
       NODE_ENV: "development",
       NEXT_PUBLIC_ECOSYSTEM_SANDBOX_WALLET: "true",
@@ -16,7 +16,7 @@ describe("UX-1I authenticated consumer journey contracts", () => {
     const pocket = items.find((i) => i.id === "celeai");
     assert.ok(celeme?.navigable);
     assert.ok(celeme?.href.includes("/dashboard/messages"));
-    assert.ok(wallet?.navigable);
+    assert.equal(wallet, undefined);
     assert.ok(pocket?.navigable, "CelePocket route must open (gated UI, not dead tile)");
     assert.equal(pocket?.href, "/dashboard/celepocket");
     const pay = items.find((i) => i.id === "celepay");

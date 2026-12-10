@@ -313,7 +313,7 @@ export function IntelligentHomeDock({
             </div>
           ) : (
             <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-              Set up your CeleYou digital identity card to share via QR or passive NFC.
+              Set up your CeleYou digital identity card to share via QR or passive NFC. CelePalm stays gated.
             </p>
           )}
         </div>
@@ -336,7 +336,7 @@ export function IntelligentHomeDock({
           <div className="flex flex-wrap gap-2">
             <EcosystemStatusBadge tone="gated">
               <Wallet className="h-3 w-3" aria-hidden="true" />
-              CeleWallet: {featureFlags.sandboxWallet ? "Sandbox" : "Restricted"}
+              CelePay wallet: {featureFlags.sandboxWallet ? "Sandbox" : "Restricted"}
             </EcosystemStatusBadge>
             <EcosystemStatusBadge tone="gated">
               <Sparkles className="h-3 w-3" aria-hidden="true" />

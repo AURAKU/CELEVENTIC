@@ -77,7 +77,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou",
     title: "CeleYou",
-    description: "Digital identity and business cards",
+    description: "Digital identity, NFC, QR, and CelePalm",
     webPath: "/dashboard/business-card",
   },
   {
@@ -87,16 +87,16 @@ export const YOU_HUB_LINKS = [
     webPath: "/dashboard/business-card/nfc",
   },
   {
-    id: "celewallet",
-    title: "CeleWallet",
-    description: "Balances and transfers",
-    webPath: "/dashboard/celewallet",
-  },
-  {
     id: "celepay",
     title: "CelePay",
-    description: "Payment readiness (gated)",
+    description: "Wallet and payments (gated)",
     webPath: "/dashboard/celepay",
+  },
+  {
+    id: "celeyou-palm",
+    title: "CelePalm",
+    description: "Biometric feature of CeleYou. Enrollment stays gated.",
+    webPath: "/dashboard/celeid/celepalm",
   },
   {
     id: "celeme",

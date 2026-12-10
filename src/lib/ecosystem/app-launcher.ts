@@ -83,7 +83,6 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
 const LAUNCHER_PRODUCT_ORDER: readonly EcosystemProductId[] = [
   "celeyou",
   "celeme",
-  "celewallet",
   "celepay",
   "celeai", // legacy id; public name is CelePocket, preview-gated
   "celefind",
@@ -243,21 +242,21 @@ export function financialQuickActions(flags: Record<EcosystemFeatureKey, boolean
     {
       id: "pay",
       label: "Pay",
-      href: payOn ? "/dashboard/scan?mode=pay" : "/dashboard/celewallet",
+      href: payOn ? "/dashboard/scan?mode=pay" : "/dashboard/celepay",
       enabled: payOn || walletOn,
-      reason: payOn || walletOn ? undefined : "Payments open when CelePay sandbox is enabled",
+      reason: payOn || walletOn ? undefined : "Payments open when the CelePay sandbox is enabled",
     },
     {
       id: "receive",
       label: "Receive",
-      href: walletOn ? "/dashboard/celewallet?action=receive" : "/dashboard/celewallet",
+      href: walletOn ? "/dashboard/celepay?action=receive" : "/dashboard/celepay",
       enabled: walletOn,
-      reason: walletOn ? undefined : "Receive QR requires CeleWallet sandbox",
+      reason: walletOn ? undefined : "Receive QR opens when the CelePay sandbox is enabled",
     },
     {
       id: "wallet",
       label: "Wallet",
-      href: "/dashboard/celewallet",
+      href: "/dashboard/celepay",
       enabled: true, // always open — page shows readiness/restricted states
     },
   ];
