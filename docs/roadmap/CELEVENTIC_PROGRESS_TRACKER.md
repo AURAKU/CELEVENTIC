@@ -6,7 +6,8 @@ Updated: 10 Dec 2026 — integration branch. Continue from the commits below. Do
 
 Integration HEAD records the local product behavior below. Do not rebuild these surfaces.
 
-- Landing visual refinement is committed. Icon registry `83d52468` stays unmerged until independent visual approval.
+- Landing visual refinement is committed. Marketplace, Vendors, and Venues open the marketplace with their filter. CelePay, CelePocket, CeleFind, CeleBusiness, and CeleRewards are account links and no longer say Soon. CeleWallet and CelePalm stay off the public directory. Commit `9686e6e4`. Icon registry `83d52468` stays unmerged until independent visual approval.
+- The founder-vision matrix is `docs/roadmap/CELEVENTIC_ECOSYSTEM_REQUIREMENTS_MATRIX.md`. The older trace remains `docs/roadmap/CELEVENTIC_REQUIREMENTS_TRACEABILITY.md`. Do not treat either file as proof that a product is complete.
 - CelePocket is the only intelligence product. Signed-in memory, tasks, and the local calendar work without the preview flag. A due or reminder time writes a private local calendar block. A local command can create a task, complete an owned task, save an explicit memory, or list what is due, and mutations run only when `confirm` is boolean `true`. Conversation, live voice, remote models, and Google or Microsoft stay off. CeleAI ids remain as compatibility. Commit `b8494c4c`, merged as `e79efa7b`.
 - CelePay is the fintech product. CeleWallet is its ledger and redirects to `/dashboard/celepay`. A sandbox transfer preview posts a journal only when the environment is sandbox and both `sandboxWallet` and `sandboxInternalTransfers` are on. Otherwise it refuses and does not post. Live-money flags stay off. Commit `88d77f41`, merged as `10762fae`.
 - CeleBusiness opens the existing vendor portal. A vendor can mark an owned booking `IN_PROGRESS`. Payroll and merchant collection stay gated.

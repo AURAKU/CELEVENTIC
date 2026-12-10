@@ -1,0 +1,54 @@
+# Celeventic ecosystem requirements matrix
+
+Updated: 10 Dec 2026. Integration branch. This matrix records the founder vision from the 10 Dec 2026 capability directive together with the older trace in `docs/roadmap/CELEVENTIC_REQUIREMENTS_TRACEABILITY.md`. A dashboard, route, or unit test is not completion. Historical rows are not restated here.
+
+Status words: VERIFIED, IMPLEMENTED — UNVERIFIED, PARTIAL, MISSING, BLOCKED.
+
+`BLOCKED` means an external or regulatory gate. Internal work that does not cross that gate can continue.
+
+## Hierarchy that must stay
+
+CelePocket is the only intelligence product. CelePay is the fintech product and CeleWallet is its ledger. CelePalm is a CeleYou biometric, not a public directory tile and not debit authority. CelePass is the existing ticket surface. Icon registry `83d52468` stays unmerged until independent visual approval.
+
+## Product matrix
+
+| Product | Expected capability | Current evidence | Status | Remaining gap |
+|---|---|---|---|---|
+| EventOS | Create, discover, invite, ticket, seat, admit, communicate, remember | Event, invitation, ticket, RSVP, seating, and admission services exist. Older RTM rows CEL-INV, CEL-RSVP, CEL-TKT, CEL-QR, CEL-SEAT. | PARTIAL | No single authenticated journey from purchase to admission has been re-run in the browser on this branch. |
+| Invitations and Studio | Catalogue, personalized guest path, studio save and publish | Studio and catalogue routes exist. CEL-STUDIO-001 and CEL-INV-002 are partial. | PARTIAL | Two renderers remain. Studio has no fresh browser acceptance on this branch. |
+| Ticketing studio and CelePass | Inventory, personalization, publishing, credential read, revocation, offline validation | TIX-1–4 exist on the historical feature. CelePass read is `1abe4525`. Offline guest-pass pack is an older verified row. | PARTIAL | CelePass does not yet cover membership access, revocation, or duplicate detection beyond the stored ticket. |
+| Seating and venues | Designer, holds, release, venue operations | Seating studio and TIX-2 holds exist. Organizer venue-hold release has no database method. | PARTIAL | Hold expiry exists. Explicit database release of organizer venue holds is missing. |
+| Guests, RSVP, communications | RSVP, guest CRM, email/SMS/WhatsApp | RSVP and guest APIs exist. CEL-COMMS-001 is partial. | PARTIAL | WhatsApp first-contact delivery is not proven. |
+| QR and offline admission | Online scan, offline pack, conflict policy | CEL-QR-001 and CEL-QR-002 were verified on the guest entry pass. Legacy verify requires event id. | IMPLEMENTED — UNVERIFIED | Not re-demonstrated against the current integration server. |
+| Memory Vault | Event memories after the event | `/dashboard/memory` is an account route. | PARTIAL | No new memory workflow was accepted in this session. |
+| Vendor marketplace | Directory, category filter, booking | Directory API and marketplace page exist. Landing Vendors and Venues now open `/marketplace?listing=vendors` and `/marketplace?category=Venues`. Commit `9686e6e4`. | IMPLEMENTED — UNVERIFIED | Browser client cache showed the previous directory until a fresh document load. Booking calendar remains a stub in the older RTM. |
+| Venue marketplace | Venue listings inside the marketplace | Venue match is vendor type `venue_owner`, a venue category, or the Venues assignment. | IMPLEMENTED — UNVERIFIED | Same browser-cache limit as the vendor directory. |
+| Template marketplace | Browse and paid unlock | CEL-TPL-001 returns 402 until checkout. | BLOCKED | Paid template unlock needs the gated checkout path. |
+| CeleYou | NFC, QR, privacy, subscriptions, card management | Production card models and public card routes exist. CeleCard spec is a separate MVP. | PARTIAL | Subscription and revocation workflows were not re-accepted here. |
+| CeleMe | Profiles and messages | CM-1–3 messaging exists. Calling is 501. | PARTIAL | Authenticated browser acceptance is still open. |
+| CelePalm | Consent, synthetic refusal, gated enrollment | Consent row and synthetic refusal are `d313119b`. Flags default off. | PARTIAL | Real matching, templates, and camera enrollment stay blocked until hardware, privacy, and regulatory acceptance. |
+| CelePocket | Memory, tasks, local calendar, confirmed local commands | Those local paths are committed. `b8494c4c`. | PARTIAL | Conversation, voice, remote models, external calendars, and autonomous external actions are not connected. A provider must be verified before any of those can be claimed. |
+| CelePay | Sandbox internal transfer preview on the CeleWallet ledger | Preview posts only when both sandbox flags are on. `88d77f41`. Live flags default off. | PARTIAL | Payment-link, QR, NFC, merchant collection, refund, dispute, payroll, and cross-border flows are not live. Phase 10.3 remains sandbox-only. |
+| CeleWallet | Double-entry ledger | Phase 10.2 sandbox ledger was verified historically. It is the only money ledger. | VERIFIED | Verification was the sandbox suite, not a live-money release. |
+| CeleBusiness | Operations beyond the vendor portal | Dashboard links to the vendor portal. Owned booking can move to `IN_PROGRESS`. | PARTIAL | Registration, inventory, staff, POS, invoices, and payroll are not a separate operating system yet. |
+| CeleRewards | Non-cash points account | Account opens at 0. Zero-balance redemption is `REJECTED` and does not move GHS. | PARTIAL | No earn, referral, campaign, tier, expiry, or merchant-funding rule is implemented. |
+| CeleFind | Owner lost-mode mark for a passive card | Owner, card, status, timestamps. `453f9cfa`. | PARTIAL | Registration of a new accessory, ownership transfer, and any location share are missing. GPS, Bluetooth, Find My, and Find Hub stay unsupported. |
+| Landing | Public directory and honest availability | Marketplace, Vendors, and Venues open the marketplace filter. Account tools no longer say Soon. `9686e6e4`. | IMPLEMENTED — UNVERIFIED | Icon registry is unapproved. Authenticated screenshots of the new directory were not captured in this session. |
+| Admin command centers | Investigation and maker-checker | Admin routes exist, including CeleWallet and CeleRewards summary. | PARTIAL | Not every product has an admin control that was re-tested. |
+| Shared infrastructure | Auth, flags, i18n, outbox | Local callback follows the browser port. EN/FR/ZH keys exist for landing copy. | PARTIAL | GitHub Actions has not run. PostgreSQL concurrency tests skip without a test URL. |
+
+## External blockers
+
+These are not implementation gaps that another local commit can close:
+
+- Live money, KYC, KYB, AML, cards, cross-border settlement, and payment-provider activation.
+- Real palm matching and biometric template storage.
+- Certified GPS, Bluetooth, Find My, and Find Hub on a standard passive card.
+- A verified remote model, voice model, or Google/Microsoft calendar connection.
+- Icon registry `83d52468` until independent visual approval.
+- Paystack sandbox settlement, private GitHub remote, production deploy authorization, and production database migration.
+- The CeleRewards and CeleFind SQL files are in the repo and have not been applied to production.
+
+## Missing specification
+
+The 10 Dec 2026 directive names full commercial products. Where an older document still says implementation is not authorized, sandbox work may continue and live activation may not. No separate founder document was found for payroll rules, reward-funding rates, loyalty tier thresholds, or cross-border fee schedules. Those numbers must not be invented.
