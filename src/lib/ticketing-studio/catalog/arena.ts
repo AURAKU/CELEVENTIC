@@ -1,6 +1,6 @@
 import type { TemplateBlock } from "@/types/template-engine";
 import { artwork, column, editable, qrPlate, shape, splitFields, sponsor, text, title, BODY } from "./blocks";
-import type { PremiumTemplate, TicketFormatId } from "./types";
+import type { CollectionModule, PremiumTemplate, TicketFormatId } from "./types";
 
 const NIGHT = "#07111c";
 const INK = "#f5f8ff";
@@ -297,3 +297,10 @@ export function arenaContrastSurface(id: string, format: TicketFormatId, blockKe
   if (id === "arena-courtside" && format === "landscape" && BODY.includes(blockKey as typeof BODY[number])) return NIGHT;
   return null;
 }
+
+export const arenaModule: CollectionModule = {
+  collectionId: "arena",
+  templates: ARENA_TEMPLATES,
+  blocks: arenaBlocks,
+  contrastSurface: arenaContrastSurface,
+};

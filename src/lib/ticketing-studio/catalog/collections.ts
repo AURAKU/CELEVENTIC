@@ -32,7 +32,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Cinema",
     description: "Cinema, premieres, and movie festivals.",
     category: "Cinema",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "festival",
@@ -40,7 +40,7 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     title: "Celeventic Festival",
     description: "Music festivals, carnivals, and outdoor entertainment.",
     category: "Festival",
-    publication: "draft",
+    publication: "published",
   },
   {
     id: "signature",

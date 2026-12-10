@@ -52,6 +52,14 @@ export interface PremiumBlueprint {
   blocks: TemplateBlock[];
 }
 
+/** One registrable ticket collection. Later collections append a module; they do not edit the catalog index. */
+export interface CollectionModule {
+  collectionId: string;
+  templates: PremiumTemplate[];
+  blocks(id: string, format: TicketFormatId, canvas: { width: number; height: number }): TemplateBlock[] | null;
+  contrastSurface(id: string, format: TicketFormatId, blockKey: string): string | null;
+}
+
 export const PHASE1_OPEN_LIMITS = [
   { id: "real-device-touch", status: "open" },
   { id: "live-camera", status: "open" },

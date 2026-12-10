@@ -1,6 +1,6 @@
 import type { TemplateBlock } from "@/types/template-engine";
 import { artwork, column, qrPlate, shape, splitFields, sponsor, text, title, BODY } from "./blocks";
-import type { PremiumTemplate, TicketFormatId } from "./types";
+import type { CollectionModule, PremiumTemplate, TicketFormatId } from "./types";
 
 const NIGHT = "#070814";
 const INK = "#f4f8ff";
@@ -289,3 +289,10 @@ export function liveContrastSurface(id: string, format: TicketFormatId, blockKey
   if (id === "live-headliner" && format !== "portrait" && ["mark", "title", "holder", "venue", "date", "gate", "section", "row", "seat", "class"].includes(blockKey)) return PLATE;
   return null;
 }
+
+export const liveModule: CollectionModule = {
+  collectionId: "live",
+  templates: LIVE_TEMPLATES,
+  blocks: liveBlocks,
+  contrastSurface: liveContrastSurface,
+};

@@ -1,5 +1,5 @@
 import type { TemplateBlock } from "@/types/template-engine";
-import type { PremiumTemplate, TicketFormatId } from "./types";
+import type { CollectionModule, PremiumTemplate, TicketFormatId } from "./types";
 
 const NIGHT = "#100e0b";
 const INK = "#f7f3ea";
@@ -450,3 +450,10 @@ export function eliteContrastSurface(id: string, format: TicketFormatId, blockKe
   if (id === "elite-atelier-split" && format === "compact" && BODY.includes(blockKey as FieldKey)) return PANEL;
   return null;
 }
+
+export const eliteModule: CollectionModule = {
+  collectionId: "elite",
+  templates: ELITE_TEMPLATES,
+  blocks: eliteBlocks,
+  contrastSurface: eliteContrastSurface,
+};

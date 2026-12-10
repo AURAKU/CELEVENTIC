@@ -1,15 +1,13 @@
 import type { TemplateBlock, TemplateSchema } from "@/types/template-engine";
 import { TICKET_COLLECTIONS } from "./collections";
-import { ARENA_TEMPLATES, arenaBlocks, arenaContrastSurface } from "./arena";
-import { ELITE_TEMPLATES, eliteBlocks, eliteContrastSurface } from "./elite";
-import { LIVE_TEMPLATES, liveBlocks, liveContrastSurface } from "./live";
+import { COLLECTION_MODULES } from "./registry";
 import { ELITE_VISUAL_REVIEW, PHASE1_OPEN_LIMITS } from "./types";
 import type { PremiumBlueprint, PremiumTemplate, TemplatePublication, TicketCollection, TicketFormatId } from "./types";
 
 export { ELITE_VISUAL_REVIEW, PHASE1_OPEN_LIMITS, TICKET_COLLECTIONS };
 export type { PremiumTemplate, TemplatePublication, TicketCollection, TicketFormatId };
 
-const TEMPLATES: PremiumTemplate[] = [...ELITE_TEMPLATES, ...LIVE_TEMPLATES, ...ARENA_TEMPLATES];
+const TEMPLATES: PremiumTemplate[] = COLLECTION_MODULES.flatMap((module) => module.templates);
 
 export function listCollections(): TicketCollection[] {
   return TICKET_COLLECTIONS.map((collection) => ({ ...collection }));
@@ -28,7 +26,11 @@ export function isPremiumTemplateId(value: string): boolean {
 }
 
 export function premiumContrastSurface(id: string, format: TicketFormatId, blockKey: string): string | null {
-  return eliteContrastSurface(id, format, blockKey) ?? liveContrastSurface(id, format, blockKey) ?? arenaContrastSurface(id, format, blockKey);
+  for (const collection of COLLECTION_MODULES) {
+    const surface = collection.contrastSurface(id, format, blockKey);
+    if (surface) return surface;
+  }
+  return null;
 }
 
 export interface TemplateQuery {
@@ -72,9 +74,12 @@ export function queryPremiumTemplates(input: TemplateQuery = {}) {
 
 export function premiumBlueprint(id: string, format: TicketFormatId, canvas: { width: number; height: number }): PremiumBlueprint | null {
   const template = findPremiumTemplate(id);
-  const blocks = eliteBlocks(id, format, canvas) ?? liveBlocks(id, format, canvas) ?? arenaBlocks(id, format, canvas);
-  if (!template || !blocks) return null;
-  return { template, blocks };
+  if (!template) return null;
+  for (const collection of COLLECTION_MODULES) {
+    const blocks = collection.blocks(id, format, canvas);
+    if (blocks) return { template, blocks };
+  }
+  return null;
 }
 
 export function premiumSchema(id: string, format: TicketFormatId, canvas: { width: number; height: number }, blocks: TemplateBlock[]): TemplateSchema | null {
