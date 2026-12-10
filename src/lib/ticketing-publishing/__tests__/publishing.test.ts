@@ -4,8 +4,10 @@ import { TICKET_QR_PREVIEW_PAYLOAD, createTicketSnapshot } from "@/lib/ticketing
 import {
   TICKET_QR_PREVIEW_SENTINEL,
   TicketPublishingError,
+  assertPreviewCredential,
   personalize,
   publishDesign,
+  renderIssuedCredential,
   type EventBinding,
   type HolderRecord,
 } from "../index";
@@ -205,7 +207,7 @@ describe("ticket publishing", () => {
     ];
     for (const text of attempts) {
       assert.throws(
-        () => personalize(face, { ...holder, text }),
+        () => personalize(face, { ...holder, text: text as unknown as Record<string, string> }),
         /cannot override locked ticket fields/
       );
     }
@@ -240,5 +242,55 @@ describe("ticket publishing", () => {
         /design preview sentinel/
       );
     }
+  });
+
+  it("keeps the first revision frozen when the design is published again", () => {
+    const snapshot = withArt("elite-noir-crest", "landscape", "/uploads/revision-one.png", "/uploads/sponsor-one.png");
+    const first = publishDesign(snapshot, binding);
+    snapshot.schema.blocks = snapshot.schema.blocks.map((block) => {
+      if (block.key === "artwork") return { ...block, content: "/uploads/revision-two.png" };
+      if (block.key === "sponsor") return { ...block, content: "/uploads/sponsor-two.png" };
+      return block;
+    });
+    const second = publishDesign(snapshot, { ...binding, publishedAt: "2026-12-10T13:00:00.000Z" });
+    assert.equal(first.version, 1);
+    assert.equal(second.version, 1);
+    assert.equal(first.payments, "not-in-this-phase");
+    assert.equal(second.payments, "not-in-this-phase");
+    assert.notEqual(first.publishedAt, second.publishedAt);
+    assert.equal(first.artwork[0]?.content, "/uploads/revision-one.png");
+    assert.equal(first.sponsor[0]?.content, "/uploads/sponsor-one.png");
+    assert.equal(second.artwork[0]?.content, "/uploads/revision-two.png");
+    assert.equal(first.snapshot.schema.blocks.find((block) => block.key === "artwork")?.content, "/uploads/revision-one.png");
+    const frozenX = first.snapshot.schema.blocks[0]?.x;
+    snapshot.schema.blocks[0]!.x = (frozenX ?? 0) - 50;
+    assert.equal(first.snapshot.schema.blocks[0]?.x, frozenX);
+    assert.equal(second.snapshot.schema.blocks.find((block) => block.key === "artwork")?.content, "/uploads/revision-two.png");
+  });
+
+  it("keeps the preview sentinel while an issued render uses a server credential", () => {
+    const face = publishDesign(createTicketSnapshot("vip", "compact"), binding);
+    const serverCredential = "ServerIssuedCredential01";
+    assert.equal(personalize(face, holder)["{{qr_credential}}"], TICKET_QR_PREVIEW_SENTINEL);
+    assert.doesNotThrow(() => assertPreviewCredential(TICKET_QR_PREVIEW_SENTINEL));
+    assert.throws(() => assertPreviewCredential(serverCredential), /design preview sentinel/);
+    assert.throws(
+      () => personalize(face, { ...holder, qrCredential: serverCredential }),
+      /design preview sentinel/
+    );
+    const before = JSON.stringify(face);
+    const issued = renderIssuedCredential(face, holder, serverCredential);
+    assert.equal(issued["{{qr_credential}}"], serverCredential);
+    assert.equal(issued["{{ticket_holder}}"], holder.ticketHolder);
+    assert.equal(issued["{{event_title}}"], binding.eventTitle);
+    assert.equal(JSON.stringify(face), before);
+    assert.equal(personalize(face, holder)["{{qr_credential}}"], TICKET_QR_PREVIEW_SENTINEL);
+    assert.equal(JSON.stringify(face).includes(serverCredential), false);
+    assert.throws(() => renderIssuedCredential(face, holder, TICKET_QR_PREVIEW_SENTINEL), /issued by the server/);
+    assert.throws(() => renderIssuedCredential(face, holder, `${TICKET_QR_PREVIEW_SENTINEL}extra`), /issued by the server/);
+    assert.throws(
+      () => renderIssuedCredential(face, { ...holder, qrCredential: serverCredential }, serverCredential),
+      /design preview sentinel/
+    );
   });
 });

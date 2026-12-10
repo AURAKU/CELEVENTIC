@@ -128,3 +128,15 @@ These stay untouched so the catalog branch can merge cleanly:
 - `docs/engineering-tracker.md`
 
 A route and a draft action under the studio API are a later lead's job. They are not implemented here.
+
+## Phase 3 connection
+
+Phase 3 keeps this module pure. `personalize()` still rejects any caller-supplied credential other than `celeventic-ticket-design-preview`. `renderIssuedCredential()` overlays a server-loaded admission token at draw time and does not write it back onto the face.
+
+Persistence uses new `StudioProject` rows, not new tables:
+
+- `TICKET_DESIGN_REVISION` freezes the saved draft snapshot. A later edit creates another row.
+- `TICKET_DESIGN_ASSIGNMENT` binds one revision to an event and ticket class the organizer owns. The event title, venue, and date come from the event record.
+- `TICKET_DESIGN_ISSUED` stores a copy of that face plus the holder variable map. `{{qr_credential}}` in that JSON stays the preview sentinel.
+
+The admission token is minted with `qrService.createTicketQr`. That existing path stores it on `QrCode` and `Ticket.qrToken`. It does not change `Ticket.status` or `soldCount`. `GET /api/ticketing/studio/qr` is unchanged. `GET /api/ticketing/studio/issued/:id/qr` draws the verify URL for that `QrCode` only. Sales-page publish (`Ticket.status = PAID`) is not used.

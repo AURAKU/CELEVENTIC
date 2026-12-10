@@ -11,4 +11,5 @@ export type { LockedVariable, TicketFormat } from "./constants";
 export { TicketPublishingError } from "./errors";
 export { personalize } from "./personalize";
 export { publishDesign } from "./publish";
+export { assertPreviewCredential, renderIssuedCredential } from "./render";
 export type { EventBinding, HolderRecord, PublishedTicketFace, TicketVariableMap } from "./types";
