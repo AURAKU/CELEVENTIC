@@ -13,9 +13,11 @@ import {
 import {
   buildMusicSelectionForCatalog,
   getCatalogMusicLibraryTracks,
+  getCatalogMusicProfile,
   getCatalogMusicProfileByTrackId,
   resolveMusicForCatalogOrLayout,
 } from "@/lib/invitation/catalog-music-identity";
+import { buildExclusiveCatalogueMusicSelection } from "@/lib/invitation/sound-dna";
 
 /** Tracks with bundled MP3 files in public/music/ */
 export const BUNDLED_MUSIC_IDS = new Set<string>([
@@ -210,15 +212,12 @@ export function resolveDefaultMusicForLayout(
 ): MusicSelection | null {
   const layoutProfile = getLayoutMusicProfile(layout);
 
-  if (catalogSlug) {
-    const catalogMusic = buildMusicSelectionForCatalog(catalogSlug);
-    if (catalogMusic) {
-      // Catalog SKU audio wins over shared-layout DNA. Only a deliberate non-layout
-      // trackId (host override) should beat the catalog identity.
-      const isLayoutDnaTrack = !trackId || trackId === layoutProfile.trackId;
-      if (isLayoutDnaTrack || trackId === catalogMusic.libraryTrackId) {
-        return catalogMusic;
-      }
+  if (catalogSlug && getCatalogMusicProfile(catalogSlug)) {
+    const catalogMusic = buildExclusiveCatalogueMusicSelection(catalogSlug);
+    const isLayoutDnaTrack = !trackId || trackId === layoutProfile.trackId;
+    if (!catalogMusic && isLayoutDnaTrack) return null;
+    if (catalogMusic && (isLayoutDnaTrack || trackId === catalogMusic.libraryTrackId)) {
+      return catalogMusic;
     }
   }
 
