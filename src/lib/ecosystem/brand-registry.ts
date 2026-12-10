@@ -169,7 +169,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "celefind",
     serviceDomain: "location",
     iconId: "find-radar",
-    primaryRoute: "/dashboard/ecosystem#celefind",
+    primaryRoute: "/dashboard/celefind",
     featureFlag: "celefindPreview",
     availability: "FOUNDATION",
     requiredPermissions: ["location:device:read"],

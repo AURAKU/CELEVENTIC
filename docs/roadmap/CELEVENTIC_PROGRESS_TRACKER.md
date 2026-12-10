@@ -1,6 +1,19 @@
 # Celeventic progress tracker
 
-Updated: 5 Dec 2026 — UX-1A/B discovery pack (approval gate).
+Updated: 10 Dec 2026 — integration branch. Continue from the commits below. Do not reopen finished product renames.
+
+## Current
+
+- Landing visual refinement is committed. Icon registry `83d52468` stays unmerged until independent visual approval.
+- CelePocket is the only intelligence product. CeleAI ids remain as compatibility.
+- CelePay is the fintech product. CeleWallet is its ledger and redirects to `/dashboard/celepay`. Live-money flags stay off.
+- CelePalm is a gated CeleYou biometric beside NFC and QR.
+- CeleBusiness opens the existing vendor portal. Payroll and merchant collection stay gated.
+- CeleFind dashboard is `/dashboard/celefind`. A standard passive card does not gain GPS.
+- CeleRewards remains planned. No points balance exists yet, so none is invented.
+- CelePass remains the existing ticket surface at `/dashboard/tickets`.
+
+## Checkpoint
 
 ## Checkpoint
 

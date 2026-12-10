@@ -164,6 +164,12 @@ function mapProduct(
     }
   }
 
+  if (product.id === "celefind") {
+    navigable = true;
+    availability = flags.celefindPreview ? "foundation" : "restricted";
+    availabilityLabel = flags.celefindPreview ? "Recovery preview" : "No live tracking";
+  }
+
   if (product.id === "celebusiness") {
     navigable = true;
     if (flags.celeBusinessPreview) {

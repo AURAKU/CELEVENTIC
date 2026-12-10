@@ -47,6 +47,10 @@ Protected sqlite counts stayed unchanged across the same 26 tables. `prisma/inte
 
 `DATABASE_URL` was `file:/home/celeadmin/apps/celeventic-integration/prisma/integration-test.db`. The dev server was started again on 127.0.0.1:3025. Brand PNGs rewritten by predev were restored with git checkout and are not part of this commit.
 
+## Current execution
+
+CeleFind now has an authenticated dashboard at `/dashboard/celefind`. A standard passive card reports NFC and QR as verified and GPS, Bluetooth, and Find My as unsupported. The preview flag stays off. No location is invented.
+
 ## Open limitations
 
 - Phase 1 still open: real-device-touch, live-camera, gallery-drop-after-upload, two-browser-sessions, postgresql-concurrency.
