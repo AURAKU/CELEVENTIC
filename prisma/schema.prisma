@@ -217,6 +217,7 @@ model User {
   celeRewardsAccounts        CeleRewardsAccount[]
   celeRewardsLedgerEntries   CeleRewardsLedgerEntry[]
   celeRewardsRedemptions     CeleRewardsRedemptionRequest[]
+  celeFindRecoveryMarks      CeleFindRecoveryMark[]
 
   @@index([role])
   @@index([status])
@@ -2797,6 +2798,26 @@ model CeleRewardsRedemptionRequest {
   @@map("celerewards_redemption_requests")
 }
 
+/// Owner mark for a registered card. Absence of a row means not missing.
+/// Stores the owner, the card reference, MISSING or RECOVERED, and timestamps.
+/// No coordinates, GPS, Bluetooth, or last-seen location.
+model CeleFindRecoveryMark {
+  id          String   @id @default(cuid())
+  ownerUserId String
+  cardId      String
+  /// MISSING or RECOVERED.
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner User                @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  card  DigitalBusinessCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, cardId])
+  @@index([ownerUserId])
+  @@map("celefind_recovery_marks")
+}
+
 // ─── Multi-Tenant ───────────────────────────────────────────────
 
 model Organization {
@@ -2951,6 +2972,7 @@ model DigitalBusinessCard {
   physicalCards       PhysicalCard[]
   productionJobs      ProductionJob[]
   printJobs           PrintJob[]
+  celeFindRecoveryMarks CeleFindRecoveryMark[]
 
   @@index([userId])
   @@index([subscriptionStatus])
