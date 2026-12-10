@@ -18,6 +18,7 @@ interface TemplateCanvasProps {
   onGestureEnd?: () => void;
   qrSrc?: string;
   emptyImageLabel?: string;
+  emptyLogoLabel?: string;
 }
 
 export function TemplateCanvas({
@@ -33,6 +34,7 @@ export function TemplateCanvas({
   onGestureEnd,
   qrSrc,
   emptyImageLabel = "IMAGE",
+  emptyLogoLabel = "LOGO",
 }: TemplateCanvasProps) {
   const sorted = [...blocks].sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
 
@@ -119,7 +121,7 @@ export function TemplateCanvas({
 
   function resizeHandle(block: TemplateBlock) {
     if (!interactive || !onResizeBlock || selectedBlockId !== block.id) return null;
-    if (!["qr", "image", "logo", "frame", "text", "divider"].includes(block.type)) return null;
+    if (!["qr", "image", "logo", "frame", "text", "divider", "pattern_overlay"].includes(block.type)) return null;
     return (
       <button
         type="button"
@@ -246,6 +248,7 @@ export function TemplateCanvas({
         }
 
         if (block.type === "pattern_overlay") {
+          const shaped = block.variant === "circle" || block.variant === "pill";
           return (
             <div
               key={block.id}
@@ -256,15 +259,55 @@ export function TemplateCanvas({
                 width: (block.width ?? 100) * scale,
                 height: (block.height ?? 100) * scale,
                 background: block.color ?? "#FBBF24",
-                borderRadius: 0,
-                opacity: 0.95,
+                borderRadius: shaped ? 9999 : (block.radius ?? 0) * scale,
+                opacity: block.opacity ?? 0.95,
                 pointerEvents: interactive ? "auto" : "none",
               }}
-            />
+            >
+              {resizeHandle(block)}
+            </div>
           );
         }
 
         if (block.type === "frame") {
+          const color = block.color ?? "#FBBF24";
+          const borderWidth = (block.borderWidth ?? 2) * scale;
+          const radius = block.variant === "circle" ? 9999 : block.radius != null ? block.radius * scale : 8;
+          let frameStyle: React.CSSProperties = {
+            border: `2px solid ${color}`,
+            borderRadius: 8,
+          };
+          if (block.variant === "double") {
+            frameStyle = {
+              border: `${Math.max(1, borderWidth)}px solid ${color}`,
+              outline: `${Math.max(1, borderWidth)}px solid ${color}`,
+              outlineOffset: -Math.max(4, borderWidth * 3),
+              borderRadius: radius,
+            };
+          } else if (block.variant === "corners") {
+            const arm = Math.max(8, 18 * scale);
+            const thick = Math.max(1, borderWidth);
+            const edge = `${thick}px`;
+            const span = `${arm}px`;
+            frameStyle = {
+              border: "none",
+              background: [
+                `linear-gradient(${color}, ${color}) left top / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) left top / ${edge} ${span} no-repeat`,
+                `linear-gradient(${color}, ${color}) right top / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) right top / ${edge} ${span} no-repeat`,
+                `linear-gradient(${color}, ${color}) left bottom / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) left bottom / ${edge} ${span} no-repeat`,
+                `linear-gradient(${color}, ${color}) right bottom / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) right bottom / ${edge} ${span} no-repeat`,
+              ].join(","),
+            };
+          } else if (block.variant || block.radius != null || block.borderWidth != null) {
+            frameStyle = {
+              border: `${Math.max(1, borderWidth)}px solid ${color}`,
+              borderRadius: radius,
+            };
+          }
           return (
             <div
               key={block.id}
@@ -274,10 +317,9 @@ export function TemplateCanvas({
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
                 height: (block.height ?? 100) * scale,
-                border: `2px solid ${block.color ?? "#FBBF24"}`,
-                borderRadius: 8,
                 boxSizing: "border-box",
                 pointerEvents: interactive ? "auto" : "none",
+                ...frameStyle,
               }}
             >
               {resizeHandle(block)}
@@ -300,7 +342,7 @@ export function TemplateCanvas({
                 <img src={src} alt={block.key} className="w-full h-full object-contain rounded" />
               ) : (
                 <div className="w-full h-full bg-slate-200 border border-slate-300 rounded flex items-center justify-center text-slate-500" style={{ fontSize: Math.max(10, 12 * scale) }}>
-                  {block.type === "logo" ? "LOGO" : emptyImageLabel}
+                  {block.type === "logo" ? emptyLogoLabel : emptyImageLabel}
                 </div>
               )}
               {resizeHandle(block)}

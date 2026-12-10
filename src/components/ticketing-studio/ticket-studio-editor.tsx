@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TemplateCanvas } from "@/components/template-engine/template-canvas";
 import { ImageUploadCropper } from "@/components/media/image-upload-cropper";
+import { TicketTemplateLibrary } from "@/components/ticketing-studio/ticket-template-library";
+import { findPremiumTemplate } from "@/lib/ticketing-studio/catalog";
 import type { TemplateBlock } from "@/types/template-engine";
 import {
   LOCKED_TICKET_FIELDS,
@@ -343,11 +345,22 @@ export function TicketStudioEditor() {
     setStatus("Recovered unsaved draft");
   }
 
-  function chooseTemplate(kind: TicketTemplateKind) {
-    const next = createTicketSnapshot(kind, snapshot.format);
+  function chooseTemplate(kind: TicketTemplateKind, format?: TicketFormat) {
+    const next = createTicketSnapshot(kind, format ?? snapshot.format);
     commit(next);
-    setName(`${TICKET_TEMPLATES.find((item) => item.id === kind)?.label ?? "Ticket"} ticket`);
+    const premium = findPremiumTemplate(kind);
+    const starter = TICKET_TEMPLATES.find((item) => item.id === kind);
+    setName(premium ? premium.title : `${starter?.label ?? "Ticket"} ticket`);
     setSelectedId(null);
+  }
+
+  function duplicateDesign() {
+    draftIdRef.current = null;
+    setDraftId(null);
+    const base = name.replace(/^Copy of /, "");
+    setName(`Copy of ${base}`.slice(0, 120));
+    markDirty();
+    setStatus("Duplicated as a new design");
   }
 
   const fieldLabels = useMemo(() => new Map<string, string>(LOCKED_TICKET_FIELDS.map((field) => [field.variable, field.label])), []);
@@ -366,6 +379,7 @@ export function TicketStudioEditor() {
             <button type="button" className={controlButton} onClick={() => stepHistory("undo")} disabled={history.past.length === 0}>Undo</button>
             <button type="button" className={controlButton} onClick={() => stepHistory("redo")} disabled={history.future.length === 0}>Redo</button>
             <button type="button" className={controlButton} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? "Back to editor" : "Preview"}</button>
+            <button type="button" className={controlButton} onClick={duplicateDesign}>Duplicate design</button>
             <button type="button" className="rounded-full bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
           </div>
         </div>
@@ -380,6 +394,7 @@ export function TicketStudioEditor() {
         ) : null}
       </header>
 
+      <TicketTemplateLibrary onUse={chooseTemplate} />
       <div className="grid gap-4 px-4 py-4 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:px-6">
         <aside className="order-2 space-y-4 lg:order-1">
           <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
@@ -440,6 +455,7 @@ export function TicketStudioEditor() {
             }}
             qrSrc="/api/ticketing/studio/qr"
             emptyImageLabel="Artwork"
+            emptyLogoLabel="Sponsor"
           />
         </section>
 
@@ -459,8 +475,14 @@ export function TicketStudioEditor() {
               const artwork = snapshot.schema.blocks.find((block) => block.key === "artwork");
               if (artwork) commit(patchBlock(snapshot, artwork.id, { content: url || undefined }));
             }}
+            onSponsor={(url) => {
+              const sponsor = snapshot.schema.blocks.find((block) => block.key === "sponsor");
+              if (sponsor) commit(patchBlock(snapshot, sponsor.id, { content: url || undefined }));
+            }}
             onImageError={(message) => setError(message)}
             artworkUrl={snapshot.schema.blocks.find((block) => block.key === "artwork")?.content}
+            sponsorUrl={snapshot.schema.blocks.find((block) => block.key === "sponsor")?.content}
+            hasSponsor={snapshot.schema.blocks.some((block) => block.key === "sponsor")}
             onAdd={(kind) => commit(addDecoration(snapshot, kind))}
             versions={versions}
             onRestore={(version) => {
@@ -481,6 +503,8 @@ function Inspector(props: {
   backgroundImage?: string;
   fieldLabel?: string;
   artworkUrl?: string;
+  sponsorUrl?: string;
+  hasSponsor?: boolean;
   versions: TicketDesignVersion[];
   onBackground: (color: string) => void;
   onBackgroundImage: (url: string | undefined) => void;
@@ -489,6 +513,7 @@ function Inspector(props: {
   onLayer: (direction: "up" | "down") => void;
   onResize: (size: number) => void;
   onArtwork: (url: string) => void;
+  onSponsor: (url: string) => void;
   onImageError: (message: string) => void;
   onAdd: (kind: "text" | "frame" | "divider") => void;
   onRestore: (version: TicketDesignVersion) => void;
@@ -531,6 +556,20 @@ function Inspector(props: {
           onError={props.onImageError}
           enableCamera
         />
+        {props.hasSponsor ? (
+          <div className="mt-3">
+            <ImageUploadCropper
+              label="Sponsor artwork"
+              tone="dark"
+              previewUrl={props.sponsorUrl}
+              readyLabel="Sponsor ready"
+              onUploaded={(result) => props.onSponsor(result.url)}
+              onClear={() => props.onSponsor("")}
+              onError={props.onImageError}
+              enableCamera
+            />
+          </div>
+        ) : null}
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("text")}>Add note</button>
           <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("frame")}>Add frame</button>
@@ -569,7 +608,7 @@ function Inspector(props: {
             </label>
           </div>
         ) : null}
-        {props.selected && (props.selected.type === "image" || props.selected.type === "frame" || props.selected.type === "divider") ? (
+        {props.selected && (props.selected.type === "image" || props.selected.type === "logo" || props.selected.type === "frame" || props.selected.type === "divider" || props.selected.type === "pattern_overlay") ? (
           <label className="mt-2 flex items-center justify-between text-sm">Color
             <input aria-label="Decoration color" type="color" value={props.selected.color ?? "#f5c16c"} onChange={(event) => props.onPatch({ color: event.target.value })} />
           </label>

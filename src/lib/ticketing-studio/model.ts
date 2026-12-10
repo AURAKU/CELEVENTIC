@@ -1,4 +1,5 @@
 import type { TemplateBlock, TemplateCanvas, TemplateSchema } from "@/types/template-engine";
+import { isPremiumTemplateId, premiumBlueprint, premiumSchema } from "@/lib/ticketing-studio/catalog";
 
 export const TICKET_DESIGN_KIND = "ticket-design-v1" as const;
 export const TICKET_PRODUCT_TYPE = "TICKET_DESIGN" as const;
@@ -28,7 +29,7 @@ export const TICKET_TEMPLATES = [
   { id: "vip", label: "VIP", background: "#1a1408", accent: "#d4af37", ink: "#fffbeb", muted: "#fde68a" },
 ] as const;
 
-export type TicketTemplateKind = (typeof TICKET_TEMPLATES)[number]["id"];
+export type TicketTemplateKind = (typeof TICKET_TEMPLATES)[number]["id"] | (string & {});
 
 export const LOCKED_TICKET_FIELDS = [
   { key: "holder", variable: "{{ticket_holder}}", label: "Ticket holder" },
@@ -96,7 +97,7 @@ function isFormat(value: unknown): value is TicketFormat {
 }
 
 function isTemplateKind(value: unknown): value is TicketTemplateKind {
-  return TICKET_TEMPLATES.some((item) => item.id === value);
+  return typeof value === "string" && (TICKET_TEMPLATES.some((item) => item.id === value) || isPremiumTemplateId(value));
 }
 
 function containsForbidden(value: unknown, depth = 0): boolean {
@@ -202,8 +203,18 @@ function fieldBlock(
 }
 
 export function createTicketSnapshot(kind: TicketTemplateKind, format: TicketFormat): EditorSnapshot {
-  const theme = palette(kind);
   const canvas = TICKET_FORMATS[format];
+  if (isPremiumTemplateId(kind)) {
+    const premium = premiumBlueprint(kind, format, canvas);
+    const blocks = premium?.blocks.map((block) => clampBlock(block, canvas));
+    const schema = blocks ? premiumSchema(kind, format, canvas, blocks) : null;
+    if (premium && schema) {
+      schema.productType = TICKET_PRODUCT_TYPE;
+      return { format, templateKind: kind, schema };
+    }
+  }
+  const theme = palette(kind);
+
   const compact = format === "compact";
   const portrait = format === "portrait";
   const margin = compact ? 24 : 48;
@@ -497,13 +508,14 @@ export function nudgeBlock(snapshot: EditorSnapshot, blockId: string, dx: number
 export function changeFormat(snapshot: EditorSnapshot, format: TicketFormat): EditorSnapshot {
   if (snapshot.format === format) return snapshot;
   const next = createTicketSnapshot(snapshot.templateKind, format);
-  const artwork = snapshot.schema.blocks.find((block) => block.key === "artwork");
   next.schema.canvas.background = snapshot.schema.canvas.background;
   next.schema.canvas.backgroundImage = snapshot.schema.canvas.backgroundImage;
-  if (artwork?.content) {
-    next.schema.blocks = next.schema.blocks.map((block) =>
-      block.key === "artwork" ? { ...block, content: artwork.content } : block
-    );
+  const carried = snapshot.schema.blocks.filter((block) => (block.key === "artwork" || block.key === "sponsor") && block.content);
+  if (carried.length) {
+    next.schema.blocks = next.schema.blocks.map((block) => {
+      const match = carried.find((item) => item.key === block.key);
+      return match?.content ? { ...block, content: match.content } : block;
+    });
   }
   const known = new Set(next.schema.blocks.map((block) => block.id));
   const extras = snapshot.schema.blocks.filter((block) => !known.has(block.id) && !block.id.startsWith(`${snapshot.templateKind}-`));
