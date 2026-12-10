@@ -143,7 +143,9 @@ export function IconShowcase() {
           description={french ? "Essayez un autre mot." : "Try another word."}
         />
         <EcosystemErrorState
+          title={french ? "Une erreur s'est produite" : "Something went wrong"}
           message={french ? "Le chargement a échoué." : "The services could not be loaded."}
+          retryLabel={french ? "Réessayer" : "Retry"}
           onRetry={() => undefined}
         />
       </section>

@@ -216,11 +216,13 @@ export function EcosystemErrorState({
   title = "Something went wrong",
   message,
   onRetry,
+  retryLabel = "Retry",
   className,
 }: {
   title?: string;
   message: string;
   onRetry?: () => void;
+  retryLabel?: string;
   className?: string;
 }) {
   return (
@@ -241,7 +243,7 @@ export function EcosystemErrorState({
       {onRetry ? (
         <EcosystemTouchButton variant="secondary" onClick={onRetry} className="shrink-0">
           <RefreshIcon className="h-4 w-4" aria-hidden="true" />
-          Retry
+          {retryLabel}
         </EcosystemTouchButton>
       ) : null}
     </div>
