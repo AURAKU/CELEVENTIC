@@ -4,14 +4,16 @@ import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { CelePocketProductMark } from "@/components/celepocket/celepocket-product-mark";
 import { celepocketCopy } from "@/lib/ecosystem/celepocket-identity";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { CelePocketAutonomyCentre } from "@/components/celepocket/celepocket-autonomy-centre";
 import { CelePocketOnboardingClient } from "./celepocket-onboarding-client";
 
 export const dynamic = "force-dynamic";
 
 /**
- * CelePocket local memory, tasks, calendar, and confirmed local commands
- * for the signed-in account. Live voice, remote models, and unconfirmed
- * actions stay off.
+ * CelePocket local memory, tasks, calendar, confirmed local commands,
+ * personal preferences, and an Autonomy Centre that cannot complete an
+ * external action. Live voice, remote models, and providers stay off.
+ * Life, work, and business use does not require an event.
  */
 export default async function CelePocketPage() {
   const session = await getSession();
@@ -27,6 +29,7 @@ export default async function CelePocketPage() {
           <CelePocketProductMark detail={celepocketCopy("localReady", locale)} />
         </div>
       )}
+      <CelePocketAutonomyCentre />
       <CelePocketOnboardingClient />
     </div>
   );

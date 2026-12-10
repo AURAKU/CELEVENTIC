@@ -114,6 +114,19 @@ describe("CelePocket public identity", () => {
     }
   });
 
+  it("keeps life, work, and business use free of an event requirement", () => {
+    assert.match(CELEPOCKET_COPY.localReady.en, /CelePocket does not require an event\./);
+    assert.match(CELEPOCKET_COPY.localReady.en, /Memory, tasks, and the local calendar are available/);
+    assert.doesNotMatch(CELEPOCKET_COPY.localReady.en, /requires an event/i);
+    assert.match(
+      CELEPOCKET_COPY.noEventRequired.en,
+      /Life, work, and business use does not require an event\./
+    );
+    assert.match(CELEPOCKET_COPY.noExternalAction.en, /No external action ran\./);
+    assert.match(CELEPOCKET_COPY.localReady.fr, /n'exige pas d'événement/);
+    assert.match(CELEPOCKET_COPY.localReady.zh, /不要求/);
+  });
+
   it("aliases the internal CeleAI contracts without replacing them", () => {
     assert.equal(CELEPOCKET_SPECIALIZED_AGENTS, CELEAI_SPECIALIZED_AGENTS);
     assert.equal(DEFAULT_CELEPOCKET_SAFETY_GUARDRAIL, DEFAULT_CELEAI_SAFETY_GUARDRAIL);
