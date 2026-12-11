@@ -50,3 +50,13 @@ export function allowNewCatalogueActivation(slug: string, humanReviewConfirmed: 
   if (!humanReviewConfirmed) blockers.push(...gate.reviewRequired);
   return { ok: blockers.length === 0, blockers };
 }
+
+export class CataloguePublicationBlockedError extends Error {
+  readonly blockers: string[];
+
+  constructor(blockers: string[]) {
+    super("Publication blocked");
+    this.name = "CataloguePublicationBlockedError";
+    this.blockers = blockers;
+  }
+}

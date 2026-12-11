@@ -9,7 +9,10 @@ import {
   upsertAdminCreativeOverride,
   getAdminCreativeOverride,
 } from "@/lib/invitation/admin-creative-overrides";
-import { allowNewCatalogueActivation } from "@/lib/invitation/publication-gate";
+import {
+  allowNewCatalogueActivation,
+  CataloguePublicationBlockedError,
+} from "@/lib/invitation/publication-gate";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -97,7 +100,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, data: template });
       }
       if (body.action === "restore" && body.id) {
-        const template = await invitationAdminService.restoreCatalogTemplate(body.id, adminId);
+        const template = await invitationAdminService.restoreCatalogTemplate(
+          body.id,
+          adminId,
+          raw.humanReviewConfirmed === true
+        );
         return NextResponse.json({ success: true, data: template });
       }
       if (body.action === "hard-delete" && body.id) {
@@ -158,6 +165,9 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ success: true, data: template });
   } catch (e) {
+    if (e instanceof CataloguePublicationBlockedError) {
+      return NextResponse.json({ error: "Publication blocked", blockers: e.blockers }, { status: 409 });
+    }
     const message = e instanceof Error ? e.message : "Save failed";
     return NextResponse.json({ error: message }, { status: 400 });
   }

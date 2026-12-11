@@ -3,6 +3,10 @@ import { createAuditLog } from "@/lib/audit";
 import { paginatedResult, parsePaginationInput } from "@/lib/pagination";
 import { getAppUrlFromEnv, sanitizePublicUrl } from "@/lib/app-url";
 import type { Prisma } from "@prisma/client";
+import {
+  allowNewCatalogueActivation,
+  CataloguePublicationBlockedError,
+} from "@/lib/invitation/publication-gate";
 
 /** Guard against legacy/dev-seeded `shareUrl` values that point at localhost. */
 function sanitizeOrderShareUrl<T extends { shareUrl?: string | null }>(order: T): T {
@@ -415,8 +419,15 @@ export class InvitationAdminService {
     return template;
   }
 
-  async restoreCatalogTemplate(id: string, adminUserId: string) {
+  async restoreCatalogTemplate(id: string, adminUserId: string, humanReviewConfirmed = false) {
     const virtualSlug = catalogVirtualSlug(id);
+    const existing = virtualSlug
+      ? null
+      : await prisma.invitationCatalogTemplate.findUnique({ where: { id }, select: { slug: true } });
+    const slug = virtualSlug ?? existing?.slug;
+    if (!slug) throw new Error("Template not found");
+    const decision = allowNewCatalogueActivation(slug, humanReviewConfirmed);
+    if (!decision.ok) throw new CataloguePublicationBlockedError(decision.blockers);
     if (virtualSlug) {
       return this.setCatalogVisibility(virtualSlug, true, adminUserId);
     }

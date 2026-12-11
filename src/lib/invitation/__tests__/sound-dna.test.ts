@@ -5,7 +5,12 @@ import {
   catalogueSoundAssignments,
   sharedCatalogueRecordings,
 } from "@/lib/invitation/sound-dna";
-import { allowNewCatalogueActivation, evaluateCataloguePublication } from "@/lib/invitation/publication-gate";
+import {
+  allowNewCatalogueActivation,
+  CataloguePublicationBlockedError,
+  evaluateCataloguePublication,
+} from "@/lib/invitation/publication-gate";
+import { invitationAdminService } from "@/services/admin/invitation-admin.service";
 import { assessThumbnailFidelity } from "@/lib/invitation/thumbnail-fidelity";
 import { buildLivePreviewProps } from "@/lib/invitation-mvp/demo-preview-data";
 import { buildInvitationCatalogueAudit } from "@/lib/invitation/catalogue-audit";
@@ -67,11 +72,15 @@ describe("catalogue sound DNA", () => {
     assert.ok(gate.reviewRequired.length > 0);
   });
 
-  it("leaves an existing catalogue slug editable and blocks an unknown slug", () => {
+  it("leaves an existing catalogue slug editable and blocks an unknown slug", async () => {
     assert.equal(allowNewCatalogueActivation("classic-gold", false).ok, true);
     const unknown = allowNewCatalogueActivation("unreviewed-new-template", false);
     assert.equal(unknown.ok, false);
     assert.ok(unknown.blockers.length > 0);
+    await assert.rejects(
+      () => invitationAdminService.restoreCatalogTemplate("catalog:unreviewed-new-template", "admin", false),
+      (error: unknown) => error instanceof CataloguePublicationBlockedError && error.blockers.length > 0
+    );
   });
 
   it("does not borrow another template's demo music when the catalogue default is silent", () => {
