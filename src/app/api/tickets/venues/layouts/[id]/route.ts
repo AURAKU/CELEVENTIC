@@ -39,6 +39,11 @@ const patchSchema = z.discriminatedUnion("action", [
     seatIds: z.array(z.string()).min(1).max(12),
     eventId: z.string().optional(),
   }),
+  z.object({
+    action: z.literal("releaseHolds"),
+    seatIds: z.array(z.string()).max(12).optional(),
+    holdIds: z.array(z.string()).max(12).optional(),
+  }),
 ]);
 
 export async function PATCH(
@@ -60,6 +65,15 @@ export async function PATCH(
     if (body.action === "addSection") {
       const section = await ticketVenueLayoutService.addSection(session.user.id, id, body);
       return NextResponse.json({ success: true, data: { sectionId: section.id } });
+    }
+    if (body.action === "releaseHolds") {
+      const released = await ticketVenueLayoutService.releaseHolds({
+        layoutId: id,
+        actorId: session.user.id,
+        seatIds: body.seatIds,
+        holdIds: body.holdIds,
+      });
+      return NextResponse.json({ success: true, data: released });
     }
     const hold = await ticketVenueLayoutService.holdSeats({
       layoutId: id,

@@ -27,6 +27,7 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
   const [sections, setSections] = useState<Section[]>([]);
   const [meta, setMeta] = useState<{ name: string; status: string; version: number } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [releaseSelected, setReleaseSelected] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,6 +58,12 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
   }, [sections]);
 
   function toggle(seatId: string, availability: string) {
+    if (availability === "HELD") {
+      setReleaseSelected((prev) =>
+        prev.includes(seatId) ? prev.filter((x) => x !== seatId) : [...prev, seatId]
+      );
+      return;
+    }
     if (availability !== "AVAILABLE") return;
     setSelected((prev) =>
       prev.includes(seatId) ? prev.filter((x) => x !== seatId) : [...prev, seatId]
@@ -85,6 +92,27 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
     await load();
   }
 
+  async function releaseHeld() {
+    if (!releaseSelected.length) return;
+    setBusy(true);
+    setStatus(null);
+    const res = await fetch(`/api/tickets/venues/layouts/${layoutId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "releaseHolds", seatIds: releaseSelected }),
+    });
+    const d = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setStatus(d.error || "Release failed");
+      await load();
+      return;
+    }
+    setStatus(`Released ${d.data.released} hold(s). No payment was taken or refunded.`);
+    setReleaseSelected([]);
+    await load();
+  }
+
   return (
     <div className="space-y-4">
       {meta ? (
@@ -110,10 +138,13 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
                     <span className="w-6 shrink-0 text-[10px] text-slate-400">{row.label}</span>
                     {seats.map((seat) => {
                       const isSel = selected.includes(seat.id);
+                      const isRelease = releaseSelected.includes(seat.id);
                       const color =
                         seat.status === "SOLD"
                           ? "bg-slate-400"
-                          : seat.status === "HELD"
+                          : isRelease
+                            ? "bg-rose-600 text-white"
+                            : seat.status === "HELD"
                             ? "bg-amber-400"
                             : seat.status === "BLOCKED"
                               ? "bg-rose-300"
@@ -127,7 +158,7 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
                           key={seat.id}
                           type="button"
                           title={`${seat.label}${seat.accessible ? " accessible" : ""}`}
-                          disabled={seat.status !== "AVAILABLE"}
+                          disabled={seat.status !== "AVAILABLE" && seat.status !== "HELD"}
                           onClick={() => toggle(seat.id, seat.status)}
                           className={`h-8 min-w-[32px] rounded-md px-1 text-[10px] font-semibold ${color}`}
                         >
@@ -150,12 +181,20 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
       >
         Hold {selected.length || ""} seat(s)
       </Button>
+      <Button
+        className="min-h-[44px] w-full"
+        variant="outline"
+        disabled={busy || releaseSelected.length === 0}
+        onClick={() => void releaseHeld()}
+      >
+        Release {releaseSelected.length || ""} held seat(s)
+      </Button>
       {expiresAt ? (
         <p className="text-xs text-slate-500">Hold expires {new Date(expiresAt).toLocaleTimeString()}</p>
       ) : null}
       {status ? <p className="text-sm text-slate-600">{status}</p> : null}
       <p className="text-[11px] text-slate-400">
-        Convert hold → paid ticket via existing checkout gate. Access switching remains TIX-5+.
+        A hold expires on its own. Releasing it early returns an unsold seat. This screen does not take payment or issue a refund.
       </p>
     </div>
   );

@@ -208,6 +208,77 @@ export class TicketVenueLayoutService {
     });
   }
 
+  /**
+   * Explicit release of active venue holds. The layout owner may release any
+   * hold. A guest may release only their own. Sold seats stay sold, and no
+   * payment or refund is recorded.
+   */
+  async releaseHolds(input: {
+    layoutId: string;
+    actorId: string;
+    seatIds?: string[];
+    holdIds?: string[];
+  }) {
+    const seatIds = Array.from(new Set(input.seatIds ?? [])).slice(0, 12);
+    const holdIds = Array.from(new Set(input.holdIds ?? [])).slice(0, 12);
+    if (!seatIds.length && !holdIds.length) {
+      throw new Error("Choose seats or holds to release");
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const layout = await tx.ticketVenueLayout.findUnique({
+        where: { id: input.layoutId },
+        select: { id: true, ownerUserId: true },
+      });
+      if (!layout) throw new Error("Layout not found");
+
+      const now = new Date();
+      const active = await tx.ticketSeatHold.findMany({
+        where: {
+          layoutId: input.layoutId,
+          status: "HELD",
+          expiresAt: { gt: now },
+        },
+      });
+      const wanted = active.filter(
+        (hold) => seatIds.includes(hold.seatId) || holdIds.includes(hold.id)
+      );
+      if (!wanted.length) throw new Error("No active holds to release");
+
+      const isOwner = layout.ownerUserId === input.actorId;
+      if (!isOwner && wanted.some((hold) => hold.userId !== input.actorId)) {
+        throw new Error("Not allowed to release these holds");
+      }
+
+      await tx.ticketSeatHold.updateMany({
+        where: { id: { in: wanted.map((hold) => hold.id) } },
+        data: { status: "RELEASED" },
+      });
+
+      const freedSeatIds: string[] = [];
+      const affectedSeatIds = Array.from(new Set(wanted.map((hold) => hold.seatId)));
+      const seats = await tx.ticketVenueSeat.findMany({
+        where: { id: { in: affectedSeatIds } },
+        select: { id: true, status: true },
+      });
+      for (const seat of seats) {
+        if (seat.status !== "HELD") continue;
+        const stillHeld = await tx.ticketSeatHold.findFirst({
+          where: { seatId: seat.id, status: "HELD", expiresAt: { gt: now } },
+          select: { id: true },
+        });
+        if (stillHeld) continue;
+        await tx.ticketVenueSeat.update({
+          where: { id: seat.id },
+          data: { status: "AVAILABLE" },
+        });
+        freedSeatIds.push(seat.id);
+      }
+
+      return { released: wanted.length, freedSeatIds };
+    });
+  }
+
   async listMine(ownerUserId: string) {
     return prisma.ticketVenueLayout.findMany({
       where: { ownerUserId },

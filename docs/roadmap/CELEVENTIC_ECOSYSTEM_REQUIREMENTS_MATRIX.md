@@ -1,6 +1,6 @@
 # Celeventic ecosystem requirements matrix
 
-Updated: 10 Dec 2026. Integration branch. This matrix records the founder vision from the 10 Dec 2026 capability directive together with the older trace in `docs/roadmap/CELEVENTIC_REQUIREMENTS_TRACEABILITY.md`. A dashboard, route, or unit test is not completion. Historical rows are not restated here.
+Updated: 11 Dec 2026. Integration branch. This matrix records the founder vision from the 10 Dec 2026 capability directive together with the older trace in `docs/roadmap/CELEVENTIC_REQUIREMENTS_TRACEABILITY.md`. A dashboard, route, or unit test is not completion. Historical rows are not restated here.
 
 Status words: VERIFIED, IMPLEMENTED — UNVERIFIED, PARTIAL, MISSING, BLOCKED.
 
@@ -17,7 +17,7 @@ CelePocket is the only intelligence product and the personal system for life, wo
 | EventOS | Create, discover, invite, ticket, seat, admit, communicate, remember | Event, invitation, ticket, RSVP, seating, and admission services exist. Older RTM rows CEL-INV, CEL-RSVP, CEL-TKT, CEL-QR, CEL-SEAT. | PARTIAL | No single authenticated journey from purchase to admission has been re-run in the browser on this branch. |
 | Invitations and Studio | Catalogue, personalized guest path, studio save and publish | Studio and catalogue routes exist. CEL-STUDIO-001 and CEL-INV-002 are partial. | PARTIAL | Two renderers remain. Studio has no fresh browser acceptance on this branch. |
 | Ticketing studio and CelePass | Inventory, personalization, publishing, credential read, revocation, offline validation | TIX-1–4 exist on the historical feature. CelePass read is `1abe4525`. Offline guest-pass pack is an older verified row. | PARTIAL | CelePass does not yet cover membership access, revocation, or duplicate detection beyond the stored ticket. |
-| Seating and venues | Designer, holds, release, venue operations | Seating studio and TIX-2 holds exist. Organizer venue-hold release has no database method. | PARTIAL | Hold expiry exists. Explicit database release of organizer venue holds is missing. |
+| Seating and venues | Designer, holds, release, venue operations | Seating studio and TIX-2 holds exist. The layout owner, or the guest who placed the hold, can release an active unsold hold. A sold seat stays sold. An unrelated account is rejected. Isolated copy `/tmp/venue-release.db`. | PARTIAL | Hold expiry still runs inside a new hold. The seat-map release control was not clicked in the browser. Payment and refunds stay off this screen. |
 | Guests, RSVP, communications | RSVP, guest CRM, email/SMS/WhatsApp | RSVP and guest APIs exist. CEL-COMMS-001 is partial. | PARTIAL | WhatsApp first-contact delivery is not proven. |
 | QR and offline admission | Online scan, offline pack, conflict policy | CEL-QR-001 and CEL-QR-002 were verified on the guest entry pass. Legacy verify requires event id. | IMPLEMENTED — UNVERIFIED | Not re-demonstrated against the current integration server. |
 | Memory Vault | Event memories after the event | `/dashboard/memory` is an account route. | PARTIAL | No new memory workflow was accepted in this session. |
