@@ -20,16 +20,31 @@ function product(path) {
 const notes = {
   "page:/invitations/templates/[slug]": {
     classification: "PARTIALLY_VERIFIED",
-    purpose: "Show one catalogue template and its live preview.",
-    actual: "Floral Garden, Kente Heritage, Visa Stamp, Kente Court, and Gilded Letter returned HTTP 200. After the nested home-link fix, a reload had zero nested anchors and zero console errors.",
+    purpose: "Show one catalogue template and let the preview play that template's opening.",
+    actual: "Playwright on 127.0.0.1:3025 tapped the catalogue poster, saw Skip intro while the 12.5s film was playing muted, and skipped it. Arch, floral, glass, kente heritage, and passport then showed their sample names inside the phone. Gilded vows showed the letter, then a blank frame. Emerald's armed seal did not reveal Maya and Gabriel. Kente court text was in the page and the phone frame was blank. Reduced motion replaced the gilded letter with Open invitation. Shots are in artifacts/creative-review/guest-journeys-20261211T0339Z. No RSVP was submitted.",
     browser: "partial",
-    defects: "Guest journey from opening through RSVP was not completed. HTTP 200 is not acceptance.",
+    defects: "RSVP, QR, seating, guest photo upload, and thank-you were not completed. The sales checklist is not a guest RSVP. Emerald seal and the gilded and kente-court frames did not show the opened invitation. Motion previews stay unpublished.",
+  },
+  "handler:/api/messages": {
+    classification: "PARTIALLY_VERIFIED",
+    purpose: "Read one CeleMe thread for a participant.",
+    actual: "messageService.getThread on file:/tmp/sprint02-accept.db rejects a stranger with 'You cannot open this conversation.' The HTTP handler was not called.",
+    browser: "not_run",
+    defects: "No browser sign-in. The preview database is the shared integration file, so this sprint did not register through 3025.",
+  },
+  "handler:/api/messages/block": {
+    classification: "PARTIALLY_VERIFIED",
+    purpose: "Block another CeleMe account.",
+    actual: "The isolated service test blocked, rejected a send, then unblockUser allowed a later send. POST /api/messages/block was not called.",
+    browser: "not_run",
+    security: "unblockUser exists on the service only. This route's POST blocks and does not unblock.",
+    defects: "No guest-facing unblock control was exercised.",
   },
   "handler:/api/marketplace/bookings/[id]/pay": {
     classification: "NOT_TESTED",
     purpose: "Start a provider checkout for an event-service booking deposit or balance.",
-    actual: "Not invoked. initializePayment now refuses the integration database, the preview URL, and automated tests before a provider call.",
-    security: "Live checkout remains available on a public production host. Local and test runs cannot open one.",
+    actual: "Not invoked. initializePayment refuses the test runner, sandbox and integration classes, file databases, and local URLs even if CELEVENTIC_ALLOW_LIVE_PAYMENTS=1.",
+    security: "A public Postgres host on celeventic.com can still initialize a provider. An explicit CELEVENTIC_PAYMENT_ENV=production is the forward setting. The allow flag alone does not open a charge.",
     defects: "Webhook, idempotency, and refund behavior for this route were not executed.",
   },
   "handler:/api/messages/calls": {
