@@ -7,6 +7,8 @@ import {
   CELEREWARDS_REDEMPTION_MOVES_GHS,
 } from "@/lib/ecosystem/celerewards";
 import {
+  awardCeleRewardsCredit,
+  CELE_REWARDS_BOOKING_COMPLETION_POINTS,
   computePointsBalance,
   listCeleRewardsAdminSummary,
   listCeleRewardsBalance,
@@ -163,6 +165,36 @@ describe("CeleRewards points", () => {
 
     const after = await listCeleRewardsBalance("user_2", repo);
     assert.equal(after.balancePoints, 5);
+  });
+
+  it("credits a completed booking once and redeems points without moving GHS", async () => {
+    const repo = memoryRepo();
+    const reason = "BOOKING_COMPLETED:booking_1";
+    const first = await awardCeleRewardsCredit(
+      { userId: "user_3", points: CELE_REWARDS_BOOKING_COMPLETION_POINTS, reason },
+      repo
+    );
+    assert.equal(first.awarded, true);
+    assert.equal(first.balancePoints, 25);
+    assert.equal(first.movesGhs, false);
+    assert.equal(first.walletJournalPosted, false);
+
+    const repeat = await awardCeleRewardsCredit(
+      { userId: "user_3", points: CELE_REWARDS_BOOKING_COMPLETION_POINTS, reason },
+      repo
+    );
+    assert.equal(repeat.awarded, false);
+    assert.equal(repeat.balancePoints, 25);
+    assert.equal(repo.entries.length, 1);
+
+    const redeemed = await requestCeleRewardsRedemption(
+      { userId: "user_3", points: 10, idempotencyKey: "redeem-booking-01" },
+      repo
+    );
+    assert.equal(redeemed.accepted, true);
+    assert.equal(redeemed.balancePoints, 15);
+    assert.equal(redeemed.movesGhs, false);
+    assert.equal(redeemed.walletJournalPosted, false);
   });
 
   it("keeps the admin summary off the points ledger and the wallet", async () => {

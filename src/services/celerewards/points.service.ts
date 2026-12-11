@@ -139,7 +139,39 @@ async function accountContext(userId: string, repo: CeleRewardsRepository) {
   const program = await repo.ensureProgram(CELEREWARDS_DEFAULT_PROGRAM);
   const account = await repo.ensureAccount({ userId, programId: program.id });
   const entries = await repo.listEntries(account.id);
-  return { program, account, balancePoints: computePointsBalance(entries) };
+  return { program, account, entries, balancePoints: computePointsBalance(entries) };
+}
+
+export const CELE_REWARDS_BOOKING_COMPLETION_POINTS = 25;
+
+export async function awardCeleRewardsCredit(
+  input: { userId: string; points: number; reason: string },
+  repo: CeleRewardsRepository
+): Promise<{ awarded: boolean; balancePoints: number; movesGhs: false; walletJournalPosted: false }> {
+  if (!input.userId.trim()) throw new Error("A signed-in user is required.");
+  if (!Number.isInteger(input.points) || input.points <= 0 || input.points > 1000) {
+    throw new Error("Reward points are invalid.");
+  }
+  const reason = input.reason.trim();
+  if (reason.length < 8 || reason.length > 120) throw new Error("Reward reason is invalid.");
+  const { program, account, entries, balancePoints } = await accountContext(input.userId, repo);
+  if (entries.some((entry) => entry.direction === "CREDIT" && entry.reason === reason)) {
+    return { awarded: false, balancePoints, movesGhs: false, walletJournalPosted: false };
+  }
+  await repo.addEntry({
+    accountId: account.id,
+    programId: program.id,
+    userId: input.userId,
+    direction: "CREDIT",
+    points: input.points,
+    reason,
+  });
+  return {
+    awarded: true,
+    balancePoints: balancePoints + input.points,
+    movesGhs: false,
+    walletJournalPosted: false,
+  };
 }
 
 export async function listCeleRewardsBalance(
