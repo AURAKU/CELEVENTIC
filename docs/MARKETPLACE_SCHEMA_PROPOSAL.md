@@ -10,6 +10,16 @@ Existing books stay separate:
 
 A person may sell goods, offer a service, or take a freelance project. Celeventic may also own an official storefront. Those are roles on one account, not three products with mixed ledgers.
 
+| Owner request | Where it lives | Ledger |
+| --- | --- | --- |
+| Physical products | `CommerceOffer` kind `RETAIL` on an existing `CommerceProductVariant` | Current commerce order. MOQ stays on that book. |
+| Digital products | kind `DIGITAL`, granted once as `CommerceEntitlement` | Same commerce order. Refund revokes the entitlement. |
+| Wholesale | kind `WHOLESALE` plus `CommercePriceTier` copied onto the order | Same commerce order. Below-minimum quantity stays rejected. |
+| Group buying | `CommerceGroupBuy` and `CommerceGroupPledge` | Stock moves only when the group fills. Expiry releases every pledge. |
+| Services | `ServiceOffer` and `ServiceAvailability` | Not a `VendorBooking` and not a stock row. |
+| Freelance work | `FreelanceProject`, `ProjectQuote`, `ProjectMilestone` | Milestone funded once and released once. Not a product variant. |
+| Official storefronts | `MerchantProfile.officialStore` and offer kind `OFFICIAL` | One official profile is reserved for Celeventic. |
+
 ## Proposed models
 
 Goods extend the current commerce variant. They do not replace it.
