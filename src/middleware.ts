@@ -4,6 +4,16 @@ import { canAccessAdminPanel } from "@/lib/rbac";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import type { UserRole } from "@prisma/client";
 
+function needsConsumerAccountIntent(
+  token: { accountType?: string | null; onboardingCompletedAt?: string | Date | null } | null | undefined,
+  role: UserRole | undefined
+) {
+  if (!token || token.accountType) return false;
+  if (role === "VENDOR" || role === "STAFF") return false;
+  if (token.onboardingCompletedAt) return false;
+  return true;
+}
+
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
@@ -21,7 +31,7 @@ export default withAuth(
       }
       const isVendorIncomplete =
         (token.accountType === "VENDOR" || role === "VENDOR") && !token.onboardingCompletedAt;
-      const needsAccountIntent = !token.accountType && role !== "VENDOR";
+      const needsAccountIntent = needsConsumerAccountIntent(token, role);
       const callback = safeNextPath(req.nextUrl.searchParams.get("callbackUrl"));
       const dest = needsAccountIntent
         ? "/auth/onboarding/intent"
@@ -48,7 +58,7 @@ export default withAuth(
     }
 
     const isVendor = token?.accountType === "VENDOR" || role === "VENDOR";
-    const needsAccountIntent = Boolean(token && !token.accountType && !isVendor);
+    const needsAccountIntent = needsConsumerAccountIntent(token, role);
 
     if (
       needsAccountIntent &&
@@ -73,7 +83,8 @@ export default withAuth(
       path.startsWith("/dashboard/messages") ||
       path.startsWith("/dashboard/guests") ||
       path.startsWith("/dashboard/design-studio") ||
-      path.startsWith("/dashboard/business-card");
+      path.startsWith("/dashboard/business-card") ||
+      path.startsWith("/dashboard/qr-admission");
 
     const generalOnboardingIncomplete =
       token &&
