@@ -2,40 +2,59 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
 
+const production = {
+  CELEVENTIC_PAYMENT_ENV: "production",
+  DATABASE_URL: "postgresql://celeventic@db.internal:5432/celeventic",
+  NEXTAUTH_URL: "https://www.celeventic.com",
+  NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+};
+
 describe("live payment network guard", () => {
-  it("refuses tests, the integration database, and the preview URL", () => {
+  it("refuses tests even when an allow flag and a production class are set", () => {
     assert.match(
-      livePaymentNetworkRefusal({ NODE_TEST_CONTEXT: "1", CELEVENTIC_ALLOW_LIVE_PAYMENTS: "" }) ?? "",
+      livePaymentNetworkRefusal({
+        ...production,
+        NODE_TEST_CONTEXT: "1",
+        CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1",
+      }) ?? "",
       /Automated tests/
     );
+  });
+
+  it("refuses sandbox, integration, local files, and local URLs without an override", () => {
+    assert.match(livePaymentNetworkRefusal({ ...production, CELEVENTIC_PAYMENT_ENV: "sandbox" }) ?? "", /sandbox/);
     assert.match(
-      livePaymentNetworkRefusal({ DATABASE_URL: "file:/tmp/shop-moq.db" }) ?? "",
+      livePaymentNetworkRefusal({
+        CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1",
+        DATABASE_URL: "file:/tmp/shop-moq.db",
+        NEXTAUTH_URL: "https://www.celeventic.com",
+      }) ?? "",
       /local copy/
     );
     assert.match(
-      livePaymentNetworkRefusal({ NEXTAUTH_URL: "http://127.0.0.1:3025" }) ?? "",
-      /integration preview/
-    );
-  });
-
-  it("leaves a public production host alone", () => {
-    assert.equal(
-      livePaymentNetworkRefusal({
-        DATABASE_URL: "postgresql://celeventic@db.internal:5432/celeventic",
-        NEXTAUTH_URL: "https://www.celeventic.com",
-        NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
-      }),
-      null
-    );
-  });
-
-  it("allows an explicit owner override", () => {
-    assert.equal(
       livePaymentNetworkRefusal({
         CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1",
-        NODE_TEST_CONTEXT: "1",
-      }),
-      null
+        CELEVENTIC_PAYMENT_ENV: "production",
+        DATABASE_URL: "postgresql://celeventic@db.internal:5432/celeventic",
+        NEXTAUTH_URL: "http://127.0.0.1:3025",
+      }) ?? "",
+      /local app URL/
+    );
+  });
+
+  it("allows an explicit production class on the public host", () => {
+    assert.equal(livePaymentNetworkRefusal(production), null);
+  });
+
+  it("still allows the current public production host before the class is set", () => {
+    const { CELEVENTIC_PAYMENT_ENV: _ignored, ...legacy } = production;
+    assert.equal(livePaymentNetworkRefusal(legacy), null);
+  });
+
+  it("does not treat the allow flag as a production class", () => {
+    assert.match(
+      livePaymentNetworkRefusal({ CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1" }) ?? "",
+      /does not open a live payment/
     );
   });
 });
