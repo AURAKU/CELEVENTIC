@@ -651,12 +651,6 @@ export function MessagesClient() {
     }
   }
 
-  async function requestCall() {
-    const res = await fetch("/api/messages/calls", { method: "POST" });
-    const d = await res.json().catch(() => ({}));
-    setActionNotice(d.error || "Calling requires separate CM-4 infrastructure.");
-  }
-
   async function startConversation() {
     if (!composeRecipient || !composeBody.trim()) return;
     setSending(true);
@@ -931,8 +925,15 @@ export function MessagesClient() {
                   <Button type="button" size="sm" variant="ghost" title="Archive" onClick={() => void setThreadPref({ archived: true })}>
                     <Archive className="h-3.5 w-3.5" />
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" title="Call (CM-4)" onClick={() => void requestCall()}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled
+                    title="Voice and video calls need a call server. They are not available."
+                  >
                     <Phone className="h-3.5 w-3.5" />
+                    Calls unavailable
                   </Button>
                   <Button type="button" size="sm" variant="ghost" title="Media gallery" onClick={() => void openGallery()}>
                     Gallery

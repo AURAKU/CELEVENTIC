@@ -27,3 +27,7 @@ Nothing below is `PRODUCTION_READY` or `LIVE_VERIFIED` except the public marketi
 | Route inventory | Discovery | `npm run quality:inventory` | INTEGRATION_VERIFIED as an inventory only | 761 rows, verified count 0 | Purpose tests remain |
 
 Live domain URLs that were actually requested this session: `https://celeventic.com/` → 301 `https://www.celeventic.com/` → 200. No authenticated live journey was run.
+
+Route purpose verification is `docs/route-verification-registry.json`: 761 discovered, 0 VERIFIED, 1 PARTIALLY_VERIFIED (catalogue template page), 1 FEATURE_DISABLED (CeleMe calls). HTTP status is not a pass.
+
+Provider checkout from automated tests, the integration database, and port 3025 is refused. A public production host is unchanged. CelePalm matching stays unconfigured and cannot authorize a payment.

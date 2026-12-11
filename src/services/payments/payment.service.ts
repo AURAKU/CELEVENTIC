@@ -8,6 +8,7 @@ import {
   isProviderEnabled,
 } from "@/lib/integrations/integration-runtime";
 import { resolvePaymentProvider } from "@/lib/integrations/platform-provider-settings";
+import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
 import { sharedSecretWebhookAllowed } from "@/lib/payments/webhook-guard";
 import { parsePaystackWebhook, paystackHmacValid } from "@/lib/payments/paystack";
 import {
@@ -617,6 +618,9 @@ export class PaymentService {
       };
     }
   ) {
+    const liveChargeRefusal = livePaymentNetworkRefusal();
+    if (liveChargeRefusal) throw new PaymentProviderError(liveChargeRefusal);
+
     const methodId = isCheckoutMethodId(request.method)
       ? request.method
       : isCheckoutMethodId(request.metadata?.checkoutMethod)
