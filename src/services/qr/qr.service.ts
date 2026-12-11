@@ -137,12 +137,16 @@ export class QrService {
     return this.createGuestInviteQr(eventId, guestId);
   }
 
-  async createTicketQr(eventId: string, ticketId: string) {
+  async createTicketQr(eventId: string, ticketId: string, options?: { rotateClassToken?: boolean }) {
     const token = generateToken(24);
     const qrCode = await prisma.qrCode.create({
       data: { eventId, ticketId, token, type: QR_TYPES.TICKET },
     });
-    await prisma.ticket.update({ where: { id: ticketId }, data: { qrToken: token } });
+    // Studio issuance rotates the class token. A sale must not: that overwrite
+    // publishes the latest buyer's credential on the shared ticket row.
+    if (options?.rotateClassToken !== false) {
+      await prisma.ticket.update({ where: { id: ticketId }, data: { qrToken: token } });
+    }
     const dataUrl = await this.generateBrandedVerifyQr(eventId, token);
     return { qrCode, dataUrl, token };
   }

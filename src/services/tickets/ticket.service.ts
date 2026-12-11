@@ -24,6 +24,7 @@ import {
 } from "@/lib/tickets/lifecycle";
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
+import { assertCommercialCapacity, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
 
 const TICKET_TX = { maxWait: 10_000, timeout: 10_000 } as const;
 const purchaseGates = new Map<string, Promise<unknown>>();
@@ -34,6 +35,68 @@ const purchaseGates = new Map<string, Promise<unknown>>();
  * coordinate across PM2 cluster workers or multiple app instances. Production
  * SQLite must keep `celeventic` at `instances: 1` / `exec_mode: "fork"`.
  */
+
+async function assertEventCapacity(
+  tx: Prisma.TransactionClient,
+  ticket: {
+    id: string;
+    eventId: string;
+    soldCount: number;
+    maxQuantity: number | null;
+    eligibilityJson: string;
+    event: { package: { ticketLimit: number } | null };
+  },
+  quantity: number,
+  buyerEmail?: string | null,
+  excludeOrderId?: string
+) {
+  const policy = readCommercialPolicy(ticket.eligibilityJson);
+  const pendingWhere = {
+    status: "PENDING" as const,
+    ...(excludeOrderId ? { id: { not: excludeOrderId } } : {}),
+  };
+  const [classPending, eventPending, issued, customer] = await Promise.all([
+    tx.ticketOrder.aggregate({
+      where: { ticketId: ticket.id, ...pendingWhere },
+      _sum: { quantity: true },
+    }),
+    tx.ticketOrder.aggregate({
+      where: { eventId: ticket.eventId, ...pendingWhere },
+      _sum: { quantity: true },
+    }),
+    tx.ticket.aggregate({
+      where: { eventId: ticket.eventId, status: { not: "CANCELLED" } },
+      _sum: { soldCount: true },
+    }),
+    buyerEmail
+      ? tx.ticketOrder.aggregate({
+          where: {
+            eventId: ticket.eventId,
+            buyerEmail,
+            status: { in: ["PENDING", "PAID"] },
+            ...(excludeOrderId ? { id: { not: excludeOrderId } } : {}),
+          },
+          _sum: { quantity: true },
+        })
+      : Promise.resolve({ _sum: { quantity: null } }),
+  ]);
+  const eventIssued = Number(issued._sum.soldCount ?? 0) + Number(eventPending._sum.quantity ?? 0);
+  assertCommercialCapacity({
+    quantity,
+    classSold: ticket.soldCount,
+    classPending: Number(classPending._sum.quantity ?? 0),
+    classCapacity: ticket.maxQuantity,
+    eventIssued,
+    issuanceAllowance: ticket.event.package?.ticketLimit ?? null,
+    venueCapacity: policy.venueCapacity,
+    sessionIssued: eventIssued,
+    sessionCapacity: policy.sessionCapacity,
+    customerHeld: Number(customer._sum.quantity ?? 0),
+    perCustomerLimit: policy.perCustomerLimit,
+    manualSoldOut: policy.manualSoldOut,
+    buyerIdentified: Boolean(buyerEmail?.trim()),
+  });
+}
 
 async function withTicketGate<T>(ticketId: string, operation: () => Promise<T>): Promise<T> {
   const previous = purchaseGates.get(ticketId) ?? Promise.resolve();
@@ -185,7 +248,14 @@ export class TicketService {
   }
 
   async purchaseTicket(input: PurchaseTicketInput) {
-    return withTicketGate(input.ticketId, () => this.purchaseTicketOnce(input));
+    const ticket = await prisma.ticket.findUnique({
+      where: { id: input.ticketId },
+      select: { eventId: true },
+    });
+    if (!ticket) throw new Error("Ticket not found");
+    return withTicketGate(`event:${ticket.eventId}`, () =>
+      withTicketGate(input.ticketId, () => this.purchaseTicketOnce(input))
+    );
   }
 
   private async purchaseTicketOnce(input: PurchaseTicketInput) {
@@ -199,7 +269,7 @@ export class TicketService {
     return prisma.$transaction(async (tx) => {
       const ticket = await tx.ticket.findUnique({
         where: { id: input.ticketId },
-        include: { event: true },
+        include: { event: { include: { package: { select: { ticketLimit: true } } } } },
       });
 
       if (!ticket) throw new Error("Ticket not found");
@@ -218,6 +288,7 @@ export class TicketService {
       }
 
       await expireStaleHoldsForTicket(tx, ticket.id);
+      await assertEventCapacity(tx, ticket, input.quantity, input.buyerEmail);
 
       const pending = await tx.ticketOrder.aggregate({
         where: { ticketId: ticket.id, status: "PENDING" },
@@ -287,7 +358,7 @@ export class TicketService {
     }, TICKET_TX).then(async ({ order, ticket, isFree, totalAmount }) => {
       if (isFree) {
         for (let i = 0; i < input.quantity; i++) {
-          await qrService.createTicketQr(ticket.eventId, ticket.id);
+          await qrService.createTicketQr(ticket.eventId, ticket.id, { rotateClassToken: false });
         }
       }
       return { order, requiresPayment: !isFree, totalAmount: Number(totalAmount) };
@@ -307,7 +378,7 @@ export class TicketService {
     const claimed = await prisma.$transaction(async (tx) => {
       const order = await tx.ticketOrder.findUnique({
         where: { id: orderId },
-        include: { ticket: true },
+        include: { ticket: { include: { event: { include: { package: { select: { ticketLimit: true } } } } } } },
       });
       if (!order) throw new Error("Order not found");
       if (isClosedTicketOrder(order.status)) {
@@ -328,6 +399,8 @@ export class TicketService {
         const latest = await tx.ticketOrder.findUnique({ where: { id: orderId }, include: { ticket: true } });
         return { order: latest ?? order, minted: false as const };
       }
+
+      await assertEventCapacity(tx, order.ticket, order.quantity, order.buyerEmail, order.id);
 
       const maxQuantity = order.ticket.maxQuantity;
       if (maxQuantity != null) {
@@ -377,7 +450,9 @@ export class TicketService {
 
     const qrUrls: string[] = [];
     for (let i = 0; i < claimed.order.quantity; i++) {
-      const { dataUrl } = await qrService.createTicketQr(claimed.order.eventId, claimed.order.ticketId);
+      const { dataUrl } = await qrService.createTicketQr(claimed.order.eventId, claimed.order.ticketId, {
+        rotateClassToken: false,
+      });
       qrUrls.push(dataUrl);
     }
 

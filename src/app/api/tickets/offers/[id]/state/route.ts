@@ -6,9 +6,14 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({
-  inventoryState: z.enum(["DRAFT", "ON_SALE", "PAUSED", "SOLD_OUT", "CLOSED"]),
-});
+const bodySchema = z
+  .object({
+    inventoryState: z.enum(["DRAFT", "ON_SALE", "PAUSED", "SOLD_OUT", "CLOSED"]).optional(),
+    maxQuantity: z.number().int().positive().optional(),
+  })
+  .refine((value) => value.inventoryState != null || value.maxQuantity != null, {
+    message: "Provide an inventory state or a capacity",
+  });
 
 export async function PATCH(
   req: Request,
@@ -35,10 +40,20 @@ export async function PATCH(
       if (!member) throw new Error("Not authorized");
     }
     const body = bodySchema.parse(await req.json());
-    const row = await ticketOfferService.setInventoryState(id, body.inventoryState);
+    const upgraded = body.maxQuantity != null ? await ticketOfferService.upgradeCapacity(id, body.maxQuantity) : null;
+    const row = body.inventoryState
+      ? await ticketOfferService.setInventoryState(id, body.inventoryState)
+      : upgraded;
+    if (!row) throw new Error("Offer not found");
     return NextResponse.json({
       success: true,
-      data: { id: row.id, inventoryState: row.inventoryState, status: row.status },
+      data: {
+        id: row.id,
+        inventoryState: row.inventoryState,
+        status: row.status,
+        maxQuantity: row.maxQuantity,
+        soldCount: row.soldCount,
+      },
     });
   } catch (e) {
     return NextResponse.json(

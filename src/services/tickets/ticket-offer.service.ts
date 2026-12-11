@@ -1,5 +1,11 @@
 import { Prisma, type TicketType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import {
+  capacityUpgrade,
+  manualSoldOutDecision,
+  readCommercialPolicy,
+  writeCommercialPolicy,
+} from "@/lib/tickets/commercial-campaign";
 
 export const TICKET_OFFER_CLASSES = [
   "GENERAL_ADMISSION",
@@ -120,11 +126,15 @@ export class TicketOfferService {
 
     const capacity = ticket.maxQuantity;
     let state = next;
-    if (
-      capacity != null &&
-      ticket.soldCount >= capacity &&
-      (next === "ON_SALE" || next === "PAUSED")
-    ) {
+    let eligibilityJson = ticket.eligibilityJson;
+    if (next === "SOLD_OUT") {
+      const decision = manualSoldOutDecision(ticket.soldCount, true, capacity);
+      state = decision.inventoryState;
+      eligibilityJson = writeCommercialPolicy(eligibilityJson, { manualSoldOut: true });
+    } else if (next === "ON_SALE") {
+      eligibilityJson = writeCommercialPolicy(eligibilityJson, { manualSoldOut: false });
+      if (capacity != null && ticket.soldCount >= capacity) state = "SOLD_OUT";
+    } else if (capacity != null && ticket.soldCount >= capacity && next === "PAUSED") {
       state = "SOLD_OUT";
     }
 
@@ -132,10 +142,33 @@ export class TicketOfferService {
       where: { id: ticketId },
       data: {
         inventoryState: state,
+        eligibilityJson,
         // Align with legacy purchase gate (status === "PAID" means publicly sellable)
         ...(state === "ON_SALE" ? { status: "PAID" as const } : {}),
         ...(state === "PAUSED" || state === "DRAFT" ? { status: "PENDING" as const } : {}),
-        // CLOSED does not cancel existing paid orders / QR credentials
+        // CLOSED does not cancel existing paid orders / QR credentials.
+        // soldCount is intentionally absent: sold-out never rewrites inventory.
+      },
+    });
+  }
+
+  /** Raises class capacity without touching orders, the public slug, or sold history. */
+  async upgradeCapacity(ticketId: string, nextMax: number) {
+    const ticket = await prisma.ticket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new Error("Ticket offer not found");
+    const policy = readCommercialPolicy(ticket.eligibilityJson);
+    const decision = capacityUpgrade({
+      soldCount: ticket.soldCount,
+      nextMax,
+      manualSoldOut: policy.manualSoldOut,
+      inventoryState: ticket.inventoryState,
+    });
+    return prisma.ticket.update({
+      where: { id: ticketId },
+      data: {
+        maxQuantity: decision.maxQuantity,
+        inventoryState: decision.inventoryState,
+        ...(decision.reopen ? { status: "PAID" as const } : {}),
       },
     });
   }

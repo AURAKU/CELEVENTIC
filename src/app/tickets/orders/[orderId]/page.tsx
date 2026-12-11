@@ -49,7 +49,6 @@ export default async function TicketOrderExperiencePage({
           name: true,
           offerClass: true,
           description: true,
-          qrToken: true,
         },
       },
     },
@@ -98,10 +97,12 @@ export default async function TicketOrderExperiencePage({
           ) : null}
         </div>
         <div className="border-t border-white/10 bg-black/20 px-5 py-4">
-          <p className="text-xs text-violet-100">Secure credential reference</p>
-          <p className="mt-1 break-all font-mono text-sm">{order.ticket.qrToken}</p>
+          <p className="text-xs text-violet-100">Admission credentials</p>
+          <p className="mt-1 text-sm">
+            {order.quantity} individual credential{order.quantity === 1 ? "" : "s"} issued for this order.
+          </p>
           <p className="mt-2 text-[11px] text-violet-200">
-            QR presentation is protected — visual design cannot invent admission rights.
+            Opening this page does not create another entry credential. The class token is not shown here.
           </p>
         </div>
       </div>
