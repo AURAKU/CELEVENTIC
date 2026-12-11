@@ -4,6 +4,7 @@ import {
   isApprovedCeleYouShareOrigin,
   isCeleventicDomain,
   isLocalHost,
+  isMediaCdnHost,
   isPrivateNetworkHost,
 } from "@/lib/app-url";
 import { DEMO_CARD_NFC_TOKEN, DEMO_CARD_PUBLIC_TOKEN } from "@/lib/digital-business-card/demo-card";
@@ -151,11 +152,9 @@ export function celeYouAbsoluteGuestPayload(raw: string, origin?: string): strin
       if (isLocalHost(parsed.hostname) || isPrivateNetworkHost(parsed.hostname)) {
         return isCeleYouGuestPath(parsed.pathname) ? `${live}${path}` : null;
       }
+      if (isMediaCdnHost(parsed.hostname)) return null;
       if (isCeleventicDomain(parsed.hostname) && (parsed.protocol === "https:" || parsed.protocol === "http:")) {
-        parsed.protocol = "https:";
-        parsed.username = "";
-        parsed.password = "";
-        return parsed.toString();
+        return `${live}${parsed.pathname}${parsed.search}${parsed.hash}`;
       }
       return null;
     } catch {

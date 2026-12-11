@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { isLocalHost } from "@/lib/app-url";
+import { CANONICAL_PUBLIC_ORIGIN, customerShareOrigin, isDevLoopbackOrigin, isLocalHost, isProductionPublicClass } from "@/lib/app-url";
 import { SMARTCARD_BRAND_TAGLINE, SMARTCARD_PRODUCT_SHORT_NAME } from "@/lib/digital-business-card/product";
 import { celeYouCameraScanUrl } from "@/lib/digital-business-card/share-identity";
 import { DIGITAL_CARD_PUBLIC_PATH } from "@/lib/digital-business-card/types";
@@ -104,10 +104,13 @@ export function absoluteCeleYouLivePlateShareUrls(
   version?: string | number | Date | null,
   origin?: string | null
 ): string[] {
-  // Prefer the host the guest is actually on so Share/Copy fetch the same cardplate they see.
-  const browser =
-    typeof window !== "undefined" ? window.location.origin.replace(/\/$/, "") : "";
-  const base = browser || origin?.replace(/\/$/, "") || "";
+  // Production share plates use the canonical origin. Development keeps an explicit loopback port.
+  const browser = typeof window !== "undefined" ? window.location.origin : "";
+  const base = isProductionPublicClass()
+    ? CANONICAL_PUBLIC_ORIGIN
+    : isDevLoopbackOrigin(browser)
+      ? browser.replace(/\/$/, "")
+      : origin?.replace(/\/$/, "") || customerShareOrigin(browser);
   return celeYouLivePlateShareUrls(slug, version).map((url) => absoluteCeleYouAssetUrl(url, base));
 }
 

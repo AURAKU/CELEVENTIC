@@ -61,9 +61,8 @@ const useSecureCookies = process.env.NEXTAUTH_URL?.startsWith("https://") === tr
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as NextAuthOptions["adapter"],
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
-  ...(process.env.AUTH_TRUST_HOST === "true" ||
-  process.env.NODE_ENV === "production" ||
-  process.env.VERCEL === "1"
+  // Production uses NEXTAUTH_URL. Host and X-Forwarded-Host are not trusted.
+  ...(process.env.NODE_ENV !== "production" && process.env.AUTH_TRUST_HOST === "true"
     ? ({ trustHost: true } as Partial<NextAuthOptions>)
     : {}),
   cookies: useSecureCookies

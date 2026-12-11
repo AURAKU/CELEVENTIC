@@ -6,7 +6,7 @@ Increment 1. Encoded guest URLs only.
 
 `https://www.celeventic.com` (`DEFAULT_PRODUCTION_URL` in `src/lib/app-url.ts`).
 
-Approved hosts: `celeventic.com`, `celeventic.org`, `celeventic.online` and their `www` forms. Encoded QR, NFC, and vCard URLs always use `https://`.
+The permanent rule is `docs/PRODUCTION_URL_POLICY.md`. New QR, NFC, and vCard URLs use only `https://www.celeventic.com`. Older owned hostnames may still be recognized so existing tokens parse; they are not approved share hosts.
 
 ## Builder
 

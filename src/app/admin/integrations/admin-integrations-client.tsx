@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { customerShareOrigin } from "@/lib/app-url";
 import { INTEGRATION_CATEGORIES, type IntegrationCatalogEntry } from "@/lib/integrations/integration-catalog";
 import { PaginatedSection } from "@/components/ui/paginated-section";
 
@@ -299,7 +300,7 @@ export function AdminIntegrationsClient() {
 
   function copyWebhook(path: string | null) {
     if (!path) return;
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "");
     navigator.clipboard.writeText(`${origin}${path}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

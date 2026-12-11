@@ -25,6 +25,7 @@ jobs:
       - run: npx prisma generate
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test:app-url
       - run: npm run test:gifts
       - run: npm run test:integrity
       - run: npm run test:admission

@@ -27,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
+import { customerShareOrigin } from "@/lib/app-url";
 import { TICKET_TYPES } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaginationBar } from "@/components/ui/pagination";
@@ -300,7 +301,7 @@ export function TicketingStudioClient() {
 
   function copyPublicLink() {
     if (!selectedEvent?.slug) return;
-    const url = `${window.location.origin}/events/${selectedEvent.slug}`;
+    const url = `${customerShareOrigin(window.location.origin)}/events/${selectedEvent.slug}`;
     void navigator.clipboard.writeText(url);
   }
 

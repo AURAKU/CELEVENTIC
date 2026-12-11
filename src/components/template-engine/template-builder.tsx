@@ -28,8 +28,8 @@ const SAMPLE_CONTEXT = {
   venue: "Royal Palm Events Centre",
   landmark: "East Legon, Accra",
   guest_name: "Kwame Mensah",
-  qr_code: "https://celeventic.com/invite/sample",
-  rsvp_link: "https://celeventic.com/rsvp/sample",
+  qr_code: "https://www.celeventic.com/invite/sample",
+  rsvp_link: "https://www.celeventic.com/rsvp/sample",
 };
 
 const BLOCK_TYPES: { type: TemplateBlockType; label: string; defaults: Partial<TemplateBlock> }[] = [
