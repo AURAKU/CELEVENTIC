@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
+import { CancelPendingOrderButton } from "./cancel-pending-order-button";
 
 export const dynamic = "force-dynamic";
 
@@ -115,6 +116,12 @@ export default async function TicketOrderExperiencePage({
           {Number(order.totalAmount).toFixed(2)}
         </p>
       </section>
+
+      {order.status === "PENDING" ? (
+        <div className="mt-4">
+          <CancelPendingOrderButton orderId={order.id} />
+        </div>
+      ) : null}
 
       <div className="mt-4 flex flex-col gap-2">
         {order.event.slug ? (

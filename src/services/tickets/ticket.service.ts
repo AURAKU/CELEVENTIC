@@ -401,6 +401,25 @@ export class TicketService {
     });
   }
 
+  /** Buyer cancellation of their own unpaid reservation. Does not refund a paid ticket. */
+  async cancelOwnPendingOrder(orderId: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const order = await tx.ticketOrder.findUnique({ where: { id: orderId } });
+      if (!order || order.userId !== userId) throw new Error("Order not found");
+      if (!canCancelTicketOrder(order.status)) {
+        throw new Error("Only unpaid pending orders can be cancelled");
+      }
+      const claimed = await tx.ticketOrder.updateMany({
+        where: { id: orderId, userId, status: "PENDING" },
+        data: { status: "CANCELLED" },
+      });
+      if (claimed.count === 0) {
+        throw new Error("This order can no longer be cancelled");
+      }
+      return tx.ticketOrder.findUniqueOrThrow({ where: { id: orderId } });
+    });
+  }
+
   /**
    * Marks a paid order refunded and releases inventory.
    * Does not call Paystack or Hubtel. Provider refunds stay off until explicitly approved.

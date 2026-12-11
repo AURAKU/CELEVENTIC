@@ -2,15 +2,15 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 758,
+    "total": 759,
     "pages": 216,
-    "handlers": 542,
-    "dynamic": 256,
+    "handlers": 543,
+    "dynamic": 257,
     "verified": 0,
     "bySurface": {
       "public": 84,
       "administrative": 157,
-      "api": 417,
+      "api": 418,
       "vendor": 22,
       "authenticated-dashboard": 73,
       "development": 5
@@ -6726,6 +6726,19 @@
         "PATCH"
       ],
       "source": "src/app/api/tickets/orders/[orderId]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/tickets/orders/[orderId]/cancel",
+      "path": "/api/tickets/orders/[orderId]/cancel",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/tickets/orders/[orderId]/cancel/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },

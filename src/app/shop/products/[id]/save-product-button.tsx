@@ -31,6 +31,10 @@ export function SaveProductButton({ productId }: { productId: string }) {
         setMsg("Sign in to manage saved products");
         return;
       }
+      if (!res.ok) {
+        setMsg("Could not remove this saved product");
+        return;
+      }
       setSaved(false);
       return;
     }
