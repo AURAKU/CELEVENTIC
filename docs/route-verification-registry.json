@@ -9,6 +9,7 @@
     "VERIFIED": 4
   },
   "rule": "HTTP 200 is not functional verification. Destructive and financial routes are not called by this generator.",
+  "browserSession": "2026-12-11 Playwright on 127.0.0.1:3107 with file:/tmp/browser-invite.db. Eight catalogue openings rendered. No invitation route moved to VERIFIED.",
   "publicOriginNote": "Public-origin pinning is tested at src/lib/app-url.ts. This file does not mean all discovered routes were browser-verified, and HTTP 200 is not VERIFIED.",
   "routes": [
     {
@@ -19130,14 +19131,14 @@
       "integrations": [],
       "database": null,
       "expected": "Each of the eight templates keeps its hero, theme, and opening. Links use https://www.celeventic.com.",
-      "actual": "Service journey on file:/tmp/invite-journey.db passed for arch-green, floral-garden, glass-acrylic, kente-heritage-union, passport-luxe, gilded-vows, emerald-promise, and kente-court. RSVP, Table 4 seat 2, admission, hero upload, and thank-you publish all completed. The page component was not rendered in a browser.",
-      "browser": "not_run",
-      "api": "not_run",
-      "mobile": "not_run",
-      "security": "not_reviewed",
+      "actual": "Service journey on file:/tmp/invite-journey.db passed for all eight templates, including RSVP, Table 4 seat 2, admission, hero upload, and thank-you publish. On 2026-12-11 a Playwright session against http://127.0.0.1:3107 and file:/tmp/browser-invite.db rendered every template: catalogue hero and public name, brand Open Invitation, skip intro, and the template opening with the sample couple. Canonical invite and thank-you links were https://www.celeventic.com and were intercepted so no guest action reached the live domain. Mobile 390px had no horizontal overflow. Browser RSVP confirmation, seating lookup, photo upload confirmation, and the authorized scanner were not completed.",
+      "browser": "partial",
+      "api": "service_only",
+      "mobile": "partial",
+      "security": "canonical_origin_checked",
       "production": "not_assessed",
       "classification": "PARTIALLY_VERIFIED",
-      "defects": "Opening film and page layout were not viewed in a browser for these published rows.",
+      "defects": "Browser RSVP did not confirm, the template opening still covered Accept, upload stayed on the album shell, and scanner login did not reach the dashboard. Service-level results are not browser verification.",
       "source": "src/app/invite/[link]/page.tsx",
       "methods": [
         "GET"
