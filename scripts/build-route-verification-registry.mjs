@@ -92,6 +92,8 @@ const document = {
   verified: counts.VERIFIED ?? 0,
   counts,
   rule: "HTTP 200 is not functional verification. Destructive and financial routes are not called by this generator.",
+  publicOriginNote:
+    "Public-origin pinning is tested at src/lib/app-url.ts. This file does not mean all discovered routes were browser-verified, and HTTP 200 is not VERIFIED.",
   routes,
 };
 

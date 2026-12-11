@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { customerShareOrigin } from "@/lib/app-url";
 
 export interface ProviderConnectState {
   id: string;
@@ -78,7 +79,7 @@ export function AdminProviderConnectCard({
   }
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    setOrigin(customerShareOrigin(window.location.origin));
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider]);

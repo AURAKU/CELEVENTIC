@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Download, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { customerShareOrigin } from "@/lib/app-url";
 import { resolvePublicMediaUrl } from "@/lib/uploads/media-url";
 import {
   InstagramIcon,
@@ -43,7 +44,7 @@ export function MemoryShareBar({
   const [copied, setCopied] = useState(false);
 
   function shareUrl() {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "");
     return buildMemoryShareUrl({ origin, viewToken, memoryId });
   }
 

@@ -49,7 +49,7 @@ function extractInvitePath(raw: string): string | null {
   const value = raw.trim();
   if (!value) return null;
   try {
-    const url = value.includes("://") ? new URL(value) : new URL(value, "https://celeventic.com");
+    const url = value.includes("://") ? new URL(value) : new URL(value, "https://www.celeventic.com");
     const invite = url.pathname.match(/\/invite\/([^/?#]+)/);
     if (invite?.[1]) return `/invite/${invite[1]}`;
   } catch {
@@ -159,7 +159,7 @@ function GettingStartedContent() {
                 setInviteInput(e.target.value);
                 setInviteError("");
               }}
-              placeholder="https://celeventic.com/invite/…"
+              placeholder="https://www.celeventic.com/invite/…"
               aria-label="Invitation link"
             />
             <Button onClick={openInvite} disabled={completing} className="shrink-0">

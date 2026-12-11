@@ -1,4 +1,10 @@
 import { randomBytes } from "node:crypto";
+import {
+  CANONICAL_PUBLIC_ORIGIN,
+  isDevLoopbackOrigin,
+  isCanonicalPublicOrigin,
+  isProductionPublicClass,
+} from "@/lib/app-url";
 import { sha256Hex } from "@/lib/crypto/sha256-hex";
 
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
@@ -49,7 +55,23 @@ export function passwordMeetsResetPolicy(password: string): boolean {
   return password.trim().length >= PASSWORD_RESET_MIN_LENGTH;
 }
 
-export function buildPasswordResetUrl(origin: string, token: string): string {
-  const base = origin.replace(/\/$/, "");
-  return `${base}/auth/reset-password?token=${encodeURIComponent(token)}`;
+/**
+ * Origin placed in a password-reset email.
+ * Production always uses the canonical site. A forged host is not emitted.
+ * Development accepts only loopback with a port, or the canonical origin.
+ */
+export function approvedPasswordResetOrigin(origin: string, nodeEnv?: string): string {
+  if (isProductionPublicClass(nodeEnv)) return CANONICAL_PUBLIC_ORIGIN;
+  const trimmed = origin.trim().replace(/\/$/, "");
+  if (isCanonicalPublicOrigin(trimmed) || isDevLoopbackOrigin(trimmed)) return trimmed;
+  throw new Error("Refusing to email a password reset link on an unapproved host.");
+}
+
+export function buildPasswordResetUrl(origin: string, token: string, nodeEnv?: string): string {
+  const base = approvedPasswordResetOrigin(origin, nodeEnv);
+  const url = `${base}/auth/reset-password?token=${encodeURIComponent(token)}`;
+  if (isProductionPublicClass(nodeEnv) && !url.startsWith(`${CANONICAL_PUBLIC_ORIGIN}/`)) {
+    throw new Error("Refusing to email a non-canonical password reset link.");
+  }
+  return url;
 }

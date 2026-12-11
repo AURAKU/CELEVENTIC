@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
 import {
+  approvedPasswordResetOrigin,
   buildPasswordResetUrl,
   emailFromPasswordResetIdentifier,
   hashPasswordResetToken,
@@ -28,6 +29,13 @@ export async function requestPasswordReset(email: string, origin: string): Promi
     return;
   }
 
+  let emailOrigin: string;
+  try {
+    emailOrigin = approvedPasswordResetOrigin(origin);
+  } catch {
+    return;
+  }
+
   const identifier = passwordResetIdentifier(user.email);
   await prisma.verificationToken.deleteMany({ where: { identifier } });
 
@@ -40,7 +48,7 @@ export async function requestPasswordReset(email: string, origin: string): Promi
     },
   });
 
-  const resetUrl = buildPasswordResetUrl(origin, issued.token);
+  const resetUrl = buildPasswordResetUrl(emailOrigin, issued.token);
   const greeting = user.name?.trim() || "there";
   try {
     await communicationService.sendTransactionalEmail({

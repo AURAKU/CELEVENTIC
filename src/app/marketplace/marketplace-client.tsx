@@ -15,6 +15,7 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { usePagination } from "@/hooks/use-pagination";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import { mergeStoryCategories, type StoryCategory } from "@/lib/vendor-os/category-visuals";
+import { customerShareOrigin } from "@/lib/app-url";
 import { cn } from "@/lib/utils";
 
 type FeedTab = "foryou" | "nearby" | "verified" | "featured";
@@ -171,7 +172,7 @@ export function MarketplaceClient() {
   };
 
   const shareVendor = async (vendor: VendorCardData) => {
-    const url = `${window.location.origin}/vendors/${vendor.slug}`;
+    const url = `${customerShareOrigin(window.location.origin)}/vendors/${vendor.slug}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: vendor.businessName, text: vendor.businessName, url });

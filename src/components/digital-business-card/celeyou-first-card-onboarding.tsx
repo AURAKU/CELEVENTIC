@@ -13,7 +13,7 @@ import { DigitalCardFace } from "@/components/digital-business-card/digital-card
 import { DigitalCardPortraitField } from "@/components/digital-business-card/digital-card-portrait-field";
 import { DigitalCardThemePicker } from "@/components/digital-business-card/digital-card-theme-picker";
 import { CeleYouWelcomeDesk } from "@/components/digital-business-card/celeyou-welcome-desk";
-import { getCeleYouShareOrigin } from "@/lib/app-url";
+import { customerShareOrigin } from "@/lib/app-url";
 import {
   CELEYOU_ACTIVATION_STEPS,
   canAdvanceActivationStep,
@@ -122,7 +122,7 @@ export function CeleYouFirstCardOnboarding() {
   const draftRef = useRef(draft);
   draftRef.current = draft;
 
-  const origin = typeof window !== "undefined" ? window.location.origin : getCeleYouShareOrigin();
+  const origin = customerShareOrigin(typeof window !== "undefined" ? window.location.origin : null);
   const theme = resolveDigitalCardTheme(draft.themeId);
   const step = draft.step;
   const wizardIndex = Math.max(0, WIZARD_STEPS.findIndex((item) => item.id === step));

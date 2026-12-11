@@ -185,7 +185,7 @@ export function TemplateCanvas({
         if (block.type === "qr") {
           const size = (block.size ?? 120) * scale;
           const protectedTicketQr = block.variable === "{{qr_credential}}";
-          const qrValue = context.qr_code || context.rsvp_link || "https://celeventic.com";
+          const qrValue = context.qr_code || context.rsvp_link || "https://www.celeventic.com";
           return (
             <div
               key={block.id}
