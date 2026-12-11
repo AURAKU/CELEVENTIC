@@ -4,6 +4,7 @@
  * Production refuses the settlement.
  */
 import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export function sandboxCheckoutAllowed(): boolean {
@@ -107,6 +108,35 @@ export async function settleUnpaidOrderInSandbox(input: { buyerUserId: string; u
   const checkout = await findCheckout(order.id);
   if (!checkout) return { ok: false as const, error: "Sandbox checkout was not recorded." };
   return { ok: true as const, alreadySettled: false, checkout };
+}
+
+export type MerchantSandboxSale = {
+  id: string;
+  quantity: number;
+  amountMinor: number;
+  currency: string;
+  fulfilledAt: Date | string | null;
+  createdAt: Date | string;
+  productTitle: string;
+};
+
+export async function listMerchantSandboxCheckouts(merchantUserId: string): Promise<MerchantSandboxSale[]> {
+  const merchants = await prisma.commerceMerchant.findMany({
+    where: { userId: merchantUserId },
+    select: { id: true },
+  });
+  if (merchants.length === 0) return [];
+  const ids = merchants.map((merchant) => merchant.id);
+  return prisma.$queryRaw<MerchantSandboxSale[]>`
+    SELECT c."id", c."quantity", c."amountMinor", c."currency", c."fulfilledAt", c."createdAt",
+           p."title" AS "productTitle"
+    FROM "commerce_sandbox_checkouts" c
+    JOIN "commerce_product_variants" v ON v."id" = c."variantId"
+    JOIN "commerce_products" p ON p."id" = v."productId"
+    WHERE c."merchantId" IN (${Prisma.join(ids)})
+    ORDER BY c."createdAt" DESC
+    LIMIT 20
+  `;
 }
 
 export async function fulfillSandboxCheckout(input: { merchantUserId: string; checkoutId: string }) {

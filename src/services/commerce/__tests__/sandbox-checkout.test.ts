@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { createUnpaidCommerceOrder } from "@/services/commerce/unpaid-order.service";
 import {
   fulfillSandboxCheckout,
+  listMerchantSandboxCheckouts,
   settleUnpaidOrderInSandbox,
 } from "@/services/commerce/sandbox-checkout.service";
 
@@ -115,6 +116,14 @@ describe(
       `;
       assert.equal(unpaid[0]?.status, "UNPAID");
       assert.equal(Number(unpaid[0]?.paymentTaken), 0);
+
+      const sellerSales = await listMerchantSandboxCheckouts(sellerId);
+      assert.equal(sellerSales.length, 1);
+      assert.equal(sellerSales[0]?.id, settled.checkout.id);
+      assert.equal(sellerSales[0]?.productTitle, "Sandbox sample");
+      assert.equal(sellerSales[0]?.fulfilledAt, null);
+      const hidden = await listMerchantSandboxCheckouts(strangerId);
+      assert.equal(hidden.length, 0);
 
       const buyerFulfill = await fulfillSandboxCheckout({ merchantUserId: buyerId, checkoutId: settled.checkout.id });
       assert.equal(buyerFulfill.ok, false);
