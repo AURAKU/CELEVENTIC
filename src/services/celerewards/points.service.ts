@@ -142,8 +142,6 @@ async function accountContext(userId: string, repo: CeleRewardsRepository) {
   return { program, account, entries, balancePoints: computePointsBalance(entries) };
 }
 
-export const CELE_REWARDS_BOOKING_COMPLETION_POINTS = 25;
-
 export async function awardCeleRewardsCredit(
   input: { userId: string; points: number; reason: string },
   repo: CeleRewardsRepository

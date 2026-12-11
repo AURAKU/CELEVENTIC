@@ -211,18 +211,20 @@ export class MarketplaceBookingService {
     });
 
     try {
-      const { awardCeleRewardsCredit, CELE_REWARDS_BOOKING_COMPLETION_POINTS } = await import(
-        "@/services/celerewards/points.service"
-      );
-      const { createPrismaCeleRewardsRepository } = await import("@/services/celerewards/points.repository");
-      await awardCeleRewardsCredit(
-        {
-          userId: organizerId,
-          points: CELE_REWARDS_BOOKING_COMPLETION_POINTS,
-          reason: `BOOKING_COMPLETED:${bookingId}`,
-        },
-        createPrismaCeleRewardsRepository()
-      );
+      const { approvedEarningRule } = await import("@/services/celerewards/earning-rules");
+      const rule = approvedEarningRule("BOOKING_COMPLETED");
+      if (rule) {
+        const { awardCeleRewardsCredit } = await import("@/services/celerewards/points.service");
+        const { createPrismaCeleRewardsRepository } = await import("@/services/celerewards/points.repository");
+        await awardCeleRewardsCredit(
+          {
+            userId: organizerId,
+            points: rule.points,
+            reason: `BOOKING_COMPLETED:${bookingId}`,
+          },
+          createPrismaCeleRewardsRepository()
+        );
+      }
     } catch (error) {
       console.error(
         "CeleRewards booking credit failed",

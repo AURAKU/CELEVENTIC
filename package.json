@@ -55,6 +55,7 @@
     "probe:transformstream-race": "node scripts/probe-transformstream-race.cjs",
     "admission:backfill": "tsx scripts/backfill-guest-passes.ts",
     "admission:backfill:dry-run": "tsx scripts/backfill-guest-passes.ts --dry-run",
+    "quality:inventory": "tsx scripts/write-route-inventory.ts",
     "smoke-test": "node scripts/smoke-test-local.mjs",
     "smoke-test:pages": "node scripts/smoke-test-local.mjs && node scripts/smoke-test-authed-pages.mjs",
     "smoke:live": "node scripts/smoke-live-pages.mjs",

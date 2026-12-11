@@ -8,7 +8,6 @@ import {
 } from "@/lib/ecosystem/celerewards";
 import {
   awardCeleRewardsCredit,
-  CELE_REWARDS_BOOKING_COMPLETION_POINTS,
   computePointsBalance,
   listCeleRewardsAdminSummary,
   listCeleRewardsBalance,
@@ -167,11 +166,11 @@ describe("CeleRewards points", () => {
     assert.equal(after.balancePoints, 5);
   });
 
-  it("credits a completed booking once and redeems points without moving GHS", async () => {
+  it("credits an explicit points amount once and redeems without moving GHS", async () => {
     const repo = memoryRepo();
     const reason = "BOOKING_COMPLETED:booking_1";
     const first = await awardCeleRewardsCredit(
-      { userId: "user_3", points: CELE_REWARDS_BOOKING_COMPLETION_POINTS, reason },
+      { userId: "user_3", points: 25, reason },
       repo
     );
     assert.equal(first.awarded, true);
@@ -180,7 +179,7 @@ describe("CeleRewards points", () => {
     assert.equal(first.walletJournalPosted, false);
 
     const repeat = await awardCeleRewardsCredit(
-      { userId: "user_3", points: CELE_REWARDS_BOOKING_COMPLETION_POINTS, reason },
+      { userId: "user_3", points: 25, reason },
       repo
     );
     assert.equal(repeat.awarded, false);
