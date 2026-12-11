@@ -1,10 +1,13 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { QR_TYPES } from "@/lib/qr/qr-types";
+import { generateToken } from "@/lib/utils";
 import { ticketSerial } from "@/lib/tickets/commercial-campaign";
 import { qrService } from "@/services/qr/qr.service";
 
 const ISSUED_ACTION = "ticket.issued";
+const CREDENTIAL_ACTION = "ticket.credential";
 const RESERVATION_ACTION = "ticket.reservation";
 
 export interface IssuedTicketCredential {
@@ -92,14 +95,109 @@ async function renderCredentials(
   return rendered;
 }
 
-/** Reads credentials already issued to this order. Does not mint. */
-export async function loadOrderCredentials(eventId: string, orderId: string): Promise<IssuedTicketCredential[]> {
-  const log = await prisma.eventActivityLog.findFirst({
+async function latestIssuedLog(tx: Prisma.TransactionClient | typeof prisma, eventId: string, orderId: string) {
+  return tx.eventActivityLog.findFirst({
     where: { eventId, action: ISSUED_ACTION, entity: "TicketOrder", entityId: orderId },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
   });
+}
+
+async function mintCredentialRows(
+  tx: Prisma.TransactionClient,
+  order: { id: string; eventId: string; ticketId: string; quantity: number },
+  replaced: boolean
+) {
+  const minted: Array<{ qrCodeId: string; serial: string }> = [];
+  for (let index = 0; index < order.quantity; index += 1) {
+    const qrCode = await tx.qrCode.create({
+      data: {
+        eventId: order.eventId,
+        ticketId: order.ticketId,
+        token: generateToken(24),
+        type: QR_TYPES.TICKET,
+      },
+    });
+    minted.push({ qrCodeId: qrCode.id, serial: ticketSerial(qrCode.id) });
+    await tx.eventActivityLog.create({
+      data: {
+        eventId: order.eventId,
+        action: CREDENTIAL_ACTION,
+        entity: "QrCode",
+        entityId: qrCode.id,
+        details: { orderId: order.id },
+      },
+    });
+  }
+  await tx.eventActivityLog.create({
+    data: {
+      eventId: order.eventId,
+      action: ISSUED_ACTION,
+      entity: "TicketOrder",
+      entityId: order.id,
+      details: { credentials: minted, ...(replaced ? { replaced: true } : {}) },
+    },
+  });
+  return minted;
+}
+
+/** Latest issued rows for this order. Revoked credentials are omitted by the renderer. Does not mint. */
+export async function loadOrderCredentials(eventId: string, orderId: string): Promise<IssuedTicketCredential[]> {
+  const log = await latestIssuedLog(prisma, eventId, orderId);
   if (!log) return [];
   return renderCredentials(eventId, readCredentialIds(log.details));
+}
+
+/**
+ * Order status for one issued admission QR.
+ * Returns null when the QR was not minted by commercial issuance.
+ */
+export async function issuedOrderStatusForQr(eventId: string, qrCodeId: string): Promise<string | null> {
+  const link = await prisma.eventActivityLog.findFirst({
+    where: { eventId, action: CREDENTIAL_ACTION, entity: "QrCode", entityId: qrCodeId },
+    orderBy: { createdAt: "desc" },
+    select: { details: true },
+  });
+  if (!link?.details || typeof link.details !== "object" || Array.isArray(link.details)) return null;
+  const orderId = (link.details as { orderId?: unknown }).orderId;
+  if (typeof orderId !== "string") return null;
+  const order = await prisma.ticketOrder.findFirst({
+    where: { id: orderId, eventId },
+    select: { status: true },
+  });
+  return order?.status ?? null;
+}
+
+/** Refuses refund and transfer once any credential on the latest issuance has been admitted. */
+export async function assertUnusedIssuedCredentials(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  orderId: string
+): Promise<string[]> {
+  const log = await latestIssuedLog(tx, eventId, orderId);
+  const ids = readCredentialIds(log?.details ?? null).map((row) => row.qrCodeId);
+  if (ids.length === 0) return [];
+  const admitted = await tx.qrScan.findFirst({
+    where: { qrCodeId: { in: ids }, result: "VALID" },
+    select: { id: true },
+  });
+  if (admitted) throw new Error("This ticket has already been admitted");
+  return ids;
+}
+
+export async function revokeCredentialIds(tx: Prisma.TransactionClient, eventId: string, ids: string[]) {
+  if (ids.length === 0) return;
+  await tx.qrCode.updateMany({
+    where: { id: { in: ids }, eventId, isRevoked: false },
+    data: { isRevoked: true, revokedAt: new Date() },
+  });
+}
+
+/** Mints a replacement set. The caller revokes the previous tokens in the same transaction. */
+export async function replaceOrderCredentials(
+  tx: Prisma.TransactionClient,
+  order: { id: string; eventId: string; ticketId: string; quantity: number }
+) {
+  return mintCredentialRows(tx, order, true);
 }
 
 /**
@@ -112,25 +210,11 @@ export async function issueOrderCredentials(order: {
   ticketId: string;
   quantity: number;
 }): Promise<IssuedTicketCredential[]> {
-  const existing = await prisma.eventActivityLog.findFirst({
-    where: { eventId: order.eventId, action: ISSUED_ACTION, entity: "TicketOrder", entityId: order.id },
-    orderBy: { createdAt: "asc" },
+  const listed = await prisma.$transaction(async (tx) => {
+    const existing = await latestIssuedLog(tx, order.eventId, order.id);
+    const already = readCredentialIds(existing?.details ?? null);
+    if (already.length > 0) return already;
+    return mintCredentialRows(tx, order, false);
   });
-  if (existing) return renderCredentials(order.eventId, readCredentialIds(existing.details));
-
-  const minted: Array<{ qrCodeId: string; serial: string }> = [];
-  for (let index = 0; index < order.quantity; index += 1) {
-    const created = await qrService.createTicketQr(order.eventId, order.ticketId, { rotateClassToken: false });
-    minted.push({ qrCodeId: created.qrCode.id, serial: ticketSerial(created.qrCode.id) });
-  }
-  await prisma.eventActivityLog.create({
-    data: {
-      eventId: order.eventId,
-      action: ISSUED_ACTION,
-      entity: "TicketOrder",
-      entityId: order.id,
-      details: { credentials: minted },
-    },
-  });
-  return renderCredentials(order.eventId, minted);
+  return renderCredentials(order.eventId, listed);
 }

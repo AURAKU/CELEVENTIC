@@ -7,7 +7,8 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { classificationFromEvidence, type JourneyEvidence } from "../../src/quality/journey-acceptance";
 
-const BASE = process.env.ACCEPT_BASE ?? "http://127.0.0.1:3126";
+/** Isolated ticketing server; do not inherit a global ACCEPT_BASE aimed at another harness. */
+const BASE = process.env.TICKETING_ACCEPT_BASE ?? "http://127.0.0.1:3126";
 const databaseUrl = process.env.DATABASE_URL ?? "";
 if (!databaseUrl.includes("/tmp/browser-invite.db")) {
   throw new Error("refusing commercial ticketing journey outside /tmp/browser-invite.db");

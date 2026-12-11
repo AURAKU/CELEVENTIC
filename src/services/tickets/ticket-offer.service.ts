@@ -6,6 +6,7 @@ import {
   readCommercialPolicy,
   writeCommercialPolicy,
 } from "@/lib/tickets/commercial-campaign";
+import { assertCampaignSalesEntitlement } from "@/lib/tickets/sales-activation";
 
 export const TICKET_OFFER_CLASSES = [
   "GENERAL_ADMISSION",
@@ -116,8 +117,19 @@ export class TicketOfferService {
     next: InventoryState,
     actorNote?: string
   ) {
-    const ticket = await prisma.ticket.findUnique({ where: { id: ticketId } });
+    const ticket = await prisma.ticket.findUnique({
+      where: { id: ticketId },
+      include: { event: { include: { package: { select: { ticketLimit: true } } } } },
+    });
     if (!ticket) throw new Error("Ticket offer not found");
+
+    if (next === "ON_SALE") {
+      assertCampaignSalesEntitlement({
+        packageTicketLimit: ticket.event.package?.ticketLimit,
+        eligibilityJson: ticket.eligibilityJson,
+        soldCount: ticket.soldCount,
+      });
+    }
 
     // Never silently change sold QR credentials — inventoryState is publication only
     if (ticket.soldCount > 0 && next === "DRAFT") {

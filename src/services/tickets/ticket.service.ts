@@ -25,10 +25,13 @@ import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
 import {
+  assertUnusedIssuedCredentials,
   issueOrderCredentials,
   loadOrderCredentials,
   newRetrievalKey,
   recordReservationKey,
+  replaceOrderCredentials,
+  revokeCredentialIds,
 } from "@/services/tickets/ticket-issuance";
 
 const TICKET_TX = { maxWait: 10_000, timeout: 10_000 } as const;
@@ -207,7 +210,21 @@ export class TicketService {
   }
 
   async publishTicket(ticketId: string) {
-    return prisma.ticket.update({ where: { id: ticketId }, data: { status: "PAID" } });
+    const ticket = await prisma.ticket.findUnique({
+      where: { id: ticketId },
+      include: { event: { include: { package: { select: { ticketLimit: true } } } } },
+    });
+    if (!ticket) throw new Error("Ticket not found");
+    const { assertCampaignSalesEntitlement } = await import("@/lib/tickets/sales-activation");
+    assertCampaignSalesEntitlement({
+      packageTicketLimit: ticket.event.package?.ticketLimit,
+      eligibilityJson: ticket.eligibilityJson,
+      soldCount: ticket.soldCount,
+    });
+    return prisma.ticket.update({
+      where: { id: ticketId },
+      data: { status: "PAID", inventoryState: "ON_SALE" },
+    });
   }
 
   async unpublishTicket(ticketId: string) {
@@ -549,6 +566,7 @@ export class TicketService {
       if (!canRefundTicketOrder(order.status)) {
         throw new Error("Only paid unused orders can be refunded");
       }
+      const credentialIds = await assertUnusedIssuedCredentials(tx, order.eventId, orderId);
       const claimed = await tx.ticketOrder.updateMany({
         where: { id: orderId, status: "PAID" },
         data: { status: "REFUNDED" },
@@ -556,6 +574,7 @@ export class TicketService {
       if (claimed.count === 0) {
         throw new Error("This order can no longer be refunded");
       }
+      await revokeCredentialIds(tx, order.eventId, credentialIds);
       if (refundReleasesInventory(order.status) && order.quantity > 0) {
         await tx.ticket.update({
           where: { id: order.ticketId },
@@ -599,6 +618,7 @@ export class TicketService {
       if (!canTransferTicketOrder(order.status)) {
         throw new Error("Only paid unused tickets can be transferred");
       }
+      const credentialIds = await assertUnusedIssuedCredentials(tx, order.eventId, orderId);
       const claimed = await tx.ticketOrder.updateMany({
         where: { id: orderId, status: "PAID" },
         data: {
@@ -610,7 +630,10 @@ export class TicketService {
       if (claimed.count === 0) {
         throw new Error("This order can no longer be transferred");
       }
-      return tx.ticketOrder.findUniqueOrThrow({ where: { id: orderId } });
+      await revokeCredentialIds(tx, order.eventId, credentialIds);
+      const transferred = await tx.ticketOrder.findUniqueOrThrow({ where: { id: orderId } });
+      await replaceOrderCredentials(tx, transferred);
+      return transferred;
     });
   }
 

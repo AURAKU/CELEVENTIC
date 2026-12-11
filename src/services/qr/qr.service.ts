@@ -11,6 +11,19 @@ import { qrBrandingService } from "@/services/qr/qr-branding.service";
 import { syncAdmissionAfterCheckIn, resetAdmission } from "@/services/admission/admission.service";
 import { seatDisplayName, tableDisplayName } from "@/lib/seating/seating-types";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
+import { admissionBlockForOrderStatus } from "@/lib/tickets/lifecycle";
+
+const ticketAdmissionGates = new Map<string, Promise<unknown>>();
+
+/** One admission write at a time for a ticket credential inside this process. */
+function withTicketAdmissionGate<T>(qrCodeId: string, operation: () => Promise<T>): Promise<T> {
+  const previous = ticketAdmissionGates.get(qrCodeId) ?? Promise.resolve();
+  const run = previous.catch(() => undefined).then(operation);
+  ticketAdmissionGates.set(qrCodeId, run);
+  return run.finally(() => {
+    if (ticketAdmissionGates.get(qrCodeId) === run) ticketAdmissionGates.delete(qrCodeId);
+  });
+}
 
 export type QrAdmissionStatus =
   | "valid"
@@ -431,6 +444,28 @@ export class QrService {
       };
     }
 
+    if (qrCode.type === QR_TYPES.TICKET) {
+      const { issuedOrderStatusForQr } = await import("@/services/tickets/ticket-issuance");
+      const block = admissionBlockForOrderStatus(await issuedOrderStatusForQr(qrCode.eventId, qrCode.id));
+      if (block) {
+        const scan = await this.logScan(
+          qrCode.id,
+          qrCode.eventId,
+          scannedBy,
+          gate,
+          "INVALID",
+          token,
+          qrCode.guestId ?? undefined,
+          qrCode.ticketId ?? undefined,
+          deviceInfo
+        );
+        return {
+          ...this.formatLookup(block.status, scan, qrCode),
+          feedback: block.feedback,
+        };
+      }
+    }
+
     const alreadyUsed = qrCode.scans.length > 0;
     if (alreadyUsed && !(performCheckIn && override)) {
       const scan = await this.logScan(
@@ -465,17 +500,55 @@ export class QrService {
       };
     }
 
-    const scan = await this.logScan(
-      qrCode.id,
-      qrCode.eventId,
-      scannedBy,
-      gate,
-      "VALID",
-      token,
-      qrCode.guestId ?? undefined,
-      qrCode.ticketId ?? undefined,
-      deviceInfo
-    );
+    const scan = qrCode.type === QR_TYPES.TICKET && !override
+      ? await withTicketAdmissionGate(qrCode.id, async () => {
+          const prior = await prisma.qrScan.findFirst({
+            where: { qrCodeId: qrCode.id, result: "VALID" },
+            select: { id: true },
+          });
+          if (prior) return null;
+          return this.logScan(
+            qrCode.id,
+            qrCode.eventId,
+            scannedBy,
+            gate,
+            "VALID",
+            token,
+            qrCode.guestId ?? undefined,
+            qrCode.ticketId ?? undefined,
+            deviceInfo
+          );
+        })
+      : await this.logScan(
+          qrCode.id,
+          qrCode.eventId,
+          scannedBy,
+          gate,
+          "VALID",
+          token,
+          qrCode.guestId ?? undefined,
+          qrCode.ticketId ?? undefined,
+          deviceInfo
+        );
+    if (!scan) {
+      const duplicate = await this.logScan(
+        qrCode.id,
+        qrCode.eventId,
+        scannedBy,
+        gate,
+        "ALREADY_USED",
+        token,
+        qrCode.guestId ?? undefined,
+        qrCode.ticketId ?? undefined,
+        deviceInfo
+      );
+      const lookup = this.formatLookup("already_checked_in", duplicate, qrCode);
+      const name = qrCode.guest?.name ?? qrCode.ticket?.name ?? "This guest";
+      return {
+        ...lookup,
+        feedback: `${name} was already admitted. This scan was not counted again.`,
+      };
+    }
 
     if (qrCode.guestId) {
       await prisma.guest.update({

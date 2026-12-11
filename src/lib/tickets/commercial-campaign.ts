@@ -12,6 +12,7 @@ export interface CommercialPolicy {
   venueCapacity: number | null;
   sessionCapacity: number | null;
   perCustomerLimit: number | null;
+  issuanceEntitled: boolean;
 }
 
 export interface CapacitySnapshot {
@@ -36,6 +37,7 @@ const EMPTY_POLICY: CommercialPolicy = {
   venueCapacity: null,
   sessionCapacity: null,
   perCustomerLimit: null,
+  issuanceEntitled: false,
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -57,6 +59,7 @@ export function readCommercialPolicy(raw: string | null | undefined): Commercial
       venueCapacity: optionalPositive(commercial.venueCapacity),
       sessionCapacity: optionalPositive(commercial.sessionCapacity),
       perCustomerLimit: optionalPositive(commercial.perCustomerLimit),
+      issuanceEntitled: commercial.issuanceEntitled === true,
     };
   } catch {
     return { ...EMPTY_POLICY };
@@ -81,6 +84,7 @@ export function writeCommercialPolicy(
     ...(next.venueCapacity ? { venueCapacity: next.venueCapacity } : {}),
     ...(next.sessionCapacity ? { sessionCapacity: next.sessionCapacity } : {}),
     ...(next.perCustomerLimit ? { perCustomerLimit: next.perCustomerLimit } : {}),
+    ...(next.issuanceEntitled ? { issuanceEntitled: true } : {}),
   };
   return JSON.stringify(root);
 }
