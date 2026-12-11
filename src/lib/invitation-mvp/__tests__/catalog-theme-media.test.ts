@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getBrowseCatalogTemplates } from "../catalogue";
+import { getBrowseCatalogTemplates, getCatalogTemplate } from "../catalogue";
 import { buildLivePreviewProps } from "../demo-preview-data";
 import {
   FORBIDDEN_CATALOG_MEDIA_FRAGMENTS,
@@ -46,6 +46,28 @@ describe("catalogue theme-matched media", () => {
       const prior = heroes.get(pack.hero);
       assert.equal(prior, undefined, `hero ${pack.hero} shared by ${prior} and ${template.slug}`);
       heroes.set(pack.hero, template.slug);
+    }
+  });
+
+  it("gives the eight formerly still-less templates a unique local hero", () => {
+    const slugs = [
+      "arch-green",
+      "floral-garden",
+      "passport-luxe",
+      "glass-acrylic",
+      "kente-heritage-union",
+      "gilded-vows",
+      "emerald-promise",
+      "kente-court",
+    ];
+    for (const slug of slugs) {
+      const template = getCatalogTemplate(slug);
+      assert.ok(template, slug);
+      const preview = buildLivePreviewProps(template.layoutSlug, template.category, {
+        catalogSlug: slug,
+        features: template.features,
+      });
+      assert.equal(preview.event.coverImageUrl, `/demo-media/${slug}/hero.jpg`);
     }
   });
 

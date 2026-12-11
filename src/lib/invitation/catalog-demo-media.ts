@@ -178,6 +178,14 @@ export const CATALOG_DEMO_MEDIA: Record<string, LayoutMediaPack> = {
     u("1441974231531-c6227db76b6e"),
     u("1513836279014-a89f7a76ae86"),
   ]),
+  "arch-green": demoPack("arch-green", []),
+  "floral-garden": demoPack("floral-garden", []),
+  "passport-luxe": demoPack("passport-luxe", []),
+  "glass-acrylic": demoPack("glass-acrylic", []),
+  "kente-heritage-union": demoPack("kente-heritage-union", []),
+  "gilded-vows": demoPack("gilded-vows", []),
+  "emerald-promise": demoPack("emerald-promise", []),
+  "kente-court": demoPack("kente-court", []),
 };
 
 export function getCatalogDemoMediaPack(catalogSlug?: string | null): LayoutMediaPack | undefined {

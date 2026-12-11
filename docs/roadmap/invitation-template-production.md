@@ -8,15 +8,15 @@ A guest hero names a still that already renders in the catalogue preview. It is 
 |---|---|---|---|---|
 | classic-gold | owner | approved snapshot | guest hero | unpublished |
 | luxury-rings | withheld | approved snapshot | guest hero | unpublished |
-| arch-green | unassigned | approved snapshot | unpublished | unpublished |
+| arch-green | unassigned | approved snapshot | guest hero | unpublished |
 | rustic-lace | owner | approved snapshot | guest hero | unpublished |
 | boho-hexagon | withheld | approved snapshot | guest hero | unpublished |
-| floral-garden | unassigned | approved snapshot | unpublished | unpublished |
-| passport-luxe | unassigned | approved snapshot | unpublished | unpublished |
-| glass-acrylic | unassigned | approved snapshot | unpublished | unpublished |
+| floral-garden | unassigned | approved snapshot | guest hero | unpublished |
+| passport-luxe | unassigned | approved snapshot | guest hero | unpublished |
+| glass-acrylic | unassigned | approved snapshot | guest hero | unpublished |
 | royal-emerald-wedding | owner | approved snapshot | guest hero | unpublished |
 | midnight-velvet-reception | owner | approved snapshot | guest hero | unpublished |
-| kente-heritage-union | unassigned | approved snapshot | unpublished | unpublished |
+| kente-heritage-union | unassigned | approved snapshot | guest hero | unpublished |
 | traditional-marriage-ceremony | owner | approved snapshot | guest hero | unpublished |
 | forever-afaris-wedding | withheld | approved snapshot | guest hero | unpublished |
 | aurelia-editorial-wedding | owner | approved snapshot | guest hero | unpublished |
@@ -38,9 +38,9 @@ A guest hero names a still that already renders in the catalogue preview. It is 
 | keynote-agenda-flip | withheld | approved snapshot | guest hero | unpublished |
 | femmora-flagship-soft-opening | owner | approved snapshot | guest hero | unpublished |
 | custom-media | withheld | approved snapshot | guest hero | unpublished |
-| gilded-vows | withheld | approved snapshot | unpublished | unpublished |
-| emerald-promise | withheld | approved snapshot | unpublished | unpublished |
-| kente-court | withheld | approved snapshot | unpublished | unpublished |
+| gilded-vows | withheld | approved snapshot | guest hero | unpublished |
+| emerald-promise | withheld | approved snapshot | guest hero | unpublished |
+| kente-court | withheld | approved snapshot | guest hero | unpublished |
 | gilded-opulence-pages | withheld | approved snapshot | guest hero | unpublished |
 | emerald-cathedral | withheld | approved snapshot | guest hero | unpublished |
 | kente-royale-pages | withheld | approved snapshot | guest hero | unpublished |
