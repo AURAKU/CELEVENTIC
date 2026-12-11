@@ -218,6 +218,7 @@ describe(
         { id: adminId, role: "SUPER_ADMIN" },
         { orderId: order.id, action: "waive", reason: "Isolated sprint fee waiver" }
       );
+      assert.ok("status" in waived && "paymentId" in waived, "waive returns the concierge order");
       assert.notEqual(waived.status, "PAID");
       const manufacturing = await createProductionOrderWithJobs({
         sourceType: "CONCIERGE",

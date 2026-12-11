@@ -100,10 +100,14 @@ describe("shop minimum order quantity", { skip: isolated ? false : "requires the
     assert.equal(kept[0]?.quantity, 4);
     assert.equal(kept[0]?.amountMinor, 4000);
 
-    const previous = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
-    const closed = await settleUnpaidOrderInSandbox({ buyerUserId: buyerId, unpaidOrderId: exact.order.id });
-    process.env.NODE_ENV = previous;
+    const previousEnv = process.env;
+    process.env = { ...previousEnv, NODE_ENV: "production" };
+    let closed: Awaited<ReturnType<typeof settleUnpaidOrderInSandbox>>;
+    try {
+      closed = await settleUnpaidOrderInSandbox({ buyerUserId: buyerId, unpaidOrderId: exact.order.id });
+    } finally {
+      process.env = previousEnv;
+    }
     assert.equal(closed.ok, false);
 
     await prisma.commerceInventory.update({ where: { variantId: variant.id }, data: { availableQty: 4 } });

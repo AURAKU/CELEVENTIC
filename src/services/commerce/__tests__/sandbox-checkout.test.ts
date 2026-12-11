@@ -144,17 +144,16 @@ describe(
       assert.equal(saved.order.currency, "GHS");
       assert.equal(saved.order.paymentTaken, false);
 
-      const previousEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = "production";
+      const previousEnv = process.env;
+      process.env = { ...previousEnv, NODE_ENV: "production" };
       try {
         const closed = await settleUnpaidOrderInSandbox({ buyerUserId: buyerId, unpaidOrderId: saved.order.id });
         assert.equal(closed.ok, false);
         if (!closed.ok) assert.match(closed.error, /production/);
       } finally {
-        if (previousEnv === undefined) delete process.env.NODE_ENV;
-        else process.env.NODE_ENV = previousEnv;
+        process.env = previousEnv;
       }
-      assert.equal(process.env.NODE_ENV, previousEnv);
+      assert.equal(process.env.NODE_ENV, previousEnv.NODE_ENV);
       assert.equal(await checkoutCount(saved.order.id), 0);
       const untouched = await readStock(listed.variantId);
       assert.equal(untouched.availableQty, 4);

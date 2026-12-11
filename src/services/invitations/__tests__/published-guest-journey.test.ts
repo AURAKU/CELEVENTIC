@@ -1,4 +1,5 @@
 import { describe, it, before, after } from "node:test";
+import type { Prisma } from "@prisma/client";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -146,11 +147,13 @@ describe("published guest journey for the eight templates", () => {
           slug: `journey-invite-${slug}-${RUN}`,
           uniqueLink,
           status: "ACTIVE",
-          designConfig: {
-            ...design,
-            catalogSlug: slug,
-            media: [{ role: "cover", url: hero }],
-          },
+          designConfig: JSON.parse(
+            JSON.stringify({
+              ...design,
+              catalogSlug: slug,
+              media: [{ role: "cover", url: hero }],
+            })
+          ) as Prisma.InputJsonValue,
         },
       });
 
