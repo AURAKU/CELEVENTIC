@@ -145,7 +145,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "landing", key: "how_works_title", enValue: "How", frValue: "Comment" },
   { namespace: "landing", key: "how_works_brand", enValue: "Celeventic", frValue: "Celeventic" },
   { namespace: "landing", key: "how_works_suffix", enValue: "Works", frValue: "fonctionne" },
-  { namespace: "landing", key: "how_subtitle_short", enValue: "Four simple steps from planning to celebration.", frValue: "Quatre étapes simples de la planification à la célébration." },
+  { namespace: "landing", key: "how_subtitle_short", enValue: "The guest path, then CelePass, the shop, and the account guides.", frValue: "Le parcours invité, puis CelePass, la boutique et les guides du compte." },
   { namespace: "landing", key: "how_open", enValue: "See how it works", frValue: "Voir comment ça marche" },
   { namespace: "landing", key: "how_guides", enValue: "Browse the guide", frValue: "Parcourir le guide" },
   { namespace: "landing", key: "cap_more", enValue: "More of what Celeventic does", frValue: "Le reste de ce que Celeventic fait" },

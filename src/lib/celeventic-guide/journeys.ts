@@ -20,7 +20,7 @@ export const START_HERE_JOURNEYS: StartHereJourney[] = [
     id: "organizer",
     role: "ORGANIZER",
     title: "Organizer Start Here",
-    summary: "Create the event, invite guests, seat them, then go live. Add a CeleYou when you need a living identity.",
+    summary: "Create the event, invite guests, seat them, then open CelePass, the shop, and CeleBusiness.",
     slugs: [
       "create-an-event",
       "build-an-invitation",
@@ -29,6 +29,8 @@ export const START_HERE_JOURNEYS: StartHereJourney[] = [
       "event-guide-organizer",
       "qr-admission-organizer",
       "celeyou",
+      "celepass",
+      "celebusiness",
     ],
   },
   {

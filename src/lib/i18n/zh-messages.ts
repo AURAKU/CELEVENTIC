@@ -390,7 +390,7 @@ export const ZH_MESSAGES: Record<string, string> = {
   "landing.how_works_title": "Celeventic",
   "landing.how_works_brand": "如何",
   "landing.how_works_suffix": "运作",
-  "landing.how_subtitle_short": "从策划到庆祝的四个简单步骤。",
+  "landing.how_subtitle_short": "先看宾客旅程，再打开 CelePass、商店和账户指南。",
   "landing.how_old_s1_title": "创建您的活动",
   "landing.how_old_s1_desc": "用分步向导设置活动的全部细节、主题和套餐。",
   "landing.how_old_s2_title": "设计请柬",
