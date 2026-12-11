@@ -962,17 +962,30 @@ export function PremiumInviteWrapper({
      * Portal stays mounted across reveal → portal so EntranceReveal / media
      * never remount into a stuck opacity-0 blank page. The envelope overlays
      * on top and fades clear; underlay peek replaces nested children.
+     *
+     * Catalogue frames hide that underlay during the ceremony. It still needs
+     * the frame's definite height: paged invitations use container-size
+     * containment, and a height of auto collapses them to an empty box. The
+     * names stay in the DOM and the phone looks blank after the opening.
      */
+    const embeddedFrameStyle = embedded
+      ? { height: "100%", minHeight: "100%", width: "100%" }
+      : null;
     const portalLive = (
       <div
         className={
-          phase === "portal" && portalEntrance === "from-top"
-            ? "inv-portal-open-from-top"
-            : phase === "portal" && portalEntrance === "fade"
-              ? "inv-portal-enter"
-              : phase === "reveal"
-                ? "pointer-events-none"
-                : undefined
+          [
+            embedded ? "h-full w-full min-h-0" : "",
+            phase === "portal" && portalEntrance === "from-top"
+              ? "inv-portal-open-from-top"
+              : phase === "portal" && portalEntrance === "fade"
+                ? "inv-portal-enter"
+                : phase === "reveal"
+                  ? "pointer-events-none"
+                  : "",
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
         }
         style={
           phase === "reveal"
@@ -983,11 +996,12 @@ export function PremiumInviteWrapper({
                 position: "relative",
                 zIndex: 1,
                 pointerEvents: "none",
+                ...embeddedFrameStyle,
                 ...(embedded
                   ? { opacity: 0, visibility: "hidden" as const, overflow: "hidden" }
                   : null),
               }
-            : undefined
+            : (embeddedFrameStyle ?? undefined)
         }
         aria-hidden={phase === "reveal" ? true : undefined}
       >

@@ -142,9 +142,17 @@ export function OpeningExperienceRouter({
     return <div className="inv-portal-enter">{children}</div>;
   }
 
-  // Curtain + envelope ceremonies handle reduced-motion internally (short dignified open).
-  // All other ceremonies collapse to a static keyboard-first gate.
-  if (reducedMotion && !isCurtain && !isEnvelope && !isBlushGate && !isFashionFlagship && !isAureliaOpening) {
+  // Curtain, envelope, and the gilded letter handle reduced-motion internally.
+  // Replacing the letter with the generic gate dropped the catalogue ceremony.
+  const ceremonyOwnsReducedMotion =
+    isCurtain ||
+    isEnvelope ||
+    isBlushGate ||
+    isFashionFlagship ||
+    isAureliaOpening ||
+    resolvedExperienceId === "letter-unfold" ||
+    resolvedExperienceId === "briefing-folder";
+  if (reducedMotion && !ceremonyOwnsReducedMotion) {
     return <ReducedMotionGate eventTitle={eventTitle} guestName={guestName} onComplete={complete} />;
   }
 
@@ -375,6 +383,7 @@ export function OpeningExperienceRouter({
           guestName={guestName}
           eventTitle={eventTitle}
           heritage={catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "kente-court"}
+          embedded={embedded}
           onComplete={complete}
         />
       );
@@ -386,7 +395,15 @@ export function OpeningExperienceRouter({
       return <FilmCountdownReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "letter-unfold":
     case "briefing-folder":
-      return <LetterUnfoldReveal guestName={guestName} eventTitle={eventTitle} hostName={hostName} onComplete={complete} />;
+      return (
+        <LetterUnfoldReveal
+          guestName={guestName}
+          eventTitle={eventTitle}
+          hostName={hostName}
+          embedded={embedded}
+          onComplete={complete}
+        />
+      );
     case "flower-bloom":
       return <FlowerBloomReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "confetti-burst":

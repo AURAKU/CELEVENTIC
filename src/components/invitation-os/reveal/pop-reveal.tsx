@@ -10,9 +10,17 @@ interface PopRevealProps {
   onComplete: () => void;
   /** Kente Court Joy uses cloth colours instead of the shared pastel pop. */
   heritage?: boolean;
+  /** Framed catalogue preview: stay inside the phone instead of the viewport. */
+  embedded?: boolean;
 }
 
-export function PopReveal({ guestName, eventTitle, onComplete, heritage = false }: PopRevealProps) {
+export function PopReveal({
+  guestName,
+  eventTitle,
+  onComplete,
+  heritage = false,
+  embedded = false,
+}: PopRevealProps) {
   const [popped, setPopped] = useState(false);
 
   function handlePop() {
@@ -24,8 +32,8 @@ export function PopReveal({ guestName, eventTitle, onComplete, heritage = false 
     <div
       className={
         heritage
-          ? "fixed inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center overflow-hidden bg-[#2A1014]"
-          : "fixed inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center bg-gradient-to-br from-rose-100 via-amber-50 to-teal-50 overflow-hidden"
+          ? `${embedded ? "absolute" : "fixed"} inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center overflow-hidden bg-[#2A1014]`
+          : `${embedded ? "absolute" : "fixed"} inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center bg-gradient-to-br from-rose-100 via-amber-50 to-teal-50 overflow-hidden`
       }
     >
       <AnimatePresence>

@@ -1,25 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 interface LetterUnfoldRevealProps {
   guestName?: string;
   eventTitle: string;
   hostName?: string;
+  /** Framed catalogue preview: stay inside the phone instead of the viewport. */
+  embedded?: boolean;
   onComplete: () => void;
 }
 
-export function LetterUnfoldReveal({ guestName, eventTitle, hostName, onComplete }: LetterUnfoldRevealProps) {
+export function LetterUnfoldReveal({
+  guestName,
+  eventTitle,
+  hostName,
+  embedded = false,
+  onComplete,
+}: LetterUnfoldRevealProps) {
   const [unfolded, setUnfolded] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   function unfold() {
     setUnfolded(true);
-    setTimeout(onComplete, 1100);
+    // Reduced motion keeps the letter, then hands the sample invitation over
+    // on this gesture. The full unfold still plays when motion is allowed.
+    setTimeout(onComplete, reduceMotion ? 0 : 1100);
   }
 
   return (
-    <div className="fixed inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center bg-gradient-to-b from-amber-50 to-stone-200 overflow-hidden">
+    <div
+      className={
+        embedded
+          ? "absolute inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center bg-gradient-to-b from-amber-50 to-stone-200 overflow-hidden"
+          : "fixed inset-0 z-[100] safe-area-pt safe-area-pb flex items-center justify-center bg-gradient-to-b from-amber-50 to-stone-200 overflow-hidden"
+      }
+    >
       <div className="relative z-10 text-center px-8 max-w-md">
         <p className="text-xs uppercase tracking-[0.4em] text-stone-500 mb-8">A letter for you</p>
 
@@ -36,8 +53,14 @@ export function LetterUnfoldReveal({ guestName, eventTitle, hostName, onComplete
           aria-label="Unfold the letter"
           className="mx-auto bg-amber-50 border border-stone-300 shadow-2xl cursor-pointer touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-500"
           style={{ width: 280, originY: "top" }}
-          animate={unfolded ? { scaleY: 1.4, y: -20 } : { scaleY: 0.15, y: 0 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          animate={
+            reduceMotion
+              ? { scaleY: 1, y: 0 }
+              : unfolded
+                ? { scaleY: 1.4, y: -20 }
+                : { scaleY: 0.15, y: 0 }
+          }
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="p-8 min-h-[200px] flex flex-col items-center justify-center">
             {unfolded ? (

@@ -122,7 +122,9 @@
 .inv-display {
   font-family: var(--inv-font-display);
   letter-spacing: var(--inv-type-letter-spacing);
-  font-size: calc(clamp(1.9rem, 7vw, 3.2rem) * var(--inv-type-scale));
+  /* cqw follows the invitation frame. vw followed the browser, so a 390px
+     phone on a wide catalogue page blew the names past the bezel. */
+  font-size: calc(clamp(1.9rem, 7cqw, 3.2rem) * var(--inv-type-scale));
   line-height: 1.12;
   color: var(--inv-color-primary);
   text-wrap: balance;
@@ -131,20 +133,20 @@
 .inv-heading {
   font-family: var(--inv-font-display);
   letter-spacing: var(--inv-type-letter-spacing);
-  font-size: calc(clamp(1.35rem, 4.5vw, 1.9rem) * var(--inv-type-scale));
+  font-size: calc(clamp(1.35rem, 4.5cqw, 1.9rem) * var(--inv-type-scale));
   line-height: 1.2;
   color: var(--inv-color-primary);
 }
 
 .inv-script {
   font-family: var(--inv-font-script);
-  font-size: calc(clamp(1.15rem, 4vw, 1.6rem) * var(--inv-type-scale));
+  font-size: calc(clamp(1.15rem, 4cqw, 1.6rem) * var(--inv-type-scale));
   color: var(--inv-color-accent);
 }
 
 .inv-body {
   font-family: var(--inv-font-body);
-  font-size: calc(clamp(0.95rem, 2.4vw, 1.08rem) * var(--inv-type-scale));
+  font-size: calc(clamp(0.95rem, 2.4cqw, 1.08rem) * var(--inv-type-scale));
   line-height: 1.65;
   color: var(--inv-color-ink);
 }
@@ -1855,9 +1857,11 @@
     var(--inv-color-overlay);
 }
 
-/* Readable text on hero photos — always use ink (light on dark themes, dark on light) */
-.inv-page[data-has-media="true"] .inv-display,
-.inv-page[data-has-media="true"] .inv-heading {
+/* Readable text on hero photos — always use ink (light on dark themes, dark on light).
+   Foil names keep the metal fill. A text-shadow on background-clip:text leaves
+   only a faint halo, which made gilded couple names disappear on the hero. */
+.inv-page[data-has-media="true"] .inv-display:not(.inv-foil-text),
+.inv-page[data-has-media="true"] .inv-heading:not(.inv-foil-text) {
   color: var(--inv-color-on-media, var(--inv-color-ink));
   text-shadow: 0 2px 24px color-mix(in srgb, #000 65%, transparent);
 }
@@ -1871,9 +1875,12 @@
 }
 
 .inv-page[data-has-media="true"] .inv-foil-text {
-  text-shadow:
-    0 2px 20px color-mix(in srgb, #000 70%, transparent),
-    0 0 32px color-mix(in srgb, var(--inv-color-accent) 35%, transparent);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: var(--inv-foil-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
 }
 
 /* Glass memorial / hero panel — lifts copy off any background photo */
