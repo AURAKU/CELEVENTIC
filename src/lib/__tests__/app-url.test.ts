@@ -17,6 +17,23 @@ import {
   DEFAULT_PRODUCTION_URL,
 } from "../app-url";
 
+/**
+ * Node's ProcessEnv marks NODE_ENV readonly. Swap in a copy for the assertion
+ * and put the original environment object back afterward.
+ */
+function withNodeEnv(nodeEnv: "production" | "development", run: () => void) {
+  const current = process.env;
+  const nextEnv: NodeJS.ProcessEnv = { ...current, NODE_ENV: nodeEnv };
+  delete nextEnv.CELEVENTIC_APP_ENV;
+  delete nextEnv.CELEVENTIC_PAYMENT_ENV;
+  process.env = nextEnv;
+  try {
+    run();
+  } finally {
+    process.env = current;
+  }
+}
+
 describe("isLocalHost", () => {
   it("flags localhost, 127.0.0.1, 0.0.0.0, and .local hosts", () => {
     assert.equal(isLocalHost("localhost:3000"), true);
@@ -148,25 +165,14 @@ describe("outbound customer URLs", () => {
     );
     assert.equal(pinOwnedCustomerUrl("https://celeventic.com/invite/abc?guest=1"), "https://www.celeventic.com/invite/abc?guest=1");
     assert.equal(pinOwnedCustomerUrl("https://media.celeventic.com/a.png"), "https://media.celeventic.com/a.png");
-    const previous = process.env.NODE_ENV;
-    const restore = () => {
-      if (previous === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = previous;
-    };
-    process.env.NODE_ENV = "production";
-    try {
+    withNodeEnv("production", () => {
       assert.equal(customerShareOrigin("https://celeventic.com"), "https://www.celeventic.com");
       assert.equal(customerShareOrigin("http://10.0.0.8:3000"), "https://www.celeventic.com");
-    } finally {
-      restore();
-    }
-    process.env.NODE_ENV = "development";
-    try {
+    });
+    withNodeEnv("development", () => {
       assert.equal(customerShareOrigin("http://localhost:3025"), "http://localhost:3025");
       assert.equal(customerShareOrigin("https://evil.example"), "http://localhost:3000");
-    } finally {
-      restore();
-    }
+    });
   });
 });
 

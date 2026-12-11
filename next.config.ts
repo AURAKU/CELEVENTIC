@@ -94,6 +94,7 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/marketplace", destination: "/marketplace", permanent: false },
       // Exact /templates only. /templates/* are static invitation covers in public/templates.
       { source: "/templates", destination: "/invitations/catalogue", permanent: false },
+      { source: "/favicon.ico", destination: "/brand/favicon.png", permanent: false },
     ];
   },
 };

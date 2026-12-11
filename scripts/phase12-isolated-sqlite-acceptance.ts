@@ -46,21 +46,28 @@ function record(name: string, fn: () => Promise<void> | void) {
     });
 }
 
+function sqliteSchemaFromPrisma(): string {
+  const rawSql = execFileSync(
+    "npx",
+    ["prisma", "migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }
+  );
+  // Prisma's SQLite diff emits unquoted JSON literal defaults (DEFAULT {} or DEFAULT ["GHS"]).
+  return rawSql.replace(
+    /DEFAULT (\{[^\n,]*\}|\[[^\n]*?\])(,?)$/gm,
+    (_match, literal: string, comma: string) => `DEFAULT '${literal.replace(/'/g, "''")}'${comma}`
+  );
+}
+
 function cloneAppliedSchema() {
-  const source = path.join(ROOT, "prisma", "dev.db");
-  const fixture = path.join(ROOT, "scripts", "fixtures", "applied-sqlite-schema.sql");
-  // prisma db push cannot create a fresh SQLite file: JSONB DEFAULT {} is invalid
-  // SQLite. Clone the already-applied DDL only. No rows are copied.
-  const schema = fs.existsSync(source)
-    ? execFileSync("sqlite3", [source, ".schema"], { encoding: "utf8" })
-    : fs.existsSync(fixture)
-      ? fs.readFileSync(fixture, "utf8")
-      : "";
+  // Build an empty disposable file from the current Prisma schema. Do not open
+  // prisma/dev.db or prisma/production.db, and do not copy rows.
+  const schema = sqliteSchemaFromPrisma();
   if (!schema.trim()) {
-    throw new Error("prisma/dev.db and scripts/fixtures/applied-sqlite-schema.sql are both missing");
+    throw new Error("prisma migrate diff produced an empty SQLite schema");
   }
   execFileSync("sqlite3", [dbPath], {
-    input: schema,
+    input: `PRAGMA foreign_keys=OFF;\n${schema}`,
     stdio: ["pipe", "pipe", "pipe"],
   });
   execFileSync("sqlite3", [dbPath, "PRAGMA journal_mode=WAL;"], { stdio: ["ignore", "pipe", "pipe"] });

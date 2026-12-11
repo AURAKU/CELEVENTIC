@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerAppUrl } from "@/lib/app-url";
 import { PASSWORD_RESET_PUBLIC_MESSAGE } from "@/lib/auth/password-reset";
@@ -12,7 +12,7 @@ const bodySchema = z.object({
   email: z.string().email().max(200),
 });
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   let json: unknown;
   try {
     json = await req.json();

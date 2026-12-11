@@ -2,6 +2,8 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { PASSWORD_RESET_PUBLIC_MESSAGE } from "@/lib/auth/password-reset";
 
 /**
  * HTTP route acceptance for password reset.
@@ -20,6 +22,8 @@ delete process.env.RESEND_API_KEY;
 const RUN = randomUUID().slice(0, 8);
 const EMAIL = `http-reset-${RUN}@example.test`;
 const MAILBOX = "/tmp/next1529-mail.jsonl";
+const PREVIOUS_PASSWORD = "previous-stable-pass";
+const NEXT_PASSWORD = "correct-horse-battery";
 
 type Prisma = (typeof import("../../../lib/prisma"))["prisma"];
 let prisma: Prisma;
@@ -57,7 +61,7 @@ before(async () => {
       name: `HTTP Reset ${RUN}`,
       email: EMAIL,
       status: "ACTIVE",
-      passwordHash: "existing-hash",
+      passwordHash: await hashPassword(PREVIOUS_PASSWORD),
     },
   });
   userId = user.id;
@@ -71,7 +75,9 @@ after(async () => {
   }
   await db.$disconnect();
   const { redis } = await import("@/lib/redis");
-  if (redis) await redis.quit();
+  if (redis && redis.status !== "end") {
+    await redis.quit().catch(() => {});
+  }
   fs.rmSync(MAILBOX, { force: true });
 });
 
@@ -128,9 +134,17 @@ describe("password reset HTTP routes", () => {
     const still = await db.verificationToken.findFirst({ where: { identifier: `pwdreset:${EMAIL}` } });
     assert.ok(still);
 
-    const first = await reset(post("/api/auth/reset-password", { token, password: "correct-horse" }));
+    const first = await reset(post("/api/auth/reset-password", { token, password: NEXT_PASSWORD }));
     assert.equal(first.status, 200);
-    const second = await reset(post("/api/auth/reset-password", { token, password: "correct-horse" }));
+    const updated = await db.user.findUnique({ where: { id: userId } });
+    assert.equal(await verifyPassword(NEXT_PASSWORD, updated?.passwordHash), true);
+    assert.equal(await verifyPassword(PREVIOUS_PASSWORD, updated?.passwordHash), false);
+    const { verifyCredentials } = await import("@/lib/auth/login-diagnostics");
+    const signedIn = await verifyCredentials(EMAIL, NEXT_PASSWORD);
+    assert.equal(signedIn.ok, true);
+    const rejected = await verifyCredentials(EMAIL, PREVIOUS_PASSWORD);
+    assert.equal(rejected.ok, false);
+    const second = await reset(post("/api/auth/reset-password", { token, password: NEXT_PASSWORD }));
     assert.equal(second.status, 400);
 
     const again = await forgot(
@@ -145,8 +159,26 @@ describe("password reset HTTP routes", () => {
       data: { expires: new Date(Date.now() - 60_000) },
     });
     const stale = await reset(
-      post("/api/auth/reset-password", { token: secondToken, password: "correct-horse" })
+      post("/api/auth/reset-password", { token: secondToken, password: NEXT_PASSWORD })
     );
     assert.equal(stale.status, 400);
+
+    const unknown = await forgot(post("/api/auth/forgot-password", { email: `missing-${RUN}@example.test` }));
+    assert.equal(unknown.status, 200);
+    const unknownBody = await unknown.json();
+    assert.equal(unknownBody.message, PASSWORD_RESET_PUBLIC_MESSAGE);
+    assert.equal(unknownBody.message, createdBody.message);
+
+    let limited = created;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      limited = await forgot(post("/api/auth/forgot-password", { email: EMAIL }));
+      if (limited.status === 429) break;
+    }
+    assert.equal(limited.status, 429);
+
+    const { redis } = await import("@/lib/redis");
+    redis?.disconnect();
+    const closed = await forgot(post("/api/auth/forgot-password", { email: `closed-${RUN}@example.test` }));
+    assert.equal(closed.status, 503);
   });
 });
