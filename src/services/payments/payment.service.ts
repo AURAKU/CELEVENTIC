@@ -20,6 +20,7 @@ import {
 } from "@/lib/payments/checkout-methods";
 import { parseStripeCheckoutEvent, stripeSignatureValid } from "@/lib/payments/stripe-wallet";
 import { nextPaymentStatus } from "@/lib/payments/payment-status";
+import { ticketCollectionNeedsReview, TICKET_REFUND_REVIEW } from "@/lib/payments/ticket-reconciliation";
 import { paymentMatchesTicketOrder } from "@/services/tickets/ticket-ledger.service";
 import { SMARTCARD_PAYMENT_KIND } from "@/lib/digital-business-card/plans";
 import { celeYouPaymentEvidenceMatches } from "@/lib/digital-business-card/billing-rules";
@@ -989,12 +990,22 @@ export class PaymentService {
           paymentCurrency: payment.currency,
         });
         if (!match.ok) {
-          console.error("[tickets.payment-mismatch]", payment.ticketOrderId, match.error);
-          return;
+          await this.revertUnfulfilledTicketPayment(payment.id);
+          throw new Error(match.error);
         }
       }
       const { ticketService } = await import("@/services/tickets/ticket.service");
-      await ticketService.confirmPurchase(payment.ticketOrderId);
+      try {
+        await ticketService.confirmPurchase(payment.ticketOrderId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Ticket fulfillment failed";
+        if (ticketCollectionNeedsReview(message)) {
+          await this.recordTicketCollectionWithoutFulfillment(payment.id, message);
+          return;
+        }
+        await this.revertUnfulfilledTicketPayment(payment.id);
+        throw error;
+      }
     }
 
     const metaEarly = payment.metadata as Record<string, unknown> | null;
@@ -1183,6 +1194,49 @@ export class PaymentService {
       const { dispatchJob } = await import("@/lib/queue");
       await dispatchJob("campaign-send", { campaignId: payment.campaignId });
     }
+  }
+
+  /** A signed webhook must not leave a successful payment when no ticket was issued. */
+  private async recordTicketCollectionWithoutFulfillment(paymentId: string, reason: string) {
+    const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+    if (!payment) return;
+    const current =
+      payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata)
+        ? (payment.metadata as Record<string, unknown>)
+        : {};
+    const existing = current.ticketReconciliation;
+    if (
+      existing &&
+      typeof existing === "object" &&
+      (existing as { outcome?: string }).outcome === TICKET_REFUND_REVIEW
+    ) {
+      return;
+    }
+    const ticketReconciliation = {
+      outcome: TICKET_REFUND_REVIEW,
+      collected: true,
+      fulfilled: false,
+      reason,
+      recordedAt: new Date().toISOString(),
+    };
+    await prisma.payment.update({
+      where: { id: paymentId },
+      data: { metadata: { ...current, ticketReconciliation } },
+    });
+    await prisma.paymentLog.create({
+      data: {
+        paymentId,
+        action: "TICKET_RECONCILIATION",
+        payload: ticketReconciliation,
+      },
+    });
+  }
+
+  private async revertUnfulfilledTicketPayment(paymentId: string) {
+    await prisma.payment.updateMany({
+      where: { id: paymentId, status: "SUCCESSFUL" },
+      data: { status: "PENDING" },
+    });
   }
 
   private async recordCeleYouCheckoutFailed(payment: {

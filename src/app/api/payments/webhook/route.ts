@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
 import { paymentService } from "@/services/payments/payment.service";
 import { createAuditLog } from "@/lib/audit";
+import { decimalToMinorUnits } from "@/lib/gifts/money";
 import type { PaymentProvider } from "@prisma/client";
+
+/** Compare a signed Paystack charge with the payment row. Missing fields are not treated as a match. */
+function signedChargeMismatch(body: unknown, amount: unknown, currency: string): "amount" | "currency" | null {
+  const data = (body as { data?: { amount?: unknown; currency?: unknown } }).data;
+  if (!data || typeof data.amount !== "number" || !Number.isFinite(data.amount)) return "amount";
+  if (data.amount !== decimalToMinorUnits(amount, currency)) return "amount";
+  if (typeof data.currency !== "string" || !data.currency.trim()) return "currency";
+  if (data.currency.trim().toUpperCase() !== currency.toUpperCase()) return "currency";
+  return null;
+}
 
 function webhookSignature(headers: Headers, provider: PaymentProvider): string {
   switch (provider) {
@@ -110,6 +121,26 @@ export async function POST(req: Request) {
       const paystackBody = body as { event?: string; data?: { reference?: string } };
       reference = paystackBody.data?.reference ?? null;
       successful = paystackBody.event === "charge.success";
+    }
+
+    const chargeEvent =
+      provider === "PAYSTACK" &&
+      typeof (body as { event?: unknown }).event === "string" &&
+      ((body as { event: string }).event === "charge.success" ||
+        (body as { event: string }).event === "charge.failed");
+    if (chargeEvent && reference) {
+      const { prisma } = await import("@/lib/prisma");
+      const stored = await prisma.payment.findUnique({ where: { reference } });
+      if (!stored) {
+        return NextResponse.json({ error: "Unknown payment reference" }, { status: 404 });
+      }
+      const mismatch = signedChargeMismatch(body, stored.amount, stored.currency);
+      if (mismatch) {
+        return NextResponse.json(
+          { error: "Signed payload does not match the stored payment", field: mismatch },
+          { status: 409 }
+        );
+      }
     }
 
     if (reference) {

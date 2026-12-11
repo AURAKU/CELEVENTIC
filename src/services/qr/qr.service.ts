@@ -55,6 +55,16 @@ interface QrLookupResult {
   feedback?: string;
 }
 
+/** A sellable offer keeps its PAID status. One scan must not close the remaining inventory. */
+async function markStandaloneTicketUsed(ticketId: string) {
+  const offer = await prisma.ticket.findUnique({
+    where: { id: ticketId },
+    select: { orders: { select: { id: true }, take: 1 } },
+  });
+  if (!offer || offer.orders.length > 0) return;
+  await prisma.ticket.update({ where: { id: ticketId }, data: { status: "USED" } });
+}
+
 export class QrService {
   /** Branded QR PNG data URL. Verify URL with event logo overlay */
   async generateBrandedVerifyQr(eventId: string, token: string): Promise<string> {
@@ -485,10 +495,7 @@ export class QrService {
     }
 
     if (qrCode.ticketId) {
-      await prisma.ticket.update({
-        where: { id: qrCode.ticketId },
-        data: { status: "USED" },
-      });
+      await markStandaloneTicketUsed(qrCode.ticketId);
     }
 
     const lookup = this.formatLookup("valid", scan, qrCode);

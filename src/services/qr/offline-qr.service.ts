@@ -148,10 +148,16 @@ export class OfflineQrService {
           });
         }
         if (qrCode.ticketId) {
-          await prisma.ticket.update({
+          const offer = await prisma.ticket.findUnique({
             where: { id: qrCode.ticketId },
-            data: { status: "USED" },
+            select: { orders: { select: { id: true }, take: 1 } },
           });
+          if (offer && offer.orders.length === 0) {
+            await prisma.ticket.update({
+              where: { id: qrCode.ticketId },
+              data: { status: "USED" },
+            });
+          }
         }
       }
 
