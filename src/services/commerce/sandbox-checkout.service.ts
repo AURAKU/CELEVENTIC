@@ -2,6 +2,7 @@
  * Settles a saved shop order on the development ledger.
  * Stock is sold. No payment provider is called and no GHS moves.
  * Production refuses the settlement.
+ * The merchant's first fulfill writes one audit row. A repeat does not.
  */
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
@@ -158,11 +159,31 @@ export async function fulfillSandboxCheckout(input: { merchantUserId: string; ch
   if (checkout.fulfilledAt) {
     return { ok: true as const, alreadyFulfilled: true };
   }
+
   const now = new Date();
-  await prisma.$executeRaw`
-    UPDATE "commerce_sandbox_checkouts"
-    SET "fulfilledAt" = ${now}
-    WHERE "id" = ${checkout.id} AND "fulfilledAt" IS NULL
-  `;
-  return { ok: true as const, alreadyFulfilled: false };
+  const recorded = await prisma.$transaction(async (tx) => {
+    const updated = await tx.$executeRaw`
+      UPDATE "commerce_sandbox_checkouts"
+      SET "fulfilledAt" = ${now}
+      WHERE "id" = ${checkout.id} AND "fulfilledAt" IS NULL
+    `;
+    if (Number(updated) !== 1) return false;
+    await tx.auditLog.create({
+      data: {
+        userId: input.merchantUserId,
+        action: "UPDATE",
+        entity: "commerce_sandbox_checkout",
+        entityId: checkout.id,
+        details: {
+          action: "FULFILL",
+          checkoutId: checkout.id,
+          carrierCalled: false,
+          paymentProviderCalled: false,
+        },
+      },
+    });
+    return true;
+  });
+
+  return { ok: true as const, alreadyFulfilled: !recorded };
 }
