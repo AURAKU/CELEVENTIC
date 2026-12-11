@@ -1,0 +1,138 @@
+/**
+ * Settles a saved shop order on the development ledger.
+ * Stock is sold. No payment provider is called and no GHS moves.
+ * Production refuses the settlement.
+ */
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/lib/prisma";
+
+export function sandboxCheckoutAllowed(): boolean {
+  return process.env.NODE_ENV !== "production";
+}
+
+type CheckoutRow = {
+  id: string;
+  unpaidOrderId: string;
+  quantity: number;
+  amountMinor: number;
+  currency: string;
+  status: string;
+  liveProviderCalled: number | boolean;
+  movesGhs: number | boolean;
+  fulfilledAt: Date | null;
+};
+
+async function findCheckout(unpaidOrderId: string): Promise<CheckoutRow | null> {
+  const rows = await prisma.$queryRaw<CheckoutRow[]>`
+    SELECT "id", "unpaidOrderId", "quantity", "amountMinor", "currency", "status",
+           "liveProviderCalled", "movesGhs", "fulfilledAt"
+    FROM "commerce_sandbox_checkouts"
+    WHERE "unpaidOrderId" = ${unpaidOrderId}
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
+export async function settleUnpaidOrderInSandbox(input: { buyerUserId: string; unpaidOrderId: string }) {
+  if (!sandboxCheckoutAllowed()) {
+    return { ok: false as const, error: "Sandbox checkout is closed in production." };
+  }
+  const orders = await prisma.$queryRaw<
+    Array<{
+      id: string;
+      buyerUserId: string;
+      merchantId: string;
+      variantId: string;
+      quantity: number;
+      amountMinor: number;
+      currency: string;
+    }>
+  >`
+    SELECT "id", "buyerUserId", "merchantId", "variantId", "quantity", "amountMinor", "currency"
+    FROM "commerce_unpaid_orders"
+    WHERE "id" = ${input.unpaidOrderId} AND "buyerUserId" = ${input.buyerUserId}
+    LIMIT 1
+  `;
+  const order = orders[0];
+  if (!order) return { ok: false as const, error: "Order not found." };
+
+  const existing = await findCheckout(order.id);
+  if (existing) {
+    return { ok: true as const, alreadySettled: true, checkout: existing };
+  }
+
+  const checkoutId = randomUUID();
+  try {
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.commerceInventory.updateMany({
+        where: { variantId: order.variantId, availableQty: { gte: order.quantity } },
+        data: {
+          availableQty: { decrement: order.quantity },
+          soldQty: { increment: order.quantity },
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new Error("Not enough stock to settle this order.");
+      }
+      const inventory = await tx.commerceInventory.findUnique({ where: { variantId: order.variantId } });
+      if (!inventory) throw new Error("Not enough stock to settle this order.");
+      await tx.commerceInventoryMovement.create({
+        data: {
+          inventoryId: inventory.id,
+          kind: "SALE",
+          deltaAvailable: -order.quantity,
+          deltaReserved: 0,
+          deltaSold: order.quantity,
+          reason: "sandbox checkout",
+          actorUserId: input.buyerUserId,
+        },
+      });
+      await tx.$executeRaw`
+        INSERT INTO "commerce_sandbox_checkouts" (
+          "id", "unpaidOrderId", "buyerUserId", "merchantId", "variantId",
+          "quantity", "amountMinor", "currency", "status", "liveProviderCalled", "movesGhs", "createdAt"
+        ) VALUES (
+          ${checkoutId}, ${order.id}, ${order.buyerUserId}, ${order.merchantId}, ${order.variantId},
+          ${order.quantity}, ${order.amountMinor}, ${order.currency}, 'SANDBOX_SETTLED', 0, 0, ${new Date()}
+        )
+      `;
+    });
+  } catch (error) {
+    const raced = await findCheckout(order.id);
+    if (raced) return { ok: true as const, alreadySettled: true, checkout: raced };
+    const message = error instanceof Error ? error.message : "Sandbox checkout failed.";
+    return { ok: false as const, error: message };
+  }
+
+  const checkout = await findCheckout(order.id);
+  if (!checkout) return { ok: false as const, error: "Sandbox checkout was not recorded." };
+  return { ok: true as const, alreadySettled: false, checkout };
+}
+
+export async function fulfillSandboxCheckout(input: { merchantUserId: string; checkoutId: string }) {
+  const rows = await prisma.$queryRaw<Array<{ id: string; merchantId: string; fulfilledAt: Date | null }>>`
+    SELECT "id", "merchantId", "fulfilledAt"
+    FROM "commerce_sandbox_checkouts"
+    WHERE "id" = ${input.checkoutId}
+    LIMIT 1
+  `;
+  const checkout = rows[0];
+  if (!checkout) return { ok: false as const, error: "Checkout not found." };
+  const merchant = await prisma.commerceMerchant.findUnique({
+    where: { id: checkout.merchantId },
+    select: { userId: true },
+  });
+  if (!merchant || merchant.userId !== input.merchantUserId) {
+    return { ok: false as const, error: "Only the merchant can fulfill this order." };
+  }
+  if (checkout.fulfilledAt) {
+    return { ok: true as const, alreadyFulfilled: true };
+  }
+  const now = new Date();
+  await prisma.$executeRaw`
+    UPDATE "commerce_sandbox_checkouts"
+    SET "fulfilledAt" = ${now}
+    WHERE "id" = ${checkout.id} AND "fulfilledAt" IS NULL
+  `;
+  return { ok: true as const, alreadyFulfilled: false };
+}

@@ -95,12 +95,17 @@ export async function listUnpaidCommerceOrders(buyerUserId: string) {
       paymentTaken: number | boolean;
       stockReserved: number | boolean;
       createdAt: Date;
+      checkoutId: string | null;
+      checkoutStatus: string | null;
+      fulfilledAt: Date | null;
     }>
   >`
-    SELECT "id", "productId", "quantity", "amountMinor", "currency", "status",
-           "paymentTaken", "stockReserved", "createdAt"
-    FROM "commerce_unpaid_orders"
-    WHERE "buyerUserId" = ${buyerUserId}
-    ORDER BY "createdAt" DESC
+    SELECT o."id", o."productId", o."quantity", o."amountMinor", o."currency", o."status",
+           o."paymentTaken", o."stockReserved", o."createdAt",
+           c."id" AS "checkoutId", c."status" AS "checkoutStatus", c."fulfilledAt" AS "fulfilledAt"
+    FROM "commerce_unpaid_orders" o
+    LEFT JOIN "commerce_sandbox_checkouts" c ON c."unpaidOrderId" = o."id"
+    WHERE o."buyerUserId" = ${buyerUserId}
+    ORDER BY o."createdAt" DESC
   `;
 }

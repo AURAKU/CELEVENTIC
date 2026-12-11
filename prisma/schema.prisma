@@ -1711,6 +1711,27 @@ model CommerceUnpaidOrder {
   @@map("commerce_unpaid_orders")
 }
 
+/// Development-ledger settlement of an unpaid shop order. No payment provider is called.
+model CommerceSandboxCheckout {
+  id                 String    @id @default(cuid())
+  unpaidOrderId      String    @unique
+  buyerUserId        String
+  merchantId         String
+  variantId          String
+  quantity           Int
+  amountMinor        Int
+  currency           String    @default("GHS")
+  status             String    @default("SANDBOX_SETTLED")
+  liveProviderCalled Boolean   @default(false)
+  movesGhs           Boolean   @default(false)
+  fulfilledAt        DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([buyerUserId, createdAt])
+  @@index([merchantId, createdAt])
+  @@map("commerce_sandbox_checkouts")
+}
+
 model VendorCategoryAssignment {
   id         String @id @default(cuid())
   vendorId   String

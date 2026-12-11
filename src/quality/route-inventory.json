@@ -2,15 +2,15 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 759,
+    "total": 761,
     "pages": 216,
-    "handlers": 543,
-    "dynamic": 257,
+    "handlers": 545,
+    "dynamic": 259,
     "verified": 0,
     "bySurface": {
       "public": 84,
       "administrative": 157,
-      "api": 418,
+      "api": 420,
       "vendor": 22,
       "authenticated-dashboard": 73,
       "development": 5
@@ -2498,6 +2498,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/commerce/orders/[id]/sandbox-checkout",
+      "path": "/api/commerce/orders/[id]/sandbox-checkout",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/commerce/orders/[id]/sandbox-checkout/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/commerce/packages",
       "path": "/api/commerce/packages",
       "kind": "handler",
@@ -2574,6 +2587,19 @@
         "POST"
       ],
       "source": "src/app/api/commerce/products/[id]/variants/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/commerce/sandbox-checkouts/[id]/fulfill",
+      "path": "/api/commerce/sandbox-checkouts/[id]/fulfill",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/commerce/sandbox-checkouts/[id]/fulfill/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
