@@ -214,9 +214,9 @@ function InnerPageHeader({ session }: { session: Session | null | undefined }) {
           <ArrowLeft className="h-4 w-4" aria-hidden />
           {t("common.back")}
         </button>
-        <Link href="/" aria-label="Celeventic" className="min-w-0 shrink">
+        <div className="min-w-0 shrink">
           <Logo size="xs" />
-        </Link>
+        </div>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <PreferencesMenu compact iconOnly chrome panelPlacement="below" />
           {session ? (
