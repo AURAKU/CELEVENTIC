@@ -124,11 +124,31 @@ export async function POST(req: Request) {
         const template = await invitationAdminService.setCatalogVisibility(
           body.slug,
           body.visible !== false,
-          adminId
+          adminId,
+          raw.humanReviewConfirmed === true
         );
         return NextResponse.json({ success: true, data: template });
       }
       if (body.action === "creative-override" && body.override) {
+        const material = [
+          body.override.openingExperience,
+          body.override.typographySystem,
+          body.override.motionProfile,
+          body.override.defaultAudioTrack,
+          body.override.revealMechanic,
+          body.override.sceneTransition,
+        ].some((value) => typeof value === "string" && value.trim().length > 0);
+        if (material && raw.humanReviewConfirmed !== true) {
+          return NextResponse.json(
+            {
+              error: "Publication blocked",
+              blockers: [
+                "An opening, typography, motion, or soundtrack override needs review before it can change the catalogue.",
+              ],
+            },
+            { status: 409 }
+          );
+        }
         const saved = upsertAdminCreativeOverride(body.override as never);
         await createAuditLog({
           userId: adminId,
@@ -155,7 +175,10 @@ export async function POST(req: Request) {
         );
       }
     }
-    const template = await invitationAdminService.upsertCatalogTemplate(body);
+    const template = await invitationAdminService.upsertCatalogTemplate({
+      ...body,
+      humanReviewConfirmed: raw.humanReviewConfirmed === true,
+    });
     await createAuditLog({
       userId: session.user.id,
       action: body.id ? "UPDATE" : "CREATE",

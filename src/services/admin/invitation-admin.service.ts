@@ -3,10 +3,7 @@ import { createAuditLog } from "@/lib/audit";
 import { paginatedResult, parsePaginationInput } from "@/lib/pagination";
 import { getAppUrlFromEnv, sanitizePublicUrl } from "@/lib/app-url";
 import type { Prisma } from "@prisma/client";
-import {
-  allowNewCatalogueActivation,
-  CataloguePublicationBlockedError,
-} from "@/lib/invitation/publication-gate";
+import { assertPublicCatalogueRevision } from "@/lib/invitation/catalogue-revision";
 
 /** Guard against legacy/dev-seeded `shareUrl` values that point at localhost. */
 function sanitizeOrderShareUrl<T extends { shareUrl?: string | null }>(order: T): T {
@@ -291,10 +288,35 @@ export class InvitationAdminService {
     return paginatedResult(merged.slice(skip, skip + limit), total, page, limit);
   }
 
-  async setCatalogVisibility(slug: string, visible: boolean, adminUserId: string) {
+  async setCatalogVisibility(slug: string, visible: boolean, adminUserId: string, humanReviewConfirmed = false) {
     const { getCatalogTemplate, CATALOG_TEMPLATES } = await import("@/lib/invitation-mvp/catalogue");
     const catalog = getCatalogTemplate(slug);
     const existing = await prisma.invitationCatalogTemplate.findUnique({ where: { slug } });
+    if (visible) {
+      const approval = assertPublicCatalogueRevision(
+        slug,
+        {
+          slug,
+          layoutSlug: existing?.layoutSlug,
+          previewImageUrl: existing?.previewImageUrl,
+          previewVideoUrl: existing?.previewVideoUrl,
+          backgroundImageUrl: existing?.backgroundImageUrl,
+          motionReferenceUrl: existing?.motionReferenceUrl,
+          motionProfileId: existing?.motionProfileId,
+          defaultMusicTrackId: existing?.defaultMusicTrackId,
+        },
+        humanReviewConfirmed
+      );
+      if (!approval.retained) {
+        await createAuditLog({
+          userId: adminUserId,
+          action: "UPDATE",
+          entity: "invitation_catalogue_revision_approval",
+          entityId: slug,
+          details: { slug, fingerprint: approval.fingerprint },
+        });
+      }
+    }
     if (!catalog && !existing) {
       throw new Error("Unknown catalogue template");
     }
@@ -354,38 +376,71 @@ export class InvitationAdminService {
     isFeatured?: boolean;
     isActive?: boolean;
     sortOrder?: number;
+    humanReviewConfirmed?: boolean;
   }) {
+    const { humanReviewConfirmed = false, ...fields } = data;
+    const existing = fields.id
+      ? await prisma.invitationCatalogTemplate.findUnique({ where: { id: fields.id } })
+      : await prisma.invitationCatalogTemplate.findUnique({ where: { slug: fields.slug } });
+    const willBePublic = fields.isActive === true || (fields.isActive !== false && (existing ? existing.isActive : true));
+    if (willBePublic) {
+      const pick = (next: string | null | undefined, previous: string | null | undefined) =>
+        next === undefined ? previous : next;
+      const approval = assertPublicCatalogueRevision(
+        fields.slug,
+        {
+          slug: fields.slug,
+          layoutSlug: pick(fields.layoutSlug, existing?.layoutSlug),
+          previewImageUrl: pick(fields.previewImageUrl, existing?.previewImageUrl),
+          previewVideoUrl: pick(fields.previewVideoUrl, existing?.previewVideoUrl),
+          backgroundImageUrl: pick(fields.backgroundImageUrl, existing?.backgroundImageUrl),
+          motionReferenceUrl: pick(fields.motionReferenceUrl, existing?.motionReferenceUrl),
+          motionProfileId: existing?.motionProfileId,
+          defaultMusicTrackId: existing?.defaultMusicTrackId,
+        },
+        humanReviewConfirmed
+      );
+      if (!approval.retained) {
+        await createAuditLog({
+          userId: undefined,
+          action: "UPDATE",
+          entity: "invitation_catalogue_revision_approval",
+          entityId: fields.slug,
+          details: { slug: fields.slug, fingerprint: approval.fingerprint },
+        });
+      }
+    }
     const payload = {
-      name: data.name,
-      description: data.description,
-      category: data.category,
-      style: data.style,
-      layoutSlug: data.layoutSlug,
-      previewGradient: data.previewGradient,
-      previewImageUrl: data.previewImageUrl,
-      previewVideoUrl: data.previewVideoUrl,
-      backgroundImageUrl: data.backgroundImageUrl,
-      backgroundVideoUrl: data.backgroundVideoUrl,
-      motionReferenceUrl: data.motionReferenceUrl,
-      inspirationMediaUrl: data.inspirationMediaUrl,
-      defaultGalleryUrls: data.defaultGalleryUrls,
-      eventTypes: data.eventTypes,
-      packageSlugs: data.packageSlugs,
-      priceGhs: data.priceGhs,
-      languages: data.languages,
-      isPremium: data.isPremium,
-      isFeatured: data.isFeatured,
-      isActive: data.isActive,
-      sortOrder: data.sortOrder,
+      name: fields.name,
+      description: fields.description,
+      category: fields.category,
+      style: fields.style,
+      layoutSlug: fields.layoutSlug,
+      previewGradient: fields.previewGradient,
+      previewImageUrl: fields.previewImageUrl,
+      previewVideoUrl: fields.previewVideoUrl,
+      backgroundImageUrl: fields.backgroundImageUrl,
+      backgroundVideoUrl: fields.backgroundVideoUrl,
+      motionReferenceUrl: fields.motionReferenceUrl,
+      inspirationMediaUrl: fields.inspirationMediaUrl,
+      defaultGalleryUrls: fields.defaultGalleryUrls,
+      eventTypes: fields.eventTypes,
+      packageSlugs: fields.packageSlugs,
+      priceGhs: fields.priceGhs,
+      languages: fields.languages,
+      isPremium: fields.isPremium,
+      isFeatured: fields.isFeatured,
+      isActive: fields.isActive,
+      sortOrder: fields.sortOrder,
     };
 
-    if (data.id) {
-      return prisma.invitationCatalogTemplate.update({ where: { id: data.id }, data: payload });
+    if (fields.id) {
+      return prisma.invitationCatalogTemplate.update({ where: { id: fields.id }, data: payload });
     }
     return prisma.invitationCatalogTemplate.upsert({
-      where: { slug: data.slug },
+      where: { slug: fields.slug },
       update: payload,
-      create: { slug: data.slug, ...payload },
+      create: { slug: fields.slug, ...payload },
     });
   }
 
@@ -423,11 +478,32 @@ export class InvitationAdminService {
     const virtualSlug = catalogVirtualSlug(id);
     const existing = virtualSlug
       ? null
-      : await prisma.invitationCatalogTemplate.findUnique({ where: { id }, select: { slug: true } });
+      : await prisma.invitationCatalogTemplate.findUnique({ where: { id } });
     const slug = virtualSlug ?? existing?.slug;
     if (!slug) throw new Error("Template not found");
-    const decision = allowNewCatalogueActivation(slug, humanReviewConfirmed);
-    if (!decision.ok) throw new CataloguePublicationBlockedError(decision.blockers);
+    const approval = assertPublicCatalogueRevision(
+      slug,
+      {
+        slug,
+        layoutSlug: existing?.layoutSlug,
+        previewImageUrl: existing?.previewImageUrl,
+        previewVideoUrl: existing?.previewVideoUrl,
+        backgroundImageUrl: existing?.backgroundImageUrl,
+        motionReferenceUrl: existing?.motionReferenceUrl,
+        motionProfileId: existing?.motionProfileId,
+        defaultMusicTrackId: existing?.defaultMusicTrackId,
+      },
+      humanReviewConfirmed
+    );
+    if (!approval.retained) {
+      await createAuditLog({
+        userId: adminUserId,
+        action: "UPDATE",
+        entity: "invitation_catalogue_revision_approval",
+        entityId: slug,
+        details: { slug, fingerprint: approval.fingerprint },
+      });
+    }
     if (virtualSlug) {
       return this.setCatalogVisibility(virtualSlug, true, adminUserId);
     }

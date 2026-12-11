@@ -11,6 +11,12 @@ import {
   evaluateCataloguePublication,
 } from "@/lib/invitation/publication-gate";
 import { invitationAdminService } from "@/services/admin/invitation-admin.service";
+import {
+  assertPublicCatalogueRevision,
+  catalogueRevisionFingerprint,
+  publicActivationDecision,
+  recordCatalogueRevisionApproval,
+} from "@/lib/invitation/catalogue-revision";
 import { assessThumbnailFidelity } from "@/lib/invitation/thumbnail-fidelity";
 import { buildLivePreviewProps } from "@/lib/invitation-mvp/demo-preview-data";
 import { buildInvitationCatalogueAudit } from "@/lib/invitation/catalogue-audit";
@@ -63,6 +69,7 @@ describe("catalogue sound DNA", () => {
     assert.equal(rows.every((row) => row.motionPreviewPublished === false), true);
     assert.equal(rows.every((row) => row.measuredPalette === null), true);
     assert.equal(rows.every((row) => row.provenance === "none"), true);
+    assert.equal(rows.every((row) => row.codeRevisionApproved), true);
   });
 
   it("requires human review and does not claim automated fidelity", () => {
@@ -80,6 +87,22 @@ describe("catalogue sound DNA", () => {
     await assert.rejects(
       () => invitationAdminService.restoreCatalogTemplate("catalog:unreviewed-new-template", "admin", false),
       (error: unknown) => error instanceof CataloguePublicationBlockedError && error.blockers.length > 0
+    );
+    const baseline = catalogueRevisionFingerprint({ slug: "classic-gold" });
+    assert.equal(publicActivationDecision("classic-gold", baseline, false).ok, true);
+    const thumbnail = catalogueRevisionFingerprint({ slug: "classic-gold", previewImageUrl: "/new-signature.png" });
+    assert.equal(publicActivationDecision("classic-gold", thumbnail, false).ok, false);
+    const soundtrack = catalogueRevisionFingerprint({ slug: "classic-gold", defaultMusicTrackId: "track_other" });
+    assert.notEqual(soundtrack, baseline);
+    assert.equal(publicActivationDecision("classic-gold", soundtrack, false).ok, false);
+    const approved = catalogueRevisionFingerprint({ slug: "reviewed-once", previewImageUrl: "/a.png" });
+    recordCatalogueRevisionApproval("reviewed-once", approved);
+    const stale = catalogueRevisionFingerprint({ slug: "reviewed-once", previewImageUrl: "/b.png" });
+    assert.equal(publicActivationDecision("reviewed-once", approved, false).ok, true);
+    assert.equal(publicActivationDecision("reviewed-once", stale, false).ok, false);
+    assert.throws(
+      () => assertPublicCatalogueRevision("catalog-copy", { slug: "catalog-copy", previewImageUrl: "/copied.png" }, false),
+      (error: unknown) => error instanceof CataloguePublicationBlockedError
     );
   });
 

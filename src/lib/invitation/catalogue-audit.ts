@@ -8,6 +8,7 @@ import {
   scoreTemplateUniqueness,
 } from "@/lib/invitation/template-creative-registry";
 import { exclusiveCatalogMusicProfile, catalogueSoundAssignment } from "@/lib/invitation/sound-dna";
+import { codeRevisionIsApproved } from "@/lib/invitation/catalogue-revision";
 import { musicProfileUrl } from "@/lib/invitation/layout-music-identity";
 
 export type TemplateAuditFlag =
@@ -38,6 +39,7 @@ export interface CatalogueAuditRow {
   motionPreviewPublished: false;
   audioPreviewUrl: string | null;
   provenance: "none";
+  codeRevisionApproved: boolean;
   flags: TemplateAuditFlag[];
   note: string;
 }
@@ -78,6 +80,7 @@ export function buildInvitationCatalogueAudit(): CatalogueAuditRow[] {
       motionPreviewPublished: false,
       audioPreviewUrl: ownedMusic ? musicProfileUrl(ownedMusic) : null,
       provenance: "none",
+      codeRevisionApproved: codeRevisionIsApproved(template.slug),
       flags: [...new Set(flags)],
       note: "Metadata only. A rendered guest pass was not accepted in this audit, so signature quality is not granted.",
     };

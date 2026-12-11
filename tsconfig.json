@@ -31,14 +31,16 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".next-new/types/**/*.ts",
-    ".next-verify/types/**/*.ts",
-    ".next/types/**/*.ts",
-    "next-env.d.ts",
-    ".next-gate/types/**/*.ts"
+    ".next-preview/types/**/*.ts",
+    "next-env.d.ts"
   ],
   "exclude": [
     "node_modules",
+    "artifacts",
+    ".next",
+    ".next-verify",
+    ".next-gate",
+    ".next-new",
     "e2e",
     "playwright.config.ts",
     "celeyou-mobile",

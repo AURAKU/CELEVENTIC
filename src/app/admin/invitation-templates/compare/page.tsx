@@ -80,6 +80,12 @@ export default async function InvitationTemplateComparePage({
                   <p>Audio preview: silent. A distinct licensed soundtrack is not assigned.</p>
                 )}
                 <p>Asset provenance: none recorded.</p>
+                <p>
+                  Publication review:{" "}
+                  {row.codeRevisionApproved
+                    ? "This code revision matches the approved snapshot."
+                    : "This revision is not the approved snapshot."}
+                </p>
                 <p>{row.concept}</p>
                 <p className="text-slate-500">{row.flags.join(", ")}</p>
               </div>
