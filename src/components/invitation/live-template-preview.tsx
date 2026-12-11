@@ -199,6 +199,7 @@ function LivePreviewExperience({
             dressCode: preview.event.dressCode ?? null,
           }}
           design={preview.design}
+          catalogSlug={preview.catalogSlug}
           guestName={preview.guestName}
           fullScreen={fullScreen}
           embedded

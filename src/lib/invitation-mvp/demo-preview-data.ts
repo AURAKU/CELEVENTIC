@@ -451,6 +451,7 @@ export function buildLivePreviewProps(
 
   return {
     design: designWithMedia,
+    catalogSlug: identitySlug,
     event,
     message: demo.message,
     invitationName: demo.invitationName,

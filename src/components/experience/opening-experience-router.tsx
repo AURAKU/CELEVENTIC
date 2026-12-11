@@ -43,6 +43,7 @@ import {
   mergeAureliaWedding,
 } from "@/lib/experience/aurelia-editorial";
 import type { AureliaWeddingConfig } from "@/lib/experience/aurelia-editorial";
+import { catalogueOpeningIdentity } from "@/lib/experience/catalogue-opening-identity";
 import { ReducedMotionGate, RevealKeyboardFallback } from "@/components/experience/reveal-accessibility";
 import { useReducedMotion } from "framer-motion";
 import { useState } from "react";
@@ -80,6 +81,9 @@ interface OpeningExperienceRouterProps {
   ceremonialDoves?: boolean;
   /** Live honouree portrait for memorial envelopes. */
   portraitSrc?: string | null;
+  /** Catalogue SKU, used only to keep a few openings off the shared reveal. */
+  catalogSlug?: string | null;
+  layoutSlug?: string | null;
   children?: React.ReactNode;
 }
 
@@ -111,6 +115,8 @@ export function OpeningExperienceRouter({
   allowSkip = false,
   ceremonialDoves = false,
   portraitSrc = null,
+  catalogSlug = null,
+  layoutSlug = null,
   children,
 }: OpeningExperienceRouterProps) {
   const [revealed, setRevealed] = useState(false);
@@ -353,13 +359,25 @@ export function OpeningExperienceRouter({
     case "swipe-reveal":
       return (
         <>
-          <SwipeReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />
+          <SwipeReveal
+            guestName={guestName}
+            eventTitle={eventTitle}
+            heritage={catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "kente-heritage"}
+            onComplete={complete}
+          />
           <RevealKeyboardFallback onComplete={complete} embedded={embedded} />
         </>
       );
     case "pop-reveal":
     case "launch-pulse":
-      return <PopReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
+      return (
+        <PopReveal
+          guestName={guestName}
+          eventTitle={eventTitle}
+          heritage={catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "kente-court"}
+          onComplete={complete}
+        />
+      );
     case "gift-box":
       return <GiftBoxReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "light-beam":
@@ -376,6 +394,11 @@ export function OpeningExperienceRouter({
       return <ConfettiBurstReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "flip-reveal":
     case "agenda-flip":
+      if (catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "passport") {
+        return (
+          <PassportReveal guestName={guestName} eventTitle={eventTitle} hostName={hostName} onComplete={complete} />
+        );
+      }
       return <FlipReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "zoom-reveal":
       return <ZoomReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;

@@ -44,10 +44,10 @@ export function LetterUnfoldReveal({ guestName, eventTitle, hostName, onComplete
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
                 <h1 className="font-[family-name:var(--font-cormorant)] text-2xl text-stone-800 italic mb-2">{eventTitle}</h1>
                 {guestName && <p className="text-stone-500 text-sm">Dear {guestName}</p>}
-                {hostName && <p className="text-stone-400 text-xs mt-4">From {hostName}</p>}
+                {hostName && <p className="text-stone-700 text-xs mt-4">From {hostName}</p>}
               </motion.div>
             ) : (
-              <p className="text-stone-400 text-sm">Tap to unfold</p>
+              <p className="text-stone-800 text-sm font-semibold">Tap to unfold</p>
             )}
           </div>
         </motion.div>

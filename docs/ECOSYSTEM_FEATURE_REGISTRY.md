@@ -1,6 +1,6 @@
 # Ecosystem feature registry
 
-Evidence date: 11 December 2026. Integration HEAD `f16ad02c`. Route discovery is `src/quality/route-inventory.json`: 761 routes, 216 pages, 545 handlers, **0 verified**. A page or model is not completion.
+Evidence date: 11 December 2026. Route discovery is `src/quality/route-inventory.json`: 761 routes, 216 pages, 545 handlers, **0 verified**. A page or model is not completion. Later commits add the paged sample identity, catalogue opening corrections, the soundtrack registry, and the marketplace proposal.
 
 Classifications: `NOT_STARTED`, `UI_ONLY`, `PARTIALLY_IMPLEMENTED`, `BACKEND_IMPLEMENTED`, `SANDBOX_VERIFIED`, `INTEGRATION_VERIFIED`, `PRODUCTION_BLOCKED`, `PRODUCTION_READY`, `LIVE_VERIFIED`.
 
@@ -9,7 +9,7 @@ Nothing below is `PRODUCTION_READY` or `LIVE_VERIFIED` except the public marketi
 | Feature | Purpose | Implementation | Readiness | Evidence | Blocker |
 |---|---|---|---|---|---|
 | Public homepage | Marketing entry | `/` renders on the integration preview and `https://www.celeventic.com/` returned HTTP 200 after a 301 from `celeventic.com` | LIVE_VERIFIED for HTTP only | curl 11 Dec 2026. Feature tiles on that page were not journey-tested | Do not treat 200 as product acceptance |
-| Invitations catalogue | Choose a template | 48 code templates, publication fingerprint gate, eight dedicated heroes in `f1ade1dd` | PARTIALLY_IMPLEMENTED | Creative review zip SHA-256 `db3115cd4b46…`. Motion previews unpublished. Several openings do not match their heroes | Licensed soundtracks; owner creative approval |
+| Invitations catalogue | Choose a template | 48 code templates, publication fingerprint gate, eight dedicated heroes in `f1ade1dd` | PARTIALLY_IMPLEMENTED | Heroes unchanged. Floral, kente heritage, passport, and kente court skip the shared name seal. Passport uses the passport cover. Kente openings use cloth colours. Letter instruction contrast raised. Motion previews unpublished | Full RSVP journey not re-shot. Three licensed recordings still absent |
 | Paged invitation preview | Show the template's own sample | `/invitations/preview/[slug]` now uses `CATALOG_DEMO_IDENTITIES` | PARTIALLY_IMPLEMENTED | Test `catalog-preview-event.test.ts`. Browser recapture not repeated after the name fix | Opening gates still hide RSVP |
 | Shop goods | Multi-vendor retail | `Commerce*` unpaid orders, sandbox settle, merchant fulfill audit, variant MOQ | SANDBOX_VERIFIED | Commits `28757bdf`, `956c77ad`, `f16ad02c`. Isolated tests passed. Production refuses settlement | Live PSP, COM-4 checkout |
 | Event services | Vendor quotes and bookings | `VendorBooking` lifecycle, separate from shop orders | PARTIALLY_IMPLEMENTED | Schema and `marketplace-booking.service.ts`. Pay path can call a provider when configured | Not browser-accepted this session |
@@ -22,7 +22,7 @@ Nothing below is `PRODUCTION_READY` or `LIVE_VERIFIED` except the public marketi
 | CeleFind | Device identity | Recovery marks. Passive card is not a live tracker | PRODUCTION_BLOCKED | Prior isolated model checks. No certified GPS | Hardware and network partners |
 | Ticketing | Offers, holds, buyer cancel | Venue hold release and unpaid ticket cancel have isolated tests | SANDBOX_VERIFIED for those two actions only | Commits `3e01fbe8`, `e295681f`. Seat-map button not clicked in the browser | Paystack ticket checkout, offline scan lab |
 | CeleRewards | Non-cash points | Provisional rule. Completion does not credit | BACKEND_IMPLEMENTED | `approvedEarningRule` returns null | No approved earning policy |
-| Group buy / wholesale tiers / digital goods / freelance | Future marketplace | Not in schema. `moq` is enforced for new shop orders only | NOT_STARTED | Marketplace readiness pass, 11 Dec 2026 | Owner approval of the architecture before new tables |
+| Group buy / wholesale tiers / digital goods / freelance | Future marketplace | Not in schema. `moq` is enforced for new shop orders only | NOT_STARTED | `docs/MARKETPLACE_ARCHITECTURE.md` is a proposal only | Owner approval before any new table |
 | Admin and staff | Operations | 157 administrative routes discovered | UI_ONLY until each control is purpose-tested | Inventory `acceptance: not_verified` | Do not mark HTTP 200 as acceptance |
 | Route inventory | Discovery | `npm run quality:inventory` | INTEGRATION_VERIFIED as an inventory only | 761 rows, verified count 0 | Purpose tests remain |
 
