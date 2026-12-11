@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
@@ -15,14 +15,18 @@ interface SwipeRevealProps {
 export function SwipeReveal({ guestName, eventTitle, onComplete, heritage = false }: SwipeRevealProps) {
   const [swiped, setSwiped] = useState(false);
   const [dragX, setDragX] = useState(0);
+  const finished = useRef(false);
+
+  function finish() {
+    if (finished.current) return;
+    finished.current = true;
+    setSwiped(true);
+    setTimeout(onComplete, 600);
+  }
 
   function handleDragEnd(_: unknown, info: { offset: { x: number } }) {
-    if (info.offset.x > 120) {
-      setSwiped(true);
-      setTimeout(onComplete, 600);
-    } else {
-      setDragX(0);
-    }
+    if (info.offset.x > 120) finish();
+    else setDragX(0);
   }
 
   return (
@@ -55,11 +59,21 @@ export function SwipeReveal({ guestName, eventTitle, onComplete, heritage = fals
 
         {!swiped && (
           <motion.div
+            role="button"
+            tabIndex={0}
+            aria-label={heritage ? "Draw the cloth" : "Swipe to reveal"}
             drag="x"
             dragConstraints={{ left: 0, right: 200 }}
             dragElastic={0.1}
             onDrag={(_, info) => setDragX(info.offset.x)}
             onDragEnd={handleDragEnd}
+            onTap={finish}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                finish();
+              }
+            }}
             style={{ x: dragX }}
             className={
               heritage

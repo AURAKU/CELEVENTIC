@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RevealConfetti } from "@/components/invitation-os/reveal/reveal-confetti";
 
 interface PalaceEntranceRevealProps {
@@ -14,6 +14,14 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
   const [phase, setPhase] = useState<"doors" | "hall" | "done">("doors");
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const finished = useRef(false);
+
+  const enterHall = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    setPhase("done");
+    onCompleteRef.current();
+  }, []);
 
   useEffect(() => {
     if (phase === "doors") {
@@ -21,13 +29,10 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
       return () => clearTimeout(t);
     }
     if (phase === "hall") {
-      const t = setTimeout(() => {
-        setPhase("done");
-        onCompleteRef.current();
-      }, 2200);
+      const t = setTimeout(enterHall, 2200);
       return () => clearTimeout(t);
     }
-  }, [phase]);
+  }, [enterHall, phase]);
 
   if (phase === "done") return null;
 
@@ -66,6 +71,14 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
           <div className="mt-8 flex justify-center gap-2 text-2xl text-[#D4A63A]/50">✦ ✦ ✦</div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={enterHall}
+        className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-40 min-h-11 -translate-x-1/2 rounded-full border border-[#D4AF37]/50 bg-black/55 px-6 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37] touch-manipulation"
+      >
+        Enter the hall
+      </button>
     </div>
   );
 }

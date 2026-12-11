@@ -46,7 +46,7 @@ import type { AureliaWeddingConfig } from "@/lib/experience/aurelia-editorial";
 import { catalogueOpeningIdentity } from "@/lib/experience/catalogue-opening-identity";
 import { ReducedMotionGate, RevealKeyboardFallback } from "@/components/experience/reveal-accessibility";
 import { useReducedMotion } from "framer-motion";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ResolvedSealStyle } from "@/lib/invitation/seal-design";
 
 interface OpeningExperienceRouterProps {
@@ -133,10 +133,15 @@ export function OpeningExperienceRouter({
   const isFashionFlagship = resolvedExperienceId === "luxury-fashion-flagship";
   const isAureliaOpening = isAureliaFamilyOpening(resolvedExperienceId);
 
-  function complete() {
+  // Parent renders (session, i18n, media) must not mint a new callback.
+  // Timer ceremonies list onComplete in their effect deps and restart forever
+  // when that identity changes, so the overlay never leaves the screen.
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const complete = useCallback(() => {
     setRevealed(true);
-    onComplete();
-  }
+    onCompleteRef.current();
+  }, []);
 
   if (resolvedExperienceId === "none" || revealed) {
     return <div className="inv-portal-enter">{children}</div>;
