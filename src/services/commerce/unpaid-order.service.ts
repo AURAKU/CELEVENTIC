@@ -1,9 +1,22 @@
 /**
  * Saves a buyer's request for a published product.
  * The row stays unpaid. Inventory quantities are not changed.
+ * A saved order keeps its quantity and price. A later minimum-order change
+ * does not rewrite it and does not require the buyer to confirm again.
  */
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+
+/** Rejects anything other than a positive whole number within the shop limit. */
+export function shopQuantityError(quantity: unknown): string | null {
+  if (typeof quantity !== "number" || !Number.isInteger(quantity)) {
+    return "Enter a whole number of units.";
+  }
+  if (quantity < 0) return "Quantity must be a positive whole number.";
+  if (quantity === 0) return "Quantity must be at least 1.";
+  if (quantity > 20) return "Quantity must be from 1 to 20.";
+  return null;
+}
 
 export type UnpaidOrderResult =
   | {
@@ -24,12 +37,12 @@ export async function createUnpaidCommerceOrder(input: {
   buyerUserId: string;
   productId: string;
   variantId?: string;
-  quantity: number;
+  quantity: unknown;
 }): Promise<UnpaidOrderResult> {
   if (!input.buyerUserId.trim()) return { ok: false, error: "Sign in to place an order." };
-  if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 20) {
-    return { ok: false, error: "Quantity must be from 1 to 20." };
-  }
+  const quantityError = shopQuantityError(input.quantity);
+  if (quantityError) return { ok: false, error: quantityError };
+  const quantity = input.quantity as number;
 
   const product = await prisma.commerceProduct.findFirst({
     where: { id: input.productId, status: "PUBLISHED" },
@@ -47,12 +60,20 @@ export async function createUnpaidCommerceOrder(input: {
     : product.variants[0];
   if (!variant) return { ok: false, error: "That option is not available." };
 
+  const minimum = Math.max(1, variant.moq);
+  if (quantity < minimum) {
+    return {
+      ok: false,
+      error: `Order at least ${minimum} units. A smaller quantity was not saved.`,
+    };
+  }
+
   const available = variant.inventory?.availableQty ?? 0;
-  if (available < input.quantity) {
+  if (available < quantity) {
     return { ok: false, error: "Not enough stock is listed. Nothing was reserved." };
   }
 
-  const amountMinor = variant.priceMinor * input.quantity;
+  const amountMinor = variant.priceMinor * quantity;
   const id = randomUUID();
   await prisma.$executeRaw`
     INSERT INTO "commerce_unpaid_orders" (
@@ -60,7 +81,7 @@ export async function createUnpaidCommerceOrder(input: {
       "quantity", "amountMinor", "currency", "status", "paymentTaken", "stockReserved", "createdAt"
     ) VALUES (
       ${id}, ${input.buyerUserId}, ${product.merchantId}, ${product.id}, ${variant.id},
-      ${input.quantity}, ${amountMinor}, ${variant.currency}, 'UNPAID', 0, 0, ${new Date()}
+      ${quantity}, ${amountMinor}, ${variant.currency}, 'UNPAID', 0, 0, ${new Date()}
     )
   `;
 
@@ -73,7 +94,7 @@ export async function createUnpaidCommerceOrder(input: {
     ok: true,
     order: {
       id,
-      quantity: input.quantity,
+      quantity,
       amountMinor,
       currency: variant.currency,
       status: "UNPAID",

@@ -28,7 +28,7 @@ export default async function UnpaidOrdersPage() {
       </Link>
       <h1 className="mt-3 text-2xl font-bold">Shop orders</h1>
       <p className="mt-2 text-sm text-slate-600">
-        A saved order can be settled on the sandbox ledger. That sells the stock in this development database.
+        A saved order keeps the quantity and price you agreed. A later change to the seller&apos;s minimum does not change this order. Settlement sells the saved quantity when stock allows.
       </p>
       {orders.length === 0 ? (
         <p className="mt-6 text-sm text-slate-500">No shop orders yet.</p>

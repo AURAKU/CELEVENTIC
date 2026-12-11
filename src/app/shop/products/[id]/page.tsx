@@ -56,7 +56,7 @@ export default async function ProductDetailPage({
             }
             return (
               <p key={v.id}>
-                {v.title} · SKU {v.skuCode} · stock {v.inventory?.availableQty ?? 0}
+                {v.title} · SKU {v.skuCode} · stock {v.inventory?.availableQty ?? 0} · minimum {Math.max(1, v.moq)}
                 {attrs ? ` · ${attrs}` : ""}
               </p>
             );
@@ -68,7 +68,11 @@ export default async function ProductDetailPage({
         <div className="flex flex-col gap-2 pt-2">
           <SaveProductButton productId={product.id} />
           {product.variants[0] ? (
-            <PlaceUnpaidOrderButton productId={product.id} variantId={product.variants[0].id} />
+            <PlaceUnpaidOrderButton
+              productId={product.id}
+              variantId={product.variants[0].id}
+              minimumOrderQuantity={Math.max(1, product.variants[0].moq)}
+            />
           ) : null}
           <Button asChild className="min-h-[44px]">
             <Link href="/dashboard/messages">Contact seller (CeleMe)</Link>

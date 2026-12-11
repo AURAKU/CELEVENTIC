@@ -2,6 +2,8 @@
  * Settles a saved shop order on the development ledger.
  * Stock is sold. No payment provider is called and no GHS moves.
  * Production refuses the settlement.
+ * Settlement keeps the quantity and price saved on the unpaid order.
+ * It does not reapply a minimum that changed later, and it does not sell stock twice.
  * The merchant's first fulfill writes one audit row. A repeat does not.
  */
 import { randomUUID } from "node:crypto";
@@ -57,6 +59,9 @@ export async function settleUnpaidOrderInSandbox(input: { buyerUserId: string; u
   `;
   const order = orders[0];
   if (!order) return { ok: false as const, error: "Order not found." };
+  if (!Number.isInteger(order.quantity) || order.quantity < 1) {
+    return { ok: false as const, error: "This saved order does not have a whole number of units." };
+  }
 
   const existing = await findCheckout(order.id);
   if (existing) {

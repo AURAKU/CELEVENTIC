@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     buyerUserId: session.user.id,
     productId: typeof json.productId === "string" ? json.productId : "",
     variantId: typeof json.variantId === "string" ? json.variantId : undefined,
-    quantity: typeof json.quantity === "number" ? json.quantity : 1,
+    quantity: json.quantity,
   });
   if (!result.ok) {
     return NextResponse.json({ error: result.error, paymentTaken: false }, { status: 400 });
