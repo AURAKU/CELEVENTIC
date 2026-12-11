@@ -131,6 +131,17 @@ export default function PublicEventPage() {
       return;
     }
 
+    if (purchaseData.data.retrievalKey && purchaseData.data.order?.id) {
+      try {
+        sessionStorage.setItem(
+          `celeventic-ticket-retrieval:${purchaseData.data.order.id}`,
+          purchaseData.data.retrievalKey
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+
     const payRes = await fetch("/api/payments/initialize", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -288,6 +299,13 @@ export default function PublicEventPage() {
                       {issued.join(", ")}
                     </p>
                   )}
+                  <p className="text-xs text-slate-500">
+                    Paid orders return a retrieval code in the checkout response. Retrieve tickets later at{" "}
+                    <Link href="/tickets/guest" className="text-[#0B8A83] underline">
+                      /tickets/guest
+                    </Link>{" "}
+                    with your order reference and that code.
+                  </p>
                   {error && <p className="text-sm text-red-600">{error}</p>}
                   <Button type="submit" className="w-full bg-[#0B8A83] hover:bg-[#0B8A83]/90" disabled={loading}>
                     {loading ? "Processing..." : lineTotal > 0 ? "Buy Tickets" : "Get Free Tickets"}
