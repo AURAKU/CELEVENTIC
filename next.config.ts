@@ -54,6 +54,24 @@ const nextConfig: NextConfig = {
     ];
   },
   poweredByHeader: false,
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: [
+          "**/.git/**",
+          "**/node_modules/**",
+          "**/.next/**",
+          "**/.next-*/**",
+          "**/*.db",
+          "**/*.db-wal",
+          "**/*.db-shm",
+          "**/artifacts/**",
+        ],
+      };
+    }
+    return config;
+  },
   async headers() {
     return [
       {
@@ -71,7 +89,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/_next/static/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              process.env.NODE_ENV === "production"
+                ? "public, max-age=31536000, immutable"
+                : "no-store",
+          },
+        ],
       },
       {
         source: "/n/:path*",

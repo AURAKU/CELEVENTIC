@@ -96,6 +96,7 @@ public/uploads/**
 .next-verify/
 .next-live-ready/
 .next-github-verify/
+.next-preview/
 
 # Root SQLite copies (Prisma file:./dev.db also resolves under prisma/)
 /dev.db
@@ -107,3 +108,6 @@ public/uploads/**
 .celeventic-build-meta.json
 
 .next-gate/
+
+# Local CelePalm consent ledger (user id, policy version, timestamps only).
+/.data/

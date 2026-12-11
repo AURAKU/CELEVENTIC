@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GuestInvitationPortal } from "@/components/guest-portal/guest-invitation-portal";
 import type { PremiumInviteExperienceProps } from "@/components/invitation-mvp/premium-invite-experience";
+import { catalogueOpeningOwnsFirstTap } from "@/lib/experience/catalogue-opening-identity";
 import { TapToBeginExperience } from "@/components/invitations/tap-to-begin-experience";
 import { hourglassEngraving } from "@/lib/invitation/hourglass-identity";
 import { InvitationAudioControls } from "@/components/invitations/invitation-audio-controls";
@@ -64,6 +65,7 @@ import {
   rememberOpeningSeen,
 } from "@/lib/experience/opening-visit-memory";
 import { forceUnlockInvitationViewport, armLiveInvitationScroller, assertPortalViewportInteractive } from "@/lib/experience-engine/reveal-runtime";
+import { OpeningContinue } from "@/components/experience/opening-continue";
 import {
   assertMandatoryMemorialEnvelopeInvariant,
   isLiveGuestInviteMount,
@@ -246,7 +248,9 @@ export function PremiumInviteWrapper({
   // Curtain ceremonies own "touch to begin" after the brand video intro:
   // soft-intro (celeventic.mp4) → closed curtain (await tap) → slow open → portal.
   // DNA intro variants are retired, the brand video is the only intro.
-  const needsTapGate = Boolean(!skipTapGate && !curtainOwnsTap);
+  const needsTapGate = Boolean(
+    !skipTapGate && !curtainOwnsTap && !catalogueOpeningOwnsFirstTap(catalogSlugProp)
+  );
 
   useEffect(() => {
     logLiveRevealDiagnostic(liveReveal, { needsTapGate, envelopeAutoOpen });
@@ -959,17 +963,30 @@ export function PremiumInviteWrapper({
      * Portal stays mounted across reveal → portal so EntranceReveal / media
      * never remount into a stuck opacity-0 blank page. The envelope overlays
      * on top and fades clear; underlay peek replaces nested children.
+     *
+     * Catalogue frames hide that underlay during the ceremony. It still needs
+     * the frame's definite height: paged invitations use container-size
+     * containment, and a height of auto collapses them to an empty box. The
+     * names stay in the DOM and the phone looks blank after the opening.
      */
+    const embeddedFrameStyle = embedded
+      ? { height: "100%", minHeight: "100%", width: "100%" }
+      : null;
     const portalLive = (
       <div
         className={
-          phase === "portal" && portalEntrance === "from-top"
-            ? "inv-portal-open-from-top"
-            : phase === "portal" && portalEntrance === "fade"
-              ? "inv-portal-enter"
-              : phase === "reveal"
-                ? "pointer-events-none"
-                : undefined
+          [
+            embedded ? "h-full w-full min-h-0" : "",
+            phase === "portal" && portalEntrance === "from-top"
+              ? "inv-portal-open-from-top"
+              : phase === "portal" && portalEntrance === "fade"
+                ? "inv-portal-enter"
+                : phase === "reveal"
+                  ? "pointer-events-none"
+                  : "",
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
         }
         style={
           phase === "reveal"
@@ -980,11 +997,12 @@ export function PremiumInviteWrapper({
                 position: "relative",
                 zIndex: 1,
                 pointerEvents: "none",
+                ...embeddedFrameStyle,
                 ...(embedded
                   ? { opacity: 0, visibility: "hidden" as const, overflow: "hidden" }
                   : null),
               }
-            : undefined
+            : (embeddedFrameStyle ?? undefined)
         }
         aria-hidden={phase === "reveal" ? true : undefined}
       >
@@ -1049,6 +1067,8 @@ export function PremiumInviteWrapper({
               }
               ceremonialDoves={isFuneralExperience}
               portraitSrc={memorialPortraitSrc}
+              catalogSlug={catalogSlugProp}
+              layoutSlug={enrichedDesign.layout}
               onBegin={() => {
                 void startAudio();
               }}
@@ -1056,6 +1076,7 @@ export function PremiumInviteWrapper({
             />
           </CeremonyErrorBoundary>
         ) : null}
+        {phase === "reveal" ? <OpeningContinue onComplete={afterReveal} /> : null}
         {showAudioControls && audioManager && (
           <InvitationAudioControls
             manager={audioManager}

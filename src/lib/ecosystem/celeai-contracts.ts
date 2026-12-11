@@ -1,5 +1,9 @@
 /**
- * CeleAI — Shared AI-Native Architecture Contracts (Working Name).
+ * Internal intelligence contracts for CelePocket.
+ *
+ * Legacy module name: CeleAI. The only product name is CelePocket
+ * ("Your Life. Your Agent. Your Pocket."). This file stays importable.
+ * Public aliases live in `celepocket-contracts.ts`.
  *
  * Phase 10.1A defines vendor-agnostic, security-first interfaces for the
  * ecosystem-wide intelligence layer. No paid model providers or uncontrolled

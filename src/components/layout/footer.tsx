@@ -1,48 +1,91 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/logo";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { LANDING_DIRECTORY } from "@/components/landing/service-catalog";
+import { catalogBrowseHref } from "@/lib/invitation/catalog-event-type";
 
 type FooterLink = { label: string; href: string };
 
+function FooterLinks({ links }: { links: FooterLink[] }) {
+  return (
+    <ul className="space-y-0.5">
+      {links.map((link) => (
+        <li key={link.href + link.label}>
+          <Link
+            href={link.href}
+            className="inline-flex min-h-11 items-center text-sm leading-snug text-slate-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+          >
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
   return (
-    <nav aria-label={title}>
-      <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-3">{title}</h4>
-      <ul className="space-y-2">
-        {links.map((link) => (
-          <li key={link.href + link.label}>
-            <Link
-              href={link.href}
-              className="text-sm text-slate-400 hover:text-white transition-colors"
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div>
+      <details className="border-b border-white/10 md:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold uppercase tracking-wider text-white">
+          {title}
+        </summary>
+        <FooterLinks links={links} />
+      </details>
+      <nav aria-label={title} className="hidden md:block">
+        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-white">{title}</h4>
+        <FooterLinks links={links} />
+      </nav>
+    </div>
   );
 }
 
 export function Footer() {
+  const pathname = usePathname();
   const { t } = useLocale();
+  if (pathname !== "/") return null;
 
+  const seen = new Set<string>();
   const product: FooterLink[] = [
     { label: t("header.services"), href: "/#services" },
-    { label: t("header.invitations"), href: "/invitations/catalogue" },
-    { label: t("landing.pill_tickets"), href: "/dashboard/tickets" },
-    { label: t("header.marketplace"), href: "/marketplace" },
-    { label: t("landing.pill_cards"), href: "/digital-cards" },
+    ...LANDING_DIRECTORY.filter((service) => service.availability === "public" && service.exploreHref).flatMap(
+      (service) => {
+        const href = service.exploreHref as string;
+        if (seen.has(href)) return [];
+        seen.add(href);
+        return [{ label: t(service.nameKey), href }];
+      }
+    ),
     { label: t("header.pricing"), href: "/#pricing" },
   ];
 
-  const solutions: FooterLink[] = [
-    { label: t("footer.wedding_invitations"), href: "/invitations/catalogue?eventType=WEDDING" },
-    { label: t("footer.funeral_os"), href: "/discover" },
-    { label: t("footer.discover_events"), href: "/discover" },
-  ];
+  const solutionTypes = [
+    "WEDDING",
+    "FUNERAL",
+    "BIRTHDAY",
+    "CONCERT",
+    "FESTIVAL",
+    "CONFERENCE",
+    "CORPORATE_EVENT",
+    "SCHOOL_EVENT",
+  ] as const;
+  const solutionKey: Record<(typeof solutionTypes)[number], string> = {
+    WEDDING: "events.type_wedding",
+    FUNERAL: "events.type_funeral",
+    BIRTHDAY: "events.type_birthday",
+    CONCERT: "events.type_concert",
+    FESTIVAL: "events.type_festival",
+    CONFERENCE: "events.type_conference",
+    CORPORATE_EVENT: "events.type_corporate",
+    SCHOOL_EVENT: "events.type_school",
+  };
+  const solutions: FooterLink[] = solutionTypes.map((type) => ({
+    label: t(solutionKey[type]),
+    href: catalogBrowseHref(type),
+  }));
 
   const company: FooterLink[] = [
     { label: t("footer.about"), href: "/legal/about" },
@@ -62,24 +105,20 @@ export function Footer() {
   ];
 
   return (
-    <footer className="relative bg-slate-950 text-slate-400 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-t from-brand-900/20 to-transparent pointer-events-none" />
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-brand-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-accent-500/10 rounded-full blur-3xl pointer-events-none" />
+    <footer className="relative overflow-hidden bg-slate-950 text-slate-200">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
           <div className="max-w-sm shrink-0">
             <Logo variant="light" size="md" />
-            <p className="mt-3 text-sm text-slate-400 leading-relaxed">
+            <p className="mt-3 text-sm leading-relaxed text-slate-200">
               {t("footer.tagline")}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 sm:gap-x-10 lg:flex-1 lg:max-w-3xl">
-            <div className="row-span-2 sm:row-span-1">
-              <FooterColumn title={t("footer.product")} links={product} />
-            </div>
+          <div className="grid grid-cols-2 items-start gap-x-6 gap-y-8 sm:grid-cols-3 sm:gap-x-10 lg:flex-1">
+            <FooterColumn title={t("footer.product")} links={product} />
             <FooterColumn title={t("footer.solutions")} links={solutions} />
             <FooterColumn title={t("footer.company")} links={company} />
           </div>
@@ -97,7 +136,7 @@ export function Footer() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-sm text-slate-400 hover:text-white transition-colors"
+                  className="inline-flex min-h-11 items-center text-sm text-slate-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
                 >
                   {link.label}
                 </Link>

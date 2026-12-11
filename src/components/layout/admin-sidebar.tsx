@@ -3,77 +3,111 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import {
-  LayoutDashboard, Users, CreditCard, Settings, Shield,
-  BarChart3, Palette, Globe, Key, ScrollText, Eye, Calendar, X,
-  Mail, Layers, Star, FileText, Phone, RefreshCw, Store, Music, Sparkles, LogOut, BookOpen,
-  Cpu,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { performLogout } from "@/lib/auth/logout";
-import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
+import {
+  WorkspaceIcon, SettingsIcon, AnalyticsIcon, PeopleIcon, ShieldIcon, EventsIcon,
+  LayersIcon, InspirationIcon, HelpIcon, WalletIcon, PayIcon, PackageIcon, InboxIcon,
+  MessagesIcon, CeleYouIcon, NfcIcon, PocketIcon, VendorsIcon, MusicIcon, RefreshIcon,
+  StarIcon, StudioIcon, FlyerIcon, DiscoverIcon, PlugIcon, ReceiptIcon, CloseIcon, LogoutIcon,
+} from "@/components/icons/shell-icon";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { Eye } from "lucide-react";
+import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavSection = { title: string; items: NavItem[] };
 
+/** UX-1H — operational domains (all prior links preserved, regrouped). */
 const adminSections: NavSection[] = [
   {
-    title: "Control Center",
+    title: "Executive Command Centre",
     items: [
-      { href: "/admin", label: "Admin Control Center", icon: LayoutDashboard },
-      { href: "/admin/analytics", label: "Analytics & Reports", icon: BarChart3 },
+      { href: "/admin", label: "Command Centre", icon: WorkspaceIcon },
+      { href: "/admin/services", label: "Service health", icon: SettingsIcon },
+      { href: "/admin/analytics", label: "Analytics & reporting", icon: AnalyticsIcon },
     ],
   },
   {
-    title: "People & Events",
+    title: "Identity and Users",
     items: [
-      { href: "/admin/users", label: "Users", icon: Users },
-      { href: "/admin/vendors", label: "Vendors", icon: Store },
-      { href: "/admin/events", label: "Events", icon: Calendar },
+      { href: "/admin/users", label: "CeleID / Users", icon: PeopleIcon },
+      { href: "/admin/security", label: "Security", icon: ShieldIcon },
     ],
   },
   {
-    title: "Templates & Content",
+    title: "Events and Experiences",
     items: [
-      { href: "/admin/experience", label: "Experience Engine", icon: Sparkles },
-      { href: "/admin/invitation-templates", label: "Templates", icon: Palette },
-      { href: "/admin/templates", label: "Event Templates", icon: Layers },
-      { href: "/admin/inspiration", label: "Inspiration Engine", icon: Sparkles },
-      { href: "/admin/pages", label: "CMS Pages", icon: Eye },
-      { href: "/admin/guides", label: "Celeventic Guide", icon: BookOpen },
-      { href: "/admin/guides/coverage", label: "Guide Coverage", icon: BarChart3 },
-      { href: "/admin/translations", label: "Languages", icon: Globe },
-      { href: "/admin/legal", label: "Legal Center", icon: FileText },
+      { href: "/admin/events", label: "Events", icon: EventsIcon },
+      { href: "/admin/modules", label: "EventOS modules", icon: LayersIcon },
+      { href: "/admin/experience", label: "Experience engine", icon: InspirationIcon },
+      { href: "/admin/guides", label: "Celeventic Guide", icon: HelpIcon },
+      { href: "/admin/guides/coverage", label: "Guide coverage", icon: AnalyticsIcon },
     ],
   },
   {
-    title: "Commerce",
+    title: "Financial Services",
     items: [
-      { href: "/admin/invitation-orders", label: "Orders", icon: Mail },
-      { href: "/admin/commerce", label: "Packages & Add-ons", icon: Settings },
-      { href: "/admin/packages", label: "Event Packages", icon: Layers },
-      { href: "/admin/payments", label: "Payments", icon: CreditCard },
-      { href: "/admin/celewallet", label: "CeleWallet Financial Command", icon: Shield },
-      { href: "/admin/celecard", label: "CeleYou services", icon: CeleYouMarkIcon },
-      { href: "/admin/celeyou/production", label: "CeleYou Production Hub", icon: Cpu },
-      { href: "/admin/celecard/concierge", label: "CeleYou concierge", icon: Sparkles },
-      { href: "/admin/music", label: "Music Library", icon: Music },
-      { href: "/admin/revisions", label: "Revisions", icon: RefreshCw },
-      { href: "/admin/reviews", label: "Reviews", icon: Star },
+      { href: "/admin/celewallet", label: "CeleWallet", icon: WalletIcon },
+      { href: "/admin/payments", label: "CelePay / Payments", icon: PayIcon },
+      { href: "/admin/invitation-orders", label: "Orders", icon: PackageIcon },
+      { href: "/admin/commerce", label: "Packages & add-ons", icon: PackageIcon },
+      { href: "/admin/packages", label: "Event packages", icon: LayersIcon },
     ],
   },
   {
-    title: "System",
+    title: "Messaging and Communications",
     items: [
-      { href: "/admin/integrations", label: "Integrations & API", icon: Key },
-      { href: "/admin/modules", label: "EventOS Modules", icon: Layers },
-      { href: "/admin/services", label: "Services", icon: Settings },
-      { href: "/admin/security", label: "Security", icon: Shield },
-      { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
-      { href: "/admin/contact", label: "Contact", icon: Phone },
+      { href: "/admin/contact", label: "Contact inbox", icon: InboxIcon },
+      { href: "/admin/integrations", label: "Comms providers", icon: MessagesIcon },
+    ],
+  },
+  {
+    title: "Digital Identity and Accessories",
+    items: [
+      { href: "/admin/celecard", label: "CeleYou", icon: CeleYouIcon },
+      { href: "/admin/celeyou/production", label: "CeleYou Production", icon: NfcIcon },
+      { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: InspirationIcon },
+    ],
+  },
+  {
+    title: "AI and Personal Intelligence",
+    items: [
+      { href: "/admin/inspiration", label: "Inspiration / AI tools", icon: PocketIcon },
+    ],
+  },
+  {
+    title: "Marketplace and Commerce",
+    items: [
+      { href: "/admin/vendors", label: "Vendors", icon: VendorsIcon },
+      { href: "/admin/music", label: "Music library", icon: MusicIcon },
+      { href: "/admin/revisions", label: "Revisions", icon: RefreshIcon },
+      { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
+    ],
+  },
+  {
+    title: "Studio and Content",
+    items: [
+      { href: "/admin/invitation-templates", label: "Templates", icon: StudioIcon },
+      { href: "/admin/templates", label: "Event templates", icon: LayersIcon },
+      { href: "/admin/pages", label: "CMS pages", icon: FlyerIcon },
+      { href: "/admin/translations", label: "Languages", icon: DiscoverIcon },
+      { href: "/admin/legal", label: "Legal centre", icon: HelpIcon },
+    ],
+  },
+  {
+    title: "Infrastructure and Integrations",
+    items: [
+      { href: "/admin/integrations", label: "Integrations & API", icon: PlugIcon },
+    ],
+  },
+  {
+    title: "Security and Compliance",
+    items: [
+      { href: "/admin/audit-logs", label: "Audit logs", icon: ReceiptIcon },
+      { href: "/admin/security", label: "Security controls", icon: ShieldIcon },
     ],
   },
 ];
@@ -85,7 +119,7 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
@@ -105,40 +139,49 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
         <div className="min-w-0">
           <Logo variant="light" size="sm" />
           <p className="text-[10px] text-gold-400 mt-2 font-semibold tracking-wide uppercase">
-            Global Event Operating System
+            Ecosystem Command Centre
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0"
+          className="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-white/10 transition-colors shrink-0"
           aria-label="Close menu"
         >
-          <X className="h-5 w-5" />
+          <CloseIcon className="h-5 w-5" />
         </button>
       </div>
 
       <nav className="flex-1 p-4 space-y-5 overflow-y-auto">
         {adminSections.map((section) => (
           <div key={section.title}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 mb-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400/90 px-3 mb-2">
               {section.title}
             </p>
             <div className="space-y-0.5">
               {section.items.map((item) => {
-                const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href));
+                const active =
+                  pathname === item.href ||
+                  (item.href !== "/admin" && pathname.startsWith(item.href));
+                const label =
+                  item.href === "/admin/celewallet"
+                    ? celepayCopy("walletProductLabel", locale, { product: CELEPAY_PRODUCT_NAME })
+                    : item.href === "/admin/payments"
+                      ? celepayCopy("adminNavPayments", locale, { product: CELEPAY_PRODUCT_NAME })
+                      : item.label;
                 return (
                   <Link
                     key={item.href + item.label}
                     href={item.href}
                     onClick={onClose}
+                    title={label}
                     className={cn(
                       "nav-item",
                       active ? "nav-active" : "text-slate-400 hover:text-white hover:bg-white/8"
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{label}</span>
                   </Link>
                 );
               })}
@@ -161,7 +204,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
           onClick={() => void handleLogout()}
           className="w-full min-h-[44px] justify-start text-slate-300 hover:text-red-300 hover:bg-red-500/10 touch-manipulation"
         >
-          <LogOut className="h-4 w-4" />
+          <LogoutIcon className="h-4 w-4" />
           {loggingOut ? t("common.signing_out") : t("common.sign_out")}
         </Button>
       </div>

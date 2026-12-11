@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import {
+  publicAvailability,
+  publicSalesAccess,
+  readCommercialPolicy,
+  salesPagePath,
+} from "@/lib/tickets/commercial-campaign";
 
 export async function GET(
   _req: Request,
@@ -14,11 +20,35 @@ export async function GET(
         where: { status: "PAID" },
         orderBy: { price: "asc" },
       },
-      package: { select: { name: true } },
     },
   });
 
-  if (!event || !event.isPublic || !["PUBLISHED", "LIVE"].includes(event.status)) {
+  if (!event) {
+    return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  }
+
+  const visibleTickets = event.tickets.filter((ticket) => {
+    const policy = readCommercialPolicy(ticket.eligibilityJson);
+    return publicSalesAccess({
+      eventStatus: event.status,
+      isPublic: event.isPublic,
+      visibility: policy.visibility,
+    }) !== "hidden";
+  });
+  const pageAccess = visibleTickets.some((ticket) => {
+    const policy = readCommercialPolicy(ticket.eligibilityJson);
+    return publicSalesAccess({
+      eventStatus: event.status,
+      isPublic: event.isPublic,
+      visibility: policy.visibility,
+    }) === "listed";
+  })
+    ? "listed"
+    : visibleTickets.length > 0
+      ? "unlisted"
+      : publicSalesAccess({ eventStatus: event.status, isPublic: event.isPublic, visibility: null });
+
+  if (pageAccess === "hidden") {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
@@ -39,15 +69,27 @@ export async function GET(
       hostName: event.hostName,
       contactPhone: event.contactPhone,
       pricingType: event.pricingType,
-      tickets: event.tickets.map((t) => ({
-        id: t.id,
-        name: t.name,
-        type: t.type,
-        description: t.description,
-        price: Number(t.price),
-        soldCount: t.soldCount,
-        maxQuantity: t.maxQuantity,
-      })),
+      salesPath: salesPagePath(event.slug),
+      listing: pageAccess,
+      tickets: visibleTickets.map((ticket) => {
+        const policy = readCommercialPolicy(ticket.eligibilityJson);
+        const remaining = ticket.maxQuantity == null ? null : Math.max(0, ticket.maxQuantity - ticket.soldCount);
+        const availability = publicAvailability({
+          remaining,
+          manualSoldOut: policy.manualSoldOut,
+          inventoryState: ticket.inventoryState,
+        });
+        return {
+          id: ticket.id,
+          name: ticket.name,
+          type: ticket.type,
+          description: ticket.description,
+          price: Number(ticket.price),
+          currency: ticket.currency,
+          remaining: availability.remaining,
+          availability: availability.availability,
+        };
+      }),
     },
   });
 }

@@ -12,8 +12,16 @@ import {
   qrNamespaceMayAuthorizeDebit,
   type QrNamespacePolicy,
 } from "@/lib/ecosystem/qr-namespaces";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
+import {
+  CELEPOCKET_LEGACY_PRODUCT_ID,
+  celepocketCopy,
+  celepocketSlogan,
+  resolveCelePocketDisplayName,
+} from "@/lib/ecosystem/celepocket-identity";
 import { IntelligentHomeDock } from "@/components/dashboard/intelligent-home-dock";
+import { YouHubShortcuts } from "@/components/ecosystem/you-hub-shortcuts";
 import type { IntelligentHomeSummary } from "@/lib/ecosystem/intelligent-home";
 
 interface EcosystemHubClientProps {
@@ -36,23 +44,23 @@ const AVAILABILITY_BADGE: Record<
   { label: string; className: string }
 > = {
   ACTIVE: {
-    label: "Live",
+    label: "Available",
     className: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   FOUNDATION: {
-    label: "Phase 1 Foundation",
+    label: "Early access",
     className: "bg-teal-50 text-teal-700 border-teal-200",
   },
   SANDBOX_GATED: {
-    label: "Sandbox / Regulatory Gate",
+    label: "Sandbox / restricted",
     className: "bg-amber-50 text-amber-800 border-amber-200",
   },
   HARDWARE_GATED: {
-    label: "Hardware Acceptance",
+    label: "Hardware required",
     className: "bg-slate-100 text-slate-700 border-slate-200",
   },
   PLANNED: {
-    label: "Roadmap",
+    label: "Coming soon",
     className: "bg-slate-100 text-slate-600 border-slate-200",
   },
 };
@@ -66,6 +74,7 @@ export function EcosystemHubClient({
   qrPolicies,
   passiveCardManifest,
 }: EcosystemHubClientProps) {
+  const { locale, t } = useLocale();
   const [privacy, setPrivacy] = useState<PrivacyConsentPreferences>(initialPrivacy);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyMessage, setPrivacyMessage] = useState<string | null>(null);
@@ -131,15 +140,13 @@ export function EcosystemHubClient({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/15 px-3 py-1 text-xs font-medium text-teal-200">
               <EcosystemProductIcon iconId="brand-logo" size={14} className="text-teal-300" />
-              <span>Celeventic Unified Ecosystem · Phase 1 Foundations</span>
+              <span>{t("ecosystem.you_eyebrow")}</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              One Identity, Every Service
+              {t("ecosystem.you_heading")}
             </h1>
             <p className="max-w-2xl text-sm text-slate-300">
-              Signed in as <span className="font-semibold text-white">{user.name}</span>. Your single
-              Celeventic account anchors CeleYou, CeleMe, CelePass, and upcoming feature-gated
-              services without duplicate profiles.
+              {t("ecosystem.you_signed_in", { name: user.name })}
             </p>
           </div>
 
@@ -155,22 +162,30 @@ export function EcosystemHubClient({
                 }
               />
               <span>
-                Realtime SSE:{" "}
-                <strong className="capitalize text-white">{streamStatus}</strong>
+                {t("ecosystem.you_realtime", {
+                  status: t(
+                    streamStatus === "connected"
+                      ? "ecosystem.you_stream_connected"
+                      : streamStatus === "connecting"
+                        ? "ecosystem.you_stream_connecting"
+                        : "ecosystem.you_stream_error"
+                  ),
+                })}
               </span>
             </div>
             <span className="text-slate-300">
-              Transport: <code className="text-teal-200">{streamTransport}</code> · Outbox Replay Enabled
+              {t("ecosystem.you_transport", { transport: streamTransport })}
             </span>
             <span className="text-slate-400">
-              Live Real-Money Rails:{" "}
-              <strong className="text-amber-300">
-                {featureFlags.liveWallet ? "ENABLED" : "DISABLED (Regulatory Gate)"}
-              </strong>
+              {t("ecosystem.you_money", {
+                state: featureFlags.liveWallet ? t("ecosystem.you_money_on") : t("ecosystem.you_money_off"),
+              })}
             </span>
           </div>
         </div>
       </section>
+
+      <YouHubShortcuts />
 
       {/* Intelligent Home Foundation (Modular, Capability-Aware, Zero Fabricated Metrics) */}
       <IntelligentHomeDock summary={homeSummary} featureFlags={featureFlags} />
@@ -180,23 +195,36 @@ export function EcosystemHubClient({
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Product-Brand Architecture ({products.length} Products)
+              Services ({products.length})
             </h2>
             <p className="text-sm text-slate-600">
-              Original vector iconography and central registry. Customer-facing{" "}
-              <strong className="font-semibold text-slate-900">CeleMe</strong>{" "}
-              preserves the internal <code className="rounded bg-slate-100 px-1 py-0.5 text-xs text-slate-800">celeconnect</code> namespace safely.
+              Open any available service. Restricted or coming-soon tiles stay honest about readiness.
             </p>
           </div>
           <span className="text-xs font-medium text-slate-600">
-            5-Tab Unified Nav Flag:{" "}
-            {featureFlags.unifiedNavigation ? "ON" : "OFF (Legacy Preserved)"}
+            Navigation: {featureFlags.unifiedNavigation ? "Unified" : "Classic"}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => {
-            const badge = AVAILABILITY_BADGE[product.availability];
+            const isPocket = product.id === CELEPOCKET_LEGACY_PRODUCT_ID;
+            const pocketPreview = isPocket && featureFlags.celeaiPreview;
+            const badge = isPocket
+              ? {
+                  label: celepocketCopy(
+                    pocketPreview ? "availabilityEarlyAccess" : "availabilityGated",
+                    locale
+                  ),
+                  className: pocketPreview
+                    ? AVAILABILITY_BADGE.FOUNDATION.className
+                    : "bg-slate-100 text-slate-700 border-slate-200",
+                }
+              : AVAILABILITY_BADGE[product.availability];
+            const title = isPocket
+              ? resolveCelePocketDisplayName(product.displayName)
+              : product.displayName;
+            const tagline = isPocket ? celepocketSlogan(locale) : product.tagline;
             return (
               <div
                 key={product.id}
@@ -220,10 +248,10 @@ export function EcosystemHubClient({
 
                   <div>
                     <h3 className="text-base font-semibold text-slate-900">
-                      {product.displayName}
+                      {title}
                     </h3>
                     <p className="text-xs font-medium text-teal-700">
-                      {product.tagline}
+                      {tagline}
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                       {product.description}
@@ -232,10 +260,7 @@ export function EcosystemHubClient({
                 </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-                  <span>
-                    ns: <code className="font-mono text-slate-700">{product.internalNamespace}</code> ·{" "}
-                    {product.serviceDomain}
-                  </span>
+                  <span className="capitalize">{product.serviceDomain}</span>
                   <Link
                     href={product.primaryRoute}
                     className="inline-flex items-center gap-0.5 font-semibold text-teal-700 hover:underline"
@@ -343,6 +368,26 @@ export function EcosystemHubClient({
                 disabled={savingPrivacy}
                 onChange={(e) =>
                   void savePrivacy({ discoverableInSearch: e.target.checked })
+                }
+                className="h-4 w-4 accent-teal-600"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+              <div>
+                <p className="text-xs font-semibold text-slate-900">
+                  Share CeleMe online presence
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Off by default. When on, contacts may see a coarse last-seen / online signal — never precise location.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={privacy.shareOnlinePresence}
+                disabled={savingPrivacy}
+                onChange={(e) =>
+                  void savePrivacy({ shareOnlinePresence: e.target.checked })
                 }
                 className="h-4 w-4 accent-teal-600"
               />

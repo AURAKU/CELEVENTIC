@@ -55,6 +55,15 @@ Key URLs:
 - /dashboard/wallet. Event Wallet / billing money flows
 - /dashboard/settings. Account, branding, billing
 - /marketplace. Vendor marketplace
+- /shop. Published products. An order can be saved unpaid. Payment is not taken.
+- /tickets/my. CelePass orders. A buyer can cancel an unpaid reservation.
+- /dashboard/celepay. CelePay. Live money stays off. CeleWallet is the ledger.
+- /dashboard/celepocket. CelePocket tasks and preferences. No remote model.
+- /dashboard/celefind. CeleFind devices. A passive card is not a live tracker.
+- /dashboard/celebusiness. CeleBusiness store. Paid checkout is not live.
+- /dashboard/celerewards. Non-cash points. No earning rule is approved.
+- /dashboard/messages. CeleMe inbox. Calling is not available.
+- /dashboard/celeid/celepalm. CelePalm. Not debit authority. Live matching stays off.
 - /digital-cards. CeleYou marketing and themes
 - /dashboard/business-card. CeleYou studio
 - /card/[slug]. Public CeleYou a guest opens from QR, NFC, or a link
@@ -95,7 +104,7 @@ const OFF_TOPIC_PATTERNS =
   /\b(weather|homework|recipe|crypto|bitcoin|stock|dating|politics|election|joke|poem|code this|write (me )?a (python|javascript|essay)|medical advice|diagnose|lottery)\b/i;
 
 const PLATFORM_HINT =
-  /\b(celeventic|invite|invitation|rsvp|guest|qr|scan|admission|event|organizer|vendor|seating|memory|vault|gift|ticket|marketplace|dashboard|guide|whatsapp|pass|check[- ]?in|template|design studio|onboarding|billing|wallet|host|door staff|celeyou|celecard|nfc|identity card|digital card)\b/i;
+  /\b(celeventic|invite|invitation|rsvp|guest|qr|scan|admission|event|organizer|vendor|seating|memory|vault|gift|ticket|marketplace|dashboard|guide|whatsapp|pass|check[- ]?in|template|design studio|onboarding|billing|wallet|host|door staff|celeyou|celecard|celepass|celepay|celepocket|celefind|celeme|celerewards|celebusiness|celepalm|shop|nfc|identity card|digital card)\b/i;
 
 export function looksOffTopic(message: string): boolean {
   const q = message.trim();

@@ -73,6 +73,8 @@ import type { InvitationThemeTokens } from "@/lib/invitation-theme/theme-types";
 
 export interface InvitationDesignConfig {
   layout: InvitationLayoutSlug;
+  /** Catalogue SKU when the invitation is not tied to a template row. */
+  catalogSlug?: string | null;
   /**
    * Visual layout generation. Omitted / 1 = protected current renderer (Studio 3 must not alter).
    * Values ≥ 2 opt into Studio 3 versioned experiences. Existing invites stay on v1 forever unless

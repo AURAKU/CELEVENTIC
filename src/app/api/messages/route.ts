@@ -31,7 +31,8 @@ export async function GET(req: Request) {
   }
 
   const { page, limit } = parsePaginationFromUrl(req.url, { limit: 12 });
-  const inbox = await messageService.getInbox(session.user.id, page, limit);
+  const q = url.searchParams.get("q")?.trim() || undefined;
+  const inbox = await messageService.getInbox(session.user.id, page, limit, q);
   return NextResponse.json({ success: true, data: inbox });
 }
 
@@ -39,8 +40,10 @@ const postSchema = z.object({
   recipientId: z.string().optional(),
   leadId: z.string().optional(),
   subject: z.string().optional(),
-  body: z.string().min(1),
+  body: z.string().min(1).max(8000),
   threadId: z.string().optional(),
+  attachmentId: z.string().min(1).max(120).optional(),
+  replyToMessageId: z.string().min(1).optional(),
 });
 
 export async function POST(req: Request) {
@@ -63,9 +66,11 @@ export async function POST(req: Request) {
 
     const recipientId =
       body.recipientId ??
-      (body.threadId
-        ? await messageService.resolveThreadRecipient(session.user.id, body.threadId)
-        : null);
+      (body.threadId?.startsWith("group:")
+        ? session.user.id
+        : body.threadId
+          ? await messageService.resolveThreadRecipient(session.user.id, body.threadId)
+          : null);
 
     if (!recipientId) {
       return NextResponse.json({ error: "recipientId or leadId required" }, { status: 400 });
@@ -77,6 +82,8 @@ export async function POST(req: Request) {
       subject: body.subject,
       body: body.body,
       threadId: body.threadId,
+      attachmentId: body.attachmentId,
+      replyToMessageId: body.replyToMessageId,
     });
 
     return NextResponse.json({ success: true, data: message });

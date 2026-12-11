@@ -43,9 +43,10 @@ import {
   mergeAureliaWedding,
 } from "@/lib/experience/aurelia-editorial";
 import type { AureliaWeddingConfig } from "@/lib/experience/aurelia-editorial";
+import { catalogueOpeningIdentity } from "@/lib/experience/catalogue-opening-identity";
 import { ReducedMotionGate, RevealKeyboardFallback } from "@/components/experience/reveal-accessibility";
 import { useReducedMotion } from "framer-motion";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ResolvedSealStyle } from "@/lib/invitation/seal-design";
 
 interface OpeningExperienceRouterProps {
@@ -80,6 +81,9 @@ interface OpeningExperienceRouterProps {
   ceremonialDoves?: boolean;
   /** Live honouree portrait for memorial envelopes. */
   portraitSrc?: string | null;
+  /** Catalogue SKU, used only to keep a few openings off the shared reveal. */
+  catalogSlug?: string | null;
+  layoutSlug?: string | null;
   children?: React.ReactNode;
 }
 
@@ -111,6 +115,8 @@ export function OpeningExperienceRouter({
   allowSkip = false,
   ceremonialDoves = false,
   portraitSrc = null,
+  catalogSlug = null,
+  layoutSlug = null,
   children,
 }: OpeningExperienceRouterProps) {
   const [revealed, setRevealed] = useState(false);
@@ -127,18 +133,31 @@ export function OpeningExperienceRouter({
   const isFashionFlagship = resolvedExperienceId === "luxury-fashion-flagship";
   const isAureliaOpening = isAureliaFamilyOpening(resolvedExperienceId);
 
-  function complete() {
+  // Parent renders (session, i18n, media) must not mint a new callback.
+  // Timer ceremonies list onComplete in their effect deps and restart forever
+  // when that identity changes, so the overlay never leaves the screen.
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const complete = useCallback(() => {
     setRevealed(true);
-    onComplete();
-  }
+    onCompleteRef.current();
+  }, []);
 
   if (resolvedExperienceId === "none" || revealed) {
     return <div className="inv-portal-enter">{children}</div>;
   }
 
-  // Curtain + envelope ceremonies handle reduced-motion internally (short dignified open).
-  // All other ceremonies collapse to a static keyboard-first gate.
-  if (reducedMotion && !isCurtain && !isEnvelope && !isBlushGate && !isFashionFlagship && !isAureliaOpening) {
+  // Curtain, envelope, and the gilded letter handle reduced-motion internally.
+  // Replacing the letter with the generic gate dropped the catalogue ceremony.
+  const ceremonyOwnsReducedMotion =
+    isCurtain ||
+    isEnvelope ||
+    isBlushGate ||
+    isFashionFlagship ||
+    isAureliaOpening ||
+    resolvedExperienceId === "letter-unfold" ||
+    resolvedExperienceId === "briefing-folder";
+  if (reducedMotion && !ceremonyOwnsReducedMotion) {
     return <ReducedMotionGate eventTitle={eventTitle} guestName={guestName} onComplete={complete} />;
   }
 
@@ -353,13 +372,26 @@ export function OpeningExperienceRouter({
     case "swipe-reveal":
       return (
         <>
-          <SwipeReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />
+          <SwipeReveal
+            guestName={guestName}
+            eventTitle={eventTitle}
+            heritage={catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "kente-heritage"}
+            onComplete={complete}
+          />
           <RevealKeyboardFallback onComplete={complete} embedded={embedded} />
         </>
       );
     case "pop-reveal":
     case "launch-pulse":
-      return <PopReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
+      return (
+        <PopReveal
+          guestName={guestName}
+          eventTitle={eventTitle}
+          heritage={catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "kente-court"}
+          embedded={embedded}
+          onComplete={complete}
+        />
+      );
     case "gift-box":
       return <GiftBoxReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "light-beam":
@@ -368,7 +400,15 @@ export function OpeningExperienceRouter({
       return <FilmCountdownReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "letter-unfold":
     case "briefing-folder":
-      return <LetterUnfoldReveal guestName={guestName} eventTitle={eventTitle} hostName={hostName} onComplete={complete} />;
+      return (
+        <LetterUnfoldReveal
+          guestName={guestName}
+          eventTitle={eventTitle}
+          hostName={hostName}
+          embedded={embedded}
+          onComplete={complete}
+        />
+      );
     case "flower-bloom":
       return <FlowerBloomReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "confetti-burst":
@@ -376,6 +416,11 @@ export function OpeningExperienceRouter({
       return <ConfettiBurstReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "flip-reveal":
     case "agenda-flip":
+      if (catalogueOpeningIdentity(resolvedExperienceId, catalogSlug, layoutSlug) === "passport") {
+        return (
+          <PassportReveal guestName={guestName} eventTitle={eventTitle} hostName={hostName} onComplete={complete} />
+        );
+      }
       return <FlipReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;
     case "zoom-reveal":
       return <ZoomReveal guestName={guestName} eventTitle={eventTitle} onComplete={complete} />;

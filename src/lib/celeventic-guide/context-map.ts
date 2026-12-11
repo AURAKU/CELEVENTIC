@@ -172,6 +172,71 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     guideSlugs: ["how-celeventic-works", "welcome-to-celeventic"],
     label: "Learn Celeventic",
   },
+  {
+    routePrefix: "/shop",
+    guideSlugs: ["shop", "celebusiness", "celepay"],
+    label: "Shop help",
+  },
+  {
+    routePrefix: "/tickets",
+    guideSlugs: ["celepass", "tickets-organizer"],
+    label: "CelePass help",
+  },
+  {
+    routePrefix: "/dashboard/ticketing",
+    guideSlugs: ["celepass", "tickets-organizer"],
+    label: "Venue seating help",
+  },
+  {
+    routePrefix: "/dashboard/celepay",
+    guideSlugs: ["celepay", "payments-overview"],
+    label: "CelePay help",
+  },
+  {
+    routePrefix: "/dashboard/celewallet",
+    guideSlugs: ["celepay", "wallet-organizer"],
+    label: "CelePay help",
+  },
+  {
+    routePrefix: "/dashboard/celepocket",
+    guideSlugs: ["celepocket"],
+    label: "CelePocket help",
+  },
+  {
+    routePrefix: "/dashboard/celefind",
+    guideSlugs: ["celefind", "celeyou"],
+    label: "CeleFind help",
+  },
+  {
+    routePrefix: "/dashboard/celebusiness",
+    guideSlugs: ["celebusiness", "shop"],
+    label: "CeleBusiness help",
+  },
+  {
+    routePrefix: "/dashboard/commerce",
+    guideSlugs: ["celebusiness", "shop"],
+    label: "CeleBusiness help",
+  },
+  {
+    routePrefix: "/dashboard/celerewards",
+    guideSlugs: ["celerewards"],
+    label: "CeleRewards help",
+  },
+  {
+    routePrefix: "/dashboard/messages",
+    guideSlugs: ["celeme", "communications-organizer"],
+    label: "CeleMe help",
+  },
+  {
+    routePrefix: "/dashboard/celeid/celepalm",
+    guideSlugs: ["celepalm", "celeyou"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/scan/palm",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
 ];
 
 export const CONTEXT_HELP_BLOCKLIST_PREFIXES = [

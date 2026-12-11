@@ -1,13 +1,14 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/lib/utils";
-import { getAppUrlFromEnv } from "@/lib/app-url";
+import { getAppUrlFromEnv, refusalForOutboundCustomerUrl } from "@/lib/app-url";
 import {
   getProviderCredentials,
   getProviderSecret,
   isProviderEnabled,
 } from "@/lib/integrations/integration-runtime";
 import { resolvePaymentProvider } from "@/lib/integrations/platform-provider-settings";
+import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
 import { sharedSecretWebhookAllowed } from "@/lib/payments/webhook-guard";
 import { parsePaystackWebhook, paystackHmacValid } from "@/lib/payments/paystack";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/lib/payments/checkout-methods";
 import { parseStripeCheckoutEvent, stripeSignatureValid } from "@/lib/payments/stripe-wallet";
 import { nextPaymentStatus } from "@/lib/payments/payment-status";
+import { ticketCollectionNeedsReview, TICKET_REFUND_REVIEW } from "@/lib/payments/ticket-reconciliation";
 import { paymentMatchesTicketOrder } from "@/services/tickets/ticket-ledger.service";
 import { SMARTCARD_PAYMENT_KIND } from "@/lib/digital-business-card/plans";
 import { celeYouPaymentEvidenceMatches } from "@/lib/digital-business-card/billing-rules";
@@ -63,6 +65,19 @@ export interface PaymentProviderAdapter {
   verifyTransactionDetailed?(reference: string): Promise<ProviderVerification>;
 }
 
+function requireProviderCustomerUrl(url: string): string {
+  const refusal = refusalForOutboundCustomerUrl(url);
+  if (refusal) throw new PaymentProviderError(refusal);
+  return url;
+}
+
+/** Stored ApiSetting return URLs are sent only when the origin is approved. A bad stored URL is not rewritten and does not open checkout. */
+function selectProviderCustomerUrl(explicit: string | undefined, stored: unknown, fallback: string): string {
+  const fromStore = typeof stored === "string" ? stored.trim() : "";
+  const chosen = explicit?.trim() || fromStore || fallback;
+  return requireProviderCustomerUrl(chosen);
+}
+
 function requireSecret(provider: string, secret: string | null): string {
   if (!secret) {
     throw new PaymentProviderError(
@@ -81,9 +96,11 @@ class PaystackAdapter implements PaymentProviderAdapter {
   async initializePayment(params: PaymentInitRequest & { reference: string }): Promise<PaymentInitResponse> {
     const secretKey = requireSecret("Paystack", await this.secretKey());
     const creds = await getProviderCredentials("PAYSTACK");
-    const callbackUrl =
-      (typeof creds.config.callbackUrl === "string" && creds.config.callbackUrl) ||
-      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`;
+    const callbackUrl = selectProviderCustomerUrl(
+      params.callbackUrl,
+      creds.config.callbackUrl,
+      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`
+    );
 
     const res = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
@@ -96,7 +113,7 @@ class PaystackAdapter implements PaymentProviderAdapter {
         amount: Math.round(params.amount * 100),
         currency: params.currency ?? "GHS",
         reference: params.reference,
-        callback_url: params.callbackUrl || callbackUrl,
+        callback_url: callbackUrl,
         metadata: params.metadata,
         channels: params.channels?.length ? params.channels : ["card", "mobile_money", "bank_transfer"],
       }),
@@ -222,9 +239,11 @@ class FlutterwaveAdapter implements PaymentProviderAdapter {
   async initializePayment(params: PaymentInitRequest & { reference: string }): Promise<PaymentInitResponse> {
     const secretKey = requireSecret("Flutterwave", await this.secretKey());
     const creds = await getProviderCredentials("FLUTTERWAVE");
-    const redirectUrl =
-      (typeof creds.config.redirectUrl === "string" && creds.config.redirectUrl) ||
-      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`;
+    const redirectUrl = selectProviderCustomerUrl(
+      params.callbackUrl,
+      creds.config.redirectUrl,
+      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`
+    );
 
     const res = await fetch("https://api.flutterwave.com/v3/payments", {
       method: "POST",
@@ -342,14 +361,21 @@ class HubtelAdapter implements PaymentProviderAdapter {
       );
     }
 
-    const callbackUrl =
-      (typeof config.callbackUrl === "string" && config.callbackUrl) ||
-      `${getAppUrlFromEnv()}/api/payments/webhook?provider=HUBTEL`;
-    const returnUrl =
-      (typeof config.returnUrl === "string" && config.returnUrl) ||
-      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`;
-    const cancellationUrl =
-      (typeof config.cancellationUrl === "string" && config.cancellationUrl) || returnUrl;
+    const callbackUrl = selectProviderCustomerUrl(
+      undefined,
+      config.callbackUrl,
+      `${getAppUrlFromEnv()}/api/payments/webhook?provider=HUBTEL`
+    );
+    const returnUrl = selectProviderCustomerUrl(
+      params.callbackUrl,
+      config.returnUrl,
+      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`
+    );
+    const cancellationUrl = selectProviderCustomerUrl(
+      undefined,
+      config.cancellationUrl,
+      returnUrl
+    );
 
     const res = await fetch("https://api.hubtel.com/v2/pos/onlinecheckout/items/initiate", {
       method: "POST",
@@ -476,10 +502,11 @@ class StripeAdapter implements PaymentProviderAdapter {
         : "alipay";
     const method = getCheckoutMethod(methodId);
     const stripeMethod = method.stripePaymentMethod ?? "alipay";
-    const callbackUrl =
-      params.callbackUrl ||
-      (typeof creds.config.callbackUrl === "string" && creds.config.callbackUrl) ||
-      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`;
+    const callbackUrl = selectProviderCustomerUrl(
+      params.callbackUrl,
+      creds.config.callbackUrl,
+      `${getAppUrlFromEnv()}/dashboard/wallet?payment=callback`
+    );
     const ghs = Number(params.amount);
     const cnyMinor = ghsToWalletChargeMinor(ghs, "CNY");
     const body = new URLSearchParams();
@@ -617,6 +644,13 @@ export class PaymentService {
       };
     }
   ) {
+    const liveChargeRefusal = livePaymentNetworkRefusal();
+    if (liveChargeRefusal) throw new PaymentProviderError(liveChargeRefusal);
+    if (request.callbackUrl) {
+      const callbackRefusal = refusalForOutboundCustomerUrl(request.callbackUrl);
+      if (callbackRefusal) throw new PaymentProviderError(callbackRefusal);
+    }
+
     const methodId = isCheckoutMethodId(request.method)
       ? request.method
       : isCheckoutMethodId(request.metadata?.checkoutMethod)
@@ -956,12 +990,22 @@ export class PaymentService {
           paymentCurrency: payment.currency,
         });
         if (!match.ok) {
-          console.error("[tickets.payment-mismatch]", payment.ticketOrderId, match.error);
-          return;
+          await this.revertUnfulfilledTicketPayment(payment.id);
+          throw new Error(match.error);
         }
       }
       const { ticketService } = await import("@/services/tickets/ticket.service");
-      await ticketService.confirmPurchase(payment.ticketOrderId);
+      try {
+        await ticketService.confirmPurchase(payment.ticketOrderId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Ticket fulfillment failed";
+        if (ticketCollectionNeedsReview(message)) {
+          await this.recordTicketCollectionWithoutFulfillment(payment.id, message);
+          return;
+        }
+        await this.revertUnfulfilledTicketPayment(payment.id);
+        throw error;
+      }
     }
 
     const metaEarly = payment.metadata as Record<string, unknown> | null;
@@ -1150,6 +1194,49 @@ export class PaymentService {
       const { dispatchJob } = await import("@/lib/queue");
       await dispatchJob("campaign-send", { campaignId: payment.campaignId });
     }
+  }
+
+  /** A signed webhook must not leave a successful payment when no ticket was issued. */
+  private async recordTicketCollectionWithoutFulfillment(paymentId: string, reason: string) {
+    const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+    if (!payment) return;
+    const current =
+      payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata)
+        ? (payment.metadata as Record<string, unknown>)
+        : {};
+    const existing = current.ticketReconciliation;
+    if (
+      existing &&
+      typeof existing === "object" &&
+      (existing as { outcome?: string }).outcome === TICKET_REFUND_REVIEW
+    ) {
+      return;
+    }
+    const ticketReconciliation = {
+      outcome: TICKET_REFUND_REVIEW,
+      collected: true,
+      fulfilled: false,
+      reason,
+      recordedAt: new Date().toISOString(),
+    };
+    await prisma.payment.update({
+      where: { id: paymentId },
+      data: { metadata: { ...current, ticketReconciliation } },
+    });
+    await prisma.paymentLog.create({
+      data: {
+        paymentId,
+        action: "TICKET_RECONCILIATION",
+        payload: ticketReconciliation,
+      },
+    });
+  }
+
+  private async revertUnfulfilledTicketPayment(paymentId: string) {
+    await prisma.payment.updateMany({
+      where: { id: paymentId, status: "SUCCESSFUL" },
+      data: { status: "PENDING" },
+    });
   }
 
   private async recordCeleYouCheckoutFailed(payment: {

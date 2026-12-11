@@ -43,6 +43,8 @@ interface InteractiveRevealProps {
   ceremonialDoves?: boolean;
   /** Live honouree portrait for memorial envelopes. */
   portraitSrc?: string | null;
+  catalogSlug?: string | null;
+  layoutSlug?: string | null;
   children?: ReactNode;
 }
 
@@ -71,6 +73,8 @@ export function InteractiveReveal({
   allowSkip = false,
   ceremonialDoves = false,
   portraitSrc = null,
+  catalogSlug = null,
+  layoutSlug = null,
   children = null,
 }: InteractiveRevealProps) {
   const contract = getRevealContractForOpening(openingExperience);
@@ -124,6 +128,8 @@ export function InteractiveReveal({
         allowSkip={allowSkip}
         ceremonialDoves={ceremonialDoves}
         portraitSrc={portraitSrc}
+        catalogSlug={catalogSlug}
+        layoutSlug={layoutSlug}
       >
         {children}
       </OpeningExperienceRouter>

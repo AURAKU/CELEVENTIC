@@ -89,6 +89,15 @@ export function CeleventicSoftIntro({
   const [playError, setPlayError] = useState<string | null>(null);
   const [playbackStarted, setPlaybackStarted] = useState(false);
   const [openingBusy, setOpeningBusy] = useState(false);
+  const [skipOffered, setSkipOffered] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSkipOffered(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const completed = useRef(false);
   const exitingRef = useRef(false);
@@ -335,7 +344,28 @@ export function CeleventicSoftIntro({
     playCallCountRef.current += 1;
     diagnose("open-invitation-gesture");
 
-    const result = await playIntroFromUserGesture(video);
+    const result = await Promise.race([
+      playIntroFromUserGesture(video),
+      new Promise<{
+        playing: boolean;
+        muted: boolean;
+        volume: number;
+        currentTime: number;
+        reason: string;
+      }>((resolve) => {
+        window.setTimeout(
+          () =>
+            resolve({
+              playing: false,
+              muted: false,
+              volume: 1,
+              currentTime: 0,
+              reason: "play-timeout",
+            }),
+          2500
+        );
+      }),
+    ]);
     if (result.playing && !result.muted) {
       lastPlayRejection.current = undefined;
       markPlaybackStarted();
@@ -552,7 +582,8 @@ export function CeleventicSoftIntro({
               className={styles.openGateButton}
               onClick={() => void openInvitation()}
               onKeyDown={handleOpenKeyDown}
-              disabled={openingBusy}
+              disabled={openingBusy || !hydrated}
+              data-hydrated={hydrated ? "true" : "false"}
               aria-label={
                 videoFailed
                   ? "Continue to your invitation"
@@ -570,11 +601,31 @@ export function CeleventicSoftIntro({
                     ? "Try again"
                     : "Open Invitation"}
             </button>
+            {playError ? (
+              <button
+                type="button"
+                className={styles.openGateButton}
+                onClick={beginExit}
+                data-testid="invitation-intro-continue"
+              >
+                Continue without sound
+              </button>
+            ) : null}
+            {skipOffered ? (
+              <button
+                type="button"
+                className={styles.skipButton}
+                onClick={handleSkip}
+                aria-label="Skip invitation intro video"
+              >
+                Skip intro
+              </button>
+            ) : null}
           </div>
         </div>
       )}
 
-      {!embedded && !exiting && playbackStarted && (
+      {!exiting && !showOpenGate && (playbackStarted || skipOffered || Boolean(playError)) && (
         <div className={styles.controls}>
           <button
             type="button"

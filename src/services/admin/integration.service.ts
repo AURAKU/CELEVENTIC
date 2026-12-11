@@ -209,6 +209,78 @@ export class IntegrationService {
     return toListItem(row);
   }
 
+  /**
+   * Admin-friendly connect: upsert a catalog provider by name with public/secret keys.
+   * No server shell, .env edit, or raw database access required.
+   */
+  async connectByProvider(input: {
+    provider: string;
+    publicKey?: string;
+    secret?: string;
+    webhookUrl?: string;
+    isEnabled?: boolean;
+    config?: Record<string, unknown>;
+  }) {
+    const provider = input.provider.trim().toUpperCase();
+    const catalog = getCatalogEntry(provider);
+    if (!catalog) {
+      throw new Error(`Unknown provider "${provider}". Use Admin → Integrations for custom APIs.`);
+    }
+    if (isRetiredProvider(provider)) {
+      throw new Error("This provider has been removed from Celeventic");
+    }
+
+    await this.ensureCatalogSeeded();
+
+    const existing = await prisma.apiSetting.findUnique({ where: { provider } });
+    const publicKey = input.publicKey?.trim();
+    const secret = input.secret?.trim();
+
+    if (provider === "PAYSTACK") {
+      if (publicKey && !/^pk_(test|live)_/i.test(publicKey)) {
+        throw new Error("Paystack public key should start with pk_test_ or pk_live_");
+      }
+      if (secret && !/^sk_(test|live)_/i.test(secret)) {
+        throw new Error("Paystack secret key should start with sk_test_ or sk_live_");
+      }
+      if (!existing?.encryptedKey && !secret && !envConfiguredForProvider("PAYSTACK")) {
+        throw new Error("Paste your Paystack Secret Key (sk_…) to connect");
+      }
+      if (!existing?.publicKey && !publicKey && !process.env.PAYSTACK_PUBLIC_KEY && !process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY) {
+        throw new Error("Paste your Paystack Public Key (pk_…) to connect");
+      }
+    }
+
+    const data: Parameters<typeof prisma.apiSetting.update>[0]["data"] = {
+      label: catalog.label,
+      category: catalog.category,
+      description: catalog.description,
+      isEnabled: input.isEnabled ?? true,
+    };
+    if (publicKey !== undefined) data.publicKey = publicKey || null;
+    if (input.webhookUrl !== undefined) data.webhookUrl = input.webhookUrl || null;
+    if (input.config !== undefined) data.config = input.config as Prisma.InputJsonValue;
+    if (secret) data.encryptedKey = encrypt(secret);
+
+    const row = existing
+      ? await prisma.apiSetting.update({ where: { id: existing.id }, data })
+      : await prisma.apiSetting.create({
+          data: {
+            provider,
+            label: catalog.label,
+            category: catalog.category,
+            description: catalog.description,
+            publicKey: publicKey || null,
+            webhookUrl: input.webhookUrl || null,
+            config: (input.config ?? {}) as Prisma.InputJsonValue,
+            isEnabled: input.isEnabled ?? true,
+            encryptedKey: secret ? encrypt(secret) : undefined,
+          },
+        });
+
+    return toListItem(row);
+  }
+
   async remove(id: string) {
     const existing = await prisma.apiSetting.findUnique({ where: { id } });
     if (!existing) throw new Error("Integration not found");
@@ -242,12 +314,29 @@ export class IntegrationService {
         case "PAYSTACK": {
           const key = creds.secret ?? process.env.PAYSTACK_SECRET_KEY;
           if (!key) return { ok: false, message: "No secret key configured" };
+          const pk =
+            creds.publicKey ??
+            process.env.PAYSTACK_PUBLIC_KEY ??
+            process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ??
+            null;
+          if (!pk) {
+            return {
+              ok: false,
+              message: "Secret accepted path ready, but Public Key (pk_…) is still missing",
+            };
+          }
+          if (!/^pk_(test|live)_/i.test(pk)) {
+            return { ok: false, message: "Public key must start with pk_test_ or pk_live_" };
+          }
           const res = await fetch("https://api.paystack.co/bank?perPage=1", {
             headers: { Authorization: `Bearer ${key}` },
           });
           return res.ok
-            ? { ok: true, message: "Paystack connection verified" }
-            : { ok: false, message: `Paystack returned ${res.status}` };
+            ? {
+                ok: true,
+                message: `Paystack connection verified (${pk.startsWith("pk_live_") ? "live" : "test"} public key present)`,
+              }
+            : { ok: false, message: `Paystack returned ${res.status} — check the secret key` };
         }
         case "OPENAI": {
           const key = creds.secret ?? process.env.OPENAI_API_KEY;

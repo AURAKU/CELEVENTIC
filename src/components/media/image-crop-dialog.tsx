@@ -395,6 +395,8 @@ export function ImageCropDialog({
       await onConfirm(blob, `image-${Date.now()}.${extensionForBlob(blob)}`);
       ownedUrls.current.forEach((u) => URL.revokeObjectURL(u));
       onClose();
+    } catch {
+      // The uploader reports the failure. Keep the framed image so the user can retry.
     } finally {
       setApplying(false);
     }
@@ -421,6 +423,8 @@ export function ImageCropDialog({
       await onConfirm(blob, `cropped-${Date.now()}.${extensionForBlob(blob)}`);
       ownedUrls.current.forEach((u) => URL.revokeObjectURL(u));
       onClose();
+    } catch {
+      // The uploader reports the failure. Keep the crop so the user can retry.
     } finally {
       setApplying(false);
     }

@@ -64,7 +64,10 @@ export function BrandMotto({ className, size = "md", variant = "default", linked
           {linked ? (
             <Link
               href={MOTTO_HREFS[index]}
-              className={cn(colors[colorKeys[index]], "underline-offset-4 hover:underline")}
+              className={cn(
+                colors[colorKeys[index]],
+                "inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+              )}
             >
               {label}
             </Link>

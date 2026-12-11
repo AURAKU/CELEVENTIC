@@ -5,6 +5,8 @@ import { seedVendorOs } from "@/services/vendor-os/vendor-os-seed.service";
 export interface DirectoryFilters {
   search?: string;
   category?: string;
+  /** vendors excludes venue listings. venues keeps venue listings only. */
+  listing?: "vendors" | "venues";
   city?: string;
   region?: string;
   verified?: boolean;
@@ -26,24 +28,29 @@ export class VendorDirectoryService {
     const limit = Math.min(filters.limit ?? 24, 48);
     const skip = (page - 1) * limit;
 
+    const and: Prisma.VendorWhereInput[] = [];
+    if (filters.category) and.push(categoryMatch(filters.category));
+    if (filters.listing === "venues") and.push(venueListingMatch());
+    if (filters.listing === "vendors") and.push({ NOT: venueListingMatch() });
+    if (filters.search) {
+      and.push({
+        OR: [
+          { businessName: { contains: filters.search } },
+          { bio: { contains: filters.search } },
+          { city: { contains: filters.search } },
+        ],
+      });
+    }
+
     const where: Prisma.VendorWhereInput = {
       isActive: true,
       status: "ACTIVE",
-      ...(filters.category ? { category: { contains: filters.category } } : {}),
       ...(filters.city ? { city: { contains: filters.city } } : {}),
       ...(filters.region ? { region: { contains: filters.region } } : {}),
       ...(filters.verified ? { isVerified: true } : {}),
       ...(filters.featured ? { isFeatured: true } : {}),
       ...(filters.minRating ? { rating: { gte: filters.minRating } } : {}),
-      ...(filters.search
-        ? {
-            OR: [
-              { businessName: { contains: filters.search } },
-              { bio: { contains: filters.search } },
-              { city: { contains: filters.search } },
-            ],
-          }
-        : {}),
+      ...(and.length ? { AND: and } : {}),
     };
 
     let orderBy: Prisma.VendorOrderByWithRelationInput[] = [{ isFeatured: "desc" }, { rating: "desc" }];
@@ -91,3 +98,33 @@ export class VendorDirectoryService {
 }
 
 export const vendorDirectoryService = new VendorDirectoryService();
+
+/** A venue listing is a venue owner, a venue category string, or the Venues assignment. */
+export function venueListingMatch(): Prisma.VendorWhereInput {
+  return {
+    OR: [
+      { vendorType: "venue_owner" },
+      { category: { contains: "venue" } },
+      {
+        categoryAssignments: {
+          some: { category: { OR: [{ slug: "venues" }, { name: { contains: "Venue" } }] } },
+        },
+      },
+    ],
+  };
+}
+
+/** Category chip or landing filter: the vendor's category text or an assigned category. */
+export function categoryMatch(category: string): Prisma.VendorWhereInput {
+  const slug = category.trim().toLowerCase().replace(/\s+/g, "-");
+  return {
+    OR: [
+      { category: { contains: category } },
+      {
+        categoryAssignments: {
+          some: { category: { OR: [{ name: { contains: category } }, { slug: { contains: slug } }] } },
+        },
+      },
+    ],
+  };
+}

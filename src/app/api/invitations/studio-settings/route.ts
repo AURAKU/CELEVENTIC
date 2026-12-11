@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getInvitationFeatureFlags } from "@/lib/invitation/admin-feature-flags";
-import { getInvitationMediaLimits } from "@/lib/invitation/media-limits";
+import { getInvitationFeatureFlags } from "@/lib/invitation/admin-feature-flags.server";
+import { getInvitationMediaLimits } from "@/lib/invitation/media-limits.server";
 
 /** Read-only studio settings for users (feature flags + upload limits). */
 export async function GET() {

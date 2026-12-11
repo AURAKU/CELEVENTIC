@@ -11,7 +11,9 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { usePagination } from "@/hooks/use-pagination";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
+import Link from "next/link";
 import { Download, Webhook } from "lucide-react";
+import { AdminProviderConnectCard } from "@/components/admin/admin-provider-connect-card";
 
 interface PaymentRow {
   id: string;
@@ -46,8 +48,12 @@ interface PaymentLogRow {
 
 interface ApiProvider {
   provider: string;
+  label?: string;
   isEnabled: boolean;
   envConfigured: boolean;
+  hasSecret?: boolean;
+  hasPublicKey?: boolean;
+  publicKey?: string | null;
 }
 
 export function AdminPaymentsClient({ initial, initialTotal }: { initial: PaymentRow[]; initialTotal: number }) {
@@ -87,9 +93,30 @@ export function AdminPaymentsClient({ initial, initialTotal }: { initial: Paymen
   }, [appendLogParams]);
 
   async function loadProviders() {
-    const res = await fetch("/api/admin/api-settings");
+    const res = await fetch("/api/admin/integrations");
     const d = await res.json();
-    if (d.success) setProviders(d.data.filter((p: ApiProvider) => ["PAYSTACK", "FLUTTERWAVE", "HUBTEL"].includes(p.provider)));
+    if (d.success) {
+      setProviders(
+        (d.data.integrations as Array<{
+          provider: string;
+          label: string;
+          isEnabled: boolean;
+          hasEnvFallback: boolean;
+          hasSecret: boolean;
+          publicKey: string | null;
+        }>)
+          .filter((p) => ["PAYSTACK", "STRIPE"].includes(p.provider))
+          .map((p) => ({
+            provider: p.provider,
+            label: p.label,
+            isEnabled: p.isEnabled,
+            envConfigured: p.hasEnvFallback,
+            hasSecret: p.hasSecret,
+            hasPublicKey: Boolean(p.publicKey),
+            publicKey: p.publicKey,
+          }))
+      );
+    }
   }
 
   useEffect(() => {
@@ -101,12 +128,12 @@ export function AdminPaymentsClient({ initial, initialTotal }: { initial: Paymen
   useEffect(() => { void loadProviders(); }, []);
 
   async function toggleProvider(provider: string, isEnabled: boolean) {
-    await fetch("/api/admin/api-settings", {
-      method: "PATCH",
+    await fetch("/api/admin/integrations/connect", {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider, isEnabled }),
+      body: JSON.stringify({ provider, isEnabled, test: false }),
     });
-    loadProviders();
+    void loadProviders();
   }
 
   const successful = payments.filter((p) => p.status === "SUCCESSFUL");
@@ -116,9 +143,9 @@ export function AdminPaymentsClient({ initial, initialTotal }: { initial: Paymen
     <div className="space-y-6">
       <AdminToolbar
         title="Payment Settings"
-        subtitle="Paystack, payment logs, webhook logs, reconciliation, and exports"
+        subtitle="Connect Paystack with public + secret keys here — no .env, server, or database access required"
         count={total}
-        onRefresh={() => { void load(); void loadLogs(); }}
+        onRefresh={() => { void load(); void loadLogs(); void loadProviders(); }}
       >
         <Select value={status || "all"} onValueChange={(v) => setStatus(v === "all" ? "" : v)}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
@@ -136,29 +163,64 @@ export function AdminPaymentsClient({ initial, initialTotal }: { initial: Paymen
         </Button>
       </AdminToolbar>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {providers.map((p) => (
-          <Card key={p.provider}>
-            <CardContent className="p-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="font-semibold text-sm">{p.provider}</p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    {p.envConfigured ? "Key configured (env)" : "Key not in .env"}
-                  </p>
+      <AdminProviderConnectCard
+        provider="PAYSTACK"
+        title="Connect Paystack"
+        description="Paste your Paystack Public Key (pk_…) and Secret Key (sk_…). Keys are encrypted at rest and used for checkouts, gifts, and webhooks."
+        publicKeyLabel="Paystack Public Key"
+        secretLabel="Paystack Secret Key"
+        publicKeyPlaceholder="pk_test_… or pk_live_…"
+        secretPlaceholder="sk_test_… or sk_live_…"
+        requirePublicKey
+        docsHint="Get keys from Paystack Dashboard → Settings → API Keys & Webhooks. Use test keys until regulatory live clearance."
+      />
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {providers.map((p) => {
+          const ready = p.isEnabled && (p.hasSecret || p.envConfigured);
+          return (
+            <Card key={p.provider}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <p className="font-semibold text-sm">{p.label ?? p.provider}</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {ready
+                        ? p.hasSecret
+                          ? "Connected via Admin (encrypted)"
+                          : "Connected via environment fallback"
+                        : "Paste keys above or open Integrations"}
+                    </p>
+                    {p.provider === "PAYSTACK" && p.hasPublicKey ? (
+                      <p className="mt-1 font-mono text-[10px] text-slate-400">
+                        pk …{(p.publicKey || "").slice(-6)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={p.isEnabled ? "default" : "outline"}
+                    onClick={() => void toggleProvider(p.provider, !p.isEnabled)}
+                    disabled={!p.envConfigured && !p.hasSecret && !p.isEnabled}
+                  >
+                    {p.isEnabled ? "On" : "Off"}
+                  </Button>
                 </div>
-                <Button
-                  size="sm"
-                  variant={p.isEnabled ? "default" : "outline"}
-                  onClick={() => toggleProvider(p.provider, !p.isEnabled)}
-                  disabled={!p.envConfigured && !p.isEnabled}
-                >
-                  {p.isEnabled ? "On" : "Off"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
+        <Card>
+          <CardContent className="p-4 space-y-2">
+            <p className="font-semibold text-sm">Email, SMS, WhatsApp, AWS, AI</p>
+            <p className="text-xs text-slate-500">
+              Configure every other API the same way — paste keys in Admin → Integrations. No server login required.
+            </p>
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/admin/integrations">Open Integrations hub</Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4">

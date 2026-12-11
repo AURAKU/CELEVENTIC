@@ -11,6 +11,7 @@ import {
   requestAdminLedgerAdjustment,
 } from "@/services/celewallet/ledger-engine.service";
 import { resolveRiskAlert } from "@/services/celewallet/risk-engine.service";
+import { celepayApiProduct } from "@/lib/fintech/celepay-wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +125,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
+        product: celepayApiProduct(),
         environment: "SANDBOX",
         liveFinancialGate: isEcosystemFeatureEnabled("liveWallet") ? "ENABLED" : "BLOCKED_REGULATORY_GATE",
         providerHealth: [

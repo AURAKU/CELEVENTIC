@@ -1,19 +1,22 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { CeleWalletClient } from "@/components/celewallet/celewallet-client";
+import { resolveCelePayDashboardPath } from "@/lib/fintech/celepay-wallet";
 
 export const dynamic = "force-dynamic";
 
-export default async function CeleWalletPage() {
+/**
+ * Legacy CeleWallet entry. The wallet UI lives on the CelePay dashboard.
+ */
+export default async function CeleWalletLegacyPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const target = resolveCelePayDashboardPath("/dashboard/celewallet", params);
   const session = await getSession();
   if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/dashboard/celewallet");
+    redirect(`/auth/login?callbackUrl=${encodeURIComponent(target)}`);
   }
-
-  return (
-    <CeleWalletClient
-      userId={session.user.id}
-      userName={session.user.name ?? "Celeventic Member"}
-    />
-  );
+  redirect(target);
 }

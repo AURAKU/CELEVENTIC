@@ -149,6 +149,8 @@ describe("CeleYou Connect wiring", () => {
     assert.match(route, /if \(parsed\.data\.website\)/);
     assert.match(route, /Email or phone is required/);
     assert.match(route, /finalizeGuestConnectBack/);
+    assert.match(route, /deliverConnectBackToCeleMe|visitorUserId/);
+    assert.match(route, /visitorPhone/);
     assert.match(route, /tapJoinCode/);
     assert.match(route, /tap_mode_qr/);
     assert.match(route, /GUEST_DUPLICATE_WINDOW_MS = 6 \* 60 \* 60 \* 1000/);

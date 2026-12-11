@@ -115,6 +115,8 @@ model User {
   payments                   Payment[]
   campaigns                  Campaign[]
   vendors                    Vendor[]
+  commerceMerchants          CommerceMerchant[]
+  commerceStoreStaff         CommerceStoreStaff[]
   auditLogs                  AuditLog[]
   notifications              Notification[]
   messagesSent               UserMessage[]            @relation("MessagesSent")
@@ -209,6 +211,16 @@ model User {
   warrantyClaimsHandled      WarrantyClaim[]            @relation("WarrantyClaimHandler")
   privateMediaAssets         PrivateMediaAsset[]        @relation("PrivateMediaOwner")
   ecosystemPrivacySetting    UserEcosystemPrivacySetting?
+  celeMeBlocksCreated        CeleMeUserBlock[]          @relation("CeleMeBlocker")
+  celeMeBlocksReceived       CeleMeUserBlock[]          @relation("CeleMeBlocked")
+  celeMeReportsFiled         CeleMeSafetyReport[]       @relation("CeleMeReporter")
+  celeRewardsAccounts        CeleRewardsAccount[]
+  celeRewardsLedgerEntries   CeleRewardsLedgerEntry[]
+  celeRewardsRedemptions     CeleRewardsRedemptionRequest[]
+  celeFindRecoveryMarks      CeleFindRecoveryMark[]
+  celePayIntentsOwned        CelePayPaymentIntent[] @relation("CelePayIntentOwner")
+  celePayIntentsReceived     CelePayPaymentIntent[] @relation("CelePayIntentRecipient")
+  celeFindDevices            CeleFindDevice[]
 
   @@index([role])
   @@index([status])
@@ -778,6 +790,20 @@ model Ticket {
   status      TicketStatus @default(PENDING)
   promoCode   String?
   qrToken     String       @unique @default(cuid())
+  /// TIX-1 extended offer class (string — avoids destructive enum rewrite)
+  /// GENERAL_ADMISSION | VIP | VVIP | EARLY_BIRD | GROUP | COMPLIMENTARY | STANDING |
+  /// MULTI_DAY | SEASON | MEMBERSHIP | CORPORATE | STAFF | PRESS | PARKING | HOSPITALITY |
+  /// ADD_ON | TIMED_ENTRY | RESERVED_SEAT | TABLE
+  offerClass       String    @default("GENERAL_ADMISSION")
+  /// DRAFT | ON_SALE | PAUSED | SOLD_OUT | CLOSED — inventory publication state (≠ admission status)
+  /// Default ON_SALE preserves legacy publicly published tickets after additive migration.
+  inventoryState   String    @default("ON_SALE")
+  isComplimentary  Boolean   @default(false)
+  maxPerOrder      Int?
+  salesStartAt     DateTime?
+  salesEndAt       DateTime?
+  /// JSON eligibility rules (org-only, membership, etc.)
+  eligibilityJson  String    @default("{}")
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -789,7 +815,107 @@ model Ticket {
   qrScans QrScan[]
 
   @@index([eventId])
+  @@index([eventId, inventoryState])
+  @@index([eventId, offerClass])
   @@map("tickets")
+}
+
+/// TIX-2 dedicated venue inventory engine — separate from guest SeatingPlan (wedding/tables).
+model TicketVenueLayout {
+  id          String   @id @default(cuid())
+  /// Optional link to marketplace Venue listing — not required
+  venueId     String?
+  ownerUserId String
+  name        String
+  /// STADIUM | ARENA | CINEMA | THEATRE | CONCERT_HALL | CONFERENCE | HOSPITALITY | MIXED
+  venueKind   String   @default("MIXED")
+  /// DRAFT | PUBLISHED | ARCHIVED
+  status      String   @default("DRAFT")
+  version     Int      @default(1)
+  publishedAt DateTime?
+  metaJson    String   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections TicketVenueSection[]
+  holds    TicketSeatHold[]
+
+  @@index([ownerUserId, status])
+  @@index([venueKind, status])
+  @@map("ticket_venue_layouts")
+}
+
+model TicketVenueSection {
+  id        String  @id @default(cuid())
+  layoutId  String
+  code      String
+  name      String
+  /// SEATED | STANDING | ACCESSIBLE | RESTRICTED | HOSPITALITY
+  zoneKind  String  @default("SEATED")
+  priceZone String?
+  sortOrder Int     @default(0)
+  metaJson  String  @default("{}")
+
+  layout TicketVenueLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  rows   TicketVenueRow[]
+  seats  TicketVenueSeat[]
+
+  @@unique([layoutId, code])
+  @@index([layoutId])
+  @@map("ticket_venue_sections")
+}
+
+model TicketVenueRow {
+  id        String @id @default(cuid())
+  sectionId String
+  label     String
+  sortOrder Int    @default(0)
+
+  section TicketVenueSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  seats   TicketVenueSeat[]
+
+  @@unique([sectionId, label])
+  @@map("ticket_venue_rows")
+}
+
+model TicketVenueSeat {
+  id          String  @id @default(cuid())
+  sectionId   String
+  rowId       String?
+  label       String
+  /// AVAILABLE | HELD | SOLD | BLOCKED | ACCESSIBLE
+  status      String  @default("AVAILABLE")
+  priceZone   String?
+  accessible  Boolean @default(false)
+  sortOrder   Int     @default(0)
+
+  section TicketVenueSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  row     TicketVenueRow?    @relation(fields: [rowId], references: [id], onDelete: SetNull)
+  holds   TicketSeatHold[]
+
+  @@unique([sectionId, rowId, label])
+  @@index([sectionId, status])
+  @@map("ticket_venue_seats")
+}
+
+model TicketSeatHold {
+  id        String   @id @default(cuid())
+  layoutId  String
+  seatId    String
+  userId    String
+  eventId   String?
+  /// HELD | EXPIRED | CONVERTED | RELEASED
+  status    String   @default("HELD")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  layout TicketVenueLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  seat   TicketVenueSeat   @relation(fields: [seatId], references: [id], onDelete: Cascade)
+
+  @@index([seatId, status])
+  @@index([userId, status])
+  @@index([expiresAt, status])
+  @@map("ticket_seat_holds")
 }
 
 model TicketOrder {
@@ -1335,12 +1461,275 @@ model Vendor {
   analyticsEvents      VendorAnalyticsEvent[]
   subscriptions        VendorSubscription[]
   portfolioCases       EventPortfolioCase[]
+  commerceMerchant     CommerceMerchant?
 
   @@index([category])
   @@index([city])
   @@index([isFeatured])
   @@index([verificationStatus])
   @@map("vendors")
+}
+
+/// COM-1 — CeleMarket merchant identity (links optional Vendor; does not duplicate ledgers).
+model CommerceMerchant {
+  id                 String   @id @default(cuid())
+  userId             String
+  /// Optional link to existing event-vendor profile (service vertical)
+  vendorId           String?  @unique
+  /// INDIVIDUAL | BUSINESS
+  merchantKind       String   @default("INDIVIDUAL")
+  displayName        String
+  legalName          String?
+  /// NOT_VERIFIED | PENDING | VERIFIED | REJECTED | SUSPENDED
+  verificationStatus String   @default("NOT_VERIFIED")
+  /// DRAFT | ACTIVE | SUSPENDED
+  status             String   @default("DRAFT")
+  businessCategory   String?
+  contactEmail       String?
+  contactPhone       String?
+  country            String   @default("GH")
+  policiesJson       String   @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor     Vendor?              @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  storefront CommerceStorefront?
+  staff      CommerceStoreStaff[]
+  products   CommerceProduct[]
+
+  @@index([userId, status])
+  @@index([verificationStatus])
+  @@map("commerce_merchants")
+}
+
+/// COM-1 — public storefront presentation (not a product catalog — COM-2).
+model CommerceStorefront {
+  id              String    @id @default(cuid())
+  merchantId      String    @unique
+  slug            String    @unique
+  name            String
+  tagline         String?
+  description     String?
+  category        String?
+  logoUrl         String?
+  bannerUrl       String?
+  /// DRAFT | PUBLISHED | SUSPENDED
+  publishStatus   String    @default("DRAFT")
+  publishedAt     DateTime?
+  contactPrefsJson String   @default("{}")
+  policiesJson    String    @default("{}")
+  themeJson       String    @default("{}")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  merchant CommerceMerchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  products CommerceProduct[]
+
+  @@index([publishStatus])
+  @@map("commerce_storefronts")
+}
+
+model CommerceStoreStaff {
+  id         String   @id @default(cuid())
+  merchantId String
+  userId     String
+  /// OWNER | MANAGER | STAFF
+  role       String   @default("STAFF")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  merchant CommerceMerchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, userId])
+  @@index([userId])
+  @@map("commerce_store_staff")
+}
+
+/// COM-2 retail catalog — MUST NOT overload production_skus / CeleYou ProductSku.
+model CommerceProduct {
+  id              String   @id @default(cuid())
+  merchantId      String
+  storefrontId    String?
+  title           String
+  description     String?
+  category        String?
+  subcategory     String?
+  brand           String?
+  /// NEW | USED | REFURBISHED
+  condition       String   @default("NEW")
+  /// DRAFT | PUBLISHED | UNPUBLISHED | OUT_OF_STOCK | ARCHIVED | SUSPENDED
+  status          String   @default("DRAFT")
+  currency        String   @default("GHS")
+  /// Base price in minor units (pesewas) — variants may override
+  basePriceMinor  Int      @default(0)
+  shippingJson    String   @default("{}")
+  returnPolicyJson String  @default("{}")
+  specsJson       String   @default("{}")
+  primaryImageUrl String?
+  publishedAt     DateTime?
+  archivedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  merchant   CommerceMerchant    @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  storefront CommerceStorefront? @relation(fields: [storefrontId], references: [id], onDelete: SetNull)
+  variants   CommerceProductVariant[]
+  media      CommerceProductMedia[]
+  savedBy    CommerceSavedProduct[]
+
+  @@index([merchantId, status])
+  @@index([storefrontId, status])
+  @@index([category, status])
+  @@map("commerce_products")
+}
+
+model CommerceProductVariant {
+  id             String   @id @default(cuid())
+  productId      String
+  /// Authoritative retail SKU code (commerce domain — not production_skus)
+  skuCode        String
+  title          String?
+  attributesJson String   @default("{}")
+  priceMinor     Int
+  currency       String   @default("GHS")
+  /// For wholesale readiness (COM-7+)
+  moq            Int      @default(1)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  product   CommerceProduct    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory CommerceInventory?
+
+  @@unique([skuCode])
+  @@index([productId, isActive])
+  @@map("commerce_product_variants")
+}
+
+model CommerceInventory {
+  id               String   @id @default(cuid())
+  variantId        String   @unique
+  availableQty     Int      @default(0)
+  reservedQty      Int      @default(0)
+  soldQty          Int      @default(0)
+  lowStockThreshold Int     @default(5)
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+
+  variant   CommerceProductVariant      @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  movements CommerceInventoryMovement[]
+
+  @@map("commerce_inventory")
+}
+
+model CommerceInventoryMovement {
+  id          String   @id @default(cuid())
+  inventoryId String
+  /// ADJUST | RESERVE | RELEASE | SALE | RETURN
+  kind        String
+  deltaAvailable Int   @default(0)
+  deltaReserved  Int   @default(0)
+  deltaSold      Int   @default(0)
+  reason      String?
+  actorUserId String?
+  createdAt   DateTime @default(now())
+
+  inventory CommerceInventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+
+  @@index([inventoryId, createdAt])
+  @@map("commerce_inventory_movements")
+}
+
+model CommerceProductMedia {
+  id        String   @id @default(cuid())
+  productId String
+  /// IMAGE | VIDEO
+  kind      String   @default("IMAGE")
+  url       String
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product CommerceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("commerce_product_media")
+}
+
+/// COM-3 gap close — customer saved products / wishlist (tenant-isolated).
+model CommerceWishlistCollection {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  /// DEFAULT | CUSTOM
+  kind      String   @default("CUSTOM")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items CommerceSavedProduct[]
+
+  @@index([userId])
+  @@unique([userId, name])
+  @@map("commerce_wishlist_collections")
+}
+
+model CommerceSavedProduct {
+  id           String   @id @default(cuid())
+  userId       String
+  productId    String
+  collectionId String?
+  createdAt    DateTime @default(now())
+
+  product    CommerceProduct             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection CommerceWishlistCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+  @@index([collectionId])
+  @@map("commerce_saved_products")
+}
+
+/// A buyer request that has not been paid. Stock stays available.
+model CommerceUnpaidOrder {
+  id            String   @id @default(cuid())
+  buyerUserId   String
+  merchantId    String
+  productId     String
+  variantId     String
+  quantity      Int
+  amountMinor   Int
+  currency      String   @default("GHS")
+  /// UNPAID is the only stored status. Payment is not recorded here.
+  status        String   @default("UNPAID")
+  paymentTaken  Boolean  @default(false)
+  stockReserved Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([buyerUserId, createdAt])
+  @@map("commerce_unpaid_orders")
+}
+
+/// Development-ledger settlement of an unpaid shop order. No payment provider is called.
+model CommerceSandboxCheckout {
+  id                 String    @id @default(cuid())
+  unpaidOrderId      String    @unique
+  buyerUserId        String
+  merchantId         String
+  variantId          String
+  quantity           Int
+  amountMinor        Int
+  currency           String    @default("GHS")
+  status             String    @default("SANDBOX_SETTLED")
+  liveProviderCalled Boolean   @default(false)
+  movesGhs           Boolean   @default(false)
+  fulfilledAt        DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([buyerUserId, createdAt])
+  @@index([merchantId, createdAt])
+  @@map("commerce_sandbox_checkouts")
 }
 
 model VendorCategoryAssignment {
@@ -2131,23 +2520,421 @@ model Notification {
 }
 
 model UserMessage {
-  id          String   @id @default(cuid())
-  senderId    String
-  recipientId String
-  subject     String?
-  body        String
-  threadId    String
-  leadId      String?
-  isRead      Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id               String    @id @default(cuid())
+  senderId         String
+  recipientId      String
+  subject          String?
+  body             String
+  threadId         String
+  leadId           String?
+  /// Optional PrivateMediaAsset id for CeleMe secure image/document attachments.
+  attachmentId     String?
+  /// Reply target within the same thread (CM-1).
+  replyToMessageId String?
+  isRead           Boolean   @default(false)
+  deliveredAt      DateTime?
+  editedAt         DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime  @default(now())
 
   sender    User        @relation("MessagesSent", fields: [senderId], references: [id])
   recipient User        @relation("MessagesReceived", fields: [recipientId], references: [id])
   lead      VendorLead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  reactions CeleMeMessageReaction[]
 
   @@index([recipientId, isRead])
   @@index([threadId, createdAt])
+  @@index([attachmentId])
+  @@index([replyToMessageId])
   @@map("user_messages")
+}
+
+model CeleMeMessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message UserMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@map("celeme_message_reactions")
+}
+
+model CeleMeThreadPreference {
+  id        String   @id @default(cuid())
+  userId    String
+  threadId  String
+  pinned    Boolean  @default(false)
+  muted     Boolean  @default(false)
+  archived  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([userId, threadId])
+  @@index([userId, pinned, archived])
+  @@map("celeme_thread_preferences")
+}
+
+model CeleMeGroup {
+  id          String   @id @default(cuid())
+  name        String
+  createdById String
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members CeleMeGroupMember[]
+
+  @@index([createdById])
+  @@map("celeme_groups")
+}
+
+model CeleMeGroupMember {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  /// OWNER | ADMIN | MEMBER
+  role      String   @default("MEMBER")
+  joinedAt  DateTime @default(now())
+
+  group CeleMeGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("celeme_group_members")
+}
+
+/// CelePocket CP-1 — persistent personal assistant identity (no autonomous execution).
+model CelePocketAssistantProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  assistantName      String   @default("CelePocket")
+  voicePreference    String   @default("warm")
+  language           String   @default("en")
+  personality        String   @default("helpful")
+  onboardingCompletedAt DateTime?
+  /// JSON permissions / privacy toggles consented by the user.
+  permissionsJson    String   @default("{}")
+  privacyJson        String   @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  memories       CelePocketMemory[]
+  tasks          CelePocketTask[]
+  calendarEvents CelePocketCalendarEvent[]
+
+  @@map("celepocket_assistant_profiles")
+}
+
+/// CelePocket CP-2 — user-approved personal memory (tenant-isolated, inspectable).
+model CelePocketMemory {
+  id              String    @id @default(cuid())
+  userId          String
+  /// EXPLICIT | LEARNED | PREFERENCE
+  kind            String
+  /// USER_ENTRY | ASSISTANT_INFERRED | IMPORT | SYSTEM
+  source          String    @default("USER_ENTRY")
+  title           String?
+  content         String
+  /// NORMAL | SENSITIVE — sensitive is redacted in list previews
+  sensitivity     String    @default("NORMAL")
+  /// 0–100 confidence (EXPLICIT defaults high; LEARNED must declare lower unless confirmed)
+  confidence      Int       @default(100)
+  provenanceJson  String    @default("{}")
+  /// Explicit consent that this row may exist (mirrors profile allowMemory at write time)
+  consentGranted  Boolean   @default(true)
+  /// Separate explicit flag — never used for model training without this
+  allowModelTrain Boolean   @default(false)
+  expiresAt       DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile CelePocketAssistantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, deletedAt, createdAt])
+  @@index([userId, kind])
+  @@map("celepocket_memories")
+}
+
+/// CelePocket CP-2 audit trail for memory mutations (separate from global AuditAction enum).
+model CelePocketMemoryAudit {
+  id        String   @id @default(cuid())
+  userId    String
+  memoryId  String?
+  /// CREATE | UPDATE | DELETE | EXPORT | DISABLE | PURGE | RETENTION
+  action    String
+  detailsJson String @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("celepocket_memory_audits")
+}
+
+/// CelePocket CP-3 — personal tasks / reminders (no fabricated completion of external work).
+model CelePocketTask {
+  id              String    @id @default(cuid())
+  userId          String
+  title           String
+  notes           String?
+  /// LOW | NORMAL | HIGH | URGENT
+  priority        String    @default("NORMAL")
+  /// OPEN | IN_PROGRESS | DONE | CANCELLED
+  status          String    @default("OPEN")
+  dueAt           DateTime?
+  /// Optional reminder fire time (separate from dueAt)
+  remindAt        DateTime?
+  /// ISO timezone for dueAt / remindAt interpretation
+  timezone        String    @default("Africa/Accra")
+  /// RRULE-lite JSON or null — durable recurrence config
+  recurrenceJson  String?
+  /// DAILY | WEEKLY | MONTHLY | YEARLY planning bucket (optional)
+  planningHorizon String?
+  parentTaskId    String?
+  idempotencyKey  String?
+  completedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile CelePocketAssistantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, status, dueAt])
+  @@index([userId, remindAt])
+  @@index([userId, deletedAt])
+  @@map("celepocket_tasks")
+}
+
+/// CelePocket CP-4 — local personal calendar (no simulated external sync).
+model CelePocketCalendarEvent {
+  id             String    @id @default(cuid())
+  userId         String
+  /// EVENT | APPOINTMENT | MEETING
+  kind           String    @default("EVENT")
+  title          String
+  notes          String?
+  location       String?
+  startsAt       DateTime
+  endsAt         DateTime
+  allDay         Boolean   @default(false)
+  /// IANA timezone
+  timezone       String    @default("Africa/Accra")
+  /// RRULE-lite JSON or null
+  recurrenceJson String?
+  /// Link to CP-3 task when synchronized
+  linkedTaskId   String?
+  /// PRIVATE | STANDARD — PRIVATE hidden from shared surfaces
+  privacy        String    @default("PRIVATE")
+  idempotencyKey String?
+  cancelledAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  profile CelePocketAssistantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, startsAt, endsAt])
+  @@index([userId, cancelledAt])
+  @@map("celepocket_calendar_events")
+}
+
+/// Provider account stubs for Google/Microsoft — never mark CONNECTED without OAuth.
+model CelePocketCalendarAccount {
+  id           String    @id @default(cuid())
+  userId       String
+  /// GOOGLE | MICROSOFT | LOCAL
+  provider     String
+  /// DISCONNECTED | PENDING_CONSENT | CONNECTED | ERROR
+  status       String    @default("DISCONNECTED")
+  scopesJson   String    @default("[]")
+  /// Encrypted token blob placeholder — unused until OAuth authorized
+  secretRef    String?
+  lastSyncAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, provider])
+  @@index([userId, status])
+  @@map("celepocket_calendar_accounts")
+}
+
+/// One personal preference row per user. No voice id, spend limit, or connected-account token.
+model CelePocketPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  displayName          String   @default("CelePocket")
+  /// assistant | employee | executive_assistant | secretary | planner | scheduler | reminder_manager | task_manager | researcher | organizer | companion | agent
+  primaryRole          String   @default("assistant")
+  communicationStyle   String   @default("")
+  /// suggest_only | ask_before_action
+  autonomy             String   @default("ask_before_action")
+  memoryEnabled        Boolean  @default(true)
+  notificationsEnabled Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("celepocket_preferences")
+}
+
+/// Local log of refused external tool attempts. The outcome cannot be a completed action.
+model CelePocketAutonomyRefusal {
+  id        String   @id @default(cuid())
+  userId    String
+  toolName  String
+  /// Always refused.
+  outcome   String   @default("refused")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("celepocket_autonomy_refusals")
+}
+
+/// Non-cash loyalty points. Opening balance is zero ledger rows.
+/// These tables are not the CeleWallet journal and must not store GHS.
+model CeleRewardsProgram {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  /// Display unit. This is points, not a currency code.
+  unit      String   @default("points")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts    CeleRewardsAccount[]
+  entries     CeleRewardsLedgerEntry[]
+  redemptions CeleRewardsRedemptionRequest[]
+
+  @@map("celerewards_programs")
+}
+
+model CeleRewardsAccount {
+  id        String   @id @default(cuid())
+  userId    String
+  programId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program     CeleRewardsProgram             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  entries     CeleRewardsLedgerEntry[]
+  redemptions CeleRewardsRedemptionRequest[]
+
+  @@unique([userId, programId])
+  @@index([userId])
+  @@map("celerewards_accounts")
+}
+
+model CeleRewardsLedgerEntry {
+  id        String   @id @default(cuid())
+  accountId String
+  programId String
+  userId    String
+  /// CREDIT or DEBIT of points. Not a money direction.
+  direction String
+  points    Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  account CeleRewardsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  program CeleRewardsProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([userId])
+  @@map("celerewards_ledger_entries")
+}
+
+model CeleRewardsRedemptionRequest {
+  id              String   @id @default(cuid())
+  accountId       String
+  programId       String
+  userId          String
+  pointsRequested Int
+  /// REJECTED or RECORDED. RECORDED debits points only.
+  status          String
+  rejectionCode   String?
+  idempotencyKey  String?
+  /// Always false. Redemption does not move GHS.
+  movesGhs        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  account CeleRewardsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  program CeleRewardsProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([accountId])
+  @@map("celerewards_redemption_requests")
+}
+
+/// Owner mark for a registered card. Absence of a row means not missing.
+/// Stores the owner, the card reference, MISSING or RECOVERED, and timestamps.
+/// No coordinates, GPS, Bluetooth, or last-seen location.
+model CeleFindRecoveryMark {
+  id          String   @id @default(cuid())
+  ownerUserId String
+  cardId      String
+  /// MISSING or RECOVERED.
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner User                @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  card  DigitalBusinessCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, cardId])
+  @@index([ownerUserId])
+  @@map("celefind_recovery_marks")
+}
+
+/// Draft CelePay intent. This is not a payment and not a second ledger.
+/// Stores the owner, the recipient, an optional minor-unit amount, GHS,
+/// a scan namespace, DRAFT or CANCELLED, an expiry, and a created timestamp.
+model CelePayPaymentIntent {
+  id              String   @id @default(cuid())
+  ownerUserId     String
+  recipientUserId String
+  /// Minor units. Null means the payer has not set an amount.
+  amountMinor     Int?
+  currency        String   @default("GHS")
+  /// personal_receive, merchant_static, fixed_amount, invoice, payment_request, dynamic_pay, group_contribution, or event_payment.
+  namespace       String
+  /// DRAFT or CANCELLED.
+  status          String   @default("DRAFT")
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  owner     User @relation("CelePayIntentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  recipient User @relation("CelePayIntentRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, createdAt])
+  @@map("celepay_payment_intents")
+}
+
+/// Owner registration of a CeleFind device class.
+/// Stores the owner, the class, the display name, ACTIVE or REMOVED, and timestamps.
+/// No coordinates or a tracking reading.
+model CeleFindDevice {
+  id          String   @id @default(cuid())
+  ownerUserId String
+  /// One of the CeleFind device class ids.
+  deviceClass String
+  displayName String
+  /// ACTIVE or REMOVED.
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, status])
+  @@map("celefind_devices")
 }
 
 // ─── Multi-Tenant ───────────────────────────────────────────────
@@ -2304,6 +3091,7 @@ model DigitalBusinessCard {
   physicalCards       PhysicalCard[]
   productionJobs      ProductionJob[]
   printJobs           PrintJob[]
+  celeFindRecoveryMarks CeleFindRecoveryMark[]
 
   @@index([userId])
   @@index([subscriptionStatus])
@@ -8014,6 +8802,8 @@ model UserEcosystemPrivacySetting {
   allowPublicProfileMessage     Boolean  @default(true)
   allowPublicProfilePay         Boolean  @default(false)
   discoverableInSearch          Boolean  @default(true)
+  /// When false (default), CeleMe never exposes online / last-seen to peers.
+  shareOnlinePresence           Boolean  @default(false)
   /// Auto-expiry TTL for authorized browser location cache (0 = disabled).
   locationCacheRetentionMinutes Int      @default(0)
   createdAt                     DateTime @default(now())
@@ -8022,5 +8812,64 @@ model UserEcosystemPrivacySetting {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("ecosystem_user_privacy_settings")
+}
+
+/// Privacy-gated CeleMe presence heartbeat (CM-2). Only readable when shareOnlinePresence is true.
+model CeleMePresence {
+  userId     String   @id
+  lastSeenAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("celeme_presence")
+}
+
+/// Per-member thread read cursor — group reads must NOT mark messages read for everyone.
+model CeleMeThreadReadState {
+  id                String   @id @default(cuid())
+  userId            String
+  threadId          String
+  lastReadMessageId String?
+  lastReadAt        DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, threadId])
+  @@index([threadId, lastReadAt])
+  @@map("celeme_thread_read_states")
+}
+
+/// CeleMe user blocklist — prevents discoverability and new direct threads.
+model CeleMeUserBlock {
+  id            String   @id @default(cuid())
+  blockerUserId String
+  blockedUserId String
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  blocker User @relation("CeleMeBlocker", fields: [blockerUserId], references: [id], onDelete: Cascade)
+  blocked User @relation("CeleMeBlocked", fields: [blockedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerUserId, blockedUserId])
+  @@index([blockedUserId])
+  @@map("celeme_user_blocks")
+}
+
+/// CeleMe safety reports — persisted for moderator review (no auto content exposure to broad admin).
+model CeleMeSafetyReport {
+  id               String   @id @default(cuid())
+  reporterUserId   String
+  targetUserId     String?
+  threadId         String?
+  messageId        String?
+  category         String
+  details          String?
+  status           String   @default("OPEN")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  reporter User @relation("CeleMeReporter", fields: [reporterUserId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([targetUserId])
+  @@map("celeme_safety_reports")
 }
 

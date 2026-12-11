@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { Link2, Mail, MessageCircle, QrCode, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { customerShareOrigin } from "@/lib/app-url";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 
 export function GuideShareBar({ slug, title }: { slug: string; title: string }) {
   const [copied, setCopied] = useState(false);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
 
-  const guideUrl = () => `${window.location.origin}/guide/${slug}`;
+  const guideUrl = () => `${customerShareOrigin(window.location.origin)}/guide/${slug}`;
 
   const share = async () => {
     const url = guideUrl();

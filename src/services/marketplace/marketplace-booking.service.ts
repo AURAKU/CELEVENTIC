@@ -210,6 +210,28 @@ export class MarketplaceBookingService {
       link: `/dashboard/bookings?booking=${bookingId}&review=1`,
     });
 
+    try {
+      const { approvedEarningRule } = await import("@/services/celerewards/earning-rules");
+      const rule = approvedEarningRule("BOOKING_COMPLETED");
+      if (rule) {
+        const { awardCeleRewardsCredit } = await import("@/services/celerewards/points.service");
+        const { createPrismaCeleRewardsRepository } = await import("@/services/celerewards/points.repository");
+        await awardCeleRewardsCredit(
+          {
+            userId: organizerId,
+            points: rule.points,
+            reason: `BOOKING_COMPLETED:${bookingId}`,
+          },
+          createPrismaCeleRewardsRepository()
+        );
+      }
+    } catch (error) {
+      console.error(
+        "CeleRewards booking credit failed",
+        error instanceof Error ? error.message : "unknown"
+      );
+    }
+
     await createAuditLog({
       userId: organizerId,
       action: "UPDATE",

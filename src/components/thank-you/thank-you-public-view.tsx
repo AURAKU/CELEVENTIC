@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Download, Expand, Music2, Pause, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CeleventicImage, CeleventicVideo } from "@/components/media/celeventic-media";
+import { customerShareOrigin } from "@/lib/app-url";
 import { cn } from "@/lib/utils";
 import { getThankYouTemplate, type ThankYouTemplate } from "@/lib/thank-you/templates";
 import type { ResolvedThankYouDesign } from "@/lib/thank-you/types";
@@ -178,7 +179,14 @@ export function ThankYouKeepsakeExperience(props: ThankYouKeepsakeExperienceProp
       : "";
 
   async function sharePage() {
-    const url = window.location.href.split("#")[0] || window.location.href;
+    const current = window.location.href.split("#")[0] || window.location.href;
+    let url = customerShareOrigin(window.location.origin);
+    try {
+      const parsed = new URL(current);
+      url = `${customerShareOrigin(parsed.origin)}${parsed.pathname}${parsed.search}`;
+    } catch {
+      /* keep the pinned origin */
+    }
     const shareTitle = displayHosts.trim()
       ? `Thank You — ${displayHosts.trim()}`
       : displayTitle;
@@ -197,7 +205,7 @@ export function ThankYouKeepsakeExperience(props: ThankYouKeepsakeExperienceProp
           try {
             const absoluteImage = imageCandidate.startsWith("http")
               ? imageCandidate
-              : `${window.location.origin}${imageCandidate.startsWith("/") ? "" : "/"}${imageCandidate}`;
+              : `${customerShareOrigin(window.location.origin)}${imageCandidate.startsWith("/") ? "" : "/"}${imageCandidate}`;
             const response = await fetch(absoluteImage);
             if (response.ok) {
               const blob = await response.blob();

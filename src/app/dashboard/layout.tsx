@@ -4,10 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import type { UserRole } from "@prisma/client";
+import { isUnifiedConsumerShellEnabled } from "@/lib/ecosystem/feature-flags";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect("/auth/login");
+  if (!session?.user?.id) redirect("/auth/login");
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -21,6 +22,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const cookieStore = await cookies();
   const adminViewMode = cookieStore.get("admin_view_mode");
   const isAdmin = isAdminRole(session.user.role as UserRole);
+  const unifiedNav = isUnifiedConsumerShellEnabled();
 
   const adminBanner =
     isAdmin && adminViewMode?.value === "user" ? (
@@ -34,5 +36,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </div>
     ) : null;
 
-  return <DashboardShell adminBanner={adminBanner}>{children}</DashboardShell>;
+  return (
+    <DashboardShell adminBanner={adminBanner} unifiedNav={unifiedNav}>
+      {children}
+    </DashboardShell>
+  );
 }

@@ -12,7 +12,7 @@ import {
 import { sanitizeGuideText, sanitizeGuideSlug, parseJsonStringArray } from "../sanitize";
 import { getStoryboard, HOW_CELEVENTIC_WORKS_STORYBOARD, listStoryboards } from "../storyboards";
 import { START_HERE_JOURNEYS } from "../journeys";
-import { GUIDE_SERVICE_LINE, PLATFORM_CAPABILITIES, PLATFORM_LANES } from "../platform-journey";
+import { GUIDE_GROWTH_LINKS, GUIDE_SERVICE_LINE, PLATFORM_CAPABILITIES, PLATFORM_LANES } from "../platform-journey";
 import { isGuideMarkedNew } from "../guide-new";
 import { getMiniTour, MINI_TOURS } from "../tours";
 import { guideStorageKey } from "../tour-storage";
@@ -151,6 +151,12 @@ describe("celeventic-guide storyboards + tours", () => {
 describe("celeventic-guide journeys + storyboards coverage", () => {
   it("includes CeleYou beside the other platform services", () => {
     assert.match(GUIDE_SERVICE_LINE, /CeleYou/);
+    assert.match(GUIDE_SERVICE_LINE, /CelePass/);
+    assert.match(GUIDE_SERVICE_LINE, /CelePocket/);
+    for (const slug of ["celepass", "shop", "celebusiness", "celepay", "celepocket", "celefind", "celeme", "celerewards", "celepalm"]) {
+      assert.ok(CELEVENTIC_GUIDE_CATALOG.some((g) => g.slug === slug), slug);
+      assert.ok(GUIDE_GROWTH_LINKS.some((link) => link.href === `/guide/${slug}`), slug);
+    }
     assert.ok(PLATFORM_CAPABILITIES.some((c) => c.id === "celeyou" && c.guideHref === "/guide/celeyou"));
     assert.ok(
       PLATFORM_LANES.some((lane) => lane.steps.some((step) => /CeleYou/i.test(step.title) || /CeleYou/i.test(step.body)))

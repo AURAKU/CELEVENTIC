@@ -143,6 +143,38 @@ test("Transactional outbox persists durably, suppresses duplicate idempotency ke
   assert.equal(afterDlq.events[0].streamSeq, second.event.streamSeq);
 });
 
+test("Persistence is not delivery — PENDING outbox rows stay undelivered until published", async () => {
+  const channel = userChannel("user_persist_vs_deliver");
+  const enqueued = await enqueueOutboxEvent(
+    {
+      domain: "messaging",
+      eventType: "message.created",
+      channel,
+      recipientUserId: "user_persist_vs_deliver",
+      idempotencyKey: `persist:${Date.now()}`,
+      payload: { conversationId: "conv_persist", preview: "stored only" },
+    },
+    { db, publishImmediately: false }
+  );
+  assert.equal(enqueued.deduplicated, false);
+  assert.equal(enqueued.event.status, "PENDING");
+
+  // Durable row exists for replay, but must not be treated as real-time delivered
+  const row = await db.ecosystemOutboxEvent.findUnique({
+    where: { streamSeq: enqueued.event.streamSeq },
+  });
+  assert.ok(row);
+  assert.equal(row!.status, "PENDING");
+  assert.notEqual(row!.status, "PUBLISHED");
+
+  // Tenant isolation: other channel cursor must not see this event
+  const other = await readOutboxEventsAfterCursor(
+    { channel: userChannel("user_other_tenant"), afterStreamSeq: 0, limit: 50 },
+    db
+  );
+  assert.ok(!other.events.some((e) => e.streamSeq === enqueued.event.streamSeq));
+});
+
 test("SSE connection limiter enforces per-user concurrent stream cap and cleans up on release", () => {
   const uid = "user_sse_cap_test";
   for (let i = 0; i < MAX_CONCURRENT_SSE_PER_USER; i++) {
@@ -172,8 +204,15 @@ test("CeleMe public profile integration enforces privacy gating, custom SVG icon
     path.join(process.cwd(), "src/components/digital-business-card/digital-card-public-view.tsx"),
     "utf8"
   );
-  assert.ok(cardViewSrc.includes('iconId="celeme-bubble"'), "public CeleYou profile must use custom CeleMe SVG icon");
-  assert.ok(cardViewSrc.includes("/api/v2/celeme/profile-action"), "public profile Message action must route through validated profile-action gateway");
+  assert.equal(cardViewSrc.includes('data-celeme-action="message"'), false, "CeleMe must not occupy the bottom action bar");
+  assert.equal(cardViewSrc.includes('iconId="celeme-bubble"'), false, "bottom dock must not render a second CeleMe control");
+
+  const socialsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/digital-business-card/socials.ts"),
+    "utf8"
+  );
+  assert.ok(socialsSrc.includes("/api/v2/celeme/profile-action"), "guest CeleMe dock must route through validated profile-action gateway");
+  assert.ok(socialsSrc.includes('key: "celeme"'), "CeleMe must be a first-party social channel");
 
   const actionsSrc = fs.readFileSync(
     path.join(process.cwd(), "src/services/ecosystem/public-profile-actions.service.ts"),

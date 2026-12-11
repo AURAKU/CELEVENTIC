@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/require-admin";
 import {
   getInvitationFeatureFlags,
   saveInvitationFeatureFlags,
-} from "@/lib/invitation/admin-feature-flags";
+} from "@/lib/invitation/admin-feature-flags.server";
 
 export async function GET() {
   const session = await requireAdminSession();

@@ -29,7 +29,9 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
 
   // ── Header ──
   { namespace: "header", key: "features", enValue: "Features", frValue: "Fonctionnalités" },
+  { namespace: "header", key: "home", enValue: "Home", frValue: "Accueil" },
   { namespace: "header", key: "services", enValue: "Services", frValue: "Services" },
+  { namespace: "header", key: "events", enValue: "Events", frValue: "Événements" },
   { namespace: "header", key: "marketplace", enValue: "Marketplace", frValue: "Marketplace" },
   { namespace: "header", key: "invitations", enValue: "Invitations", frValue: "Invitations" },
   { namespace: "header", key: "templates", enValue: "Templates", frValue: "Modèles" },

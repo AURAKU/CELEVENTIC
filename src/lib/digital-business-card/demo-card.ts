@@ -141,11 +141,11 @@ export function demoCardPreviewExplorePath(): string {
 }
 
 /** Camera-safe dummy QR. A scan opens the public template gallery, not a fake profile. */
-export const DEMO_CARD_PREVIEW_QR_URL = "https://celeventic.com/digital-cards#smartcard-themes";
+export const DEMO_CARD_PREVIEW_QR_URL = "https://www.celeventic.com/digital-cards#smartcard-themes";
 
 export function demoCardPreviewQrUrl(seed?: string): string {
   if (!seed) return DEMO_CARD_PREVIEW_QR_URL;
-  return `https://celeventic.com/digital-cards?look=${encodeURIComponent(seed)}#smartcard-themes`;
+  return `https://www.celeventic.com/digital-cards?look=${encodeURIComponent(seed)}#smartcard-themes`;
 }
 
 export function demoCardPreviewQrSrc(seed?: string): string {

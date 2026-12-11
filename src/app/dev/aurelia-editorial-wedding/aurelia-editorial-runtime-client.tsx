@@ -100,7 +100,7 @@ export function AureliaEditorialRuntimeClient({
           giftCtaLabel={giftCtaLabel}
           giftPrivacyNote={giftPrivacyNote}
           partyAllowance={2}
-          admissionQrDataUrl={`/api/qr/image?data=${encodeURIComponent("https://celeventic.com/invite/preview-pass")}&size=512&mode=pass`}
+          admissionQrDataUrl={`/api/qr/image?data=${encodeURIComponent("https://www.celeventic.com/invite/preview-pass")}&size=512&mode=pass`}
           admissionManualCode="4821"
         />
       </ClientErrorBoundary>

@@ -95,7 +95,20 @@ export async function GET(
       domain: asset.domain as ServiceDomain,
       action: "read",
     });
-    if (!decision.allowed) {
+    // CeleMe: allow DM peers and current group members; deny blocked / removed members.
+    let threadParticipant = false;
+    if (!decision.allowed && asset.domain === "messaging") {
+      const { messageService } = await import("@/services/messages/message.service");
+      const access = await messageService.assertAttachmentAccess(dbUser.id, asset.id);
+      threadParticipant = access.allowed;
+      if (!access.allowed && access.reason) {
+        return NextResponse.json(
+          { error: "Forbidden", reason: access.reason },
+          { status: 403 }
+        );
+      }
+    }
+    if (!decision.allowed && !threadParticipant) {
       return NextResponse.json(
         { error: "Forbidden", reason: decision.reason },
         { status: 403 }

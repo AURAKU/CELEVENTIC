@@ -1,14 +1,15 @@
-# CeleAI — Shared AI-Native Ecosystem Architecture (Working Name)
+# CelePocket — Shared Intelligence Architecture
 
-**Status:** Phase 10.1A Architecture & Contract Specification (AI Foundation Workstream — Separately Gated)  
-**Working Name Policy:** `CeleAI` is a configurable working product name (not yet mandatory public branding) registered in `src/lib/ecosystem/brand-registry.ts` with `isWorkingName: true`.  
-**Execution Guardrail (Phase 10.1):** Documentation and TypeScript contracts only. Zero paid model execution and zero uncontrolled external AI SDK dependencies are introduced in Phase 10.1.
+**Product name (10 Dec 2026):** The only product name is **CelePocket**. Slogan: **"Your Life. Your Agent. Your Pocket."** CeleAI is not a separate product, assistant, or brand. `celeai` remains the legacy registry id, `celeai-contracts.ts` remains the internal module, and `celeaiPreview` / `NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW` remain the legacy flag. Do not drop those identifiers.
+
+**Status:** Phase 10.1A architecture and contracts, plus the gated CelePocket preview (identity, consented memory, tasks, local calendar). Conversation, live voice, and autonomous execution are not live.  
+**Execution Guardrail:** The preview flag defaults off. Zero paid model execution is implied by leaving the flag off. Agents must not mutate databases, balances, inventory, ownership, or permissions directly.
 
 ---
 
 ## 1. Architectural Role
 
-CeleAI is an **ecosystem-wide shared intelligence orchestration layer**, NOT a standalone chatbot. It serves every Celeventic surface (Home, Universal Search, EventOS, Studio, CeleYou, CeleMe, CeleWallet/CelePay, CeleBusiness, CeleFind, Marketplace, Memory Vault, Support, and Admin) through a single permission-aware orchestration boundary.
+CelePocket is the **unified intelligence layer** across Celeventic, not a standalone chatbot and not a second product beside a CeleAI brand. It serves every Celeventic surface (Home, Universal Search, EventOS, Studio, CeleYou, CeleMe, CeleWallet/CelePay, CeleBusiness, CeleFind, Marketplace, Memory Vault, Support, and Admin) through a single permission-aware boundary. What is actually available today is the preview-gated personal profile, memory, tasks, and local calendar. The agent contracts below are specifications, not a live public assistant.
 
 ---
 

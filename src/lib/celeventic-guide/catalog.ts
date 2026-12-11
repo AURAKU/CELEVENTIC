@@ -18,8 +18,8 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
   {
     slug: "how-celeventic-works",
     title: "How Celeventic Works",
-    summary: "Invite → RSVP → Admit → Guide → Celebrate → Remember. The full guest journey in one cinematic walkthrough, plus CeleYou identity.",
-    body: "Celeventic is the operating system for celebrations: hosts design invitations and run the floor; guests RSVP and enter with QR; scanners admit online or offline; Event Guide keeps programme, seating, and menu close; CeleYou is the living identity card you publish on Free and share with a live /u/ link, Smart QR, or NFC; gifts and Memory Vault complete the day.",
+    summary: "Invite → RSVP → Admit → Guide → Celebrate → Remember, then the account products: CelePass, shop, CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, and CeleRewards.",
+    body: "Celeventic is the operating system for celebrations and the account around them. Hosts design invitations and run the floor. Guests RSVP and enter with QR. Scanners admit online or offline. Event Guide keeps programme, seating, and menu close. CeleYou is the living identity card. CelePass holds tickets and venue seats. The shop can save an unpaid order. CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, and CeleRewards each have a guide, and each guide says what is not live yet.",
     role: "GUEST",
     category: "PLATFORM",
     status: "PUBLISHED",
@@ -27,7 +27,7 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     featured: true,
     storyboardKey: "how-celeventic-works",
     synonyms: ["see how it works", "how it works", "learn celeventic", "overview", "platform tour"],
-    relatedSlugs: ["welcome-to-celeventic", "open-your-invitation", "rsvp", "organizer-quick-start", "celeyou", "scan-guest"],
+    relatedSlugs: ["welcome-to-celeventic", "open-your-invitation", "celeyou", "celepass", "shop", "celepay", "celepocket"],
     posterUrl: "/guides/posters/how-celeventic-works.svg",
     captionsEnUrl: "/guides/captions/how-celeventic-works.en.vtt",
     isNew: true,
@@ -39,7 +39,8 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
       ["Admit", "Present your personal QR. Door staff scan online or offline for secure entry."],
       ["Guide", "Use Event Guide for programme, seating lookup, menu, venue, and day-of help."],
       ["Celebrate", "Enjoy the day with clear access. Optional gifts, wishes, and companion tools."],
-      ["Remember", "Upload photos and videos to Memory Vault; hosts moderate the shared album."]
+      ["Remember", "Upload photos and videos to Memory Vault; hosts moderate the shared album."],
+      ["Account", "Open CelePass, the shop, CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, or CeleRewards. Each guide names what is live and what stays restricted."]
     ),
   },
 

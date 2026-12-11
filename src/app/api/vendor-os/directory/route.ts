@@ -4,9 +4,12 @@ import { toPublicVendorCard } from "@/lib/privacy/public-vendor";
 
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
+  const listingParam = p.get("listing");
+  const listing = listingParam === "vendors" || listingParam === "venues" ? listingParam : undefined;
   const data = await vendorDirectoryService.search({
     search: p.get("search") ?? undefined,
     category: p.get("category") ?? undefined,
+    listing,
     city: p.get("city") ?? undefined,
     region: p.get("region") ?? undefined,
     verified: p.get("verified") === "true",

@@ -5,6 +5,7 @@ import type { QrScanResult } from "@prisma/client";
 import { QR_TYPES, ADMISSION_QR_TYPES, INVITE_QR_TYPES, type QrIntentType } from "@/lib/qr/qr-types";
 import { QR_DEFAULT_SIZE } from "@/lib/qr/qr-constants";
 import { parseQrToken } from "@/lib/qr/parse-qr-payload";
+import { isTicketDesignPreviewPayload } from "@/lib/ticketing-studio/model";
 import { ensureGuestManualCode, isManualAdmissionCode } from "@/lib/qr/manual-code";
 import { qrBrandingService } from "@/services/qr/qr-branding.service";
 import { syncAdmissionAfterCheckIn, resetAdmission } from "@/services/admission/admission.service";
@@ -52,6 +53,16 @@ interface QrLookupResult {
   qrType?: string;
   /** Professional gate feedback for staff UI */
   feedback?: string;
+}
+
+/** A sellable offer keeps its PAID status. One scan must not close the remaining inventory. */
+async function markStandaloneTicketUsed(ticketId: string) {
+  const offer = await prisma.ticket.findUnique({
+    where: { id: ticketId },
+    select: { orders: { select: { id: true }, take: 1 } },
+  });
+  if (!offer || offer.orders.length > 0) return;
+  await prisma.ticket.update({ where: { id: ticketId }, data: { status: "USED" } });
 }
 
 export class QrService {
@@ -126,12 +137,16 @@ export class QrService {
     return this.createGuestInviteQr(eventId, guestId);
   }
 
-  async createTicketQr(eventId: string, ticketId: string) {
+  async createTicketQr(eventId: string, ticketId: string, options?: { rotateClassToken?: boolean }) {
     const token = generateToken(24);
     const qrCode = await prisma.qrCode.create({
       data: { eventId, ticketId, token, type: QR_TYPES.TICKET },
     });
-    await prisma.ticket.update({ where: { id: ticketId }, data: { qrToken: token } });
+    // Studio issuance rotates the class token. A sale must not: that overwrite
+    // publishes the latest buyer's credential on the shared ticket row.
+    if (options?.rotateClassToken !== false) {
+      await prisma.ticket.update({ where: { id: ticketId }, data: { qrToken: token } });
+    }
     const dataUrl = await this.generateBrandedVerifyQr(eventId, token);
     return { qrCode, dataUrl, token };
   }
@@ -246,6 +261,14 @@ export class QrService {
     override: boolean
   ): Promise<QrLookupResult> {
     const trimmed = rawToken.trim();
+    if (isTicketDesignPreviewPayload(trimmed)) {
+      return {
+        status: "not_found",
+        result: "INVALID",
+        scan: { id: "design-preview", createdAt: new Date() },
+        feedback: "This QR is a ticket design preview and cannot grant event admission.",
+      };
+    }
     const parsed = parseQrToken(rawToken);
     const isManual = isManualAdmissionCode(trimmed);
     if (!parsed && !trimmed) {
@@ -476,10 +499,7 @@ export class QrService {
     }
 
     if (qrCode.ticketId) {
-      await prisma.ticket.update({
-        where: { id: qrCode.ticketId },
-        data: { status: "USED" },
-      });
+      await markStandaloneTicketUsed(qrCode.ticketId);
     }
 
     const lookup = this.formatLookup("valid", scan, qrCode);

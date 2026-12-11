@@ -1,4 +1,5 @@
 import type { InvitationEventData } from "@/types/invitation-design";
+import { CATALOG_DEMO_IDENTITIES } from "@/lib/invitation-mvp/catalog-public-copy";
 import type { InviteCategory } from "./blueprint-types";
 
 /** Gallery preview mode renders the real viewer over sample data. */
@@ -46,11 +47,28 @@ export function getSampleEvent(category: InviteCategory): InvitationEventData {
 }
 
 export function getSampleInvitation(slug: string) {
+  const identity = CATALOG_DEMO_IDENTITIES[slug];
   return {
     // "preview-" prefix keeps RSVP + analytics no-ops (isPreviewInvitationId).
     id: `preview-${slug}`,
-    name: "Template preview",
-    message: null,
+    name: identity?.invitationName ?? "Template preview",
+    message: identity?.message ?? null,
     uniqueLink: `preview-${slug}`,
+  };
+}
+
+/** Paged catalogue previews use that template's fictional sample, not one shared couple. */
+export function getCatalogPreviewEvent(slug: string, category: InviteCategory): InvitationEventData {
+  const base = getSampleEvent(category);
+  const identity = CATALOG_DEMO_IDENTITIES[slug];
+  if (!identity) return base;
+  return {
+    ...base,
+    title: identity.title,
+    hostName: identity.hostName,
+    description: identity.message,
+    venueName: identity.venueName,
+    landmark: identity.landmark,
+    dressCode: identity.dressCode ?? base.dressCode,
   };
 }

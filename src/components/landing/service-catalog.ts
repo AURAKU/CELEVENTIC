@@ -1,0 +1,98 @@
+import {
+  Archive,
+  Armchair,
+  Briefcase,
+  Building2,
+  Compass,
+  LayoutDashboard,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Palette,
+  Sparkle,
+  QrCode,
+  Radar,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  Store,
+  Ticket,
+  Users,
+  Wallet,
+} from "lucide-react";
+import type { ComponentType } from "react";
+import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
+
+export type ServiceIntent = "host" | "guest" | "vendor" | "smartcard";
+export type ServiceGroup = "events" | "identity" | "discovery" | "creative" | "later";
+export type ServiceAvailability = "public" | "account" | "soon";
+
+export type LandingService = {
+  id: string;
+  group: ServiceGroup;
+  nameKey: string;
+  availability: ServiceAvailability;
+  exploreHref?: string;
+  appHref?: string;
+  intent?: ServiceIntent;
+  icon: ComponentType<{ className?: string }>;
+  iconClassName?: string;
+  /** Short hierarchy note. Not a second product. */
+  detailKey?: string;
+};
+
+export const SERVICE_GROUPS: ReadonlyArray<{ id: ServiceGroup; titleKey: string }> = [
+  { id: "events", titleKey: "landing.eco_group_events" },
+  { id: "identity", titleKey: "landing.eco_group_identity" },
+  { id: "discovery", titleKey: "landing.eco_group_discovery" },
+  { id: "creative", titleKey: "landing.eco_group_creative" },
+  { id: "later", titleKey: "landing.eco_group_soon" },
+];
+
+/**
+ * Public directory. `public` opens without an account. `account` opens the
+ * tool when signed in and the register gate otherwise. `soon` is visible and
+ * not a live payment, wallet, or biometric flow.
+ */
+export const LANDING_DIRECTORY: LandingService[] = [
+  { id: "invitations", group: "events", nameKey: "landing.pill_invitations", availability: "public", exploreHref: "/invitations/catalogue", appHref: "/invitations/create/start", intent: "host", icon: Mail },
+  { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "account", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: Sparkle },
+  { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "public", exploreHref: "/discover", appHref: "/dashboard/tickets", intent: "host", icon: Ticket },
+  { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users },
+  { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair },
+  { id: "admission", group: "events", nameKey: "dashboard.nav_qr", availability: "account", appHref: "/dashboard/qr-admission", intent: "host", icon: QrCode },
+  { id: "discover", group: "events", nameKey: "landing.pill_discover", availability: "public", exploreHref: "/discover", appHref: "/dashboard/discover", intent: "guest", icon: Compass },
+  { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", detailKey: "landing.eco_celeyou_detail", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-5 w-5" },
+  { id: "celeme", group: "identity", nameKey: "landing.eco_celeme", availability: "account", appHref: "/dashboard/messages", intent: "guest", icon: MessageCircle },
+  { id: "marketplace", group: "discovery", nameKey: "landing.pill_marketplace", availability: "public", exploreHref: "/marketplace", appHref: "/marketplace", intent: "guest", icon: Store },
+  { id: "products", group: "discovery", nameKey: "landing.eco_products", availability: "public", exploreHref: "/shop", appHref: "/shop", intent: "guest", icon: ShoppingBag },
+  { id: "vendors", group: "discovery", nameKey: "landing.eco_vendors", availability: "public", exploreHref: "/marketplace?listing=vendors", appHref: "/marketplace?listing=vendors", intent: "guest", icon: Briefcase },
+  { id: "venues", group: "discovery", nameKey: "dashboard.nav_venues", availability: "public", exploreHref: "/marketplace?category=Venues", appHref: "/marketplace?category=Venues", intent: "guest", icon: MapPin },
+  { id: "studio", group: "creative", nameKey: "dashboard.nav_design_studio", availability: "account", appHref: "/dashboard/design-studio", intent: "host", icon: Palette },
+  { id: "memory", group: "creative", nameKey: "dashboard.nav_memory", availability: "account", appHref: "/dashboard/memory", intent: "host", icon: Archive },
+  { id: "workspace", group: "creative", nameKey: "landing.eco_workspace", availability: "account", appHref: "/dashboard/workspace", intent: "host", icon: LayoutDashboard },
+  { id: "celepay", group: "later", nameKey: "landing.eco_celepay", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
+  { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: Sparkles },
+  { id: "celefind", group: "later", nameKey: "landing.eco_celefind", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar },
+  { id: "celebusiness", group: "later", nameKey: "landing.eco_celebusiness", availability: "account", appHref: "/dashboard/celebusiness", intent: "vendor", icon: Building2 },
+  { id: "celerewards", group: "later", nameKey: "landing.eco_celerewards", availability: "account", appHref: "/dashboard/celerewards", intent: "guest", icon: Star },
+];
+
+/** Services a guest can open without creating an account. */
+export const PUBLIC_SHORTCUTS = ["invitations", "tickets", "marketplace", "celeyou"] as const;
+
+export function serviceOpenHref(service: LandingService, signedIn: boolean): string | null {
+  if (service.availability === "soon") return null;
+  if (service.availability === "public" && service.exploreHref) return service.exploreHref;
+  if (signedIn && service.appHref) return service.appHref;
+  if (service.exploreHref && service.availability === "public") return service.exploreHref;
+  if (service.appHref && service.intent) {
+    const params = new URLSearchParams({
+      intent: service.intent,
+      next: service.appHref,
+      callbackUrl: service.appHref,
+    });
+    return `/auth/register?${params.toString()}`;
+  }
+  return service.exploreHref ?? null;
+}

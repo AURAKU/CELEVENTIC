@@ -10,6 +10,7 @@ import {
   type DigitalCardReachItem,
 } from "@/lib/digital-business-card/socials";
 import type { ReachVisibility } from "@/lib/digital-business-card/privacy-preview";
+import { customerShareOrigin } from "@/lib/app-url";
 
 const MODES: Array<{ id: ReachVisibility; label: string }> = [
   { id: "PUBLIC", label: "Public" },
@@ -189,7 +190,7 @@ export function DigitalCardPrivacyDesk({
         return;
       }
       if (json?.data?.grantPath) {
-        await navigator.clipboard.writeText(`${window.location.origin}${json.data.grantPath}`);
+        await navigator.clipboard.writeText(`${customerShareOrigin(window.location.origin)}${json.data.grantPath}`);
         setMessage("Approved. The access link is copied. Send it to the visitor.");
       }
       const list = await fetch(`/api/digital-business-cards/${cardId}/access-requests`);

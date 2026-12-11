@@ -66,6 +66,7 @@ export async function POST(req: Request) {
         ...data,
         userId: session?.user?.id,
       });
+      // data.retrievalKey lets guests load credentials at GET /api/tickets/orders/[orderId]/credentials?key=
       return NextResponse.json({ success: true, data: result }, { status: 201 });
     } catch (error) {
       if (error instanceof z.ZodError) {

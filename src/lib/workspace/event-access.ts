@@ -122,6 +122,14 @@ export async function verifyEventAccess(eventId: string, userId: string, role: U
   return event;
 }
 
+export class EventPermissionError extends Error {
+  readonly status = 403;
+  constructor(message = "You do not have permission to perform this action") {
+    super(message);
+    this.name = "EventPermissionError";
+  }
+}
+
 export async function requireEventPermission(
   eventId: string,
   userId: string,
@@ -130,7 +138,7 @@ export async function requireEventPermission(
 ) {
   const ctx = await resolveEventAccess(eventId, userId, platformRole);
   if (!ctx?.permissions.has(permission)) {
-    throw new Error("You do not have permission to perform this action");
+    throw new EventPermissionError();
   }
   return ctx;
 }

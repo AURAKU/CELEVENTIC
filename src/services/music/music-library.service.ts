@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { createAuditLog } from "@/lib/audit";
+import { assertPublicCatalogueRevision } from "@/lib/invitation/catalogue-revision";
 import { paginatedResult, parsePaginationFromUrl } from "@/lib/pagination";
 import type { MusicSelection } from "@/lib/music/music-types";
 import { validateMusicSelection } from "@/lib/music/validate-selection";
@@ -77,9 +79,49 @@ export class MusicLibraryService {
     eventIds?: string[];
     clearTemplates?: boolean;
     clearEvents?: boolean;
+    humanReviewConfirmed?: boolean;
   }) {
     const track = await prisma.invitationMusicTrack.findUnique({ where: { id: data.trackId } });
     if (!track) throw new Error("Track not found");
+    const nextTrackById = new Map<string, string | null>();
+    if (data.clearTemplates) {
+      const cleared = await prisma.invitationCatalogTemplate.findMany({
+        where: { defaultMusicTrackId: data.trackId },
+        select: { id: true },
+      });
+      for (const row of cleared) nextTrackById.set(row.id, null);
+    }
+    for (const id of data.templateIds ?? []) nextTrackById.set(id, data.trackId);
+    if (nextTrackById.size > 0) {
+      const rows = await prisma.invitationCatalogTemplate.findMany({
+        where: { id: { in: [...nextTrackById.keys()] } },
+      });
+      for (const row of rows) {
+        if (!row.isActive) continue;
+        const approval = assertPublicCatalogueRevision(
+          row.slug,
+          {
+            slug: row.slug,
+            layoutSlug: row.layoutSlug,
+            previewImageUrl: row.previewImageUrl,
+            previewVideoUrl: row.previewVideoUrl,
+            backgroundImageUrl: row.backgroundImageUrl,
+            motionReferenceUrl: row.motionReferenceUrl,
+            motionProfileId: row.motionProfileId,
+            defaultMusicTrackId: nextTrackById.get(row.id),
+          },
+          data.humanReviewConfirmed === true
+        );
+        if (!approval.retained) {
+          await createAuditLog({
+            action: "UPDATE",
+            entity: "invitation_catalogue_revision_approval",
+            entityId: row.slug,
+            details: { slug: row.slug, fingerprint: approval.fingerprint, soundtrackTrackId: nextTrackById.get(row.id) },
+          });
+        }
+      }
+    }
 
     if (data.clearTemplates) {
       await prisma.invitationCatalogTemplate.updateMany({

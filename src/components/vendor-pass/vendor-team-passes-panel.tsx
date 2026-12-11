@@ -28,6 +28,7 @@ import {
   Shield,
   Trash2,
 } from "lucide-react";
+import { customerShareOrigin } from "@/lib/app-url";
 import { buildVendorTeamPassUrl } from "@/lib/vendor-pass/token-format";
 import { VendorEntryLog } from "@/components/vendor-pass/vendor-entry-log";
 import { ensureSingleShareUrl, openWhatsAppShare } from "@/lib/invitation/whatsapp-share";
@@ -133,12 +134,12 @@ function editFormFromRow(row: VendorPassRow): VendorPassEditForm {
   };
 }
 
-/** Always resolve against the current origin so local passes don’t open on live (and vice versa). */
+/** Production pass links use the canonical origin. Development keeps the loopback port. */
 function resolvePassHref(row: Pick<VendorPassRow, "publicToken" | "passUrl">): string {
   if (typeof window === "undefined") {
     return row.passUrl || buildVendorTeamPassUrl(row.publicToken);
   }
-  return buildVendorTeamPassUrl(row.publicToken, window.location.origin);
+  return buildVendorTeamPassUrl(row.publicToken, customerShareOrigin(window.location.origin));
 }
 
 /** Prefer a short operator message over raw Prisma / SQLite stack text. */
@@ -423,7 +424,7 @@ export function VendorTeamPassesPanel({
       }));
       await load(1);
       if (json.data?.publicToken) {
-        window.open(buildVendorTeamPassUrl(json.data.publicToken, window.location.origin), "_blank");
+        window.open(buildVendorTeamPassUrl(json.data.publicToken, customerShareOrigin(window.location.origin)), "_blank");
       } else if (json.data?.passUrl) {
         window.open(resolvePassHref(json.data), "_blank");
       }

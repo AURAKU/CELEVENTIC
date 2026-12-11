@@ -9,6 +9,10 @@ import {
   upsertAdminCreativeOverride,
   getAdminCreativeOverride,
 } from "@/lib/invitation/admin-creative-overrides";
+import {
+  allowNewCatalogueActivation,
+  CataloguePublicationBlockedError,
+} from "@/lib/invitation/publication-gate";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -96,7 +100,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, data: template });
       }
       if (body.action === "restore" && body.id) {
-        const template = await invitationAdminService.restoreCatalogTemplate(body.id, adminId);
+        const template = await invitationAdminService.restoreCatalogTemplate(
+          body.id,
+          adminId,
+          raw.humanReviewConfirmed === true
+        );
         return NextResponse.json({ success: true, data: template });
       }
       if (body.action === "hard-delete" && body.id) {
@@ -104,14 +112,43 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, data: result });
       }
       if (body.action === "set-visibility" && body.slug) {
+        if (body.visible !== false) {
+          const decision = allowNewCatalogueActivation(body.slug, raw.humanReviewConfirmed === true);
+          if (!decision.ok) {
+            return NextResponse.json(
+              { error: "Publication blocked", blockers: decision.blockers },
+              { status: 409 }
+            );
+          }
+        }
         const template = await invitationAdminService.setCatalogVisibility(
           body.slug,
           body.visible !== false,
-          adminId
+          adminId,
+          raw.humanReviewConfirmed === true
         );
         return NextResponse.json({ success: true, data: template });
       }
       if (body.action === "creative-override" && body.override) {
+        const material = [
+          body.override.openingExperience,
+          body.override.typographySystem,
+          body.override.motionProfile,
+          body.override.defaultAudioTrack,
+          body.override.revealMechanic,
+          body.override.sceneTransition,
+        ].some((value) => typeof value === "string" && value.trim().length > 0);
+        if (material && raw.humanReviewConfirmed !== true) {
+          return NextResponse.json(
+            {
+              error: "Publication blocked",
+              blockers: [
+                "An opening, typography, motion, or soundtrack override needs review before it can change the catalogue.",
+              ],
+            },
+            { status: 409 }
+          );
+        }
         const saved = upsertAdminCreativeOverride(body.override as never);
         await createAuditLog({
           userId: adminId,
@@ -129,7 +166,19 @@ export async function POST(req: Request) {
     }
 
     const body = upsertSchema.parse(raw);
-    const template = await invitationAdminService.upsertCatalogTemplate(body);
+    if (body.isActive === true) {
+      const decision = allowNewCatalogueActivation(body.slug, raw.humanReviewConfirmed === true);
+      if (!decision.ok) {
+        return NextResponse.json(
+          { error: "Publication blocked", blockers: decision.blockers },
+          { status: 409 }
+        );
+      }
+    }
+    const template = await invitationAdminService.upsertCatalogTemplate({
+      ...body,
+      humanReviewConfirmed: raw.humanReviewConfirmed === true,
+    });
     await createAuditLog({
       userId: session.user.id,
       action: body.id ? "UPDATE" : "CREATE",
@@ -139,6 +188,9 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ success: true, data: template });
   } catch (e) {
+    if (e instanceof CataloguePublicationBlockedError) {
+      return NextResponse.json({ error: "Publication blocked", blockers: e.blockers }, { status: 409 });
+    }
     const message = e instanceof Error ? e.message : "Save failed";
     return NextResponse.json({ error: message }, { status: 400 });
   }

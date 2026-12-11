@@ -13,6 +13,7 @@ const updatePrivacySchema = z.object({
   allowPublicProfileMessage: z.boolean().optional(),
   allowPublicProfilePay: z.boolean().optional(),
   discoverableInSearch: z.boolean().optional(),
+  shareOnlinePresence: z.boolean().optional(),
   locationCacheRetentionMinutes: z.number().int().min(0).max(120).optional(),
 });
 
@@ -40,6 +41,7 @@ export async function GET() {
     allowPublicProfileMessage: setting.allowPublicProfileMessage,
     allowPublicProfilePay: setting.allowPublicProfilePay,
     discoverableInSearch: setting.discoverableInSearch,
+    shareOnlinePresence: setting.shareOnlinePresence,
     locationCacheRetentionMinutes: setting.locationCacheRetentionMinutes,
     updatedAt: setting.updatedAt.toISOString(),
     isDefault: false,
@@ -84,6 +86,8 @@ export async function PATCH(req: NextRequest) {
         data.allowPublicProfilePay ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.allowPublicProfilePay,
       discoverableInSearch:
         data.discoverableInSearch ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.discoverableInSearch,
+      shareOnlinePresence:
+        data.shareOnlinePresence ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.shareOnlinePresence,
       locationCacheRetentionMinutes:
         data.locationCacheRetentionMinutes ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.locationCacheRetentionMinutes,
     },
@@ -104,6 +108,7 @@ export async function PATCH(req: NextRequest) {
     allowPublicProfileMessage: updated.allowPublicProfileMessage,
     allowPublicProfilePay: updated.allowPublicProfilePay,
     discoverableInSearch: updated.discoverableInSearch,
+    shareOnlinePresence: updated.shareOnlinePresence,
     locationCacheRetentionMinutes: updated.locationCacheRetentionMinutes,
     updatedAt: updated.updatedAt.toISOString(),
     isDefault: false,

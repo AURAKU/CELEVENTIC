@@ -192,6 +192,20 @@ function catalogToGuideWithSteps(entry: GuideCatalogEntry): HelpGuideWithSteps {
   } as HelpGuideWithSteps;
 }
 
+function appendCatalogGuidesMissingFromList(
+  cards: PublicGuideCard[],
+  opts?: {
+    role?: GuideRole | null;
+    category?: string | null;
+    q?: string | null;
+    viewerRole?: string | null;
+  }
+): PublicGuideCard[] {
+  const present = new Set(cards.map((card) => card.slug));
+  const extras = listCatalogPublicGuides(opts).filter((card) => !present.has(card.slug));
+  return extras.length ? [...cards, ...extras] : cards;
+}
+
 function catalogGuideBySlug(slug: string, opts?: { viewerIsAdmin?: boolean }) {
   const entry = getCatalogBySlug(sanitizeGuideSlug(slug));
   if (!entry) return null;
@@ -206,12 +220,13 @@ function catalogGuideBySlug(slug: string, opts?: { viewerIsAdmin?: boolean }) {
   return catalogToGuideWithSteps(entry);
 }
 
-export async function seedCeleventicGuides(options?: { forceUpdate?: boolean }) {
+export async function seedCeleventicGuides(options?: { forceUpdate?: boolean; slugs?: string[] }) {
   let created = 0;
   let updated = 0;
 
   for (const entry of CELEVENTIC_GUIDE_CATALOG) {
     const slug = sanitizeGuideSlug(entry.slug);
+    if (options?.slugs && !options.slugs.includes(slug)) continue;
     const existing = await prisma.helpGuide.findUnique({ where: { slug } });
     const hasVideo = !!(entry.videoUrl || entry.mp4Url || entry.webmUrl || entry.mobileVideoUrl);
     const data = {
@@ -311,7 +326,7 @@ export async function listPublicGuides(opts?: {
         catalog: rows.map(mapDbToSearchShape),
       });
       const bySlug = new Map(rows.map((r) => [r.slug, r]));
-      return hits
+      const cards = hits
         .map((h) => bySlug.get(h.slug))
         .filter(Boolean)
         .map((g) => ({
@@ -325,6 +340,7 @@ export async function listPublicGuides(opts?: {
           hasVideo: !!g!.videoUrl,
           stepCount: g!.steps.length,
         }));
+      return appendCatalogGuidesMissingFromList(cards, opts);
     }
 
     let sorted = rows;
@@ -338,7 +354,7 @@ export async function listPublicGuides(opts?: {
       });
     }
 
-    return sorted.map((g) => ({
+    const cards = sorted.map((g) => ({
       slug: g.slug,
       title: g.title,
       summary: g.summary,
@@ -349,6 +365,7 @@ export async function listPublicGuides(opts?: {
       hasVideo: !!g.videoUrl,
       stepCount: g.steps.length,
     }));
+    return appendCatalogGuidesMissingFromList(cards, opts);
   } catch (error) {
     console.warn("[celeventic-guide] listPublicGuides falling back to catalog", error);
     return listCatalogPublicGuides(opts);

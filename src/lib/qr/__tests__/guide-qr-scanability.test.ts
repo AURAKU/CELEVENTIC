@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { buildQrCacheKey } from "../qr-cache";
 import {
   QR_COMPOSITE_CACHE_VERSION,
   QR_GUIDE_DISPLAY_MIN_PX,
@@ -18,8 +19,19 @@ describe("Event Guide QR scanability", () => {
     assert.equal(parseQrDisplayMode(null), "brand");
   });
 
-  it("bumps composite cache so guide-mode PNGs are not served from branded cache", () => {
-    assert.match(QR_COMPOSITE_CACHE_VERSION, /guide/i);
+  it("uses a versioned composite cache namespace", () => {
+    assert.match(QR_COMPOSITE_CACHE_VERSION, /^v[0-9]+-/);
+  });
+
+  it("separates cached QR images by encoded destination", () => {
+    const key = (url: string) =>
+      buildQrCacheKey("test-token", url, 1024, "center", "png", "balanced");
+
+    const first = "https://example.com/verify/test-token";
+    const second = "https://example.org/verify/test-token";
+
+    assert.equal(key(first), key(first));
+    assert.notEqual(key(first), key(second));
   });
 
   it("uses a high-resolution preview and a phone-readable on-screen minimum", () => {

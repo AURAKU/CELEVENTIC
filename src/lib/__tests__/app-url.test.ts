@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { buildPasswordResetUrl } from "@/lib/auth/password-reset";
 import {
   isLocalHost,
   isCeleventicDomain,
@@ -10,14 +11,36 @@ import {
   celeYouGuestOrigin,
   celeYouProductionOrigin,
   getCeleYouShareOrigin,
+  customerShareOrigin,
+  refusalForOutboundCustomerUrl,
+  pinOwnedCustomerUrl,
   DEFAULT_PRODUCTION_URL,
 } from "../app-url";
 
+/**
+ * Node's ProcessEnv marks NODE_ENV readonly. Swap in a copy for the assertion
+ * and put the original environment object back afterward.
+ */
+function withNodeEnv(nodeEnv: "production" | "development", run: () => void) {
+  const current = process.env;
+  const nextEnv: NodeJS.ProcessEnv = { ...current, NODE_ENV: nodeEnv };
+  delete nextEnv.CELEVENTIC_APP_ENV;
+  delete nextEnv.CELEVENTIC_PAYMENT_ENV;
+  process.env = nextEnv;
+  try {
+    run();
+  } finally {
+    process.env = current;
+  }
+}
+
 describe("isLocalHost", () => {
-  it("flags localhost, 127.0.0.1, and .local hosts", () => {
+  it("flags localhost, 127.0.0.1, 0.0.0.0, and .local hosts", () => {
     assert.equal(isLocalHost("localhost:3000"), true);
     assert.equal(isLocalHost("http://localhost:3000/invite/abc"), true);
     assert.equal(isLocalHost("127.0.0.1:3000"), true);
+    assert.equal(isLocalHost("0.0.0.0"), true);
+    assert.equal(isLocalHost("0.0.0.0:3000"), true);
     assert.equal(isLocalHost("mybox.local"), true);
   });
 
@@ -28,11 +51,15 @@ describe("isLocalHost", () => {
 });
 
 describe("isCeleventicDomain", () => {
-  it("recognizes all canonical live domains", () => {
+  it("recognizes owned hosts without approving them as public app URLs", () => {
     assert.equal(isCeleventicDomain("www.celeventic.com"), true);
     assert.equal(isCeleventicDomain("celeventic.org"), true);
     assert.equal(isCeleventicDomain("https://www.celeventic.online/invite/x"), true);
     assert.equal(isCeleventicDomain("localhost"), false);
+    assert.equal(isApprovedCeleYouShareOrigin("https://celeventic.org"), false);
+    assert.equal(isApprovedCeleYouShareOrigin("https://celeventic.com"), false);
+    assert.equal(isApprovedCeleYouShareOrigin("https://www.celeventic.online"), false);
+    assert.equal(isApprovedCeleYouShareOrigin("https://cards.celeventic.com"), false);
   });
 });
 
@@ -68,14 +95,84 @@ describe("resolveAppUrl", () => {
     assert.equal(url, DEFAULT_PRODUCTION_URL);
   });
 
-  it("uses a valid non-localhost envUrl when no request host is available", () => {
+  it("does not treat celeventic.org as the public app URL", () => {
     const url = resolveAppUrl({ envUrl: "https://celeventic.org", nodeEnv: "production" });
-    assert.equal(url, "https://celeventic.org");
+    assert.equal(url, DEFAULT_PRODUCTION_URL);
+  });
+
+  it("uses the canonical origin when production has no configured origin", () => {
+    const url = resolveAppUrl({ nodeEnv: "production", envUrl: "", host: "" });
+    assert.equal(url, "https://www.celeventic.com");
+    assert.equal(url.includes("localhost"), false);
+  });
+
+  it("rejects forged, private, apex, and alternate hosts for public links", () => {
+    for (const host of ["evil.example", "10.0.0.8", "127.0.0.1", "0.0.0.0", "celeventic.com", "celeventic.org"]) {
+      const url = resolveAppUrl({ host, protocol: "https", nodeEnv: "production", envUrl: "" });
+      assert.equal(url, "https://www.celeventic.com", host);
+    }
+  });
+
+  it("rejects X-Forwarded-Proto http in production", () => {
+    const url = resolveAppUrl({
+      host: "www.celeventic.com",
+      protocol: "http",
+      nodeEnv: "production",
+      envUrl: "",
+    });
+    assert.equal(url, "https://www.celeventic.com");
   });
 
   it("only falls back to localhost outside of production", () => {
-    const url = resolveAppUrl({ nodeEnv: "development" });
+    const url = resolveAppUrl({ nodeEnv: "development", envUrl: "" });
     assert.equal(url, "http://localhost:3000");
+  });
+
+  it("keeps an explicit loopback port in development and ignores a forged host", () => {
+    assert.equal(
+      resolveAppUrl({ host: "localhost:3025", protocol: "http", nodeEnv: "development", envUrl: "" }),
+      "http://localhost:3025"
+    );
+    assert.equal(
+      resolveAppUrl({ host: "127.0.0.1:3025", nodeEnv: "development", envUrl: "" }),
+      "http://127.0.0.1:3025"
+    );
+    assert.equal(
+      resolveAppUrl({ host: "evil.example", protocol: "https", nodeEnv: "development", envUrl: "" }),
+      "http://localhost:3000"
+    );
+  });
+});
+
+describe("outbound customer URLs", () => {
+  it("does not let a malicious host become a password-reset or payment callback URL", () => {
+    const reset = buildPasswordResetUrl("https://evil.example", "tok", "production");
+    assert.equal(reset, "https://www.celeventic.com/auth/reset-password?token=tok");
+    assert.equal(reset.includes("evil.example"), false);
+    assert.equal(buildPasswordResetUrl("http://localhost:3000", "tok", "development").startsWith("http://localhost:3000/"), true);
+    assert.throws(() => buildPasswordResetUrl("https://evil.example", "tok", "development"));
+    assert.equal(
+      refusalForOutboundCustomerUrl("https://evil.example/dashboard/wallet?payment=callback", "production"),
+      "Refusing to open checkout because the return URL is not the canonical Celeventic origin."
+    );
+    assert.equal(
+      refusalForOutboundCustomerUrl("https://www.celeventic.com/dashboard/wallet?payment=callback", "production"),
+      null
+    );
+    assert.equal(
+      refusalForOutboundCustomerUrl("http://localhost:3000/dashboard/wallet?payment=callback", "development"),
+      null
+    );
+    assert.equal(pinOwnedCustomerUrl("https://celeventic.com/invite/abc?guest=1"), "https://www.celeventic.com/invite/abc?guest=1");
+    assert.equal(pinOwnedCustomerUrl("https://media.celeventic.com/a.png"), "https://media.celeventic.com/a.png");
+    withNodeEnv("production", () => {
+      assert.equal(customerShareOrigin("https://celeventic.com"), "https://www.celeventic.com");
+      assert.equal(customerShareOrigin("http://10.0.0.8:3000"), "https://www.celeventic.com");
+    });
+    withNodeEnv("development", () => {
+      assert.equal(customerShareOrigin("http://localhost:3025"), "http://localhost:3025");
+      assert.equal(customerShareOrigin("https://evil.example"), "http://localhost:3000");
+    });
   });
 });
 
@@ -94,10 +191,14 @@ describe("CeleYou share origin", () => {
     assert.equal(isPrivateNetworkHost("172.16.4.2"), true);
     assert.equal(isPrivateNetworkHost("www.celeventic.com"), false);
     assert.equal(isApprovedCeleYouShareOrigin("https://www.celeventic.com"), true);
+    assert.equal(isApprovedCeleYouShareOrigin("https://celeventic.com"), false);
+    assert.equal(isApprovedCeleYouShareOrigin("https://celeventic.org"), false);
     assert.equal(isApprovedCeleYouShareOrigin("http://www.celeventic.com"), false);
     assert.equal(isApprovedCeleYouShareOrigin("https://celeyou-preview.vercel.app"), false);
     assert.equal(celeYouProductionOrigin("http://192.168.1.20:3000"), DEFAULT_PRODUCTION_URL);
     assert.equal(celeYouProductionOrigin("http://www.celeventic.com/"), "https://www.celeventic.com");
+    assert.equal(celeYouProductionOrigin("https://celeventic.org"), DEFAULT_PRODUCTION_URL);
+    assert.equal(celeYouProductionOrigin("https://celeventic.com"), DEFAULT_PRODUCTION_URL);
     assert.equal(celeYouProductionOrigin("https://user:pass@www.celeventic.com"), DEFAULT_PRODUCTION_URL);
     assert.equal(celeYouGuestOrigin("https://celeyou-preview.vercel.app"), DEFAULT_PRODUCTION_URL);
     assert.doesNotMatch(celeYouProductionOrigin("http://localhost:3000"), /localhost|127\.0\.0\.1|192\.168/);
@@ -113,7 +214,11 @@ describe("sanitizePublicUrl", () => {
     assert.equal(result, "https://www.celeventic.com/invite/abc123?guest=xyz");
   });
 
-  it("leaves an already-live URL untouched", () => {
+  it("leaves the media CDN and an already-live URL untouched", () => {
+    assert.equal(
+      sanitizePublicUrl("https://media.celeventic.com/posters/a.png", "https://www.celeventic.com"),
+      "https://media.celeventic.com/posters/a.png"
+    );
     const result = sanitizePublicUrl(
       "https://www.celeventic.com/invite/abc123",
       "https://www.celeventic.com"

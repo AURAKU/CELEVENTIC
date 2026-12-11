@@ -50,6 +50,10 @@ interface ImageUploadCropperProps {
   enableCamera?: boolean;
   /** Front camera for portraits, rear camera for documents. */
   cameraFacing?: "user" | "environment";
+  /** Light labels for dark surrounding panels. The drop zone itself stays readable. */
+  tone?: "light" | "dark";
+  /** Status line shown after a successful upload. */
+  readyLabel?: string;
 }
 
 export function ImageUploadCropper({
@@ -72,6 +76,8 @@ export function ImageUploadCropper({
   dropzoneNote = "or drag & drop · JPEG, PNG, WebP, AVIF · max 10MB",
   enableCamera = false,
   cameraFacing = "environment",
+  tone = "light",
+  readyLabel = "Logo ready",
 }: ImageUploadCropperProps) {
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -80,19 +86,26 @@ export function ImageUploadCropper({
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [dragOver, setDragOver] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  function report(message: string) {
+    setLocalError(message);
+    onError?.(message);
+  }
 
   async function pickFile(file: File) {
     const err = validateClientImage(file, maxFileBytes);
     if (err) {
-      onError?.(err);
+      report(err);
       return;
     }
+    setLocalError(null);
     try {
       const { url } = await readImageDimensions(file);
       setPendingName(file.name || "photo.jpg");
       setCropSrc(url);
     } catch {
-      onError?.("Could not read image.");
+      report("Could not read image.");
     }
   }
 
@@ -104,13 +117,15 @@ export function ImageUploadCropper({
         ? await onCustomUpload(blob, name)
         : await uploadBlobInternal(blob, name, setProgress);
       onUploaded(result);
+      setLocalError(null);
+      if (cropSrc?.startsWith("blob:")) URL.revokeObjectURL(cropSrc);
+      setCropSrc(null);
     } catch (e) {
-      onError?.(e instanceof Error ? e.message : "Upload failed");
+      report(e instanceof Error ? e.message : "Upload failed. You can try again.");
+      throw e;
     } finally {
       setUploading(false);
       setProgress(0);
-      if (cropSrc?.startsWith("blob:")) URL.revokeObjectURL(cropSrc);
-      setCropSrc(null);
     }
   }
 
@@ -153,11 +168,11 @@ export function ImageUploadCropper({
   }
 
   const actionButtons = (
-    <div className={cn("flex flex-col sm:flex-row gap-2", enableCamera ? "sm:justify-center" : "")}>
+    <div className="flex w-full min-w-0 flex-col gap-2">
       <Button
         type="button"
         variant="outline"
-        className="gap-2 min-h-[44px] touch-manipulation"
+        className="min-h-11 w-full max-w-full gap-2 touch-manipulation"
         disabled={disabled || uploading}
         onClick={() => {
           onPickerOpen?.("gallery");
@@ -180,7 +195,7 @@ export function ImageUploadCropper({
       {enableCamera && (
         <Button
           type="button"
-          className="gap-2 min-h-[44px] touch-manipulation bg-[#0B8A83] hover:bg-[#097a74]"
+          className="min-h-11 w-full max-w-full gap-2 touch-manipulation bg-[#0B8A83] hover:bg-[#097a74]"
           disabled={disabled || uploading}
           onClick={() => {
             onPickerOpen?.("camera");
@@ -196,7 +211,23 @@ export function ImageUploadCropper({
 
   return (
     <div className={cn("space-y-3", className)}>
-      {label && <p className="text-sm font-medium text-slate-900">{label}</p>}
+      {label && <p className={cn("text-sm font-medium", tone === "dark" ? "text-slate-100" : "text-slate-900")}>{label}</p>}
+      {localError && !cropSrc ? (
+        <p
+          role="alert"
+          className={cn(
+            "rounded-lg border px-3 py-2 text-sm",
+            tone === "dark" ? "border-rose-300/40 bg-rose-500/15 text-rose-50" : "border-rose-200 bg-rose-50 text-rose-800"
+          )}
+        >
+          {localError} You can choose another image and try again.
+        </p>
+      ) : null}
+      {localError && cropSrc ? (
+        <p role="alert" className="fixed bottom-4 left-1/2 z-[260] w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl bg-rose-800 px-4 py-3 text-sm text-white shadow-lg">
+          {localError} The framed image is still open, so you can try the upload again.
+        </p>
+      ) : null}
 
       {previewUrl ? (
         <div className="space-y-2">
@@ -209,13 +240,13 @@ export function ImageUploadCropper({
               height={64}
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-slate-800 truncate">Logo ready</p>
+              <p className="text-sm font-medium text-slate-800 truncate">{readyLabel}</p>
               <p className="text-xs text-slate-500">
                 {enableCamera ? "Replace from gallery or camera" : "Cropped and uploaded"}
               </p>
             </div>
             {onClear && (
-              <Button type="button" size="icon" variant="ghost" onClick={onClear}>
+              <Button type="button" size="icon" variant="ghost" onClick={onClear} aria-label={`Remove ${readyLabel.replace(/ ready$/i, "").toLowerCase()}`}>
                 <X className="h-4 w-4" />
               </Button>
             )}

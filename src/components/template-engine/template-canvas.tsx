@@ -13,6 +13,12 @@ interface TemplateCanvasProps {
   onSelectBlock?: (blockId: string) => void;
   selectedBlockId?: string;
   onDragBlock?: (blockId: string, x: number, y: number) => void;
+  onResizeBlock?: (blockId: string, width: number, height: number) => void;
+  /** Fires once when a drag or resize gesture ends, so callers can commit a single undo step. */
+  onGestureEnd?: () => void;
+  qrSrc?: string;
+  emptyImageLabel?: string;
+  emptyLogoLabel?: string;
 }
 
 export function TemplateCanvas({
@@ -24,6 +30,11 @@ export function TemplateCanvas({
   onSelectBlock,
   selectedBlockId,
   onDragBlock,
+  onResizeBlock,
+  onGestureEnd,
+  qrSrc,
+  emptyImageLabel = "IMAGE",
+  emptyLogoLabel = "LOGO",
 }: TemplateCanvasProps) {
   const sorted = [...blocks].sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
 
@@ -33,27 +44,93 @@ export function TemplateCanvas({
     return "";
   }
 
-  function handleMouseDown(e: React.MouseEvent, block: TemplateBlock) {
+  function handlePointerDown(e: React.PointerEvent, block: TemplateBlock) {
     if (!interactive || !onDragBlock) return;
+    if ((e.target as HTMLElement).closest("[data-ticket-resize]")) return;
     e.preventDefault();
     const startX = e.clientX;
     const startY = e.clientY;
     const origX = block.x;
     const origY = block.y;
 
-    function onMove(ev: MouseEvent) {
+    function onMove(ev: PointerEvent) {
       const dx = (ev.clientX - startX) / scale;
       const dy = (ev.clientY - startY) / scale;
       onDragBlock?.(block.id, Math.round(origX + dx), Math.round(origY + dy));
     }
 
     function onUp() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      onGestureEnd?.();
     }
 
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  function beginResize(e: React.PointerEvent, block: TemplateBlock) {
+    if (!interactive || !onResizeBlock) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origW = block.type === "qr" ? (block.size ?? 120) : (block.width ?? 120);
+    const origH = block.type === "qr" ? (block.size ?? 120) : (block.height ?? 120);
+
+    function onMove(ev: PointerEvent) {
+      const width = origW + (ev.clientX - startX) / scale;
+      const height = origH + (ev.clientY - startY) / scale;
+      onResizeBlock?.(block.id, Math.round(width), Math.round(height));
+    }
+
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      onGestureEnd?.();
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  function blockA11y(block: TemplateBlock, isSelected: boolean) {
+    const label = block.type === "qr" ? "Protected preview QR" : `${block.key} block`;
+    return {
+      "data-ticket-block": block.id,
+      "data-ticket-block-type": block.type,
+      "data-ticket-block-key": block.key,
+      "data-ticket-x": String(Math.round(block.x)),
+      "data-ticket-y": String(Math.round(block.y)),
+      "data-ticket-size": block.type === "qr" ? String(block.size ?? "") : undefined,
+      "data-ticket-z": String(block.zIndex ?? 0),
+      ...(interactive
+        ? {
+            role: "button" as const,
+            tabIndex: 0,
+            "aria-pressed": isSelected,
+            "aria-label": label,
+          }
+        : {}),
+    };
+  }
+
+  function resizeHandle(block: TemplateBlock) {
+    if (!interactive || !onResizeBlock || selectedBlockId !== block.id) return null;
+    if (!["qr", "image", "logo", "frame", "text", "divider", "pattern_overlay"].includes(block.type)) return null;
+    return (
+      <button
+        type="button"
+        data-ticket-resize="se"
+        aria-label="Resize block"
+        onPointerDown={(e) => beginResize(e, block)}
+        style={{ position: "absolute", right: -6, bottom: -6, width: 14, height: 14, borderRadius: 99, background: "#f5c16c", border: "2px solid #0b1220" }}
+      />
+    );
   }
 
   return (
@@ -65,6 +142,7 @@ export function TemplateCanvas({
         background: canvas.background,
         backgroundImage: canvas.backgroundImage ? `url(${canvas.backgroundImage})` : undefined,
         backgroundSize: "cover",
+        touchAction: interactive ? "none" : undefined,
       }}
     >
       {sorted.filter((b) => b.visible !== false).map((block) => {
@@ -76,24 +154,27 @@ export function TemplateCanvas({
           top: block.y * scale,
           zIndex: block.zIndex ?? 1,
           outline: isSelected ? "2px solid #6366F1" : undefined,
-          cursor: interactive ? (onDragBlock ? "grab" : "pointer") : undefined,
+          cursor: interactive ? (onDragBlock ? "grab" : "pointer") : undefined, touchAction: interactive ? "none" : undefined,
         };
 
         if (block.type === "text") {
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               onClick={() => interactive && onSelectBlock?.(block.id)}
               style={{
                 ...baseStyle,
-                transform: block.align === "center" || !block.align ? "translateX(-50%)" : undefined,
+                transform: block.align === "right" ? "translateX(-100%)" : block.align === "center" || !block.align ? "translateX(-50%)" : undefined,
                 fontFamily: block.font,
                 fontSize: (block.fontSize ?? 24) * scale,
                 color: block.color ?? "#fff",
                 textAlign: block.align ?? "center",
-                whiteSpace: "nowrap",
-                maxWidth: canvas.width * scale * 0.9,
+                whiteSpace: block.width ? "normal" : "nowrap",
+                width: block.width ? block.width * scale : undefined,
+                maxWidth: block.width ? block.width * scale : canvas.width * scale * 0.9,
+                lineHeight: 1.15,
               }}
             >
               {text}
@@ -103,14 +184,27 @@ export function TemplateCanvas({
 
         if (block.type === "qr") {
           const size = (block.size ?? 120) * scale;
-          const qrValue = context.qr_code || context.rsvp_link || "https://celeventic.com";
+          const protectedTicketQr = block.variable === "{{qr_credential}}";
+          const qrValue = context.qr_code || context.rsvp_link || "https://www.celeventic.com";
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{ ...baseStyle, width: size, height: size }}
             >
-              <QrBlock value={qrValue} size={size} />
+              {protectedTicketQr ? (
+                <img
+                  src="/api/ticketing/studio/qr"
+                  alt="Protected ticket design preview QR. This code cannot admit anyone."
+                  data-ticket-qr="preview"
+                  draggable={false}
+                  style={{ width: size, height: size, display: "block", background: "#ffffff", objectFit: "contain" }}
+                />
+              ) : (
+                <QrBlock value={qrValue} size={size} src={qrSrc} />
+              )}
+              {resizeHandle(block)}
             </div>
           );
         }
@@ -119,7 +213,8 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{
                 ...baseStyle,
                 transform: "translateX(-50%)",
@@ -145,45 +240,91 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{ ...baseStyle, width: (block.width ?? 200) * scale, height: (block.height ?? 2) * scale, background: block.color ?? "#FBBF24" }}
             />
           );
         }
 
         if (block.type === "pattern_overlay") {
+          const shaped = block.variant === "circle" || block.variant === "pill";
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
+              data-ticket-motion={block.motion}
               style={{
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
                 height: (block.height ?? 100) * scale,
                 background: block.color ?? "#FBBF24",
-                borderRadius: 0,
-                opacity: 0.95,
+                borderRadius: shaped ? 9999 : (block.radius ?? 0) * scale,
+                opacity: block.opacity ?? 0.95,
                 pointerEvents: interactive ? "auto" : "none",
               }}
-            />
+            >
+              {resizeHandle(block)}
+            </div>
           );
         }
 
         if (block.type === "frame") {
+          const color = block.color ?? "#FBBF24";
+          const borderWidth = (block.borderWidth ?? 2) * scale;
+          const radius = block.variant === "circle" ? 9999 : block.radius != null ? block.radius * scale : 8;
+          let frameStyle: React.CSSProperties = {
+            border: `2px solid ${color}`,
+            borderRadius: 8,
+          };
+          if (block.variant === "double") {
+            frameStyle = {
+              border: `${Math.max(1, borderWidth)}px solid ${color}`,
+              outline: `${Math.max(1, borderWidth)}px solid ${color}`,
+              outlineOffset: -Math.max(4, borderWidth * 3),
+              borderRadius: radius,
+            };
+          } else if (block.variant === "corners") {
+            const arm = Math.max(8, 18 * scale);
+            const thick = Math.max(1, borderWidth);
+            const edge = `${thick}px`;
+            const span = `${arm}px`;
+            frameStyle = {
+              border: "none",
+              background: [
+                `linear-gradient(${color}, ${color}) left top / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) left top / ${edge} ${span} no-repeat`,
+                `linear-gradient(${color}, ${color}) right top / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) right top / ${edge} ${span} no-repeat`,
+                `linear-gradient(${color}, ${color}) left bottom / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) left bottom / ${edge} ${span} no-repeat`,
+                `linear-gradient(${color}, ${color}) right bottom / ${span} ${edge} no-repeat`,
+                `linear-gradient(${color}, ${color}) right bottom / ${edge} ${span} no-repeat`,
+              ].join(","),
+            };
+          } else if (block.variant || block.radius != null || block.borderWidth != null) {
+            frameStyle = {
+              border: `${Math.max(1, borderWidth)}px solid ${color}`,
+              borderRadius: radius,
+            };
+          }
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
                 height: (block.height ?? 100) * scale,
-                border: `2px solid ${block.color ?? "#FBBF24"}`,
-                borderRadius: 8,
                 boxSizing: "border-box",
                 pointerEvents: interactive ? "auto" : "none",
+                ...frameStyle,
               }}
-            />
+            >
+              {resizeHandle(block)}
+            </div>
           );
         }
 
@@ -194,16 +335,18 @@ export function TemplateCanvas({
           return (
             <div
               key={block.id}
-              onMouseDown={(e) => { onSelectBlock?.(block.id); handleMouseDown(e, block); }}
+              {...blockA11y(block, isSelected)}
+              onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
               style={{ ...baseStyle, width: w, height: h }}
             >
               {src ? (
                 <img src={src} alt={block.key} className="w-full h-full object-contain rounded" />
               ) : (
-                <div className="w-full h-full bg-slate-200 border border-slate-300 rounded flex items-center justify-center text-slate-500" style={{ fontSize: 10 * scale }}>
-                  {block.type === "logo" ? "LOGO" : "IMAGE"}
+                <div className="w-full h-full bg-slate-200 border border-slate-300 rounded flex items-center justify-center text-slate-500" style={{ fontSize: Math.max(10, 12 * scale) }}>
+                  {block.type === "logo" ? emptyLogoLabel : emptyImageLabel}
                 </div>
               )}
+              {resizeHandle(block)}
             </div>
           );
         }

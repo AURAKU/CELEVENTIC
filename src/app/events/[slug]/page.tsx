@@ -14,6 +14,7 @@ import { Calendar, MapPin, Ticket, Phone } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaymentMethodPicker } from "@/components/payments/payment-method-picker";
 import type { CheckoutMethodId } from "@/lib/payments/checkout-methods";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface PublicEvent {
   id: string;
@@ -27,19 +28,55 @@ interface PublicEvent {
   mapsLink: string | null;
   hostName: string;
   contactPhone: string | null;
+  salesPath: string;
   tickets: {
     id: string;
     name: string;
     type: string;
     price: number;
-    soldCount: number;
-    maxQuantity: number | null;
+    currency?: string;
+    remaining: number | null;
+    availability: "on_sale" | "sold_out";
   }[];
 }
+
+const SALES_COPY = {
+  en: {
+    getTickets: "Get Tickets",
+    share: "Copy sales link",
+    shared: "Sales link copied",
+    note: "This page sells tickets. It is not an entry credential.",
+    soldOut: "Sold out",
+    remaining: "left",
+    allOut: "All tickets are currently sold out.",
+  },
+  fr: {
+    getTickets: "Obtenir des billets",
+    share: "Copier le lien de vente",
+    shared: "Lien de vente copié",
+    note: "Cette page vend des billets. Ce n'est pas un titre d'entrée.",
+    soldOut: "Complet",
+    remaining: "restants",
+    allOut: "Tous les billets sont actuellement complets.",
+  },
+  zh: {
+    getTickets: "购票",
+    share: "复制销售链接",
+    shared: "销售链接已复制",
+    note: "此页面用于售票，不是入场凭证。",
+    soldOut: "已售罄",
+    remaining: "剩余",
+    allOut: "所有门票目前已售罄。",
+  },
+} as const;
 
 export default function PublicEventPage() {
   const params = useParams();
   const slug = params.slug as string;
+  const { locale } = useLocale();
+  const copy = SALES_COPY[locale as keyof typeof SALES_COPY] ?? SALES_COPY.en;
+  const [shared, setShared] = useState(false);
+  const [issued, setIssued] = useState<string[]>([]);
   const [event, setEvent] = useState<PublicEvent | null>(null);
   const [error, setError] = useState("");
   const [selectedTicket, setSelectedTicket] = useState("");
@@ -85,10 +122,24 @@ export default function PublicEventPage() {
     }
 
     if (!purchaseData.data.requiresPayment) {
+      const serials = Array.isArray(purchaseData.data.credentials)
+        ? purchaseData.data.credentials.map((credential: { serial?: string }) => credential.serial).filter(Boolean)
+        : [];
+      setIssued(serials);
       setError("");
-      alert("Ticket confirmed! Check your email for QR details.");
       setLoading(false);
       return;
+    }
+
+    if (purchaseData.data.retrievalKey && purchaseData.data.order?.id) {
+      try {
+        sessionStorage.setItem(
+          `celeventic-ticket-retrieval:${purchaseData.data.order.id}`,
+          purchaseData.data.retrievalKey
+        );
+      } catch {
+        /* ignore */
+      }
     }
 
     const payRes = await fetch("/api/payments/initialize", {
@@ -134,10 +185,7 @@ export default function PublicEventPage() {
     );
   }
 
-  const saleTickets = event.tickets.filter((t) => {
-    const remaining = t.maxQuantity == null || t.soldCount < t.maxQuantity;
-    return remaining;
-  });
+  const saleTickets = event.tickets.filter((ticket) => ticket.availability === "on_sale" && ticket.remaining !== 0);
   const selected = saleTickets.find((t) => t.id === selectedTicket);
   const lineTotal = selected ? selected.price * (parseInt(buyer.quantity, 10) || 1) : 0;
 
@@ -162,6 +210,27 @@ export default function PublicEventPage() {
                 View on Maps →
               </a>
             )}
+            <div className="mt-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="border-white/20 bg-transparent text-white hover:bg-white/10"
+                onClick={() => {
+                  const url = window.location.href;
+                  void navigator.clipboard.writeText(url).then(() => setShared(true));
+                }}
+              >
+                {shared ? copy.shared : copy.share}
+              </Button>
+              <p className="mt-2 text-xs text-slate-400">{copy.note}</p>
+              <img
+                src={`/api/public/events/${slug}/promotion-qr`}
+                alt={copy.share}
+                width={140}
+                height={140}
+                className="mx-auto mt-4 rounded-md bg-white p-2"
+              />
+            </div>
           </div>
         </section>
 
@@ -183,7 +252,7 @@ export default function PublicEventPage() {
           {saleTickets.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Ticket className="h-5 w-5 text-[#0B8A83]" /> Get Tickets</CardTitle>
+                <CardTitle className="flex items-center gap-2"><Ticket className="h-5 w-5 text-[#0B8A83]" /> {copy.getTickets}</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={purchaseTicket} className="space-y-4">
@@ -196,7 +265,8 @@ export default function PublicEventPage() {
                     >
                       {saleTickets.map((t) => (
                         <option key={t.id} value={t.id}>
-                          {t.name}, {t.price > 0 ? formatCurrency(t.price) : "Free"} ({t.soldCount}{t.maxQuantity ? `/${t.maxQuantity}` : ""} sold)
+                          {t.name}, {t.price > 0 ? formatCurrency(t.price, t.currency) : "Free"}
+                          {t.remaining == null ? "" : ` (${t.remaining} ${copy.remaining})`}
                         </option>
                       ))}
                     </select>
@@ -224,6 +294,18 @@ export default function PublicEventPage() {
                       {buyer.promoCode && lineTotal > 0 && " · promo applied at checkout"}
                     </p>
                   )}
+                  {issued.length > 0 && (
+                    <p className="text-sm text-slate-700">
+                      {issued.join(", ")}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-500">
+                    Paid orders return a retrieval code in the checkout response. Retrieve tickets later at{" "}
+                    <Link href="/tickets/guest" className="text-[#0B8A83] underline">
+                      /tickets/guest
+                    </Link>{" "}
+                    with your order reference and that code.
+                  </p>
                   {error && <p className="text-sm text-red-600">{error}</p>}
                   <Button type="submit" className="w-full bg-[#0B8A83] hover:bg-[#0B8A83]/90" disabled={loading}>
                     {loading ? "Processing..." : lineTotal > 0 ? "Buy Tickets" : "Get Free Tickets"}
@@ -236,7 +318,7 @@ export default function PublicEventPage() {
           {saleTickets.length === 0 && event.tickets.length > 0 && (
             <Card>
               <CardContent className="p-4 text-sm text-slate-600 text-center">
-                All tickets are currently sold out.
+                {copy.allOut}
               </CardContent>
             </Card>
           )}

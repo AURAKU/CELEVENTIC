@@ -13,6 +13,13 @@ const VAR_MAP: Record<string, keyof TemplateRenderContext> = {
   "{{qr_code}}": "qr_code",
   "{{rsvp_link}}": "rsvp_link",
   "{{ticket_type}}": "ticket_type",
+  "{{ticket_holder}}": "ticket_holder",
+  "{{entry_gate}}": "entry_gate",
+  "{{section}}": "section",
+  "{{row}}": "row",
+  "{{seat}}": "seat",
+  "{{ticket_class}}": "ticket_class",
+  "{{qr_credential}}": "qr_credential",
 };
 
 export function personalizeText(template: string, ctx: TemplateRenderContext): string {

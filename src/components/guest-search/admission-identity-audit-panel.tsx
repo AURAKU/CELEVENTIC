@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
+import { customerShareOrigin } from "@/lib/app-url";
 import type { AdmissionIdentityAuditRow } from "@/lib/admission-identity/types";
 import type { AuditIssueFilter } from "@/lib/admission-identity/classify";
 import { formatAdmissionCode } from "@/lib/admission/pass-code";
@@ -291,7 +292,7 @@ export function AdmissionIdentityAuditPanel({
   }
 
   async function copyLink(path: string) {
-    const url = `${window.location.origin}${path}`;
+    const url = `${customerShareOrigin(window.location.origin)}${path}`;
     await navigator.clipboard.writeText(url);
   }
 
