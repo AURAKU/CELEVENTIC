@@ -717,6 +717,8 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
                     setIndex(found);
                     requestAnimationFrame(() => {
                       document.querySelector<HTMLElement>("[data-inv-scroller]")?.scrollTo({ top: 0 });
+                      const choice = document.querySelector<HTMLElement>("[data-testid='rsvp-choice-ACCEPTED']");
+                      choice?.scrollIntoView({ block: "center", behavior: "auto" });
                     });
                   }}
                 >
