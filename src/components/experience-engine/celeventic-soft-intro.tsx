@@ -574,7 +574,7 @@ export function CeleventicSoftIntro({
         </div>
       )}
 
-      {!embedded && !exiting && playbackStarted && (
+      {!exiting && playbackStarted && (
         <div className={styles.controls}>
           <button
             type="button"
