@@ -69,6 +69,11 @@ interface TicketStats {
   totalSold: number;
   totalCapacity: number | null;
   revenueGhs: number;
+  grossSales?: number;
+  refundedSales?: number;
+  netSales?: number;
+  issuanceAllowance?: number | null;
+  fees?: null;
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
 
@@ -264,6 +269,17 @@ export function TicketingStudioClient() {
     void loadAll();
   }
 
+  async function markSoldOut(ticket: TicketItem) {
+    const res = await fetch(`/api/tickets/offers/${ticket.id}/state`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ inventoryState: "SOLD_OUT" }),
+    });
+    const data = await res.json();
+    if (!res.ok) setError(data.error || "Sold out update failed");
+    void loadAll();
+  }
+
   async function togglePublish(ticket: TicketItem) {
     const action = ticket.status === "PAID" ? "unpublish" : "publish";
     const res = await fetch(`/api/tickets/${ticket.id}`, {
@@ -356,7 +372,13 @@ export function TicketingStudioClient() {
               <Card>
                 <CardContent className="p-4">
                   <p className="text-xs text-slate-500 uppercase tracking-wide">Revenue</p>
-                  <p className="text-2xl font-bold text-[#0B8A83]">{formatCurrency(stats.revenueGhs)}</p>
+                  <p className="text-2xl font-bold text-[#0B8A83]">{formatCurrency(stats.netSales ?? stats.revenueGhs)}</p>
+                  <p className="text-[11px] text-slate-500">
+                    Gross {formatCurrency(stats.grossSales ?? stats.revenueGhs)}
+                    {stats.refundedSales ? ` · refunded ${formatCurrency(stats.refundedSales)}` : ""}
+                    {stats.issuanceAllowance != null ? ` · allowance ${stats.issuanceAllowance}` : ""}
+                    {stats.fees == null ? " · fees not configured" : ""}
+                  </p>
                 </CardContent>
               </Card>
               <Card>
@@ -469,6 +491,9 @@ export function TicketingStudioClient() {
                                       onClick={() => void togglePublish(ticket)}
                                     >
                                       {ticket.status === "PAID" ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#0B8A83]" />}
+                                    </Button>
+                                    <Button size="icon" variant="ghost" className="h-8 w-8" title="Mark sold out without changing the sold count" onClick={() => void markSoldOut(ticket)}>
+                                      <span className="text-[10px] font-semibold">SO</span>
                                     </Button>
                                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => startEdit(ticket)}><Pencil className="h-3.5 w-3.5" /></Button>
                                     <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => void removeTicket(ticket.id, ticket.name)}><Trash2 className="h-3.5 w-3.5" /></Button>

@@ -180,6 +180,13 @@ export function publicSalesAccess(input: {
   return input.isPublic ? "listed" : "hidden";
 }
 
+/** Stable human serial for one admission credential. It is not the admission secret. */
+export function ticketSerial(credentialId: string): string {
+  const compact = credentialId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  if (compact.length < 8) throw new Error("Credential id is too short for a serial");
+  return `CV-${compact.slice(-8, -4)}-${compact.slice(-4)}`;
+}
+
 export function salesPagePath(slug: string): string {
   return `/events/${encodeURIComponent(slug)}`;
 }

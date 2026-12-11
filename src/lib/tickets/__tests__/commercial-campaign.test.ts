@@ -9,6 +9,7 @@ import {
   publicAvailability,
   publicSalesAccess,
   readCommercialPolicy,
+  ticketSerial,
   writeCommercialPolicy,
 } from "../commercial-campaign";
 
@@ -109,6 +110,14 @@ test("visibility and promotion stay on the sales page", () => {
     "https://www.celeventic.com/events/night-market"
   );
   assert.equal(promotionTarget("https://www.celeventic.com", "night-market").includes("qr"), false);
+});
+
+test("a credential serial is stable and is not an admission token", () => {
+  const id = "cm4ticketcredential01";
+  assert.equal(ticketSerial(id), ticketSerial(id));
+  assert.notEqual(ticketSerial(id), ticketSerial(`${id}x`));
+  assert.equal(ticketSerial(id).startsWith("CV-"), true);
+  assert.equal(ticketSerial(id).includes("qr"), false);
 });
 
 test("refunded, revoked, and complimentary credentials follow one rule", () => {

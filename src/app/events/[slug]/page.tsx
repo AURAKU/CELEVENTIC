@@ -76,6 +76,7 @@ export default function PublicEventPage() {
   const { locale } = useLocale();
   const copy = SALES_COPY[locale as keyof typeof SALES_COPY] ?? SALES_COPY.en;
   const [shared, setShared] = useState(false);
+  const [issued, setIssued] = useState<string[]>([]);
   const [event, setEvent] = useState<PublicEvent | null>(null);
   const [error, setError] = useState("");
   const [selectedTicket, setSelectedTicket] = useState("");
@@ -121,8 +122,11 @@ export default function PublicEventPage() {
     }
 
     if (!purchaseData.data.requiresPayment) {
+      const serials = Array.isArray(purchaseData.data.credentials)
+        ? purchaseData.data.credentials.map((credential: { serial?: string }) => credential.serial).filter(Boolean)
+        : [];
+      setIssued(serials);
       setError("");
-      alert("Ticket confirmed! Check your email for QR details.");
       setLoading(false);
       return;
     }
@@ -208,6 +212,13 @@ export default function PublicEventPage() {
                 {shared ? copy.shared : copy.share}
               </Button>
               <p className="mt-2 text-xs text-slate-400">{copy.note}</p>
+              <img
+                src={`/api/public/events/${slug}/promotion-qr`}
+                alt={copy.share}
+                width={140}
+                height={140}
+                className="mx-auto mt-4 rounded-md bg-white p-2"
+              />
             </div>
           </div>
         </section>
@@ -270,6 +281,11 @@ export default function PublicEventPage() {
                     <p className="text-sm text-slate-600">
                       Subtotal: <strong>{lineTotal > 0 ? formatCurrency(lineTotal) : "Free"}</strong>
                       {buyer.promoCode && lineTotal > 0 && " · promo applied at checkout"}
+                    </p>
+                  )}
+                  {issued.length > 0 && (
+                    <p className="text-sm text-slate-700">
+                      {issued.join(", ")}
                     </p>
                   )}
                   {error && <p className="text-sm text-red-600">{error}</p>}

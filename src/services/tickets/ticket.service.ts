@@ -1,7 +1,6 @@
 import { Prisma, type TicketStatus, type TicketType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { paginatedResult } from "@/lib/pagination";
-import { qrService } from "@/services/qr/qr.service";
 import { decimalToMinorUnits, minorToDecimalString } from "@/lib/gifts/money";
 import {
   applyPromoDiscountMinor,
@@ -24,7 +23,13 @@ import {
 } from "@/lib/tickets/lifecycle";
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
-import { assertCommercialCapacity, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
+import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
+import {
+  issueOrderCredentials,
+  loadOrderCredentials,
+  newRetrievalKey,
+  recordReservationKey,
+} from "@/services/tickets/ticket-issuance";
 
 const TICKET_TX = { maxWait: 10_000, timeout: 10_000 } as const;
 const purchaseGates = new Map<string, Promise<unknown>>();
@@ -153,6 +158,27 @@ export class TicketService {
   }
 
   async updateTicket(ticketId: string, input: UpdateTicketInput) {
+    if (typeof input.maxQuantity === "number") {
+      const current = await prisma.ticket.findUnique({ where: { id: ticketId } });
+      if (!current) throw new Error("Ticket not found");
+      const policy = readCommercialPolicy(current.eligibilityJson);
+      const decision = capacityUpgrade({
+        soldCount: current.soldCount,
+        nextMax: input.maxQuantity,
+        manualSoldOut: policy.manualSoldOut,
+        inventoryState: current.inventoryState,
+      });
+      const { maxQuantity: _previousMax, ...rest } = input;
+      return prisma.ticket.update({
+        where: { id: ticketId },
+        data: {
+          ...rest,
+          maxQuantity: decision.maxQuantity,
+          inventoryState: decision.inventoryState,
+          ...(decision.reopen ? { status: "PAID" as const } : {}),
+        },
+      });
+    }
     return prisma.ticket.update({
       where: { id: ticketId },
       data: {
@@ -215,7 +241,7 @@ export class TicketService {
   }
 
   async getEventStats(eventId: string) {
-    const [tickets, orders, paidOrders, pendingOrders, revenue] = await Promise.all([
+    const [tickets, orders, paidOrders, pendingOrders, revenue, refunded, eventPackage] = await Promise.all([
       prisma.ticket.findMany({ where: { eventId, status: { not: "CANCELLED" } } }),
       prisma.ticketOrder.count({ where: { eventId } }),
       prisma.ticketOrder.count({ where: { eventId, status: "PAID" } }),
@@ -224,10 +250,20 @@ export class TicketService {
         where: { eventId, status: "PAID" },
         _sum: { totalAmount: true },
       }),
+      prisma.ticketOrder.aggregate({
+        where: { eventId, status: "REFUNDED" },
+        _sum: { totalAmount: true },
+      }),
+      prisma.event.findUnique({
+        where: { id: eventId },
+        select: { package: { select: { ticketLimit: true } } },
+      }),
     ]);
 
     const totalCapacity = tickets.reduce((sum, t) => sum + (t.maxQuantity ?? 0), 0);
     const totalSold = tickets.reduce((sum, t) => sum + t.soldCount, 0);
+    const grossSales = Number(revenue._sum.totalAmount ?? 0);
+    const refundedSales = Number(refunded._sum.totalAmount ?? 0);
 
     return {
       ticketTypes: tickets.length,
@@ -236,7 +272,12 @@ export class TicketService {
       pendingOrders,
       totalSold,
       totalCapacity: totalCapacity || null,
-      revenueGhs: Number(revenue._sum.totalAmount ?? 0),
+      revenueGhs: grossSales,
+      grossSales,
+      refundedSales,
+      netSales: grossSales - refundedSales,
+      issuanceAllowance: eventPackage?.package?.ticketLimit ?? null,
+      fees: null,
       tickets: tickets.map((t) => ({
         id: t.id,
         name: t.name,
@@ -328,6 +369,8 @@ export class TicketService {
           status: isFree ? "PAID" : "PENDING",
         },
       });
+      const retrievalKey = newRetrievalKey();
+      await recordReservationKey(tx, ticket.eventId, order.id, retrievalKey);
 
       if (isFree) {
         if (ticket.maxQuantity != null) {
@@ -354,14 +397,19 @@ export class TicketService {
         });
       }
 
-      return { order, ticket, isFree, appliedPromo, totalAmount };
-    }, TICKET_TX).then(async ({ order, ticket, isFree, totalAmount }) => {
-      if (isFree) {
-        for (let i = 0; i < input.quantity; i++) {
-          await qrService.createTicketQr(ticket.eventId, ticket.id, { rotateClassToken: false });
-        }
-      }
-      return { order, requiresPayment: !isFree, totalAmount: Number(totalAmount) };
+      return { order, ticket, isFree, appliedPromo, totalAmount, retrievalKey };
+    }, TICKET_TX).then(async ({ order, isFree, totalAmount, retrievalKey }) => {
+      const credentials = isFree ? await issueOrderCredentials(order) : [];
+      return {
+        order,
+        requiresPayment: !isFree,
+        totalAmount: Number(totalAmount),
+        retrievalKey,
+        credentials: credentials.map((credential) => ({
+          serial: credential.serial,
+          dataUrl: credential.dataUrl,
+        })),
+      };
     });
   }
 
@@ -439,24 +487,18 @@ export class TicketService {
       return { order: paid ?? order, minted: true as const };
     }, TICKET_TX);
 
-    if (!claimed.minted) {
-      return {
-        order: claimed.order,
-        qrDataUrl: undefined,
-        qrDataUrls: [] as string[],
-        alreadyPaid: true,
-      };
-    }
+    const credentials = claimed.minted
+      ? await issueOrderCredentials(claimed.order)
+      : await loadOrderCredentials(claimed.order.eventId, claimed.order.id);
+    const qrUrls = credentials.map((credential) => credential.dataUrl).filter((url): url is string => Boolean(url));
 
-    const qrUrls: string[] = [];
-    for (let i = 0; i < claimed.order.quantity; i++) {
-      const { dataUrl } = await qrService.createTicketQr(claimed.order.eventId, claimed.order.ticketId, {
-        rotateClassToken: false,
-      });
-      qrUrls.push(dataUrl);
-    }
-
-    return { order: claimed.order, qrDataUrl: qrUrls[0], qrDataUrls: qrUrls };
+    return {
+      order: claimed.order,
+      qrDataUrl: qrUrls[0],
+      qrDataUrls: qrUrls,
+      credentials: credentials.map((credential) => ({ serial: credential.serial, dataUrl: credential.dataUrl })),
+      alreadyPaid: !claimed.minted,
+    };
   }
 
   async cancelOrder(orderId: string) {

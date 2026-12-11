@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { CancelPendingOrderButton } from "./cancel-pending-order-button";
+import { loadOrderCredentials } from "@/services/tickets/ticket-issuance";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,7 @@ export default async function TicketOrderExperiencePage({
     },
   });
   if (!order) notFound();
+  const credentials = await loadOrderCredentials(order.eventId, order.id);
 
   const eventLocation = [
     order.event.venueName,
@@ -98,9 +100,22 @@ export default async function TicketOrderExperiencePage({
         </div>
         <div className="border-t border-white/10 bg-black/20 px-5 py-4">
           <p className="text-xs text-violet-100">Admission credentials</p>
-          <p className="mt-1 text-sm">
-            {order.quantity} individual credential{order.quantity === 1 ? "" : "s"} issued for this order.
-          </p>
+          {credentials.length > 0 ? (
+            <ul className="mt-3 space-y-3">
+              {credentials.map((credential) => (
+                <li key={credential.qrCodeId} className="flex items-center gap-3">
+                  {credential.dataUrl ? (
+                    <img src={credential.dataUrl} alt="" width={72} height={72} className="rounded bg-white p-1" />
+                  ) : null}
+                  <span className="font-mono text-sm">{credential.serial}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm">
+              {order.quantity} admission{order.quantity === 1 ? "" : "s"} on this order. Credentials appear after payment is confirmed.
+            </p>
+          )}
           <p className="mt-2 text-[11px] text-violet-200">
             Opening this page does not create another entry credential. The class token is not shown here.
           </p>
