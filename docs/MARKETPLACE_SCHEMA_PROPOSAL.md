@@ -6,7 +6,7 @@ Existing books stay separate:
 
 - `Commerce*` — goods already implemented, including minimum quantity and sandbox settlement.
 - `VendorBooking` — event-service bookings already implemented. Their payment path stays on the payment service.
-- `PurchaseOrder` — CeleYou manufacturing. It does not become a shop order.
+- `PurchaseOrder` — supplier inventory purchase (`production_purchase_orders`). It is not a shop checkout. Customer card manufacturing is `ProductionOrder`, and that table stays as it is.
 
 A person may sell goods, offer a service, or take a freelance project. Celeventic may also own an official storefront. Those are roles on one account, not three products with mixed ledgers.
 
@@ -79,8 +79,240 @@ Each write requires the signed-in user, checks the row owner, and uses an idempo
 
 ## Migration impact
 
-Additive tables only. No change to `CommerceUnpaidOrder`, `VendorBooking`, or `PurchaseOrder`. A later migration runs on a backup, with sandbox settlement still refused in production.
+Additive tables only. No change to `CommerceUnpaidOrder`, `VendorBooking`, `PurchaseOrder`, or `ProductionOrder`. A later migration runs on a backup, with sandbox settlement still refused in production.
 
 ## Acceptance tests to write before migrate
 
 Below-minimum retail quantity still rejected. A wholesale tier is copied onto the order. Two pledges cannot consume the same unit. An expired group restores every pledge. A digital entitlement is granted once. A seller cannot fulfil another seller’s offer. A review before completion is rejected. A dispute freezes one commission entry. No test calls a live payment provider.
+
+## Proposed Prisma models — not applied
+
+These models are the review package. No migration has been applied. `MarketplaceDispute` already exists in `schema.prisma` for a vendor booking (`bookingId`, `openedById`, table `marketplace_disputes`). The block below reuses that model name and that table name, so it cannot be copied in as written. The other names in this block are not models in `schema.prisma`. Every new table would be additive. `onDelete: Restrict` keeps a paid order from disappearing with a product. Soft deletion uses `deletedAt`. Money columns are integer minor units. A saved order copies price and quantity. It does not point at a live tier for the amount that was agreed.
+
+```prisma
+model MerchantProfile {
+  id            String    @id @default(cuid())
+  userId        String
+  displayName   String
+  slug          String    @unique
+  officialStore Boolean   @default(false)
+  status        String    @default("PENDING")
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  offers        CommerceOffer[]
+  services      ServiceOffer[]
+  @@index([userId])
+  @@map("merchant_profiles")
+}
+
+model CommerceOffer {
+  id          String   @id @default(cuid())
+  merchantId  String
+  variantId   String?
+  kind        String
+  title       String
+  currency    String   @default("GHS")
+  status      String   @default("DRAFT")
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  merchant    MerchantProfile @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  variant     CommerceProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  tiers       CommercePriceTier[]
+  groups      CommerceGroupBuy[]
+  entitlements CommerceEntitlement[]
+  @@index([merchantId, status])
+  @@index([variantId])
+  @@map("commerce_offers")
+}
+
+model CommercePriceTier {
+  id            String   @id @default(cuid())
+  offerId       String
+  minQuantity   Int
+  unitPriceMinor Int
+  offer         CommerceOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  @@unique([offerId, minQuantity])
+  @@map("commerce_price_tiers")
+}
+
+model CommerceGroupBuy {
+  id              String   @id @default(cuid())
+  offerId         String
+  targetQuantity  Int
+  priceMinor      Int
+  deadline        DateTime
+  status          String   @default("OPEN")
+  offer           CommerceOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  pledges         CommerceGroupPledge[]
+  @@index([offerId, status])
+  @@map("commerce_group_buys")
+}
+
+model CommerceGroupPledge {
+  id         String   @id @default(cuid())
+  groupId    String
+  buyerId    String
+  quantity   Int
+  status     String   @default("PLEDGED")
+  group      CommerceGroupBuy @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  buyer      User @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  @@unique([groupId, buyerId])
+  @@map("commerce_group_pledges")
+}
+
+model CommerceEntitlement {
+  id          String    @id @default(cuid())
+  offerId     String
+  buyerId     String
+  orderRef    String    @unique
+  grantedAt   DateTime  @default(now())
+  revokedAt   DateTime?
+  offer       CommerceOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  buyer       User @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  @@index([buyerId])
+  @@map("commerce_entitlements")
+}
+
+model ServiceOffer {
+  id          String   @id @default(cuid())
+  merchantId  String
+  title       String
+  kind        String
+  status      String   @default("DRAFT")
+  deletedAt   DateTime?
+  merchant    MerchantProfile @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  hours       ServiceAvailability[]
+  @@index([merchantId, kind])
+  @@map("service_offers")
+}
+
+model ServiceAvailability {
+  id        String @id @default(cuid())
+  offerId   String
+  weekday   Int
+  startMin  Int
+  endMin    Int
+  offer     ServiceOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  @@index([offerId, weekday])
+  @@map("service_availability")
+}
+
+model FreelanceProject {
+  id        String   @id @default(cuid())
+  buyerId   String
+  status    String   @default("DRAFT")
+  brief     String
+  buyer     User @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  quotes    ProjectQuote[]
+  milestones ProjectMilestone[]
+  @@index([buyerId, status])
+  @@map("freelance_projects")
+}
+
+model ProjectQuote {
+  id         String   @id @default(cuid())
+  projectId  String
+  sellerId   String
+  amountMinor Int
+  status     String   @default("SENT")
+  project    FreelanceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  seller     User @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  @@index([projectId, status])
+  @@map("project_quotes")
+}
+
+model ProjectMilestone {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  amountMinor Int
+  status      String   @default("PENDING")
+  project     FreelanceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  @@index([projectId, status])
+  @@map("project_milestones")
+}
+
+model ProcurementRequest {
+  id        String   @id @default(cuid())
+  buyerId   String
+  body      String
+  status    String   @default("OPEN")
+  buyer     User @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  @@index([buyerId, status])
+  @@map("procurement_requests")
+}
+
+model Shipment {
+  id           String   @id @default(cuid())
+  orderRef     String
+  merchantId   String
+  status       String   @default("PENDING")
+  carrierRef   String?
+  liveCarrier  Boolean  @default(false)
+  @@index([orderRef])
+  @@map("shipments")
+}
+
+model CommissionEntry {
+  id            String   @id @default(cuid())
+  sourceType    String
+  sourceId      String
+  merchantId    String
+  grossMinor    Int
+  platformMinor Int
+  sellerMinor   Int
+  status        String   @default("ACCRUED")
+  @@unique([sourceType, sourceId])
+  @@index([merchantId, status])
+  @@map("commission_entries")
+}
+
+model SellerSettlement {
+  id          String   @id @default(cuid())
+  merchantId  String
+  periodStart DateTime
+  periodEnd   DateTime
+  amountMinor Int
+  status      String   @default("PAYABLE")
+  @@index([merchantId, status])
+  @@map("seller_settlements")
+}
+
+model MarketplaceDispute {
+  id         String   @id @default(cuid())
+  openerId   String
+  sourceType String
+  sourceId   String
+  status     String   @default("OPEN")
+  opener     User @relation(fields: [openerId], references: [id], onDelete: Restrict)
+  @@index([sourceType, sourceId])
+  @@map("marketplace_disputes")
+}
+
+model MarketplaceReview {
+  id         String   @id @default(cuid())
+  authorId   String
+  sourceType String
+  sourceId   String
+  rating     Int
+  body       String
+  author     User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  @@unique([authorId, sourceType, sourceId])
+  @@map("marketplace_reviews")
+}
+
+model MarketplaceFavorite {
+  id         String   @id @default(cuid())
+  userId     String
+  targetType String
+  targetId   String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, targetType, targetId])
+  @@map("marketplace_favorites")
+}
+```
+
+Tenant ownership is `merchantId` or `buyerId` / `userId`. A seller query always filters on the signed-in user's merchant profile. Commission rows are not a wallet. `liveCarrier` stays false in sandbox. Rollback of a future migration is dropping only these new tables. Existing `Commerce*`, `VendorBooking`, `PurchaseOrder`, and `ProductionOrder` rows are not rewritten. The proposed `MarketplaceDispute` block is not that rollback: its table name is already taken.
