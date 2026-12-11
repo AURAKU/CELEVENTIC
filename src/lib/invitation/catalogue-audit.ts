@@ -7,7 +7,8 @@ import {
   getTemplateCreativeProfile,
   scoreTemplateUniqueness,
 } from "@/lib/invitation/template-creative-registry";
-import { catalogueSoundAssignment } from "@/lib/invitation/sound-dna";
+import { exclusiveCatalogMusicProfile, catalogueSoundAssignment } from "@/lib/invitation/sound-dna";
+import { musicProfileUrl } from "@/lib/invitation/layout-music-identity";
 
 export type TemplateAuditFlag =
   | "signature-quality"
@@ -28,6 +29,15 @@ export interface CatalogueAuditRow {
   motion: string;
   recordingKey: string | null;
   soundStatus: "owner" | "withheld" | "unassigned";
+  creativeUniverse: string;
+  visualLanguage: string;
+  composition: string;
+  /** No extracted swatch list exists for the catalogue. */
+  measuredPalette: null;
+  thumbnailPublished: false;
+  motionPreviewPublished: false;
+  audioPreviewUrl: string | null;
+  provenance: "none";
   flags: TemplateAuditFlag[];
   note: string;
 }
@@ -41,6 +51,7 @@ export function buildInvitationCatalogueAudit(): CatalogueAuditRow[] {
   return CATALOG_TEMPLATES.map((template) => {
     const profile = getTemplateCreativeProfile(template.slug);
     const sound = catalogueSoundAssignment(template.slug);
+    const ownedMusic = exclusiveCatalogMusicProfile(template.slug);
     const uniqueness = scoreTemplateUniqueness(template.slug);
     const flags: TemplateAuditFlag[] = ["legacy-compatibility-required", "requires-visual-refinement"];
     if ((layoutCounts.get(template.layoutSlug) ?? 0) > 1 || template.slug !== template.layoutSlug) {
@@ -59,6 +70,14 @@ export function buildInvitationCatalogueAudit(): CatalogueAuditRow[] {
       motion: profile?.motionProfile ?? template.motionProfileId ?? "unspecified",
       recordingKey: sound?.recordingKey ?? null,
       soundStatus: sound?.status ?? "unassigned",
+      creativeUniverse: profile?.creativeUniverse ?? "unspecified",
+      visualLanguage: profile?.visualLanguage ?? "unspecified",
+      composition: profile?.sceneArchitecture ?? "unspecified",
+      measuredPalette: null,
+      thumbnailPublished: false,
+      motionPreviewPublished: false,
+      audioPreviewUrl: ownedMusic ? musicProfileUrl(ownedMusic) : null,
+      provenance: "none",
       flags: [...new Set(flags)],
       note: "Metadata only. A rendered guest pass was not accepted in this audit, so signature quality is not granted.",
     };
@@ -75,6 +94,9 @@ export function compareCatalogueTemplates(leftSlug: string, rightSlug: string) {
     if (left.opening === right.opening) shared.push("opening");
     if (left.typography === right.typography) shared.push("typography");
     if (left.motion === right.motion) shared.push("motion");
+    if (left.composition === right.composition) shared.push("composition");
+    if (left.visualLanguage === right.visualLanguage) shared.push("visual language");
+    if (left.creativeUniverse === right.creativeUniverse) shared.push("creative universe");
     if (left.recordingKey && left.recordingKey === right.recordingKey) shared.push("recording");
   }
   return {

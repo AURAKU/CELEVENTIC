@@ -22,6 +22,11 @@ import {
 
 const BANNED_COLUMNS = ["latitude", "longitude", "accuracy", "battery", "lastSeen", "last_seen"];
 
+function failureCode(result: object): string | undefined {
+  if (!("code" in result)) return undefined;
+  return typeof result.code === "string" ? result.code : undefined;
+}
+
 function memoryRepo(): CeleFindDeviceRepository & {
   devices: CeleFindDeviceRecord[];
   writes: number;
@@ -112,7 +117,7 @@ describe("CeleFind device records", () => {
     );
     assert.equal(unknown.httpStatus, 400);
     assert.equal(unknown.persisted, false);
-    assert.equal(unknown.code, "INVALID_CLASS");
+    assert.equal(failureCode(unknown), "INVALID_CLASS");
     assert.equal(repo.writes, 0);
     assert.equal(repo.devices.length, 0);
 
@@ -121,7 +126,7 @@ describe("CeleFind device records", () => {
       repo,
       now
     );
-    assert.equal(blank.code, "INVALID_NAME");
+    assert.equal(failureCode(blank), "INVALID_NAME");
     assert.equal(blank.persisted, false);
     assert.equal(repo.writes, 0);
 
@@ -199,7 +204,7 @@ describe("CeleFind device records", () => {
       now
     );
     assert.equal(stranger.httpStatus, 404);
-    assert.equal(stranger.code, "NOT_OWNED");
+    assert.equal(failureCode(stranger), "NOT_OWNED");
     assert.equal(stranger.persisted, false);
     assert.equal(repo.devices[0]?.status, "ACTIVE");
 
@@ -265,7 +270,7 @@ describe("CeleFind device records", () => {
       repo,
       now
     );
-    assert.equal(same.code, "INVALID_RECIPIENT");
+    assert.equal(failureCode(same), "INVALID_RECIPIENT");
     assert.equal(same.persisted, false);
     assert.equal(same.preview, false);
 
@@ -274,7 +279,7 @@ describe("CeleFind device records", () => {
       repo,
       now
     );
-    assert.equal(empty.code, "INVALID_RECIPIENT");
+    assert.equal(failureCode(empty), "INVALID_RECIPIENT");
     assert.equal(repo.writes, 1);
 
     const stranger = await transferCeleFindDevice(
@@ -283,7 +288,7 @@ describe("CeleFind device records", () => {
       now
     );
     assert.equal(stranger.httpStatus, 404);
-    assert.equal(stranger.code, "NOT_OWNED");
+    assert.equal(failureCode(stranger), "NOT_OWNED");
     assert.equal(stranger.persisted, false);
     assert.equal(repo.devices[0]?.ownerUserId, "owner_1");
 

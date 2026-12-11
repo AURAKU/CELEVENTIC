@@ -54,6 +54,10 @@ describe("catalogue sound DNA", () => {
     assert.ok(rows.length > 10);
     assert.equal(rows.some((row) => row.flags.includes("signature-quality")), false);
     assert.ok(rows.some((row) => row.flags.includes("requires-functional-improvements")));
+    assert.equal(rows.every((row) => row.thumbnailPublished === false), true);
+    assert.equal(rows.every((row) => row.motionPreviewPublished === false), true);
+    assert.equal(rows.every((row) => row.measuredPalette === null), true);
+    assert.equal(rows.every((row) => row.provenance === "none"), true);
   });
 
   it("requires human review and does not claim automated fidelity", () => {

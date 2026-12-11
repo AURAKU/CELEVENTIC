@@ -115,12 +115,18 @@ export function computePointsBalance(entries: Array<{ direction: string; points:
   return total;
 }
 
-function cashFlags() {
+function cashFlags(): {
+  openingBalancePoints: typeof CELEREWARDS_OPENING_BALANCE_POINTS;
+  unit: "points";
+  movesGhs: typeof CELEREWARDS_REDEMPTION_MOVES_GHS;
+  walletJournalPosted: false;
+  pointsAreCash: typeof CELEREWARDS_POINTS_ARE_CASH;
+} {
   return {
     openingBalancePoints: CELEREWARDS_OPENING_BALANCE_POINTS,
-    unit: "points" as const,
+    unit: "points",
     movesGhs: CELEREWARDS_REDEMPTION_MOVES_GHS,
-    walletJournalPosted: false as const,
+    walletJournalPosted: false,
     pointsAreCash: CELEREWARDS_POINTS_ARE_CASH,
   };
 }

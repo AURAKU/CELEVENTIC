@@ -62,12 +62,24 @@ export default async function InvitationTemplateComparePage({
             {row ? (
               <div className="space-y-2 text-sm text-slate-700">
                 <h2 className="text-lg font-semibold text-slate-950">{row.name}</h2>
-                <p>{row.category} · {row.slug}</p>
-                <p>Layout {row.layoutSlug}</p>
+                <p>Revision {row.slug} · layout {row.layoutSlug}</p>
+                <p>{row.category} · creative DNA {row.creativeUniverse}</p>
                 <p>Opening {row.opening}</p>
                 <p>Typography {row.typography}</p>
-                <p>Motion {row.motion}</p>
-                <p>Recording {row.recordingKey ?? "none"} · {row.soundStatus}</p>
+                <p>Composition {row.composition}</p>
+                <p>Visual language {row.visualLanguage}</p>
+                <p>Color palette: no measured palette is stored for this revision.</p>
+                <p>Signature thumbnail: not published. The guest experience has not been accepted as the thumbnail.</p>
+                <p>Motion preview: not published. None has been derived from the implemented guest experience.</p>
+                <p>Sound DNA {row.recordingKey ?? "none"} · {row.soundStatus}</p>
+                {row.audioPreviewUrl ? (
+                  <audio controls preload="none" src={row.audioPreviewUrl}>
+                    Soundtrack preview
+                  </audio>
+                ) : (
+                  <p>Audio preview: silent. A distinct licensed soundtrack is not assigned.</p>
+                )}
+                <p>Asset provenance: none recorded.</p>
                 <p>{row.concept}</p>
                 <p className="text-slate-500">{row.flags.join(", ")}</p>
               </div>
