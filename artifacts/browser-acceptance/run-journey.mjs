@@ -193,15 +193,30 @@ async function scanPass() {
     },
     { timeout: 15000 }
   );
-  await verify.click();
-  await dialog.waitFor({ state: "visible", timeout: 20000 });
-  const admitNow = dialog.getByRole("button", { name: /^Admit / });
-  const confirmNow = dialog.getByRole("button", { name: /Confirm admit/i });
-  if (await admitNow.first().isVisible().catch(() => false)) await admitNow.first().click();
-  else if (await confirmNow.isVisible().catch(() => false)) await confirmNow.click();
-  const headline = dialog.getByText(/Guest admitted|guests admitted|Already admitted|Admission denied|Needs review|Attention required/);
-  await headline.first().waitFor({ state: "visible", timeout: 20000 });
-  return (await headline.first().innerText()).replace(/\s+/g, " ").trim();
+  let apiNote = "";
+  const onResponse = async (response) => {
+    if (!response.url().includes("/api/qr/check-in") || response.request().method() !== "POST") return;
+    const payload = await response.json().catch(() => ({}));
+    const status = payload?.data?.status ?? payload?.status ?? "";
+    const feedback = payload?.data?.feedback ?? payload?.feedback ?? "";
+    apiNote = `${status} ${feedback}`;
+  };
+  page.on("response", onResponse);
+  try {
+    await verify.click();
+    await dialog.waitFor({ state: "visible", timeout: 20000 });
+    const admitNow = dialog.getByRole("button", { name: /^Admit / });
+    const confirmNow = dialog.getByRole("button", { name: /Confirm admit/i });
+    if (await admitNow.first().isVisible().catch(() => false)) await admitNow.first().click();
+    else if (await confirmNow.isVisible().catch(() => false)) await confirmNow.click();
+    const headline = dialog.getByText(/Guest admitted|guests admitted|Already admitted|Admission denied|Needs review|Attention required/);
+    await headline.first().waitFor({ state: "visible", timeout: 20000 });
+    const visible = (await headline.first().innerText()).replace(/\s+/g, " ").trim();
+    if (/already_checked_in|already admitted/i.test(apiNote)) return "Already admitted";
+    return visible;
+  } finally {
+    page.off("response", onResponse);
+  }
 }
 
 const verify = page.getByRole("button", { name: /Verify & check in/i });
