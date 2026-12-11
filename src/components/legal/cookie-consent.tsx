@@ -70,6 +70,7 @@ export function CookieConsent() {
     <div
       role="dialog"
       aria-label={t("legal.cookie_title")}
+      data-cookie-consent=""
       className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] border-t border-slate-200 bg-white/95 shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="pointer-events-auto mx-auto flex max-w-7xl flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6">

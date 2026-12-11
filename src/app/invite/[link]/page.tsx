@@ -66,6 +66,22 @@ import {
   rsvpChoiceFromGuest,
 } from "@/lib/invitation/rsvp-persisted-state";
 
+function publishedCatalogSlug(input: {
+  orderSlug?: string | null;
+  orderTemplateSlug?: string | null;
+  invitationTemplateSlug?: string | null;
+  designCatalogSlug?: string | null;
+}): string | null {
+  const value =
+    input.orderSlug ??
+    input.orderTemplateSlug ??
+    input.invitationTemplateSlug ??
+    input.designCatalogSlug ??
+    null;
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
 function resolveDesign(invitation: {
   designConfig: unknown;
   template: { slug: string; config: unknown } | null;
@@ -124,11 +140,12 @@ export async function generateMetadata({
   ]);
   const productionOrder = productionResolution.order;
   const productionDesign = productionOrder ? buildPublishedDesignConfig(productionOrder) : null;
-  const catalogSlug =
-    productionOrder?.templateSlug ??
-    productionOrder?.template?.slug ??
-    invitation.template?.slug ??
-    null;
+  const catalogSlug = publishedCatalogSlug({
+    orderSlug: productionOrder?.templateSlug,
+    orderTemplateSlug: productionOrder?.template?.slug,
+    invitationTemplateSlug: invitation.template?.slug,
+    designCatalogSlug: stored?.catalogSlug,
+  });
   const liveDesign = productionDesign ?? stored;
   const layoutSlug =
     productionDesign?.layout ?? stored?.layout ?? templateConfig?.layout ?? null;
@@ -309,11 +326,12 @@ export default async function InvitePage({
   // Once the organizer/admin publishes Studio work for this event, every guest
   // link for the selected event must render that live production design.
   // never a catalogue snapshot stamped onto a secondary invitation at create.
-  const catalogSlug =
-    productionOrder?.templateSlug ??
-    productionOrder?.template?.slug ??
-    invitation.template?.slug ??
-    null;
+  const catalogSlug = publishedCatalogSlug({
+    orderSlug: productionOrder?.templateSlug,
+    orderTemplateSlug: productionOrder?.template?.slug,
+    invitationTemplateSlug: invitation.template?.slug,
+    designCatalogSlug: baseDesign.catalogSlug,
+  });
   const productionDesign = productionOrder
     ? buildPublishedDesignConfig(productionOrder)
     : null;

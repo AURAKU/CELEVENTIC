@@ -613,7 +613,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
 
       <div
         className={cn(
-          "relative z-10 flex flex-col min-h-0 h-full safe-area-pb",
+          "cinematic-spotlight-stage relative z-10 flex flex-col min-h-0 h-full safe-area-pb",
           staticPreview ? "flex-1" : props.embedded ? "min-h-[min(100dvh,640px)]" : "flex-1"
         )}
       >

@@ -88,6 +88,17 @@
   scroll-snap-stop: normal;
 }
 
+/* The consent bar is fixed over the viewport. Keep the reply row above it. */
+body:has([data-cookie-consent]) .cinematic-spotlight-stage {
+  padding-bottom: 12rem;
+}
+
+@media (min-width: 640px) {
+  body:has([data-cookie-consent]) .cinematic-spotlight-stage {
+    padding-bottom: 6.5rem;
+  }
+}
+
 .inv-page-inner {
   position: relative;
   z-index: 2;

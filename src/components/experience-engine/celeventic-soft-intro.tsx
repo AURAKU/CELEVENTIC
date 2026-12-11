@@ -90,6 +90,10 @@ export function CeleventicSoftIntro({
   const [playbackStarted, setPlaybackStarted] = useState(false);
   const [openingBusy, setOpeningBusy] = useState(false);
   const [skipOffered, setSkipOffered] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   useEffect(() => {
     const timer = window.setTimeout(() => setSkipOffered(true), 1200);
     return () => window.clearTimeout(timer);
@@ -578,7 +582,8 @@ export function CeleventicSoftIntro({
               className={styles.openGateButton}
               onClick={() => void openInvitation()}
               onKeyDown={handleOpenKeyDown}
-              disabled={openingBusy}
+              disabled={openingBusy || !hydrated}
+              data-hydrated={hydrated ? "true" : "false"}
               aria-label={
                 videoFailed
                   ? "Continue to your invitation"
