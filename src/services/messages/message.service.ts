@@ -650,6 +650,11 @@ export class MessageService {
     return { ok: true as const };
   }
 
+  async unblockUser(blockerUserId: string, blockedUserId: string) {
+    await prisma.celeMeUserBlock.deleteMany({ where: { blockerUserId, blockedUserId } });
+    return { ok: true as const };
+  }
+
   async reportSafety(input: {
     reporterUserId: string;
     targetUserId?: string;
@@ -906,6 +911,17 @@ export class MessageService {
       await this.assertGroupMembership(userId, threadId);
       where = { threadId };
     } else {
+      const participant = await prisma.userMessage.findFirst({
+        where: { threadId, OR: [{ senderId: userId }, { recipientId: userId }] },
+        select: { id: true },
+      });
+      if (!participant) {
+        const exists = await prisma.userMessage.findFirst({
+          where: { threadId },
+          select: { id: true },
+        });
+        if (exists) throw new Error("You cannot open this conversation.");
+      }
       where = {
         threadId,
         OR: [{ senderId: userId }, { recipientId: userId }],

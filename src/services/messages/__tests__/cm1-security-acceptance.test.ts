@@ -83,9 +83,10 @@ describe("CM-1–3 security acceptance", () => {
     });
 
     if (c) {
-      // Foreign user must not see A↔B messages (filter isolation)
-      const foreign = await messageService.getThread(c.id, sent.threadId, 1, 20);
-      assert.equal(foreign.items.length, 0);
+      await assert.rejects(
+        () => messageService.getThread(c.id, sent.threadId, 1, 20),
+        /cannot open this conversation/
+      );
     }
   });
 });
