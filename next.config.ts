@@ -54,6 +54,24 @@ const nextConfig: NextConfig = {
     ];
   },
   poweredByHeader: false,
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: [
+          "**/.git/**",
+          "**/node_modules/**",
+          "**/.next/**",
+          "**/.next-*/**",
+          "**/*.db",
+          "**/*.db-wal",
+          "**/*.db-shm",
+          "**/artifacts/**",
+        ],
+      };
+    }
+    return config;
+  },
   async headers() {
     return [
       {
