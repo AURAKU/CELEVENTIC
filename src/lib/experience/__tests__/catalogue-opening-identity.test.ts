@@ -13,6 +13,9 @@ describe("catalogue opening identity", () => {
     assert.equal(catalogueOpeningIdentity("pop-reveal", "concert-night-bash"), "shared");
     assert.equal(catalogueOpeningIdentity("swipe-reveal", "kente-heritage-union"), "kente-heritage");
     assert.equal(catalogueOpeningOwnsFirstTap("floral-garden"), true);
+    assert.equal(catalogueOpeningOwnsFirstTap("gilded-vows"), true);
+    assert.equal(catalogueOpeningOwnsFirstTap("emerald-promise"), true);
+    assert.equal(catalogueOpeningOwnsFirstTap("arch-green"), true);
     assert.equal(catalogueOpeningOwnsFirstTap("aurelia-editorial-wedding"), false);
   });
 });

@@ -25,9 +25,13 @@ export function catalogueOpeningIdentity(
 /** These openings are the catalogue promise. Do not put the shared name-seal in front of them. */
 export function catalogueOpeningOwnsFirstTap(catalogSlug?: string | null): boolean {
   return (
+    catalogSlug === "arch-green" ||
     catalogSlug === "floral-garden" ||
+    catalogSlug === "glass-acrylic" ||
     catalogSlug === "kente-heritage-union" ||
     catalogSlug === "passport-luxe" ||
+    catalogSlug === "gilded-vows" ||
+    catalogSlug === "emerald-promise" ||
     catalogSlug === "kente-court"
   );
 }
