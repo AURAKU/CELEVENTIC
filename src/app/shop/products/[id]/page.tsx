@@ -4,6 +4,7 @@ import { commerceRetailCatalogService } from "@/services/commerce/retail-catalog
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SaveProductButton } from "./save-product-button";
+import { PlaceUnpaidOrderButton } from "./place-unpaid-order-button";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,9 @@ export default async function ProductDetailPage({
         </p>
         <div className="flex flex-col gap-2 pt-2">
           <SaveProductButton productId={product.id} />
+          {product.variants[0] ? (
+            <PlaceUnpaidOrderButton productId={product.id} variantId={product.variants[0].id} />
+          ) : null}
           <Button asChild className="min-h-[44px]">
             <Link href="/dashboard/messages">Contact seller (CeleMe)</Link>
           </Button>
@@ -75,8 +79,7 @@ export default async function ProductDetailPage({
             </Button>
           ) : null}
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-            Add to cart / checkout is prepared for COM-4 ({product.checkoutStatus}) — not enabled
-            here.
+            Saving an order does not take payment and does not reserve stock. Card checkout stays closed.
           </p>
         </div>
       </div>

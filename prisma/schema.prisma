@@ -1691,6 +1691,26 @@ model CommerceSavedProduct {
   @@map("commerce_saved_products")
 }
 
+/// A buyer request that has not been paid. Stock stays available.
+model CommerceUnpaidOrder {
+  id            String   @id @default(cuid())
+  buyerUserId   String
+  merchantId    String
+  productId     String
+  variantId     String
+  quantity      Int
+  amountMinor   Int
+  currency      String   @default("GHS")
+  /// UNPAID is the only stored status. Payment is not recorded here.
+  status        String   @default("UNPAID")
+  paymentTaken  Boolean  @default(false)
+  stockReserved Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([buyerUserId, createdAt])
+  @@map("commerce_unpaid_orders")
+}
+
 model VendorCategoryAssignment {
   id         String @id @default(cuid())
   vendorId   String

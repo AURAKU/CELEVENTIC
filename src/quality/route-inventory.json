@@ -2,15 +2,15 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 756,
-    "pages": 215,
-    "handlers": 541,
+    "total": 758,
+    "pages": 216,
+    "handlers": 542,
     "dynamic": 256,
     "verified": 0,
     "bySurface": {
-      "public": 83,
+      "public": 84,
       "administrative": 157,
-      "api": 416,
+      "api": 417,
       "vendor": 22,
       "authenticated-dashboard": 73,
       "development": 5
@@ -2480,6 +2480,20 @@
         "POST"
       ],
       "source": "src/app/api/commerce/merchants/me/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/commerce/orders",
+      "path": "/api/commerce/orders",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/commerce/orders/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -9850,6 +9864,19 @@
         "GET"
       ],
       "source": "src/app/shop/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/shop/orders",
+      "path": "/shop/orders",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/shop/orders/page.tsx",
       "authExpectation": "public",
       "acceptance": "not_verified"
     },
