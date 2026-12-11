@@ -80,6 +80,14 @@
   background: var(--inv-color-surface-alt);
 }
 
+/* Reply controls must stay reachable on a short phone. A snap page that
+   clips its contents hides Accept below the fold with no inner scroll. */
+.inv-page:has(#rsvp) {
+  overflow-y: auto;
+  align-items: flex-start;
+  scroll-snap-stop: normal;
+}
+
 .inv-page-inner {
   position: relative;
   z-index: 2;

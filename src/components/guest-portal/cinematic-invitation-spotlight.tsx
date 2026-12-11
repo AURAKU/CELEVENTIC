@@ -23,6 +23,7 @@ import { enabledTabsFromScenes } from "@/lib/invitation-studio/studio-scenes";
 import { layerZIndexMap } from "@/lib/invitation-studio/studio-layers";
 import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
 import { cn } from "@/lib/utils";
+import { INVITE_SECTION_EVENT } from "@/lib/invitation/invite-section";
 import { InviteViewportShell } from "@/components/invitation/invite-viewport-shell";
 import { UploadedMedia } from "@/components/media/uploaded-media";
 import { OutroExperienceOverlay } from "@/components/experience/outro-experience-overlay";
@@ -533,6 +534,20 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
   const prev = useCallback(() => setIndex((i) => (i - 1 + total) % total), [total]);
 
   useEffect(() => {
+    function onSection(event: Event) {
+      const sectionId = (event as CustomEvent<{ sectionId?: string }>).detail?.sectionId;
+      if (!sectionId) return;
+      const found = scenes.findIndex((scene) => scene.id === sectionId);
+      if (found < 0) return;
+      event.preventDefault();
+      setPaused(true);
+      setIndex(found);
+    }
+    window.addEventListener(INVITE_SECTION_EVENT, onSection);
+    return () => window.removeEventListener(INVITE_SECTION_EVENT, onSection);
+  }, [scenes]);
+
+  useEffect(() => {
     if (staticPreview || paused || total <= 1) return;
     const id = setTimeout(next, current?.durationMs ?? slideMs);
     return () => clearTimeout(id);
@@ -604,13 +619,16 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
       >
         <div
           data-inv-scroller=""
-          className="flex-1 flex items-center justify-center relative min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-4"
+          className={cn(
+            "flex-1 flex justify-center relative min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-4",
+            current?.id === "rsvp" ? "items-start" : "items-center"
+          )}
           style={{ touchAction: "pan-y" }}
         >
           {!staticPreview ? (
             <>
-              <button type="button" aria-label="Previous" className="absolute left-0 top-0 bottom-0 w-1/4 z-20" style={{ touchAction: "pan-y" }} onClick={prev} />
-              <button type="button" aria-label="Next" className="absolute right-0 top-0 bottom-0 w-1/4 z-20" style={{ touchAction: "pan-y" }} onClick={next} />
+              <button type="button" aria-label="Previous" className="absolute left-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={prev} />
+              <button type="button" aria-label="Next" className="absolute right-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={next} />
             </>
           ) : null}
 
@@ -621,6 +639,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
               animate={transitionMotion.animate}
               exit={transitionMotion.exit}
               transition={transitionMotion.transition as Transition}
+              id={current?.id}
               className="w-full"
               style={{ color: textColor }}
             >
@@ -682,10 +701,28 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
             ))}
           </div>
           {staticPreview ? null : (
-            <div className="flex justify-center gap-4 text-white/70">
+            <div className="flex items-center justify-center gap-4 text-white/70">
               <button type="button" onClick={prev} className="p-2 touch-manipulation hover:text-white" aria-label="Previous scene">
                 <ChevronLeft className="h-5 w-5" />
               </button>
+              {showRsvp ? (
+                <button
+                  type="button"
+                  data-testid="invitation-guest-reply"
+                  className="min-h-11 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black touch-manipulation"
+                  onClick={() => {
+                    const found = scenes.findIndex((scene) => scene.id === "rsvp");
+                    if (found < 0) return;
+                    setPaused(true);
+                    setIndex(found);
+                    requestAnimationFrame(() => {
+                      document.querySelector<HTMLElement>("[data-inv-scroller]")?.scrollTo({ top: 0 });
+                    });
+                  }}
+                >
+                  Reply
+                </button>
+              ) : null}
               <button type="button" onClick={next} className="p-2 touch-manipulation hover:text-white" aria-label="Next scene">
                 <ChevronRight className="h-5 w-5" />
               </button>

@@ -65,6 +65,7 @@ import {
   rememberOpeningSeen,
 } from "@/lib/experience/opening-visit-memory";
 import { forceUnlockInvitationViewport, armLiveInvitationScroller, assertPortalViewportInteractive } from "@/lib/experience-engine/reveal-runtime";
+import { OpeningContinue } from "@/components/experience/opening-continue";
 import {
   assertMandatoryMemorialEnvelopeInvariant,
   isLiveGuestInviteMount,
@@ -1075,6 +1076,7 @@ export function PremiumInviteWrapper({
             />
           </CeremonyErrorBoundary>
         ) : null}
+        {phase === "reveal" ? <OpeningContinue onComplete={afterReveal} /> : null}
         {showAudioControls && audioManager && (
           <InvitationAudioControls
             manager={audioManager}

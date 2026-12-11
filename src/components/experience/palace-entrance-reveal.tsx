@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RevealConfetti } from "@/components/invitation-os/reveal/reveal-confetti";
 
 interface PalaceEntranceRevealProps {
@@ -12,6 +12,8 @@ interface PalaceEntranceRevealProps {
 
 export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComplete }: PalaceEntranceRevealProps) {
   const [phase, setPhase] = useState<"doors" | "hall" | "done">("doors");
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     if (phase === "doors") {
@@ -21,11 +23,11 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
     if (phase === "hall") {
       const t = setTimeout(() => {
         setPhase("done");
-        onComplete();
+        onCompleteRef.current();
       }, 2200);
       return () => clearTimeout(t);
     }
-  }, [phase, onComplete]);
+  }, [phase]);
 
   if (phase === "done") return null;
 
@@ -55,7 +57,7 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
       </div>
 
       {/* Hall center */}
-      <div className={`absolute inset-0 flex items-center justify-center z-30 transition-opacity duration-1000 ${phase === "hall" ? "opacity-100" : "opacity-0"}`}>
+      <div className={`absolute inset-0 flex items-center justify-center z-30 transition-opacity duration-1000 ${phase === "hall" ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}>
         <div className="text-center px-8 max-w-md inv-fade-in">
           <p className="text-[#D4A63A] text-xs tracking-[0.4em] uppercase mb-4">Welcome to the celebration</p>
           {guestName && <p className="text-white/60 text-sm mb-2">Dear {guestName}</p>}

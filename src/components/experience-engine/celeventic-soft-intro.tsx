@@ -570,6 +570,16 @@ export function CeleventicSoftIntro({
                     ? "Try again"
                     : "Open Invitation"}
             </button>
+            {playError ? (
+              <button
+                type="button"
+                className={styles.openGateButton}
+                onClick={beginExit}
+                data-testid="invitation-intro-continue"
+              >
+                Continue without sound
+              </button>
+            ) : null}
           </div>
         </div>
       )}
