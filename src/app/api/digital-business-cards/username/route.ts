@@ -16,10 +16,12 @@ function clientIp(req: NextRequest) {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const data = await getCeleYouAccountIdentity(session.user.id);
+  const data = await getCeleYouAccountIdentity(session.user.id, {
+    page: new URL(req.url).searchParams.get("cardPage"),
+  });
   return NextResponse.json({ success: true, data });
 }
 
