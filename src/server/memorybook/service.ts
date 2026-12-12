@@ -21,6 +21,8 @@ import {
   isMemoryBookFormat,
 } from "./contract";
 import { addChapter, addPage, duplicatePage, parseDocument, readHistory, readPublishedSnapshot, reorderDocument, resolveDimensions, starterDocument, starterPageTypes, normalizeReadingExperience } from "./document";
+import { snapshotFromPublishedDocument } from "@/server/memorybook-export/published-document";
+import { memoryBookExports } from "@/server/memorybook-export/store";
 import { assertFuneralEventType } from "./eligibility";
 import { createHistory, currentDocument, pushHistory, redoHistory, undoHistory } from "./history";
 import {
@@ -102,6 +104,41 @@ export type CreateMemoryBookInput = {
 function asRole(value: string | null | undefined): UserRole | null {
   if (!value || !ROLES.has(value as UserRole)) return null;
   return value as UserRole;
+}
+
+function exportMirrorMode(policy: ReturnType<typeof readAccessPolicy>): "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION" {
+  if (policy.mode === "PUBLIC") return "PUBLIC";
+  if (policy.mode === "PASSWORD") return "PASSWORD";
+  if (policy.mode === "ADMISSION") return "ADMISSION";
+  return "FAMILY";
+}
+
+function registerExportMirror(input: {
+  bookId: string;
+  eventId: string;
+  eventType: string | null;
+  organizerId: string;
+  revisionId: string;
+  snapshot: MemoryBookPublishedSnapshot;
+  accessMode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION";
+}) {
+  const pdf = snapshotFromPublishedDocument(input.snapshot, { revisionId: input.revisionId });
+  memoryBookExports.publish(
+    {
+      id: input.bookId,
+      eventId: input.eventId,
+      eventType: input.eventType ?? "",
+      organizerId: input.organizerId,
+      title: input.snapshot.document.title,
+      publicId: input.snapshot.publicId,
+      publishedRevisionId: input.revisionId,
+      accessPolicyJson: { mode: input.accessMode },
+      format: input.snapshot.document.format,
+      widthMm: input.snapshot.document.widthMm,
+      heightMm: input.snapshot.document.heightMm,
+    },
+    pdf
+  );
 }
 
 function jsonValue(value: unknown): Prisma.InputJsonValue {
@@ -473,6 +510,9 @@ export const memoryBookService = {
         where: { id: book.id },
         data: { accessPolicyJson: jsonValue(policy) },
       });
+      if (memoryBookExports.getPublished(publicId)) {
+        memoryBookExports.updateAccess(publicId, { mode: exportMirrorMode(policy) });
+      }
       return draftView(await loadBook(publicId));
     }
 
@@ -524,7 +564,7 @@ export const memoryBookService = {
     const book = await loadBook(publicId);
     const event = await prisma.event.findUnique({
       where: { id: book.eventId },
-      select: { id: true, organizerId: true },
+      select: { id: true, organizerId: true, eventType: true },
     });
     if (!event) throw new MemoryBookError("Event not found", { status: 404, code: "EVENT_NOT_FOUND" });
     await assertCanEdit(event, viewer);
@@ -571,6 +611,15 @@ export const memoryBookService = {
       await tx.memoryBook.update({
         where: { id: book.id },
         data: { publishedRevisionId: revision.id, status: "PUBLISHED" },
+      });
+      registerExportMirror({
+        bookId: book.id,
+        eventId: event.id,
+        eventType: event.eventType,
+        organizerId: event.organizerId,
+        revisionId: revision.id,
+        snapshot,
+        accessMode: exportMirrorMode(readAccessPolicy(current.accessPolicyJson)),
       });
     });
     return memoryBookService.getForViewer(publicId, viewer, { view: "published" });

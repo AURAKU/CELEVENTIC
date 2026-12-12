@@ -109,6 +109,13 @@ export type MemoryBookBlock = {
   kind: string;
   text?: string;
   mediaId?: string;
+  /** Studio fields kept in the existing blocks JSON. No new columns. */
+  type?: string;
+  content?: string;
+  role?: string;
+  time?: string;
+  column?: number;
+  flowGroupId?: string;
 };
 
 export type MemoryBookPageState = {

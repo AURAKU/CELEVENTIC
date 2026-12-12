@@ -27,6 +27,16 @@ export {
   withNewIds,
 } from "@/lib/memorybook-templates/document";
 export {
+  accessPolicyOperation,
+  autosaveOperation,
+  clientReadingExperience,
+  memorybookDocumentUrl,
+  memorybookPublishUrl,
+  studioBookFromApi,
+} from "@/lib/memorybook-templates/persist";
+export type { StudioContribution } from "@/lib/memorybook-templates/persist";
+export { prefersDoublePage } from "@/lib/memorybook-templates/spread";
+export {
   MEDIA_LIMITS,
   MEMORYBOOK_API,
   checkMemoryFile,

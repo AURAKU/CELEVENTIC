@@ -34,9 +34,12 @@ export async function renderMemoryBookPdf(
   const snapshot = assertSnapshot(snapshotInput);
   const settings = exportProfileSettings(options.profile);
   const pdf = await PDFDocument.create();
-  const body = await pdf.embedFont(StandardFonts.TimesRoman);
-  const bold = await pdf.embedFont(StandardFonts.TimesRomanBold);
-  const italic = await pdf.embedFont(StandardFonts.TimesRomanItalic);
+  const sans = snapshot.typeface === "sans";
+  const body = await pdf.embedFont(sans ? StandardFonts.Helvetica : StandardFonts.TimesRoman);
+  const bold = await pdf.embedFont(sans ? StandardFonts.HelveticaBold : StandardFonts.TimesRomanBold);
+  const italic = await pdf.embedFont(sans ? StandardFonts.HelveticaOblique : StandardFonts.TimesRomanItalic);
+  const bodySize = pointSize(snapshot.bodySizePt, 12);
+  const headingSize = pointSize(snapshot.headingSizePt, 16);
   const imagePixels: Array<{ width: number; height: number }> = [];
   const pageSizes: Array<{ widthPt: number; heightPt: number }> = [];
   const clippedPageIds: string[] = [];
@@ -95,6 +98,8 @@ export async function renderMemoryBookPdf(
         body,
         bold,
         italic,
+        bodySize,
+        headingSize,
         imagePixels,
       });
     }
@@ -147,6 +152,8 @@ async function drawBlock(
     body: PDFFont;
     bold: PDFFont;
     italic: PDFFont;
+    bodySize: number;
+    headingSize: number;
     imagePixels: Array<{ width: number; height: number }>;
   }
 ): Promise<void> {
@@ -163,7 +170,7 @@ async function drawBlock(
   if (!text?.trim()) return;
   const color = colorOf(block.color, block.kind === "caption" ? MUTED : INK);
   const font = block.kind === "heading" ? ctx.bold : block.kind === "caption" ? ctx.italic : ctx.body;
-  const size = block.kind === "heading" ? 16 : block.kind === "caption" ? 10 : 12;
+  const size = block.kind === "heading" ? ctx.headingSize : block.kind === "caption" ? 10 : ctx.bodySize;
   drawLines(page, cursor, text, { x: ctx.x, maxWidth: ctx.maxWidth, font, size, color, floor: ctx.floor });
 }
 
@@ -370,6 +377,11 @@ function splitWide(word: string, font: PDFFont, size: number, maxWidth: number):
 function colorOf(hex: string | undefined, fallback: ReturnType<typeof rgb>) {
   const parsed = parseHexColor(hex);
   return parsed ? rgb(parsed.r, parsed.g, parsed.b) : fallback;
+}
+
+function pointSize(value: number | undefined, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(28, Math.max(9, value));
 }
 
 function isJpeg(bytes: Buffer): boolean {

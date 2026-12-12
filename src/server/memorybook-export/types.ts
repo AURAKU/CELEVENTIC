@@ -109,6 +109,10 @@ export type MemoryBookSnapshot = {
   heightMm: number;
   orientation: PageOrientation;
   marginMm: number;
+  /** Serif unless the published design uses the sans text face. */
+  typeface?: "serif" | "sans";
+  bodySizePt?: number;
+  headingSizePt?: number;
   pages: SnapshotPage[];
 };
 

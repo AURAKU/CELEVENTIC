@@ -10,6 +10,7 @@ export {
   parseAccessPolicy,
   verifyAccessSecret,
 } from "./access";
+export { snapshotFromPublishedDocument } from "./published-document";
 export { assertSnapshot, previewExport, resolvePageSizeMm, sealPublishedSnapshot, snapshotDigest } from "./snapshot";
 export { renderMemoryBookPdf } from "./pdf";
 export { mmToPt } from "./units";

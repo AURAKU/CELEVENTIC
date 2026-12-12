@@ -99,12 +99,28 @@ function parseBlocks(value: unknown): MemoryBookBlock[] {
   return value.map((item, index) => {
     const raw = asRecord(item);
     const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : `block-${index + 1}`;
-    const kind = typeof raw.kind === "string" && raw.kind.trim() ? raw.kind : "text";
+    const type = shortString(raw.type);
+    const kind = shortString(raw.kind) || type || "text";
+    const text = typeof raw.text === "string" ? raw.text : typeof raw.content === "string" ? raw.content : undefined;
     const block: MemoryBookBlock = { id, kind };
-    if (typeof raw.text === "string") block.text = raw.text;
-    if (typeof raw.mediaId === "string") block.mediaId = raw.mediaId;
+    if (text !== undefined) block.text = text;
+    if (type) block.type = type;
+    if (typeof raw.content === "string") block.content = raw.content;
+    else if (text !== undefined && type) block.content = text;
+    if (typeof raw.mediaId === "string" && raw.mediaId.trim()) block.mediaId = raw.mediaId;
+    const role = shortString(raw.role);
+    const time = shortString(raw.time);
+    const flowGroupId = shortString(raw.flowGroupId);
+    if (role) block.role = role;
+    if (time) block.time = time;
+    if (flowGroupId) block.flowGroupId = flowGroupId;
+    if (typeof raw.column === "number" && Number.isFinite(raw.column)) block.column = raw.column;
     return block;
   });
+}
+
+function shortString(value: unknown): string {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, 80) : "";
 }
 
 function parseLayout(value: unknown): Record<string, unknown> {

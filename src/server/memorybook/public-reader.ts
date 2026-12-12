@@ -1,6 +1,8 @@
+import { clientReadingExperience } from "@/lib/memorybook-templates/persist";
 import { getPublicUploadUrl } from "@/lib/uploads/file-storage";
 import { MemoryBookError } from "./contract";
 import type { MemoryBookView } from "./service";
+import { publishedTributeLines } from "./tribute-text";
 
 const BLOCK_TYPES = new Set([
   "heading",
@@ -24,12 +26,27 @@ export function publicMemoryMediaUrl(storageKey: string | null | undefined): str
   return getPublicUploadUrl(storageKey);
 }
 
-function readerBlock(block: { id: string; kind: string; text?: string; mediaId?: string }) {
+function readerBlock(block: {
+  id: string;
+  kind: string;
+  text?: string;
+  mediaId?: string;
+  type?: string;
+  content?: string;
+  role?: string;
+  time?: string;
+  column?: number;
+}) {
+  const named = block.type && BLOCK_TYPES.has(block.type) ? block.type : BLOCK_TYPES.has(block.kind) ? block.kind : "text";
+  const content = typeof block.content === "string" ? block.content : block.text;
   return {
     id: block.id,
-    type: BLOCK_TYPES.has(block.kind) ? block.kind : "text",
-    content: block.text,
+    type: named,
+    content,
     mediaId: block.mediaId,
+    ...(block.role ? { role: block.role } : {}),
+    ...(block.time ? { time: block.time } : {}),
+    ...(typeof block.column === "number" ? { column: block.column } : {}),
   };
 }
 
@@ -49,9 +66,12 @@ export function toPublicReaderBook(view: MemoryBookView) {
     format: view.format,
     widthMm: view.widthMm,
     heightMm: view.heightMm,
-    readingExperience: view.readingExperience,
+    readingExperience: clientReadingExperience(view.readingExperience),
     designTokensJson: view.designTokens,
-    accessPolicyJson: { slideshow: false, linkOnly: true },
+    accessPolicyJson: {
+      slideshow: Boolean(asFlag(view.designTokens).slideshow),
+      linkOnly: true,
+    },
     publishedRevisionId: view.publishedRevisionId,
     status: "PUBLISHED" as const,
     chapters: view.document.chapters.map((chapter) => ({
@@ -59,14 +79,7 @@ export function toPublicReaderBook(view: MemoryBookView) {
       title: chapter.title,
       sortOrder: chapter.sortOrder,
     })),
-    pages: view.document.pages.map((page) => ({
-      id: page.id,
-      chapterId: page.chapterId,
-      sortOrder: page.sortOrder,
-      pageType: page.pageType,
-      layoutJson: page.layoutJson,
-      blocksJson: page.blocksJson.map(readerBlock),
-    })),
+    pages: publicPages(view),
     media: view.media.map((item) => ({
       id: item.id,
       kind: item.kind,
@@ -76,4 +89,33 @@ export function toPublicReaderBook(view: MemoryBookView) {
       transcript: item.transcript,
     })),
   };
+}
+
+function publicPages(view: MemoryBookView) {
+  const ordered = [...view.document.pages].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)
+  );
+  const pages = ordered.map((page) => ({
+    id: page.id,
+    chapterId: page.chapterId,
+    sortOrder: page.sortOrder,
+    pageType: page.pageType,
+    layoutJson: page.layoutJson,
+    blocksJson: page.blocksJson.map(readerBlock),
+  }));
+  const tributes = publishedTributeLines(view.contributions).map((text, index) => ({
+    id: `published-tribute-${index + 1}`,
+    chapterId: null,
+    sortOrder: 0,
+    pageType: "FAMILY_TRIBUTE" as const,
+    layoutJson: {},
+    blocksJson: [{ id: `published-tribute-${index + 1}-text`, type: "text", content: text }],
+  }));
+  const back = pages.findIndex((page) => page.pageType === "BACK_COVER");
+  const combined = tributes.length === 0 ? pages : back < 0 ? [...pages, ...tributes] : [...pages.slice(0, back), ...tributes, ...pages.slice(back)];
+  return combined.map((page, index) => ({ ...page, sortOrder: index }));
+}
+
+function asFlag(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }

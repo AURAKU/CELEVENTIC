@@ -352,44 +352,57 @@ export function addChapter(doc: MemoryBookDocument, title: string): MemoryBookDo
 
 export function withNewIds(doc: MemoryBookDocument): MemoryBookDocument {
   const clone = structuredClone(doc);
-  const map = new Map<string, string>();
-  const assign = (id: string, prefix: string) => {
-    const next = newMemoryId(prefix);
-    map.set(id, next);
-    return next;
-  };
-  clone.chapters = clone.chapters.map((chapter) => ({ ...chapter, id: assign(chapter.id, "chapter") }));
-  clone.designTokensJson.masters = clone.designTokensJson.masters.map((master) => ({
-    ...master,
-    id: assign(master.id, "master"),
-  }));
-  clone.media = clone.media.map((media) => ({ ...media, id: assign(media.id, "media") }));
-  const flowIds = new Set<string>();
+  const chapters = new Map<string, string>();
+  const masters = new Map<string, string>();
+  const media = new Map<string, string>();
+  const flows = new Map<string, string>();
+  const pages = new Map<string, string>();
+  const fresh = (prefix: string) => newMemoryId(prefix);
+  clone.chapters = clone.chapters.map((chapter) => {
+    const id = fresh("chapter");
+    chapters.set(chapter.id, id);
+    return { ...chapter, id };
+  });
+  clone.designTokensJson.masters = clone.designTokensJson.masters.map((master) => {
+    const id = fresh("master");
+    masters.set(master.id, id);
+    return { ...master, id };
+  });
+  clone.media = clone.media.map((item) => {
+    const id = fresh("media");
+    media.set(item.id, id);
+    return { ...item, id };
+  });
   for (const page of clone.pages) {
     for (const block of page.blocksJson) {
-      if (block.flowGroupId) flowIds.add(block.flowGroupId);
+      if (block.flowGroupId && !flows.has(block.flowGroupId)) flows.set(block.flowGroupId, fresh("flow"));
     }
   }
-  for (const flowId of flowIds) assign(flowId, "flow");
-  clone.pages = clone.pages.map((page) => ({
-    ...page,
-    id: assign(page.id, "page"),
-    chapterId: page.chapterId ? (map.get(page.chapterId) ?? null) : null,
-    layoutJson: {
-      ...page.layoutJson,
-      masterPageId: page.layoutJson.masterPageId ? (map.get(page.layoutJson.masterPageId) ?? null) : null,
-    },
-    blocksJson: page.blocksJson.map((block) => ({
-      ...block,
-      id: assign(block.id, "block"),
-      mediaId: block.mediaId ? (map.get(block.mediaId) ?? block.mediaId) : undefined,
-      flowGroupId: block.flowGroupId ? (map.get(block.flowGroupId) ?? block.flowGroupId) : undefined,
-    })),
-  }));
+  clone.pages = clone.pages.map((page) => {
+    const id = fresh("page");
+    pages.set(page.id, id);
+    return {
+      ...page,
+      id,
+      chapterId: page.chapterId ? (chapters.get(page.chapterId) ?? null) : null,
+      layoutJson: {
+        ...page.layoutJson,
+        masterPageId: page.layoutJson.masterPageId ? (masters.get(page.layoutJson.masterPageId) ?? null) : null,
+      },
+      blocksJson: page.blocksJson.map((block) => ({
+        ...block,
+        id: fresh("block"),
+        mediaId: block.mediaId ? (media.get(block.mediaId) ?? block.mediaId) : undefined,
+        flowGroupId: block.flowGroupId ? (flows.get(block.flowGroupId) ?? block.flowGroupId) : undefined,
+      })),
+    };
+  });
   clone.designTokensJson.audioAssignments = clone.designTokensJson.audioAssignments.map((assignment) => ({
     ...assignment,
-    mediaId: map.get(assignment.mediaId) ?? assignment.mediaId,
-    targetId: assignment.targetId ? (map.get(assignment.targetId) ?? assignment.targetId) : null,
+    mediaId: media.get(assignment.mediaId) ?? assignment.mediaId,
+    targetId: assignment.targetId
+      ? (chapters.get(assignment.targetId) ?? pages.get(assignment.targetId) ?? assignment.targetId)
+      : null,
   }));
   const publicId = newMemoryId("mb");
   clone.publicId = publicId;
