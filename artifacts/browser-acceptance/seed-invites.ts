@@ -75,7 +75,9 @@ async function main() {
         eventType: "WEDDING",
         hostName: identity.hostName,
         venueName: identity.venueName,
-        startDate: new Date(Date.now() + 7 * 24 * 60 * 60_000),
+        // Door staff cannot admit before the gate opens (event start minus the
+        // 12-hour lead). Keep this celebration inside that open window.
+        startDate: new Date(Date.now() + 2 * 60 * 60_000),
         coverImageUrl: hero,
         status: "PUBLISHED",
         organizerId: organizer.id,

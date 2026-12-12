@@ -175,10 +175,10 @@ const manual = page.getByPlaceholder("4/6-digit code, token, or verify URL");
 await manual.waitFor({ state: "visible", timeout: 20000 });
 async function scanPass() {
   const dialog = page.getByRole("dialog");
-  if (await dialog.isVisible().catch(() => false)) {
-    const next = dialog.getByRole("button", { name: /Scan next guest|Dismiss/ });
-    if (await next.isVisible().catch(() => false)) await next.click();
-    await dialog.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  const nextGuest = page.getByRole("button", { name: /^Scan next guest$/i });
+  if (await nextGuest.isVisible().catch(() => false)) {
+    await nextGuest.click();
+    await nextGuest.waitFor({ state: "hidden", timeout: 8000 });
   }
   await manual.click();
   await manual.fill("");
@@ -195,11 +195,11 @@ async function scanPass() {
   );
   let apiNote = "";
   const onResponse = async (response) => {
-    if (!response.url().includes("/api/qr/check-in") || response.request().method() !== "POST") return;
+    if (!response.url().includes("/api/admission/admit") || response.request().method() !== "POST") return;
     const payload = await response.json().catch(() => ({}));
-    const status = payload?.data?.status ?? payload?.status ?? "";
-    const feedback = payload?.data?.feedback ?? payload?.feedback ?? "";
-    apiNote = `${status} ${feedback}`;
+    const outcome = payload?.data?.decision?.outcome ?? "";
+    const reason = payload?.data?.decision?.reason ?? "";
+    if (outcome) apiNote = `${outcome} ${reason}`;
   };
   page.on("response", onResponse);
   try {
@@ -211,8 +211,9 @@ async function scanPass() {
     else if (await confirmNow.isVisible().catch(() => false)) await confirmNow.click();
     const headline = dialog.getByText(/Guest admitted|guests admitted|Already admitted|Admission denied|Needs review|Attention required/);
     await headline.first().waitFor({ state: "visible", timeout: 20000 });
+    await page.waitForTimeout(300);
     const visible = (await headline.first().innerText()).replace(/\s+/g, " ").trim();
-    if (/already_checked_in|already admitted/i.test(apiNote)) return "Already admitted";
+    if (/ALREADY_ADMITTED|DUPLICATE_BLOCKED/i.test(apiNote)) return "Already admitted";
     return visible;
   } finally {
     page.off("response", onResponse);
@@ -253,6 +254,7 @@ console.log(`upload ${report.upload}`);
 
 const thanks = await page.goto(base + first.thankYouPath, { waitUntil: "domcontentloaded", timeout: 90000 });
 await dismissCookie();
+await page.getByText(/^Loading/i).waitFor({ state: "hidden", timeout: 20000 }).catch(() => {});
 const thanksBody = await page.locator("body").innerText({ timeout: 15000 }).catch(() => "");
 report.thankYou = `http=${thanks?.status() ?? 0} text=${thanksBody.trim().length > 20}`;
 console.log(`thanks ${report.thankYou}`);
