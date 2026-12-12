@@ -74,6 +74,18 @@ interface TicketStats {
   netSales?: number;
   issuanceAllowance?: number | null;
   fees?: null;
+  commandCenter?: {
+    discounts: number;
+    refundRequiredCases: number;
+    issuedAdmissions: number;
+    remainingInventory: number | null;
+    activeReservations: number;
+    checkedInGuests: number;
+    attendanceRate: number | null;
+    successfulCollections: number;
+    merchantBalance: null;
+    pendingSettlement: null;
+  };
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
 
@@ -397,8 +409,51 @@ export function TicketingStudioClient() {
                 <CardContent className="p-4">
                   <p className="text-xs text-slate-500 uppercase tracking-wide">Pending</p>
                   <p className="text-2xl font-bold text-amber-600">{stats.pendingOrders}</p>
+                  {stats.commandCenter ? (
+                    <p className="text-[11px] text-slate-500">
+                      {stats.commandCenter.activeReservations} active reservation
+                      {stats.commandCenter.activeReservations === 1 ? "" : "s"}
+                    </p>
+                  ) : null}
                 </CardContent>
               </Card>
+              {stats.commandCenter ? (
+                <>
+                  <Card>
+                    <CardContent className="p-4">
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">Admitted</p>
+                      <p className="text-2xl font-bold">{stats.commandCenter.checkedInGuests}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {stats.commandCenter.issuedAdmissions} issued
+                        {stats.commandCenter.attendanceRate == null
+                          ? ""
+                          : ` · ${Math.round(stats.commandCenter.attendanceRate * 100)}% of issued`}
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">Refund review</p>
+                      <p className="text-2xl font-bold">{stats.commandCenter.refundRequiredCases}</p>
+                      <p className="text-[11px] text-slate-500">
+                        Discounts {formatCurrency(stats.commandCenter.discounts)} · collected{" "}
+                        {formatCurrency(stats.commandCenter.successfulCollections)}
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">Inventory left</p>
+                      <p className="text-2xl font-bold">
+                        {stats.commandCenter.remainingInventory == null ? "Open" : stats.commandCenter.remainingInventory}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Merchant balance and settlement are not calculated here.
+                      </p>
+                    </CardContent>
+                  </Card>
+                </>
+              ) : null}
             </div>
           )}
 

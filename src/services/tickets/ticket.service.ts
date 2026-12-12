@@ -24,6 +24,7 @@ import {
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
+import { buildTicketCommandCenter, discountFromChargedPrice } from "@/lib/tickets/command-center";
 import {
   assertUnusedIssuedCredentials,
   issueOrderCredentials,
@@ -281,6 +282,102 @@ export class TicketService {
     const totalSold = tickets.reduce((sum, t) => sum + t.soldCount, 0);
     const grossSales = Number(revenue._sum.totalAmount ?? 0);
     const refundedSales = Number(refunded._sum.totalAmount ?? 0);
+    const now = new Date();
+    const ttlMs = ticketReservationTtlMs();
+    const [paidRows, pendingRows, collections, refundReviews, credentialLogs, admittedScans, gateGroups] =
+      await Promise.all([
+        prisma.ticketOrder.findMany({
+          where: { eventId, status: "PAID" },
+          select: {
+            quantity: true,
+            totalAmount: true,
+            createdAt: true,
+            ticket: { select: { price: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 500,
+        }),
+        prisma.ticketOrder.findMany({
+          where: { eventId, status: "PENDING" },
+          select: { totalAmount: true, createdAt: true },
+          take: 500,
+        }),
+        prisma.payment.aggregate({
+          where: { status: "SUCCESSFUL", ticketOrder: { eventId } },
+          _sum: { amount: true },
+        }),
+        prisma.paymentLog.count({
+          where: { action: "TICKET_RECONCILIATION", payment: { ticketOrder: { eventId } } },
+        }),
+        prisma.eventActivityLog.findMany({
+          where: { eventId, action: "ticket.credential", entity: "QrCode" },
+          select: { entityId: true },
+          distinct: ["entityId"],
+          take: 2000,
+        }),
+        prisma.qrScan.findMany({
+          where: { eventId, result: "VALID", qrCode: { type: "ticket" } },
+          select: { qrCodeId: true },
+          distinct: ["qrCodeId"],
+          take: 2000,
+        }),
+        prisma.qrScan.groupBy({
+          by: ["gate"],
+          where: { eventId },
+          _count: { _all: true },
+        }),
+      ]);
+    const credentialIds = credentialLogs
+      .map((row) => row.entityId)
+      .filter((id): id is string => Boolean(id));
+    const issuedAdmissions =
+      credentialIds.length === 0
+        ? 0
+        : await prisma.qrCode.count({ where: { id: { in: credentialIds }, isRevoked: false } });
+    const discountAmount = paidRows.reduce(
+      (sum, row) => sum + discountFromChargedPrice(Number(row.ticket.price), row.quantity, Number(row.totalAmount)),
+      0
+    );
+    const salesByDay = new Map<string, { amount: number; orders: number }>();
+    for (const row of paidRows) {
+      const day = row.createdAt.toISOString().slice(0, 10);
+      const current = salesByDay.get(day) ?? { amount: 0, orders: 0 };
+      current.amount += Number(row.totalAmount);
+      current.orders += 1;
+      salesByDay.set(day, current);
+    }
+    const activeReservations = pendingRows.filter(
+      (row) => !isPendingReservationExpired(row.createdAt, now, ttlMs)
+    ).length;
+    const commandCenter = buildTicketCommandCenter({
+      grossSales,
+      refundedSales,
+      discountAmount,
+      pendingPaymentAmount: pendingRows.reduce((sum, row) => sum + Number(row.totalAmount), 0),
+      pendingPaymentCount: pendingOrders,
+      successfulCollections: Number(collections._sum.amount ?? 0),
+      refundRequiredCases: refundReviews,
+      issuedAdmissions,
+      activeReservations,
+      checkedInGuests: admittedScans.filter((row) => row.qrCodeId).length,
+      classPerformance: tickets.map((ticket) => ({
+        name: ticket.name,
+        offerClass: ticket.offerClass,
+        sold: ticket.soldCount,
+        capacity: ticket.maxQuantity,
+        remaining: ticket.maxQuantity == null ? null : Math.max(0, ticket.maxQuantity - ticket.soldCount),
+      })),
+      salesOverTime: [...salesByDay.entries()].map(([day, value]) => ({ day, ...value })),
+      gateActivity: gateGroups
+        .map((row) => ({
+          gate: row.gate ?? "unspecified",
+          scans: row._count._all,
+        }))
+        .sort((left, right) => right.scans - left.scans)
+        .slice(0, 20),
+      directOrders: paidOrders,
+      issuedAdmissionsComplete: credentialLogs.length < 2000,
+    });
 
     return {
       ticketTypes: tickets.length,
@@ -292,9 +389,10 @@ export class TicketService {
       revenueGhs: grossSales,
       grossSales,
       refundedSales,
-      netSales: grossSales - refundedSales,
+      netSales: commandCenter.netSales,
       issuanceAllowance: eventPackage?.package?.ticketLimit ?? null,
       fees: null,
+      commandCenter,
       tickets: tickets.map((t) => ({
         id: t.id,
         name: t.name,
