@@ -75,13 +75,21 @@ export function createPrismaCeleFindDeviceRepository(): CeleFindDeviceRepository
       return row ? toRecord(row) : null;
     },
 
-    async listActive(ownerUserId): Promise<CeleFindDeviceRecord[]> {
+    async listActive(ownerUserId, query): Promise<CeleFindDeviceRecord[]> {
       const rows = await prisma.celeFindDevice.findMany({
         where: { ownerUserId, status: "ACTIVE" },
         orderBy: { updatedAt: "desc" },
+        skip: query.skip,
+        take: query.take,
         select: DEVICE_SELECT,
       });
       return rows.map(toRecord);
+    },
+
+    async countActive(ownerUserId): Promise<number> {
+      return prisma.celeFindDevice.count({
+        where: { ownerUserId, status: "ACTIVE" },
+      });
     },
 
     async setRemoved(id, updatedAt): Promise<CeleFindDeviceRecord> {

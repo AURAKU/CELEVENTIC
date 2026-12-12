@@ -4,6 +4,7 @@
  * It does not store or invent a location. Tracking requests write nothing.
  */
 
+import { clampPage } from "@/lib/pagination";
 import {
   CELEFIND_DEVICE_CLASSES,
   celefindLocationReading,
@@ -12,6 +13,8 @@ import {
 } from "@/lib/ecosystem/celefind-devices";
 
 export const CELEFIND_DEVICE_STATUSES = ["ACTIVE", "REMOVED"] as const;
+/** Active CeleFind devices shown at once. Removed devices stay out of this list. */
+export const CELEFIND_DEVICE_PAGE_SIZE = 20;
 export type CeleFindDeviceStatus = (typeof CELEFIND_DEVICE_STATUSES)[number];
 
 export const CELEFIND_DEVICE_STORED_FIELDS = [
@@ -52,7 +55,8 @@ export type CeleFindDeviceView = CeleFindDeviceRecord & {
 export interface CeleFindDeviceRepository {
   create(input: Omit<CeleFindDeviceRecord, "id">): Promise<CeleFindDeviceRecord>;
   findById(id: string): Promise<CeleFindDeviceRecord | null>;
-  listActive(ownerUserId: string): Promise<CeleFindDeviceRecord[]>;
+  listActive(ownerUserId: string, query: { skip: number; take: number }): Promise<CeleFindDeviceRecord[]>;
+  countActive(ownerUserId: string): Promise<number>;
   setRemoved(id: string, updatedAt: string): Promise<CeleFindDeviceRecord>;
   setOwner(id: string, ownerUserId: string, updatedAt: string): Promise<CeleFindDeviceRecord>;
 }
@@ -62,6 +66,10 @@ export type CeleFindDeviceList = {
   liveTracking: false;
   locationStored: false;
   devices: CeleFindDeviceView[];
+  page: number;
+  pages: number;
+  total: number;
+  limit: number;
   classes: Record<CeleFindDeviceClassId, ReturnType<typeof celefindLocationReading>>;
 };
 
@@ -180,16 +188,29 @@ function textId(value: unknown): string | null {
 
 export async function listCeleFindDevices(
   ownerUserId: string,
-  repo: CeleFindDeviceRepository
+  repo: CeleFindDeviceRepository,
+  input?: { page?: number | string | null }
 ): Promise<CeleFindDeviceList> {
   const actor = requireActor(ownerUserId);
-  const rows = await repo.listActive(actor);
+  const total = Math.max(0, await repo.countActive(actor));
+  const limit = CELEFIND_DEVICE_PAGE_SIZE;
+  const pages = total === 0 ? 1 : Math.ceil(total / limit);
+  const requested =
+    typeof input?.page === "string" && input.page.trim()
+      ? clampPage(Number.parseInt(input.page, 10))
+      : clampPage(typeof input?.page === "number" ? input.page : 1);
+  const page = Math.min(requested, pages);
+  const rows = await repo.listActive(actor, { skip: (page - 1) * limit, take: limit });
   return {
     httpStatus: 200,
     ...honesty(),
     devices: rows
       .filter((row) => row.ownerUserId === actor && row.status === "ACTIVE")
       .map(toView),
+    page,
+    pages,
+    total,
+    limit,
     classes: classReadings(),
   };
 }

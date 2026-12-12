@@ -7,6 +7,7 @@ import {
 } from "@/lib/ecosystem/celefind-devices";
 import { celefindCopy } from "@/lib/ecosystem/celefind";
 import {
+  CELEFIND_DEVICE_PAGE_SIZE,
   CELEFIND_DEVICE_STORED_FIELDS,
   CELEFIND_UNAVAILABLE_REQUESTS,
   deviceActorId,
@@ -56,8 +57,15 @@ function memoryRepo(): CeleFindDeviceRepository & {
     async findById(id) {
       return devices.find((device) => device.id === id) ?? null;
     },
-    async listActive(ownerUserId) {
-      return devices.filter((device) => device.ownerUserId === ownerUserId);
+    async countActive(ownerUserId) {
+      return devices.filter((device) => device.ownerUserId === ownerUserId && device.status === "ACTIVE").length;
+    },
+    async listActive(ownerUserId, query) {
+      return devices
+        .filter((device) => device.ownerUserId === ownerUserId && device.status === "ACTIVE")
+        .slice()
+        .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
+        .slice(query.skip, query.skip + query.take);
     },
     async setRemoved(id, updatedAt) {
       writes += 1;
@@ -184,6 +192,46 @@ describe("CeleFind device records", () => {
     const empty = await listCeleFindDevices("owner_3", repo);
     assert.equal(empty.devices.length, 0);
     assert.equal(Object.keys(empty.classes).length, CELEFIND_DEVICE_CLASSES.length);
+  });
+
+  it("returns one page of active devices and clamps a page past the end", async () => {
+    const repo = memoryRepo();
+    let tick = 0;
+    const total = CELEFIND_DEVICE_PAGE_SIZE + 1;
+    for (let index = 0; index < total; index += 1) {
+      const registered = await registerCeleFindDevice(
+        { ownerUserId: "owner_1", deviceClass: "CELEYOU_STANDARD", displayName: `Device ${index}` },
+        repo,
+        () => new Date(Date.UTC(2026, 0, 1, 0, tick++))
+      );
+      assert.equal(registered.httpStatus, 200);
+      assert.equal(registered.device?.location.available, false);
+      assert.equal(registered.device?.location.latitude, null);
+    }
+
+    const first = await listCeleFindDevices("owner_1", repo, { page: 1 });
+    assert.equal(first.total, total);
+    assert.equal(first.pages, 2);
+    assert.equal(first.page, 1);
+    assert.equal(first.limit, CELEFIND_DEVICE_PAGE_SIZE);
+    assert.equal(first.devices.length, CELEFIND_DEVICE_PAGE_SIZE);
+    assert.equal(first.devices[0]?.displayName, `Device ${total - 1}`);
+    assert.equal(first.liveTracking, false);
+    assert.equal(first.locationStored, false);
+    assert.equal(first.devices[0]?.location.latitude, null);
+    assert.equal(first.devices[0]?.location.longitude, null);
+
+    const last = await listCeleFindDevices("owner_1", repo, { page: "99" });
+    assert.equal(last.page, 2);
+    assert.equal(last.devices.length, 1);
+    assert.equal(last.devices[0]?.displayName, "Device 0");
+    assert.equal(last.locationStored, false);
+
+    const empty = await listCeleFindDevices("owner_2", repo, { page: 3 });
+    assert.equal(empty.total, 0);
+    assert.equal(empty.page, 1);
+    assert.equal(empty.pages, 1);
+    assert.equal(empty.devices.length, 0);
   });
 
   it("removes an owned device from the active list and does not invent a location", async () => {

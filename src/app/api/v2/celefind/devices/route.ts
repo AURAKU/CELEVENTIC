@@ -6,11 +6,13 @@ import { deviceJson, readDeviceBody, requireCeleFindDeviceOwner } from "./guard"
 export const dynamic = "force-dynamic";
 
 /** The signed-in owner's ACTIVE devices. Each class reading is unavailable. */
-export async function GET() {
+export async function GET(req: Request) {
   const actor = await requireCeleFindDeviceOwner();
   if (!actor.ok) return actor.response;
 
-  const data = await listCeleFindDevices(actor.ownerUserId, createPrismaCeleFindDeviceRepository());
+  const data = await listCeleFindDevices(actor.ownerUserId, createPrismaCeleFindDeviceRepository(), {
+    page: new URL(req.url).searchParams.get("page"),
+  });
   return NextResponse.json({ success: true, data });
 }
 

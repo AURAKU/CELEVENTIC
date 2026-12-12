@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { CeleFindDevicesPanel } from "@/components/ecosystem/celefind-devices-panel";
@@ -21,11 +22,16 @@ export const dynamic = "force-dynamic";
  * CeleFind dashboard. Shows capability facts for a standard passive card.
  * It does not read a device location or mark a tracking network as available.
  */
-export default async function CeleFindPage() {
+export default async function CeleFindPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const session = await getSession();
   if (!session?.user?.id) {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent("/dashboard/celefind")}`);
   }
+  const { page: requestedPage } = await searchParams;
 
   const { locale } = await getSafeServerI18nState();
   const preview = isEcosystemFeatureEnabled("celefindPreview");
@@ -34,7 +40,9 @@ export default async function CeleFindPage() {
     session.user.id,
     createPrismaCeleFindRecoveryRepository()
   );
-  const devices = await listCeleFindDevices(session.user.id, createPrismaCeleFindDeviceRepository());
+  const devices = await listCeleFindDevices(session.user.id, createPrismaCeleFindDeviceRepository(), {
+    page: requestedPage,
+  });
   const deviceItems = devices.devices.map((device) => {
     const known = CELEFIND_DEVICE_CLASSES.find((item) => item.id === device.deviceClass);
     return {
@@ -127,9 +135,30 @@ export default async function CeleFindPage() {
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
           {celefindCopy("passiveNotTracker", locale)}
         </p>
-        {devices.devices.length === 0 ? (
+        {devices.total === 0 ? (
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
             {celefindCopy("devicesEmpty", locale)}
+          </p>
+        ) : devices.devices.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+            {celefindCopy("devicesPageEmpty", locale)}
+          </p>
+        ) : null}
+        {devices.pages > 1 ? (
+          <p className="mt-3 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+            <span>
+              Page {devices.page} of {devices.pages}
+            </span>
+            {devices.page > 1 ? (
+              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?page=${devices.page - 1}`}>
+                Previous
+              </Link>
+            ) : null}
+            {devices.page < devices.pages ? (
+              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?page=${devices.page + 1}`}>
+                Next
+              </Link>
+            ) : null}
           </p>
         ) : null}
         <CeleFindDevicesPanel
