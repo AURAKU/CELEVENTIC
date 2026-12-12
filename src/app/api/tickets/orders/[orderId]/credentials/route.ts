@@ -41,6 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
           city: true,
           hostName: true,
           contactPhone: true,
+          coverImageUrl: true,
         },
       },
     },
@@ -71,6 +72,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
       ticketName: order.ticket.name,
       organizerName: order.event.hostName,
       organizerPhone: order.event.contactPhone,
+      coverImageUrl: order.event.coverImageUrl,
       pendingIssuance: credentials.length === 0,
       credentials: credentials.map((credential) => ({
         serial: credential.serial,

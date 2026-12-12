@@ -60,6 +60,16 @@ export function redactTicketDeliverySecrets(text: string, secrets: string[]): st
   return secrets.filter(Boolean).reduce((current, secret) => current.split(secret).join("[redacted]"), text);
 }
 
+/** Share text names the ticket. It never carries a retrieval key or an admission token. */
+export function ticketShareText(input: { eventTitle: string; serial: string; holderName?: string }): string {
+  const who = input.holderName?.trim();
+  return [
+    who ? `${who} — ${input.eventTitle}` : input.eventTitle,
+    `Ticket ${input.serial}`,
+    "Show the admission QR at the gate.",
+  ].join("\n");
+}
+
 export function ticketDeliveryBody(input: TicketDeliveryInput): string {
   const link = ticketRetrievalUrl(input.appOrigin, input.orderId, input.retrievalKey);
   return [

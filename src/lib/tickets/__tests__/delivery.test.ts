@@ -4,6 +4,7 @@ import {
   createTicketDeliveryStore,
   deliverTicketMessage,
   recoverFailedTicketDelivery,
+  ticketShareText,
   TICKET_DELIVERY_CHANNELS,
 } from "../delivery";
 
@@ -49,6 +50,17 @@ test("a failed delivery stays recoverable and stops after three attempts", () =>
   const recovered = deliverTicketMessage(store, { ...input, channel: "sms" }, () => "ok");
   assert.equal(recovered.record.status, "sent");
   assert.equal(recovered.record.attempts, 1);
+});
+
+test("a shared ticket names the serial and leaves out the retrieval key", () => {
+  const text = ticketShareText({
+    eventTitle: "Harbour Lights",
+    serial: "CV-AB12-CD34",
+    holderName: "Ama Boateng",
+  });
+  assert.match(text, /CV-AB12-CD34/);
+  assert.equal(text.includes("key="), false);
+  assert.equal(text.includes("secret"), false);
 });
 
 test("every channel can be addressed without putting a QR token in the log", () => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ticketShareText } from "@/lib/tickets/delivery";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ type TicketPresentation = {
   ticketName?: string;
   organizerName?: string;
   organizerPhone?: string | null;
+  coverImageUrl?: string | null;
 };
 
 export default function GuestTicketRetrievePage() {
@@ -118,7 +120,11 @@ export default function GuestTicketRetrievePage() {
               {credentials.length > 0 && presentation ? (
                 <ul className="mt-6 space-y-4">
                   {credentials.map((row, index) => (
-                    <li key={row.serial} className="rounded-xl border border-slate-200 p-4">
+                    <li key={row.serial} className="overflow-hidden rounded-xl border border-slate-200">
+                      {presentation.coverImageUrl ? (
+                        <img src={presentation.coverImageUrl} alt="" className="h-28 w-full object-cover" />
+                      ) : null}
+                      <div className="p-4">
                       <p className="text-xs font-semibold uppercase tracking-wide text-[#0B8A83]">
                         Ticket {index + 1} of {credentials.length}
                       </p>
@@ -148,15 +154,31 @@ export default function GuestTicketRetrievePage() {
                         {presentation.organizerName}
                         {presentation.organizerPhone ? ` · ${presentation.organizerPhone}` : ""}
                       </p>
-                      {row.dataUrl ? (
-                        <a
-                          className="mt-3 inline-block text-sm font-medium text-[#0B8A83]"
-                          href={row.dataUrl}
-                          download={`${row.serial}.png`}
+                      <div className="mt-3 flex gap-3 text-sm font-medium text-[#0B8A83]">
+                        {row.dataUrl ? (
+                          <a href={row.dataUrl} download={`${row.serial}.png`}>
+                            Download this ticket
+                          </a>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const text = ticketShareText({
+                              eventTitle: presentation.eventTitle ?? "Ticket",
+                              serial: row.serial,
+                              holderName: presentation.holderName,
+                            });
+                            if (navigator.share) {
+                              void navigator.share({ title: presentation.eventTitle, text }).catch(() => undefined);
+                              return;
+                            }
+                            void navigator.clipboard?.writeText(text);
+                          }}
                         >
-                          Download this ticket
-                        </a>
-                      ) : null}
+                          Share this ticket
+                        </button>
+                      </div>
+                      </div>
                     </li>
                   ))}
                 </ul>
