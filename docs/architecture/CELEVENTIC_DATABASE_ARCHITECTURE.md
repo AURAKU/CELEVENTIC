@@ -24,7 +24,7 @@ There is **one** Prisma schema. Development and production are not split into di
 ## Production configuration (from deploy scripts, not a live SSH session)
 
 - `scripts/deploy-production-sqlite.sh` and `scripts/deploy-vps.sh` default `DB_PATH=prisma/production.db` on `/var/www/CELEVENTIC`.
-- Those scripts snapshot SQLite before migrate/replace and restore that file on failure.
+- Those scripts snapshot SQLite before migrate/replace. On failure they leave the live database in place and keep that snapshot as a reference copy.
 - They never call `prisma db push` in the happy path. They refuse `pm2 restart all`.
 - This session did **not** open the live VPS, print production secrets, or run production migrations.
 
