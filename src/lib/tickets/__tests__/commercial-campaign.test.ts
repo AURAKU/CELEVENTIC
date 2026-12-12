@@ -10,6 +10,7 @@ import {
   publicSalesAccess,
   readCommercialPolicy,
   ticketSerial,
+  transfersAllowed,
   writeCommercialPolicy,
 } from "../commercial-campaign";
 
@@ -127,4 +128,13 @@ test("refunded, revoked, and complimentary credentials follow one rule", () => {
   assert.deepEqual(credentialEffect("revoked"), { countsAsIssued: false, admits: false });
   assert.deepEqual(credentialEffect("cancelled"), { countsAsIssued: false, admits: false });
   assert.equal(publicAvailability({ remaining: 4, manualSoldOut: true, inventoryState: "ON_SALE" }).availability, "sold_out");
+});
+
+test("transfers stay allowed until the organizer turns them off", () => {
+  assert.equal(transfersAllowed("{}"), true);
+  assert.equal(transfersAllowed(null), true);
+  const closed = writeCommercialPolicy("{}", { transfersEnabled: false });
+  assert.equal(transfersAllowed(closed), false);
+  const opened = writeCommercialPolicy(closed, { transfersEnabled: true });
+  assert.equal(transfersAllowed(opened), true);
 });

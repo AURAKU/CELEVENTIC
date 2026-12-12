@@ -23,7 +23,7 @@ import {
 } from "@/lib/tickets/lifecycle";
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
-import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
+import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy, transfersAllowed } from "@/lib/tickets/commercial-campaign";
 import { buildTicketCommandCenter, discountFromChargedPrice } from "@/lib/tickets/command-center";
 import {
   assertUnusedIssuedCredentials,
@@ -711,8 +711,14 @@ export class TicketService {
     const name = next.buyerName.trim();
     if (name.length < 2) throw new Error("New ticket holder name is required");
     return prisma.$transaction(async (tx) => {
-      const order = await tx.ticketOrder.findUnique({ where: { id: orderId } });
+      const order = await tx.ticketOrder.findUnique({
+        where: { id: orderId },
+        include: { ticket: { select: { eligibilityJson: true } } },
+      });
       if (!order) throw new Error("Order not found");
+      if (!transfersAllowed(order.ticket.eligibilityJson)) {
+        throw new Error("The organizer has not allowed transfers for this ticket");
+      }
       if (!canTransferTicketOrder(order.status)) {
         throw new Error("Only paid unused tickets can be transferred");
       }

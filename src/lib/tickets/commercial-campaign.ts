@@ -13,6 +13,8 @@ export interface CommercialPolicy {
   sessionCapacity: number | null;
   perCustomerLimit: number | null;
   issuanceEntitled: boolean;
+  /** Null means the organizer has not set a rule, so existing tickets stay transferable. */
+  transfersEnabled: boolean | null;
 }
 
 export interface CapacitySnapshot {
@@ -38,6 +40,7 @@ const EMPTY_POLICY: CommercialPolicy = {
   sessionCapacity: null,
   perCustomerLimit: null,
   issuanceEntitled: false,
+  transfersEnabled: null,
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -60,6 +63,8 @@ export function readCommercialPolicy(raw: string | null | undefined): Commercial
       sessionCapacity: optionalPositive(commercial.sessionCapacity),
       perCustomerLimit: optionalPositive(commercial.perCustomerLimit),
       issuanceEntitled: commercial.issuanceEntitled === true,
+      transfersEnabled:
+        commercial.transfersEnabled === true ? true : commercial.transfersEnabled === false ? false : null,
     };
   } catch {
     return { ...EMPTY_POLICY };
@@ -85,8 +90,15 @@ export function writeCommercialPolicy(
     ...(next.sessionCapacity ? { sessionCapacity: next.sessionCapacity } : {}),
     ...(next.perCustomerLimit ? { perCustomerLimit: next.perCustomerLimit } : {}),
     ...(next.issuanceEntitled ? { issuanceEntitled: true } : {}),
+    ...(next.transfersEnabled === false ? { transfersEnabled: false } : {}),
+    ...(next.transfersEnabled === true ? { transfersEnabled: true } : {}),
   };
   return JSON.stringify(root);
+}
+
+/** Absent policy stays transferable. Only an explicit false blocks a transfer. */
+export function transfersAllowed(raw: string | null | undefined): boolean {
+  return readCommercialPolicy(raw).transfersEnabled !== false;
 }
 
 export function assertCommercialCapacity(snapshot: CapacitySnapshot): void {
