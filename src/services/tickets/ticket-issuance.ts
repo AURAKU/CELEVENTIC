@@ -14,6 +14,8 @@ export interface IssuedTicketCredential {
   qrCodeId: string;
   serial: string;
   dataUrl?: string;
+  /** True when this credential already has a valid scan. Sibling credentials stay unaffected. */
+  admitted?: boolean;
 }
 
 export function newRetrievalKey(): string {
@@ -77,10 +79,16 @@ async function renderCredentials(
   listed: Array<{ qrCodeId: string; serial: string }>
 ): Promise<IssuedTicketCredential[]> {
   if (listed.length === 0) return [];
+  const ids = listed.map((item) => item.qrCodeId);
   const rows = await prisma.qrCode.findMany({
-    where: { id: { in: listed.map((item) => item.qrCodeId) }, eventId },
+    where: { id: { in: ids }, eventId },
     select: { id: true, token: true, isRevoked: true },
   });
+  const admitted = await prisma.qrScan.findMany({
+    where: { qrCodeId: { in: ids }, result: "VALID" },
+    select: { qrCodeId: true },
+  });
+  const admittedIds = new Set(admitted.map((scan) => scan.qrCodeId).filter((id): id is string => Boolean(id)));
   const byId = new Map(rows.map((row) => [row.id, row]));
   const rendered: IssuedTicketCredential[] = [];
   for (const item of listed) {
@@ -89,6 +97,7 @@ async function renderCredentials(
     rendered.push({
       qrCodeId: row.id,
       serial: item.serial,
+      admitted: admittedIds.has(row.id),
       dataUrl: await qrService.generateBrandedVerifyQr(eventId, row.token),
     });
   }

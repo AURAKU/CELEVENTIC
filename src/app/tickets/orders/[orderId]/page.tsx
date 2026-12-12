@@ -107,7 +107,12 @@ export default async function TicketOrderExperiencePage({
                   {credential.dataUrl ? (
                     <img src={credential.dataUrl} alt="" width={72} height={72} className="rounded bg-white p-1" />
                   ) : null}
-                  <span className="font-mono text-sm">{credential.serial}</span>
+                  <span className="font-mono text-sm">
+                    {credential.serial}
+                    <span className="mt-1 block text-xs text-violet-200">
+                      {credential.admitted ? "Admitted" : "Ready for admission"}
+                    </span>
+                  </span>
                 </li>
               ))}
             </ul>

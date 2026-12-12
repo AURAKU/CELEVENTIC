@@ -9,7 +9,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-type CredentialRow = { serial: string; dataUrl?: string };
+type CredentialRow = { serial: string; dataUrl?: string; admitted?: boolean };
+type TicketPresentation = {
+  orderId?: string;
+  status?: string;
+  holderName?: string;
+  eventTitle?: string;
+  startsAt?: string;
+  venue?: string;
+  ticketClass?: string;
+  ticketName?: string;
+  organizerName?: string;
+  organizerPhone?: string | null;
+};
 
 export default function GuestTicketRetrievePage() {
   const [orderId, setOrderId] = useState("");
@@ -18,6 +30,7 @@ export default function GuestTicketRetrievePage() {
   const [error, setError] = useState("");
   const [credentials, setCredentials] = useState<CredentialRow[]>([]);
   const [status, setStatus] = useState("");
+  const [presentation, setPresentation] = useState<TicketPresentation | null>(null);
 
   async function retrieve(e: React.FormEvent) {
     e.preventDefault();
@@ -25,6 +38,7 @@ export default function GuestTicketRetrievePage() {
     setError("");
     setCredentials([]);
     setStatus("");
+    setPresentation(null);
     const response = await fetch(
       `/api/tickets/orders/${encodeURIComponent(orderId.trim())}/credentials?key=${encodeURIComponent(key.trim())}`
     );
@@ -35,6 +49,7 @@ export default function GuestTicketRetrievePage() {
       return;
     }
     setStatus(data.data?.status ?? "");
+    setPresentation(data.data ?? null);
     setCredentials(data.data?.credentials ?? []);
     setLoading(false);
   }
@@ -81,14 +96,48 @@ export default function GuestTicketRetrievePage() {
                   {loading ? "Loading…" : "Show my tickets"}
                 </Button>
               </form>
-              {credentials.length > 0 ? (
-                <ul className="mt-6 space-y-3">
-                  {credentials.map((row) => (
-                    <li key={row.serial} className="flex items-center gap-3 rounded-lg border p-3">
+              {credentials.length > 0 && presentation ? (
+                <ul className="mt-6 space-y-4">
+                  {credentials.map((row, index) => (
+                    <li key={row.serial} className="rounded-xl border border-slate-200 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#0B8A83]">
+                        Ticket {index + 1} of {credentials.length}
+                      </p>
+                      <h2 className="mt-1 text-lg font-semibold">{presentation.eventTitle}</h2>
+                      <p className="text-sm text-slate-600">
+                        {presentation.ticketName} · {presentation.ticketClass}
+                      </p>
+                      <p className="mt-2 text-sm">{presentation.holderName}</p>
+                      <p className="text-sm text-slate-600">
+                        {presentation.startsAt ? new Date(presentation.startsAt).toLocaleString() : ""}
+                        {presentation.venue ? ` · ${presentation.venue}` : ""}
+                      </p>
+                      <div className="mt-3 flex items-center gap-3">
+                        {row.dataUrl ? (
+                          <img src={row.dataUrl} alt="" width={96} height={96} className="rounded bg-white p-1" />
+                        ) : null}
+                        <div>
+                          <p className="font-mono text-sm">{row.serial}</p>
+                          <p className="text-sm">{row.admitted ? "Admitted" : "Ready for admission"}</p>
+                          <p className="text-xs text-slate-500">Order {presentation.orderId}</p>
+                        </div>
+                      </div>
+                      <p className="mt-3 text-sm text-slate-600">
+                        Show this QR at the gate. Scanning this ticket does not use the other tickets on the order.
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {presentation.organizerName}
+                        {presentation.organizerPhone ? ` · ${presentation.organizerPhone}` : ""}
+                      </p>
                       {row.dataUrl ? (
-                        <img src={row.dataUrl} alt="" width={72} height={72} className="rounded bg-white p-1" />
+                        <a
+                          className="mt-3 inline-block text-sm font-medium text-[#0B8A83]"
+                          href={row.dataUrl}
+                          download={`${row.serial}.png`}
+                        >
+                          Download this ticket
+                        </a>
                       ) : null}
-                      <span className="font-mono text-sm">{row.serial}</span>
                     </li>
                   ))}
                 </ul>
