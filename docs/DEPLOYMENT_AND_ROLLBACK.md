@@ -13,7 +13,7 @@ No deployment is authorized.
 
 ## Rollback
 
-Redeploy the previous known production build. Restore the database only from the backup taken in step 3, and only if a migration in the release is not backward compatible. Do not run `prisma db push` against production to "fix" a rollback.
+Redeploy the previous known production build. Leave the live production database in place. The backup taken in step 3 is a reference copy of customer records, not a file to copy back over production. Never restore an older production database automatically, including from a failed-deploy trap. Replacing the live database with that older backup deletes every order, ticket, and payment written after the backup, and it happens only after a separate written owner decision. Do not run `prisma db push` against production to "fix" a rollback.
 
 ## Redis
 
