@@ -92,6 +92,8 @@ interface TicketStats {
     salesChannelsComplete?: boolean;
     gateActivity?: { gate: string; scans: number }[];
     issuedAdmissionsComplete?: boolean;
+    classPerformance?: { name: string; offerClass: string; sold: number; remaining: number | null }[];
+    salesOverTime?: { day: string; amount: number; orders: number }[];
   };
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
@@ -114,6 +116,7 @@ export function TicketingStudioClient() {
   const [orders, setOrders] = useState<TicketOrder[]>([]);
   const [ordersTotal, setOrdersTotal] = useState(0);
   const [ordersPages, setOrdersPages] = useState(1);
+  const [salesDayPage, setSalesDayPage] = useState(1);
   const [stats, setStats] = useState<TicketStats | null>(null);
   const [promos, setPromos] = useState<TicketPromo[]>([]);
   const [error, setError] = useState("");
@@ -865,12 +868,13 @@ export function TicketingStudioClient() {
                 <CardContent>
                   {stats?.tickets.length ? (
                     <div className="space-y-4">
-                      {stats.tickets.map((t) => {
+                      {stats.tickets.map((t, index) => {
                         const pct = t.maxQuantity ? Math.round((t.soldCount / t.maxQuantity) * 100) : null;
+                        const offerClass = stats.commandCenter?.classPerformance?.[index]?.offerClass;
                         return (
                           <div key={t.id}>
                             <div className="flex justify-between text-sm mb-1">
-                              <span className="font-medium">{t.name}</span>
+                              <span className="font-medium">{t.name}{offerClass ? ` · ${offerClass}` : ""}</span>
                               <span className="text-slate-500">{t.soldCount}{t.maxQuantity ? ` / ${t.maxQuantity}` : ""} · {formatCurrency(t.price)}</span>
                             </div>
                             {pct !== null && (
@@ -885,6 +889,32 @@ export function TicketingStudioClient() {
                   ) : (
                     <p className="text-slate-500 text-sm">No ticket data yet.</p>
                   )}
+                  {stats?.commandCenter?.salesOverTime?.length ? (
+                    <div className="mt-6">
+                      <p className="text-xs uppercase tracking-wide text-slate-500">Sales by date</p>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {stats.commandCenter.salesOverTime
+                          .slice((salesDayPage - 1) * 7, salesDayPage * 7)
+                          .map((row) => (
+                            <li key={row.day} className="flex justify-between">
+                              <span>{row.day}</span>
+                              <span className="text-slate-500">{row.orders} orders · {formatCurrency(row.amount)}</span>
+                            </li>
+                          ))}
+                      </ul>
+                      <PaginationBar
+                        page={salesDayPage}
+                        pages={Math.max(1, Math.ceil(stats.commandCenter.salesOverTime.length / 7))}
+                        total={stats.commandCenter.salesOverTime.length}
+                        limit={7}
+                        onPageChange={setSalesDayPage}
+                        className="mt-2"
+                      />
+                      {stats.commandCenter.salesChannelsComplete === false ? (
+                        <p className="text-[11px] text-slate-500">Date totals cover the latest 500 paid orders.</p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
             </TabsContent>
