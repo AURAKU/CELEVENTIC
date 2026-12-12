@@ -85,6 +85,7 @@ interface TicketStats {
     activeReservations: number;
     checkedInGuests: number;
     attendanceRate: number | null;
+    pendingPayments: number;
     successfulCollections: number;
     merchantBalance: null;
     pendingSettlement: null;
@@ -664,8 +665,16 @@ export function TicketingStudioClient() {
 
             <TabsContent value="orders">
               <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="text-base">Ticket orders</CardTitle>
+                <CardHeader className="flex flex-row items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-base">Ticket orders</CardTitle>
+                    {typeof stats?.commandCenter?.pendingPayments === "number" ? (
+                      <p className="mt-1 text-xs text-slate-500">
+                        Pending payments {formatCurrency(stats.commandCenter.pendingPayments)}
+                        {stats.pendingOrders > 500 ? " · totals cover 500 pending orders" : ""}
+                      </p>
+                    ) : null}
+                  </div>
                   {orders.length > 0 && (
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={exportOrdersCsv}>
                       <Download className="h-3.5 w-3.5" /> Export CSV
