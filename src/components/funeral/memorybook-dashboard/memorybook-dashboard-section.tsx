@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { memoryBookPublicPath } from "@/lib/memorybook-qr";
-import { MEMORYBOOK_DOCUMENT_API, MEMORYBOOK_EXPORT_API } from "./paths";
+import { MEMORYBOOK_DOCUMENT_API, MEMORYBOOK_EXPORT_API, accessPolicyBody, reviewContributionBody } from "./paths";
 import type {
   MemoryBookAccessMode,
   MemoryBookContributorStatus,
@@ -205,8 +205,15 @@ function FuneralMemoryBookDashboard({
                     variant="outline"
                     disabled={busy !== null}
                     onClick={() =>
-                      run("Approve", MEMORYBOOK_DOCUMENT_API.approve(publicId, person.id), { method: "POST" }, () =>
-                        setPeople((current) => updateStatus(current, person.id, "APPROVED"))
+                      run(
+                        "Approve",
+                        MEMORYBOOK_DOCUMENT_API.document(publicId),
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify(reviewContributionBody(person.id, "APPROVED", note)),
+                        },
+                        () => setPeople((current) => updateStatus(current, person.id, "APPROVED"))
                       )
                     }
                   >
@@ -218,11 +225,16 @@ function FuneralMemoryBookDashboard({
                     variant="outline"
                     disabled={busy !== null}
                     onClick={() =>
-                      run("Reject", MEMORYBOOK_DOCUMENT_API.reject(publicId, person.id), {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ note: note || undefined }),
-                      }, () => setPeople((current) => updateStatus(current, person.id, "REJECTED")))
+                      run(
+                        "Reject",
+                        MEMORYBOOK_DOCUMENT_API.document(publicId),
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify(reviewContributionBody(person.id, "REJECTED", note)),
+                        },
+                        () => setPeople((current) => updateStatus(current, person.id, "REJECTED"))
+                      )
                     }
                   >
                     Reject
@@ -235,11 +247,11 @@ function FuneralMemoryBookDashboard({
                     onClick={() =>
                       run(
                         "Request revision",
-                        MEMORYBOOK_DOCUMENT_API.revisionRequest(publicId, person.id),
+                        MEMORYBOOK_DOCUMENT_API.document(publicId),
                         {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ note: note || undefined }),
+                          body: JSON.stringify(reviewContributionBody(person.id, "REVISION_REQUESTED", note)),
                         },
                         () => setPeople((current) => updateStatus(current, person.id, "REVISION_REQUESTED"))
                       )
@@ -264,20 +276,22 @@ function FuneralMemoryBookDashboard({
 
       <Panel title="Access">
         <p className="text-sm leading-relaxed text-slate-600">
-          PUBLIC does not require registration or an admission credential. FAMILY, PASSWORD, and ADMISSION are enforced on the server for the book, its media, and the PDF download.
+          PUBLIC does not require registration or an admission credential. FAMILY requires a signed-in family member. PASSWORD and ADMISSION are enforced on the server for the book, its media, and the PDF download.
         </p>
         <form
           className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
-            const payload: Record<string, string> = { mode };
-            if (mode === "FAMILY" && secret) payload.familyCode = secret;
-            if (mode === "PASSWORD" && secret) payload.password = secret;
-            void run("Save access", MEMORYBOOK_DOCUMENT_API.access(publicId), {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            }, () => setSecret(""));
+            void run(
+              "Save access",
+              MEMORYBOOK_DOCUMENT_API.document(publicId),
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(accessPolicyBody(mode, secret)),
+              },
+              () => setSecret("")
+            );
           }}
         >
           <label className="text-xs text-slate-500">
@@ -294,9 +308,9 @@ function FuneralMemoryBookDashboard({
               ))}
             </select>
           </label>
-          {mode === "FAMILY" || mode === "PASSWORD" ? (
+          {mode === "PASSWORD" ? (
             <label className="text-xs text-slate-500">
-              {mode === "FAMILY" ? "Family code" : "Password"}
+              Password
               <input
                 type="password"
                 autoComplete="off"

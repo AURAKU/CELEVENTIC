@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useAudioOptional } from "@/components/memorybook-reader/audio-session";
 import { useMemorybookCopy } from "@/components/memorybook-reader/use-memorybook-copy";
-import { fontStack, memoryMediaSrc, type MediaVariant } from "@/lib/memorybook-templates";
+import { memoryMediaSrc, type MediaVariant } from "@/lib/memorybook-templates/media";
+import { fontStack } from "@/lib/memorybook-templates/types";
 import { numberSideFor, resolveLayout } from "@/lib/memorybook-templates/document";
 import type {
   Block,
