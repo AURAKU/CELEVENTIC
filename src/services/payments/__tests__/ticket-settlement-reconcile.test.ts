@@ -3,7 +3,9 @@
  * settleSandboxTicketPayment marks the stored payment successful, which
  * confirms the order and posts the ticket ledger. No provider is contacted.
  * Repeating that settlement must not add a second gross line, fee line,
- * or payment row. Live charges stay refused on this local database.
+ * or payment row. A separate order for two admissions stores two credential
+ * ids and serials, and repeating that settlement does not mint another.
+ * Live charges stay refused on this local database.
  *
  * DATABASE_URL=file:/tmp/ticket-settlement-reconcile.db \
  *   npx tsx --test --test-concurrency=1 src/services/payments/__tests__/ticket-settlement-reconcile.test.ts
@@ -26,17 +28,33 @@ process.env.CELEVENTIC_PAYMENT_ENV = "sandbox";
 
 const stamp = randomUUID();
 const organizerId = `settlement-org-${stamp}`;
+const credentialOrganizerId = `settlement-cred-org-${stamp}`;
 const quantity = 1;
+const admissionQuantity = 2;
 
 type Prisma = (typeof import("@/lib/prisma"))["prisma"];
 let prisma: Prisma | undefined;
 
+function storedCredentials(details: unknown): Array<{ id: string; serial: string }> {
+  if (!details || typeof details !== "object" || Array.isArray(details)) return [];
+  const credentials = (details as { credentials?: unknown }).credentials;
+  if (!Array.isArray(credentials)) return [];
+  const stored: Array<{ id: string; serial: string }> = [];
+  for (const item of credentials) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as { qrCodeId?: unknown; serial?: unknown };
+    if (typeof row.qrCodeId !== "string" || typeof row.serial !== "string") continue;
+    stored.push({ id: row.qrCodeId, serial: row.serial });
+  }
+  return stored;
+}
+
 describe("paid sandbox settlement reconciliation", { concurrency: 1 }, () => {
-  let eventId = "";
+  const eventIds: string[] = [];
 
   after(async () => {
     if (!prisma) return;
-    if (eventId) {
+    for (const eventId of eventIds) {
       await prisma.qrScan.deleteMany({ where: { eventId } });
       await prisma.qrCode.deleteMany({ where: { eventId } });
       await prisma.eventActivityLog.deleteMany({ where: { eventId } });
@@ -50,7 +68,7 @@ describe("paid sandbox settlement reconciliation", { concurrency: 1 }, () => {
       await prisma.ticket.deleteMany({ where: { eventId } });
       await prisma.event.deleteMany({ where: { id: eventId } });
     }
-    await prisma.user.deleteMany({ where: { id: organizerId } });
+    await prisma.user.deleteMany({ where: { id: { in: [organizerId, credentialOrganizerId] } } });
     await prisma.$disconnect();
   });
 
@@ -91,7 +109,7 @@ describe("paid sandbox settlement reconciliation", { concurrency: 1 }, () => {
         organizerId,
       },
     });
-    eventId = event.id;
+    eventIds.push(event.id);
     const created = await db.ticket.create({
       data: {
         eventId: event.id,
@@ -257,5 +275,143 @@ describe("paid sandbox settlement reconciliation", { concurrency: 1 }, () => {
       NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
     });
     assert.match(refusal ?? "", /local copy/);
+  });
+
+  it("issues one stored credential per admission and does not mint more on a second settle", async () => {
+    ({ prisma } = await import("@/lib/prisma"));
+    const db = prisma;
+    const { ticketService } = await import("@/services/tickets/ticket.service");
+    const { initializeSandboxTicketPayment, settleSandboxTicketPayment } = await import(
+      "@/services/payments/ticket-sandbox.service"
+    );
+
+    const files = await db.$queryRawUnsafe<Array<{ file: string }>>("PRAGMA database_list");
+    const file = files.map((row) => row.file).join(" ");
+    assert.equal(file.includes("/tmp/ticket-settlement-reconcile.db"), true);
+    assert.equal(file.includes("integration-test.db"), false);
+    assert.equal(file.includes("production.db"), false);
+    assert.equal(file.includes("prisma/dev.db"), false);
+
+    await db.user.create({
+      data: { id: credentialOrganizerId, name: "Credential Organizer", updatedAt: new Date() },
+    });
+    const event = await db.event.create({
+      data: {
+        slug: `settlement-credentials-${stamp}`,
+        title: "Sandbox Credential Settlement",
+        eventType: "CONCERT",
+        hostName: "Credential Organizer",
+        startDate: new Date("2027-06-14T16:00:00.000Z"),
+        organizerId: credentialOrganizerId,
+      },
+    });
+    eventIds.push(event.id);
+    const created = await db.ticket.create({
+      data: {
+        eventId: event.id,
+        name: "Sandbox Admission Pair",
+        type: "PAID",
+        price: "25.00",
+        currency: "GHS",
+        quantity: 4,
+        maxQuantity: 4,
+        soldCount: 0,
+        status: "PAID",
+        inventoryState: "ON_SALE",
+      },
+    });
+
+    const purchased = await ticketService.purchaseTicket({
+      ticketId: created.id,
+      buyerName: "Sandbox Buyer",
+      quantity: admissionQuantity,
+    });
+    const orderId = purchased.order.id;
+    const retrievalKey = purchased.retrievalKey;
+    assert.equal(purchased.credentials.length, 0);
+    assert.equal(await db.qrCode.count({ where: { eventId: event.id } }), 0);
+
+    if (!retrievalKey) throw new Error("Sandbox settlement session was not issued");
+    const started = await initializeSandboxTicketPayment({
+      ticketOrderId: orderId,
+      retrievalKey,
+    });
+    if (!started.settlementToken) throw new Error("Sandbox settlement session was not issued");
+
+    const receipt = await settleSandboxTicketPayment({
+      reference: started.reference,
+      token: started.settlementToken,
+      outcome: "paid",
+    });
+    const paidOrder = await db.ticketOrder.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { status: true, quantity: true },
+    });
+    assert.equal(paidOrder.status, "PAID");
+    assert.equal(paidOrder.quantity, admissionQuantity);
+    assert.equal(paidOrder.quantity > 1, true);
+    assert.equal(receipt.issuedCount, paidOrder.quantity);
+
+    const issued = await db.eventActivityLog.findFirst({
+      where: { eventId: event.id, action: "ticket.issued", entity: "TicketOrder", entityId: orderId },
+      orderBy: { createdAt: "desc" },
+      select: { details: true },
+    });
+    const stored = storedCredentials(issued?.details);
+    assert.equal(stored.length, paidOrder.quantity);
+    const activeIds = new Set(
+      (
+        await db.qrCode.findMany({
+          where: { id: { in: stored.map((row) => row.id) }, eventId: event.id, isRevoked: false },
+          select: { id: true },
+        })
+      ).map((row) => row.id)
+    );
+    assert.equal(activeIds.size, paidOrder.quantity);
+    assert.equal(stored.every((row) => activeIds.has(row.id)), true);
+    assert.equal(new Set(stored.map((row) => row.id)).size, paidOrder.quantity);
+    assert.equal(new Set(stored.map((row) => row.serial)).size, paidOrder.quantity);
+    assert.equal(await db.qrCode.count({ where: { eventId: event.id, ticketId: created.id } }), paidOrder.quantity);
+    assert.equal(
+      await db.eventActivityLog.count({
+        where: { eventId: event.id, action: "ticket.issued", entity: "TicketOrder", entityId: orderId },
+      }),
+      1
+    );
+    assert.equal(
+      await db.eventActivityLog.count({
+        where: { eventId: event.id, action: "ticket.credential", entity: "QrCode" },
+      }),
+      paidOrder.quantity
+    );
+
+    await settleSandboxTicketPayment({
+      reference: started.reference,
+      token: started.settlementToken,
+      outcome: "paid",
+    });
+
+    const issuedAgain = await db.eventActivityLog.findFirst({
+      where: { eventId: event.id, action: "ticket.issued", entity: "TicketOrder", entityId: orderId },
+      orderBy: { createdAt: "desc" },
+      select: { details: true },
+    });
+    const storedAgain = storedCredentials(issuedAgain?.details);
+    const againIds = new Set(storedAgain.map((row) => row.id));
+    assert.equal(storedAgain.length, paidOrder.quantity);
+    assert.equal(stored.every((row) => againIds.has(row.id)), true);
+    assert.equal(await db.qrCode.count({ where: { eventId: event.id, ticketId: created.id } }), paidOrder.quantity);
+    assert.equal(
+      await db.eventActivityLog.count({
+        where: { eventId: event.id, action: "ticket.issued", entity: "TicketOrder", entityId: orderId },
+      }),
+      1
+    );
+    assert.equal(
+      await db.eventActivityLog.count({
+        where: { eventId: event.id, action: "ticket.credential", entity: "QrCode" },
+      }),
+      paidOrder.quantity
+    );
   });
 });
