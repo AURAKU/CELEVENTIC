@@ -32,6 +32,7 @@ export {
   clientReadingExperience,
   memorybookDocumentUrl,
   memorybookPublishUrl,
+  silencePlayableMedia,
   studioBookFromApi,
 } from "@/lib/memorybook-templates/persist";
 export type { StudioContribution } from "@/lib/memorybook-templates/persist";
@@ -44,7 +45,7 @@ export {
   memoryMediaSrc,
   positionStorageKey,
   postMemoryMedia,
-  previewStorageKey,
+  storageKeyFromUploadBody,
 } from "@/lib/memorybook-templates/media";
 export {
   COVER_STRUCTURES,

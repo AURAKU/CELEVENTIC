@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { prefersDoublePage } from "@/lib/memorybook-templates/spread";
-import { autosaveOperation, studioBookFromApi } from "@/lib/memorybook-templates/persist";
+import { autosaveOperation, silencePlayableMedia, studioBookFromApi } from "@/lib/memorybook-templates/persist";
+import { memoryMediaSrc, storageKeyFromUploadBody } from "@/lib/memorybook-templates/media";
 import { createMemoryBookFromTemplate, listMemorybookTemplates } from "@/lib/memorybook-templates";
 import { parseDocument, starterDocument } from "@/server/memorybook/document";
 import { toPublicReaderBook } from "@/server/memorybook/public-reader";
@@ -272,5 +274,72 @@ describe("memory book publication", () => {
       reopened.doc.pages.some((page) => page.blocksJson.some((block) => block.content === quote.content)),
       true
     );
+  });
+
+  it("keeps film and sound files off the guest page and reads the registered upload key", () => {
+    const template = listMemorybookTemplates()[0];
+    assert.ok(template);
+    const doc = createMemoryBookFromTemplate(template.id, { eventId: "event-1", title: "Family book" });
+    assert.ok(doc);
+    doc.status = "PUBLISHED";
+    doc.media = [
+      { id: "photo", kind: "IMAGE", storageKey: "memorybook/mbk/portrait.jpg", posterKey: null, caption: "Portrait", transcript: null },
+      {
+        id: "film",
+        kind: "VIDEO",
+        storageKey: "memorybook/mbk/private-film.mp4",
+        posterKey: "memorybook/mbk/still.jpg",
+        caption: "A still from the film",
+        transcript: "Spoken line already in the book.",
+      },
+      {
+        id: "song",
+        kind: "AUDIO",
+        storageKey: "memorybook/mbk/private-song.mp3",
+        posterKey: null,
+        caption: null,
+        transcript: "Heard in the room.",
+      },
+    ];
+    doc.designTokensJson = {
+      ...doc.designTokensJson,
+      audioAssignments: [{ mediaId: "song", scope: "book", targetId: null, role: "ambience" }],
+    };
+    const guest = silencePlayableMedia(doc);
+    const encoded = JSON.stringify(guest);
+    assert.equal(encoded.includes("private-film.mp4"), false);
+    assert.equal(encoded.includes("private-song.mp3"), false);
+    assert.equal(encoded.includes("portrait.jpg"), true);
+    assert.equal(encoded.includes("still.jpg"), true);
+    assert.equal(encoded.includes("Spoken line already in the book."), true);
+    assert.equal(guest.designTokensJson.audioAssignments.length, 0);
+    assert.equal(doc.media.find((item) => item.kind === "VIDEO")?.storageKey, "memorybook/mbk/private-film.mp4");
+
+    assert.equal(
+      storageKeyFromUploadBody({
+        success: true,
+        data: {
+          media: [
+            { id: "old", storageKey: "memorybook/a/old.jpg" },
+            { id: "new", storageKey: "memorybook/a/new.jpg" },
+          ],
+        },
+      }),
+      "memorybook/a/new.jpg"
+    );
+    assert.equal(storageKeyFromUploadBody({ url: "/uploads/memorybook/a/legacy.jpg" }), "/uploads/memorybook/a/legacy.jpg");
+    assert.equal(storageKeyFromUploadBody({ storageKey: "../secret" }), null);
+    assert.equal(memoryMediaSrc("memorybook/a/new.jpg", "display"), "/uploads/memorybook/a/new.jpg");
+    assert.equal(memoryMediaSrc("/uploads/memorybook/a/new.jpg", "thumb"), "/uploads/memorybook/a/new.jpg");
+    assert.equal(memoryMediaSrc("../secret", "full"), null);
+
+    const page = fs.readFileSync("src/app/memorybook/[publicId]/page.tsx", "utf8");
+    const client = fs.readFileSync("src/app/memorybook/[publicId]/reader-client.tsx", "utf8");
+    const shell = fs.readFileSync("src/components/memorybook-studio/studio-shell.tsx", "utf8");
+    assert.equal(page.includes("preview"), false);
+    assert.equal(client.includes("sessionStorage"), false);
+    assert.equal(client.includes("playback={false}"), true);
+    assert.equal(shell.includes("?preview=1"), false);
+    assert.equal(fs.existsSync("src/app/memorybook/[bookId]/page.tsx"), false);
   });
 });

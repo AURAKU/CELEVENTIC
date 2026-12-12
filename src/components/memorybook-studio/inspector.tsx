@@ -69,7 +69,8 @@ export function Inspector({
     const mediaId = existingId ?? newMemoryId("media");
     setUploading(true);
     setUploadNote(null);
-    const result = await postMemoryMedia(file, kind, { bookId: doc.id, eventId: doc.eventId, caption: media?.caption ?? undefined });
+    const bookRef = doc.id.startsWith("draft-") ? doc.id : doc.publicId;
+    const result = await postMemoryMedia(file, kind, { bookId: bookRef, eventId: doc.eventId, caption: media?.caption ?? undefined });
     setUploading(false);
     if (!result.storageKey) {
       onHoldFile(mediaId, file);

@@ -749,11 +749,12 @@ function AudioFrame({ block, selected, ...props }: PageSurfaceProps & { block: B
   const audio = useAudioOptional();
   const media = mediaFor(props.doc, block.mediaId);
   if (!media && !props.authoring) return null;
-  const playing = Boolean(media && audio?.narrationId === media.id);
+  const source = media ? props.previewUrls?.[media.id] || memoryMediaSrc(media.storageKey, "full") : null;
+  const playing = Boolean(media && source && audio?.narrationId === media.id);
   return (
     <Selectable {...props} block={block} selected={selected}>
       <div className="flex flex-col gap-2">
-        {media ? (
+        {media && source ? (
           <button
             type="button"
             className="w-fit border px-3 py-1 text-[10pt]"
@@ -766,9 +767,9 @@ function AudioFrame({ block, selected, ...props }: PageSurfaceProps & { block: B
           >
             {playing ? copy("reader.narrationPause") : copy("reader.narrationPlay")}
           </button>
-        ) : (
+        ) : props.authoring ? (
           <p style={{ ...bodyStyle(props.doc), color: props.doc.designTokensJson.muted }}>{copy("studio.noMedia")}</p>
-        )}
+        ) : null}
         {media?.caption ? <p style={bodyStyle(props.doc)}>{media.caption}</p> : null}
         {media?.transcript ? (
           <details>

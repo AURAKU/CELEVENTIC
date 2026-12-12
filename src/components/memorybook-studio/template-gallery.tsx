@@ -12,7 +12,6 @@ import {
   memorybookDocumentUrl,
   draftStorageKey,
   listMemorybookTemplates,
-  previewStorageKey,
   readMemoryBook,
   sortedPages,
   toMemoryBookPayload,
@@ -70,7 +69,6 @@ export function TemplateGallery({ initialEventId }: { initialEventId: string }) 
     const payload = toMemoryBookPayload(doc);
     try {
       sessionStorage.setItem(draftStorageKey(doc.id), JSON.stringify(payload));
-      sessionStorage.setItem(previewStorageKey(doc.publicId), JSON.stringify(payload));
     } catch {
       /* continue with the in-memory book */
     }

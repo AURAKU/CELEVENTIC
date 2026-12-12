@@ -8,7 +8,6 @@ import {
   draftStorageKey,
   memorybookDocumentUrl,
   memorybookPublishUrl,
-  previewStorageKey,
   sortedPages,
   studioBookFromApi,
   toMemoryBookPayload,
@@ -33,7 +32,6 @@ function writeSession(doc: MemoryBookDocument) {
   const payload = toMemoryBookPayload(doc);
   try {
     sessionStorage.setItem(draftStorageKey(doc.id), JSON.stringify(payload));
-    sessionStorage.setItem(previewStorageKey(doc.publicId), JSON.stringify(payload));
   } catch {
     /* storage full or private */
   }

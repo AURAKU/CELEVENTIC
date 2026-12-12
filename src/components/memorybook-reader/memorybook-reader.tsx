@@ -21,14 +21,16 @@ export function MemorybookReader({
   doc,
   publicId,
   previewUrls,
+  playback = true,
 }: {
   doc: MemoryBookDocument;
   publicId: string;
   previewUrls?: Record<string, string>;
+  playback?: boolean;
 }) {
   return (
-    <AudioProvider doc={doc} previewUrls={previewUrls}>
-      <ReaderStage doc={doc} publicId={publicId} previewUrls={previewUrls} />
+    <AudioProvider doc={doc} previewUrls={playback ? previewUrls : undefined}>
+      <ReaderStage doc={doc} publicId={publicId} previewUrls={playback ? previewUrls : undefined} playback={playback} />
     </AudioProvider>
   );
 }
@@ -37,10 +39,12 @@ function ReaderStage({
   doc,
   publicId,
   previewUrls,
+  playback,
 }: {
   doc: MemoryBookDocument;
   publicId: string;
   previewUrls?: Record<string, string>;
+  playback: boolean;
 }) {
   const copy = useMemorybookCopy();
   const audio = useAudioOptional();
@@ -337,7 +341,7 @@ function ReaderStage({
             pageNumbers={numbers}
             toc={toc}
             imageLoadingFor={imageLoadingFor}
-            mountVideoPageId={active?.id ?? null}
+            mountVideoPageId={playback ? (active?.id ?? null) : null}
             previewUrls={previewUrls}
             onJump={(pageId) => {
               const next = pages.findIndex((page) => page.id === pageId);
@@ -352,7 +356,7 @@ function ReaderStage({
           {copy("reader.previous")}
         </ChromeButton>
         <div className="flex flex-wrap items-center gap-3">
-          {audio?.music ? (
+          {playback && audio?.music ? (
             <>
               <ChromeButton label={audio.musicPlaying ? copy("reader.musicPause") : copy("reader.musicPlay")} onClick={audio.toggleMusic}>
                 {audio.musicPlaying ? copy("reader.musicPause") : copy("reader.musicPlay")}
@@ -371,7 +375,7 @@ function ReaderStage({
               </label>
             </>
           ) : null}
-          {chapterNarration ? (
+          {playback && chapterNarration ? (
             <ChromeButton
               label={audio?.narrationId === chapterNarration.id ? copy("reader.narrationPause") : copy("reader.narrationPlay")}
               onClick={() => audio?.playNarration(chapterNarration)}

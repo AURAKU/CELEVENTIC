@@ -102,7 +102,7 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
           <ToolbarButton label={copy("studio.publish")} onClick={() => void editor.publishNow()}>
             {editor.publishing ? copy("studio.publishing") : copy("studio.publish")}
           </ToolbarButton>
-          <a className="inline-flex min-h-10 items-center px-2 text-sm underline" href={`/memorybook/${doc.publicId}?preview=1`}>
+          <a className="inline-flex min-h-10 items-center px-2 text-sm underline" href={`/memorybook/${doc.publicId}`}>
             {copy("studio.openGuest")}
           </a>
         </header>

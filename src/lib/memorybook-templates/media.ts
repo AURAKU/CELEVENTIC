@@ -12,10 +12,6 @@ export function draftStorageKey(id: string): string {
   return `memorybook-draft:${id}`;
 }
 
-export function previewStorageKey(publicId: string): string {
-  return `memorybook-preview:${publicId}`;
-}
-
 export function positionStorageKey(publicId: string): string {
   return `memorybook-read:${publicId}`;
 }
@@ -56,8 +52,8 @@ export type MediaVariant = "thumb" | "display" | "full" | "poster";
  * Turns a server-assigned storage key into a request.
  * There is no field where a guest or editor types an image URL.
  */
-export function memoryMediaSrc(storageKey: string | null | undefined, variant: MediaVariant): string | null {
-  if (!storageKey) return null;
+export function memoryMediaSrc(storageKey: string | null | undefined, _variant: MediaVariant): string | null {
+  if (!storageKey || storageKey.includes("..") || storageKey.includes("\\")) return null;
   if (storageKey.startsWith("blob:") || storageKey.startsWith("data:")) return storageKey;
   if (
     storageKey.startsWith("/uploads/") ||
@@ -67,7 +63,10 @@ export function memoryMediaSrc(storageKey: string | null | undefined, variant: M
   ) {
     return storageKey;
   }
-  return `/api/funeral-memorybook/media?key=${encodeURIComponent(storageKey)}&variant=${variant}`;
+  if (storageKey.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(storageKey)) return null;
+  const normalized = storageKey.replace(/^uploads\//, "");
+  if (!normalized) return null;
+  return `/uploads/${normalized}`;
 }
 
 export interface UploadResult {
@@ -114,7 +113,7 @@ async function postSibling(
       return { storageKey: null, local: true };
     }
     if (!response.ok) return { storageKey: null, local: true, error: "upload" };
-    const storageKey = readStorageKey(await response.json());
+    const storageKey = storageKeyFromUploadBody(await response.json());
     return storageKey ? { storageKey, local: false } : { storageKey: null, local: true, error: "upload" };
   } catch {
     return { storageKey: null, local: true, error: "upload" };
@@ -135,24 +134,41 @@ async function postLegacy(
     const response = await fetch(MEMORYBOOK_API.legacyMedia, { method: "POST", body });
     if (response.status === 404 || response.status === 405) return { storageKey: null, local: true, error: "missing" };
     if (!response.ok) return { storageKey: null, local: true, error: "upload" };
-    const storageKey = readStorageKey(await response.json());
+    const storageKey = storageKeyFromUploadBody(await response.json());
     return storageKey ? { storageKey, local: false } : { storageKey: null, local: true, error: "upload" };
   } catch {
     return { storageKey: null, local: true, error: "upload" };
   }
 }
 
-function readStorageKey(input: unknown): string | null {
-  if (!input || typeof input !== "object") return null;
+/** Newest registered file on the book the media route already returns. */
+export function storageKeyFromUploadBody(input: unknown): string | null {
+  return readStorageKey(input, 0);
+}
+
+function readStorageKey(input: unknown, depth: number): string | null {
+  if (!input || typeof input !== "object" || depth > 6) return null;
+  if (Array.isArray(input)) {
+    for (let index = input.length - 1; index >= 0; index -= 1) {
+      const found = readStorageKey(input[index], depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
   const record = input as Record<string, unknown>;
-  if (typeof record.storageKey === "string") return record.storageKey;
-  if (typeof record.url === "string") return record.url;
+  if (typeof record.storageKey === "string" && safeKey(record.storageKey)) return record.storageKey;
   for (const key of ["media", "data", "book"] as const) {
     const nested = record[key];
     if (nested && typeof nested === "object") {
-      const found = readStorageKey(nested);
+      const found = readStorageKey(nested, depth + 1);
       if (found) return found;
     }
   }
+  if (typeof record.url === "string" && safeKey(record.url)) return record.url;
   return null;
+}
+
+function safeKey(value: string): boolean {
+  const key = value.trim();
+  return Boolean(key) && !key.includes("..") && !key.includes("\\");
 }

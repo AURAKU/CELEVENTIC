@@ -25,6 +25,20 @@ export function memorybookPublishUrl(publicId: string): string {
   return `/api/funeral-memorybook/${encodeURIComponent(publicId)}/publish`;
 }
 
+/** Guest pages keep photographs and still posters. Film and sound files stay off the reader. */
+export function silencePlayableMedia(doc: MemoryBookDocument): MemoryBookDocument {
+  return {
+    ...doc,
+    designTokensJson: {
+      ...doc.designTokensJson,
+      audioAssignments: [],
+    },
+    media: doc.media.map((item) =>
+      item.kind === "VIDEO" || item.kind === "AUDIO" ? { ...item, storageKey: null } : item
+    ),
+  };
+}
+
 export function accessPolicyOperation(
   mode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION",
   password?: string
