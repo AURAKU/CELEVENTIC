@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
 import { DigitalCardBrandMark } from "@/components/digital-business-card/digital-card-brand-mark";
 import {
@@ -35,6 +35,12 @@ export function DigitalCardPrivacyDesk({
   const [codes, setCodes] = useState<
     Array<{ id: string; label: string; code: string | null; itemKeys: string[]; revokedAt: string | null }>
   >([]);
+  const [codePage, setCodePage] = useState(1);
+  const [codePages, setCodePages] = useState(1);
+  const [codeTotal, setCodeTotal] = useState(0);
+  const [liveTotal, setLiveTotal] = useState(0);
+  const [coveredItemKeys, setCoveredItemKeys] = useState<string[]>([]);
+  const [coveredComplete, setCoveredComplete] = useState(true);
   const [maskedCodes, setMaskedCodes] = useState<Record<string, boolean>>({});
   const [openCodeId, setOpenCodeId] = useState<string | null>(null);
   const [requests, setRequests] = useState<Array<{
@@ -84,19 +90,33 @@ export function DigitalCardPrivacyDesk({
     };
   }, [cardId, lockable.length, visibility]);
 
+  const loadCodes = useCallback(async (page: number, signal?: AbortSignal) => {
+    if (!cardId) return;
+    const res = await fetch(`/api/digital-business-cards/${cardId}/access-codes?page=${page}`, { signal });
+    const json = await res.json().catch(() => null);
+    if (signal?.aborted) return;
+    if (!res.ok) return;
+    const data = json?.data;
+    const items = Array.isArray(data) ? data : (data?.items ?? []);
+    setCodes(items);
+    setCodeTotal(Number(Array.isArray(data) ? items.length : (data?.total ?? items.length)));
+    setCodePages(Number(Array.isArray(data) ? 1 : (data?.pages ?? 1)));
+    setLiveTotal(Number(Array.isArray(data) ? items.filter((row: { revokedAt?: string | null }) => !row.revokedAt).length : (data?.liveTotal ?? 0)));
+    setCoveredItemKeys(Array.isArray(data?.coveredItemKeys) ? data.coveredItemKeys : []);
+    setCoveredComplete(data?.coveredComplete !== false);
+    const returned = Number(Array.isArray(data) ? 1 : (data?.page ?? page));
+    setCodePage(returned);
+  }, [cardId]);
+
   useEffect(() => {
     if (!cardId) return;
     const ac = new AbortController();
     void (async () => {
       try {
-        const [codeRes, reqRes] = await Promise.all([
-          fetch(`/api/digital-business-cards/${cardId}/access-codes`, { signal: ac.signal }),
-          fetch(`/api/digital-business-cards/${cardId}/access-requests`, { signal: ac.signal }),
-        ]);
-        const codeJson = await codeRes.json().catch(() => null);
+        const reqRes = await fetch(`/api/digital-business-cards/${cardId}/access-requests`, { signal: ac.signal });
         const reqJson = await reqRes.json().catch(() => null);
+        await loadCodes(codePage, ac.signal);
         if (ac.signal.aborted) return;
-        if (codeRes.ok) setCodes(codeJson?.data ?? []);
         if (reqRes.ok) setRequests(reqJson?.data ?? []);
       } catch (err) {
         if (ac.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
@@ -104,7 +124,7 @@ export function DigitalCardPrivacyDesk({
       }
     })();
     return () => ac.abort();
-  }, [cardId]);
+  }, [cardId, codePage, loadCodes]);
 
   function setMode(id: string, mode: ReachVisibility) {
     const next = { ...visibility };
@@ -122,8 +142,8 @@ export function DigitalCardPrivacyDesk({
     const on = selected.includes(id);
     if (on) {
       setSelected((current) => current.filter((itemId) => itemId !== id));
-      const covered = liveCodes.some((row) => row.itemKeys.includes(id));
-      if (!covered && (visibility[id] || "PUBLIC") === "CODE_PROTECTED") {
+      const covered = coveredItemKeys.includes(id) || liveCodes.some((row) => row.itemKeys.includes(id));
+      if (!covered && coveredComplete && (visibility[id] || "PUBLIC") === "CODE_PROTECTED") {
         setMode(id, "PUBLIC");
       }
       return;
@@ -158,9 +178,8 @@ export function DigitalCardPrivacyDesk({
       }
       setCode("");
       setMessage("Code saved. Guests with this code only unveil the details you selected.");
-      const list = await fetch(`/api/digital-business-cards/${cardId}/access-codes`);
-      const listed = await list.json().catch(() => null);
-      if (list.ok) setCodes(listed?.data ?? []);
+      if (codePage !== 1) setCodePage(1);
+      else await loadCodes(1);
     } catch {
       setError("Could not save the code.");
     }
@@ -170,7 +189,7 @@ export function DigitalCardPrivacyDesk({
     if (!cardId) return;
     try {
       await fetch(`/api/digital-business-cards/${cardId}/access-codes/${codeId}/revoke`, { method: "POST" });
-      setCodes((rows) => rows.map((row) => (row.id === codeId ? { ...row, revokedAt: new Date().toISOString() } : row)));
+      await loadCodes(codePage);
     } catch {
       setError("Could not revoke that code.");
     }
@@ -353,6 +372,11 @@ export function DigitalCardPrivacyDesk({
           >
             Save code
           </button>
+          {codeTotal === 0 ? (
+            <p className="text-[11px] text-slate-500">No access codes yet.</p>
+          ) : liveCodes.length === 0 ? (
+            <p className="text-[11px] text-slate-500">No access codes on this page.</p>
+          ) : null}
           {liveCodes.map((row) => {
             const masked = maskedCodes[row.id] === true;
             const digits = row.code || "";
@@ -420,9 +444,30 @@ export function DigitalCardPrivacyDesk({
               </div>
             );
           })}
-          {codes.some((row) => row.revokedAt) ? (
-            <p className="text-[11px] text-slate-400">
-              {codes.filter((row) => row.revokedAt).length} revoked
+          {codeTotal > liveTotal ? (
+            <p className="text-[11px] text-slate-400">{codeTotal - liveTotal} revoked</p>
+          ) : null}
+          {codePages > 1 ? (
+            <p className="flex items-center gap-3 text-[11px] text-slate-500">
+              <span>
+                Page {codePage} of {codePages}
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                disabled={codePage <= 1}
+                onClick={() => setCodePage((page) => Math.max(1, page - 1))}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                disabled={codePage >= codePages}
+                onClick={() => setCodePage((page) => page + 1)}
+              >
+                Next
+              </button>
             </p>
           ) : null}
         </div>
@@ -460,7 +505,7 @@ export function DigitalCardPrivacyDesk({
         </div>
       ) : null}
 
-      {hiddenForCode.length && cardId && !liveCodes.length ? (
+      {hiddenForCode.length && cardId && liveTotal === 0 ? (
         <p className="text-xs text-amber-800">Hidden details stay closed until you save a code for them.</p>
       ) : null}
 
