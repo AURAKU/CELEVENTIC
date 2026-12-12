@@ -17,13 +17,18 @@ function refused(status: number, error: string) {
 }
 
 /** Signed-in caller's drafts and cancellations. Other owners' rows are not returned. */
-export async function GET() {
+export async function GET(req: Request) {
   const session = await getSession();
   const ownerUserId = intentActorId(session?.user?.id);
   if (!ownerUserId) return refused(401, "Unauthorized");
 
+  const statusRaw = new URL(req.url).searchParams.get("status");
+  const status = statusRaw === "DRAFT" || statusRaw === "CANCELLED" ? statusRaw : undefined;
   try {
-    const data = await listCelePayIntents(ownerUserId, createPrismaCelePayIntentRepository());
+    const data = await listCelePayIntents(ownerUserId, createPrismaCelePayIntentRepository(), {
+      page: new URL(req.url).searchParams.get("page"),
+      status,
+    });
     return NextResponse.json({ success: true, data });
   } catch {
     return refused(500, "Drafts could not be listed.");

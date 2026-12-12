@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { CELEPAY_COPY } from "@/lib/fintech/celepay-wallet";
 import {
   CELEPAY_INTENT_CURRENCY,
+  CELEPAY_INTENT_PAGE_SIZE,
   CELEPAY_INTENT_DEFAULT_TTL_MS,
   CELEPAY_INTENT_NAMESPACES,
   CELEPAY_INTENT_STORED_FIELDS,
@@ -48,8 +49,16 @@ function memoryRepo(seed: CelePayIntentRecord[] = []): CelePayIntentRepository &
       rows.push(stored);
       return { ...stored };
     },
-    async listByOwner(ownerUserId) {
-      return rows.filter((row) => row.ownerUserId === ownerUserId).map((row) => ({ ...row }));
+    async countByOwner(ownerUserId, status) {
+      return rows.filter((row) => row.ownerUserId === ownerUserId && (status == null || row.status === status)).length;
+    },
+    async listByOwner(ownerUserId, query) {
+      return rows
+        .filter((row) => row.ownerUserId === ownerUserId && (query.status == null || row.status === query.status))
+        .slice()
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+        .slice(query.skip, query.skip + query.take)
+        .map((row) => ({ ...row }));
     },
     async findOwned(ownerUserId, id) {
       const found = rows.find((row) => row.ownerUserId === ownerUserId && row.id === id);
@@ -288,8 +297,11 @@ describe("CelePay payment-intent drafts", () => {
       async insert(record) {
         return record;
       },
-      async listByOwner() {
-        return repo.rows.map((row) => ({ ...row }));
+      async countByOwner() {
+        return repo.rows.length;
+      },
+      async listByOwner(_ownerUserId, query) {
+        return repo.rows.slice(query.skip, query.skip + query.take).map((row) => ({ ...row }));
       },
       async findOwned() {
         return null;
@@ -369,6 +381,46 @@ describe("CelePay payment-intent drafts", () => {
     assert.equal(repo.ledgerPosts, 0);
   });
 
+  it("returns one page of drafts and clamps a page past the end", async () => {
+    const repo = memoryRepo();
+    const total = CELEPAY_INTENT_PAGE_SIZE + 1;
+    for (let index = 0; index < total; index += 1) {
+      await createCelePayIntent(
+        {
+          ownerUserId: "owner_1",
+          recipientUserId: "recipient_1",
+          amountMinor: 100 + index,
+          namespace: "invoice",
+        },
+        repo,
+        () => new Date(Date.UTC(2026, 0, 1, 0, index)),
+        () => `intent_${String(index).padStart(2, "0")}`
+      );
+    }
+
+    const first = await listCelePayIntents("owner_1", repo, { page: 1, status: "DRAFT" });
+    assert.equal(first.total, total);
+    assert.equal(first.pages, 2);
+    assert.equal(first.page, 1);
+    assert.equal(first.limit, CELEPAY_INTENT_PAGE_SIZE);
+    assert.equal(first.intents.length, CELEPAY_INTENT_PAGE_SIZE);
+    assert.equal(first.intents[0]?.id, `intent_${String(total - 1).padStart(2, "0")}`);
+    assert.equal(first.journalWritten, false);
+    assert.equal(first.moneyMoved, false);
+    assert.equal(first.providerCalled, false);
+
+    const last = await listCelePayIntents("owner_1", repo, { page: "99", status: "DRAFT" });
+    assert.equal(last.page, 2);
+    assert.equal(last.intents.length, 1);
+    assert.equal(last.intents[0]?.id, "intent_00");
+
+    const empty = await listCelePayIntents("owner_2", repo, { page: 4, status: "DRAFT" });
+    assert.equal(empty.total, 0);
+    assert.equal(empty.page, 1);
+    assert.equal(empty.pages, 1);
+    assert.equal(empty.intents.length, 0);
+  });
+
   it("refuses an anonymous caller", async () => {
     const repo = memoryRepo();
     assert.equal(intentActorId(null), null);
@@ -436,7 +488,9 @@ describe("CelePay payment-intent drafts", () => {
     assert.equal(service.includes("@/lib/prisma"), false);
     assert.match(repository, /status: "DRAFT"/);
     assert.match(repository, /status: "CANCELLED"/);
-    assert.match(repository, /where: \{ ownerUserId \}/);
+    assert.match(repository, /where: \{ ownerUserId, \.\.\.\(query\.status \? \{ status: query\.status \} : \{\}\) \}/);
+    assert.match(repository, /take: query\.take/);
+    assert.match(repository, /where: \{ ownerUserId, \.\.\.\(status \? \{ status \} : \{\}\) \}/);
     assert.match(repository, /where: \{ id, ownerUserId \}/);
     assert.match(page, /CeleWalletClient/);
     assert.match(page, /draftsNoMoney/);

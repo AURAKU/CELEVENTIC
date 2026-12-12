@@ -7,6 +7,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { clampPage } from "@/lib/pagination";
 
 export const CELEPAY_INTENT_NAMESPACES = [
   "personal_receive",
@@ -24,6 +25,14 @@ export const CELEPAY_INTENT_STATUSES = ["DRAFT", "CANCELLED"] as const;
 export type CelePayIntentStatus = (typeof CELEPAY_INTENT_STATUSES)[number];
 export const CELEPAY_INTENT_CURRENCY = "GHS" as const;
 export const CELEPAY_INTENT_DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
+/** Owned CelePay drafts shown at once. A missing page is not the whole table. */
+export const CELEPAY_INTENT_PAGE_SIZE = 20;
+
+export type CelePayIntentPageQuery = {
+  skip: number;
+  take: number;
+  status?: CelePayIntentStatus;
+};
 
 export const CELEPAY_INTENT_STORED_FIELDS = [
   "id",
@@ -51,7 +60,8 @@ export type CelePayIntentRecord = {
 
 export interface CelePayIntentRepository {
   insert(record: CelePayIntentRecord): Promise<CelePayIntentRecord | null>;
-  listByOwner(ownerUserId: string): Promise<CelePayIntentRecord[]>;
+  listByOwner(ownerUserId: string, query: CelePayIntentPageQuery): Promise<CelePayIntentRecord[]>;
+  countByOwner(ownerUserId: string, status?: CelePayIntentStatus): Promise<number>;
   findOwned(ownerUserId: string, id: string): Promise<CelePayIntentRecord | null>;
   markCancelled(id: string): Promise<CelePayIntentRecord>;
 }
@@ -88,6 +98,10 @@ export type CelePayIntentWrite =
 export type CelePayIntentList = Honesty & {
   httpStatus: 200;
   intents: CelePayIntentRecord[];
+  page: number;
+  pages: number;
+  total: number;
+  limit: number;
 };
 
 const NAMESPACE_SET = new Set<string>(CELEPAY_INTENT_NAMESPACES);
@@ -216,15 +230,29 @@ export async function createCelePayIntent(
 
 export async function listCelePayIntents(
   ownerUserId: string,
-  repo: CelePayIntentRepository
+  repo: CelePayIntentRepository,
+  input?: { page?: number | string | null; status?: CelePayIntentStatus }
 ): Promise<CelePayIntentList> {
   const actor = intentActorId(ownerUserId);
   if (!actor) throw new Error("A signed-in owner is required.");
-  const rows = await repo.listByOwner(actor);
+  const status = input?.status;
+  const total = Math.max(0, await repo.countByOwner(actor, status));
+  const limit = CELEPAY_INTENT_PAGE_SIZE;
+  const pages = total === 0 ? 1 : Math.ceil(total / limit);
+  const requested =
+    typeof input?.page === "string" && input.page.trim()
+      ? clampPage(Number.parseInt(input.page, 10))
+      : clampPage(typeof input?.page === "number" ? input.page : 1);
+  const page = Math.min(requested, pages);
+  const rows = await repo.listByOwner(actor, { skip: (page - 1) * limit, take: limit, status });
   return {
     httpStatus: 200,
     ...honesty(),
-    intents: rows.filter((row) => row.ownerUserId === actor),
+    intents: rows.filter((row) => row.ownerUserId === actor && (status == null || row.status === status)),
+    page,
+    pages,
+    total,
+    limit,
   };
 }
 

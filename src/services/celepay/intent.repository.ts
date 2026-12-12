@@ -89,13 +89,21 @@ export function createPrismaCelePayIntentRepository(): CelePayIntentRepository {
       }
     },
 
-    async listByOwner(ownerUserId): Promise<CelePayIntentRecord[]> {
+    async listByOwner(ownerUserId, query): Promise<CelePayIntentRecord[]> {
       const rows = await prisma.celePayPaymentIntent.findMany({
-        where: { ownerUserId },
+        where: { ownerUserId, ...(query.status ? { status: query.status } : {}) },
         orderBy: { createdAt: "desc" },
+        skip: query.skip,
+        take: query.take,
         select: intentSelect,
       });
       return rows.map(toRecord);
+    },
+
+    async countByOwner(ownerUserId, status): Promise<number> {
+      return prisma.celePayPaymentIntent.count({
+        where: { ownerUserId, ...(status ? { status } : {}) },
+      });
     },
 
     async findOwned(ownerUserId, id): Promise<CelePayIntentRecord | null> {

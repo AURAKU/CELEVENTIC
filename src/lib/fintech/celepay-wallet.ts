@@ -314,6 +314,11 @@ export const CELEPAY_COPY = {
     fr: "Aucun brouillon de paiement pour le moment.",
     zh: "尚无付款草稿。",
   },
+  draftsPageEmpty: {
+    en: "No drafts on this page.",
+    fr: "Aucun brouillon sur cette page.",
+    zh: "此页没有草稿。",
+  },
   draftStatus: {
     en: "Draft",
     fr: "Brouillon",

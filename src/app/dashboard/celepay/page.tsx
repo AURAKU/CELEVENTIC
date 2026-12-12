@@ -27,7 +27,11 @@ function draftAmountLabel(intent: CelePayIntentRecord, locale: string): string {
  * Draft intents listed here are not payments. Live collections stay fail-closed.
  * This page does not invent a balance and does not move money.
  */
-export default async function CelePayPage() {
+export default async function CelePayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const session = await getSession();
   if (!session?.user?.id) redirect("/auth/login?callbackUrl=/dashboard/celepay");
 
@@ -35,7 +39,11 @@ export default async function CelePayPage() {
   const product = CELEPAY_PRODUCT_NAME;
   const sandboxQr = isEcosystemFeatureEnabled("sandboxPaymentQr");
   const livePay = isEcosystemFeatureEnabled("liveMerchantCollections");
-  const listed = await listCelePayIntents(session.user.id, createPrismaCelePayIntentRepository());
+  const { page: requestedPage } = await searchParams;
+  const listed = await listCelePayIntents(session.user.id, createPrismaCelePayIntentRepository(), {
+    page: requestedPage,
+    status: "DRAFT",
+  });
   const drafts = listed.intents
     .filter((intent) => intent.status === "DRAFT")
     .map((intent) => ({
@@ -85,8 +93,10 @@ export default async function CelePayPage() {
           {celepayCopy("draftsHeading", locale)}
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{celepayCopy("draftsNoMoney", locale)}</p>
-        {drafts.length === 0 ? (
+        {listed.total === 0 ? (
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{celepayCopy("draftsEmpty", locale)}</p>
+        ) : drafts.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{celepayCopy("draftsPageEmpty", locale)}</p>
         ) : (
           <div className="mt-3">
             <CelePayDraftsPanel
@@ -98,6 +108,23 @@ export default async function CelePayPage() {
             />
           </div>
         )}
+        {listed.pages > 1 ? (
+          <p className="mt-3 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+            <span>
+              Page {listed.page} of {listed.pages}
+            </span>
+            {listed.page > 1 ? (
+              <Link className="font-semibold text-[#0B8A83]" href={`/dashboard/celepay?page=${listed.page - 1}`}>
+                Previous
+              </Link>
+            ) : null}
+            {listed.page < listed.pages ? (
+              <Link className="font-semibold text-[#0B8A83]" href={`/dashboard/celepay?page=${listed.page + 1}`}>
+                Next
+              </Link>
+            ) : null}
+          </p>
+        ) : null}
       </section>
       <CeleWalletClient
         userId={session.user.id}
