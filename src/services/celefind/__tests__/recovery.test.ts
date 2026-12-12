@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { ECOSYSTEM_FEATURE_DEFINITIONS } from "@/lib/ecosystem/feature-flags";
 import { standardCardRecoveryFacts } from "@/lib/ecosystem/celefind";
 import {
+  CELEFIND_RECOVERY_PAGE_SIZE,
   listCeleFindRecovery,
   recoveryActorId,
   recoveryRequestHasLocation,
@@ -27,8 +28,13 @@ function memoryRepo(cards: OwnedCardRecord[]): CeleFindRecoveryRepository & {
     get saves() {
       return saves;
     },
-    async listOwnedCards(ownerUserId) {
-      return cards.filter((card) => card.ownerUserId === ownerUserId);
+    async countOwnedCards(ownerUserId) {
+      return cards.filter((card) => card.ownerUserId === ownerUserId).length;
+    },
+    async listOwnedCards(ownerUserId, query) {
+      return cards
+        .filter((card) => card.ownerUserId === ownerUserId)
+        .slice(query.skip, query.skip + query.take);
     },
     async findOwnedCard(ownerUserId, cardId) {
       return cards.find((card) => card.ownerUserId === ownerUserId && card.id === cardId) ?? null;
@@ -36,8 +42,9 @@ function memoryRepo(cards: OwnedCardRecord[]): CeleFindRecoveryRepository & {
     async findMark(ownerUserId, cardId) {
       return marks.find((mark) => mark.ownerUserId === ownerUserId && mark.cardId === cardId) ?? null;
     },
-    async listMarks(ownerUserId) {
-      return marks.filter((mark) => mark.ownerUserId === ownerUserId);
+    async listMarks(ownerUserId, cardIds) {
+      const allowed = new Set(cardIds);
+      return marks.filter((mark) => mark.ownerUserId === ownerUserId && allowed.has(mark.cardId));
     },
     async saveMark(input) {
       saves += 1;
@@ -204,6 +211,49 @@ describe("CeleFind owner lost mode", () => {
     assert.equal(recoveryRequestHasLocation({ latitude: 1, cardId: ownerCard.id }), true);
     assert.equal(recoveryRequestHasLocation({ last_seen: "accra" }), true);
     assert.equal(recoveryRequestHasLocation({ gps: true }), true);
+  });
+
+  it("returns one page of owned cards and loads marks only for that page", async () => {
+    const total = CELEFIND_RECOVERY_PAGE_SIZE + 1;
+    const owned = Array.from({ length: total }, (_, index) => ({
+      id: `card_${String(index).padStart(4, "0")}`,
+      ownerUserId: "owner_1",
+      displayName: `Card ${index}`,
+    }));
+    const repo = memoryRepo([...owned, otherCard]);
+    await setCeleFindRecoveryMark(
+      { ownerUserId: "owner_1", cardId: owned[0]!.id, status: "MISSING" },
+      repo
+    );
+    await setCeleFindRecoveryMark(
+      { ownerUserId: "owner_1", cardId: owned[total - 1]!.id, status: "MISSING" },
+      repo
+    );
+
+    const first = await listCeleFindRecovery("owner_1", repo, { page: 1 });
+    assert.equal(first.total, total);
+    assert.equal(first.pages, 2);
+    assert.equal(first.page, 1);
+    assert.equal(first.limit, CELEFIND_RECOVERY_PAGE_SIZE);
+    assert.equal(first.cards.length, CELEFIND_RECOVERY_PAGE_SIZE);
+    assert.equal(first.cards[0]?.cardId, owned[0]!.id);
+    assert.equal(first.cards[0]?.missing, true);
+    assert.equal(first.cards.some((card) => card.cardId === owned[total - 1]!.id), false);
+    assert.equal(first.liveTracking, false);
+    assert.equal(first.locationStored, false);
+    assert.equal(first.capabilities.gps, "UNSUPPORTED");
+
+    const last = await listCeleFindRecovery("owner_1", repo, { page: "99" });
+    assert.equal(last.page, 2);
+    assert.equal(last.cards.length, 1);
+    assert.equal(last.cards[0]?.cardId, owned[total - 1]!.id);
+    assert.equal(last.cards[0]?.missing, true);
+    assert.equal(last.locationStored, false);
+
+    const empty = await listCeleFindRecovery("owner_9", repo, { page: 4 });
+    assert.equal(empty.total, 0);
+    assert.equal(empty.page, 1);
+    assert.equal(empty.cards.length, 0);
   });
 
   it("keeps the preview flag off and does not change production lifecycle or NFC revocation", () => {

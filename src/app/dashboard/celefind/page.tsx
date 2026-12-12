@@ -25,21 +25,20 @@ export const dynamic = "force-dynamic";
 export default async function CeleFindPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; cardPage?: string }>;
 }) {
   const session = await getSession();
   if (!session?.user?.id) {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent("/dashboard/celefind")}`);
   }
-  const { page: requestedPage } = await searchParams;
+  const { page: requestedPage, cardPage } = await searchParams;
 
   const { locale } = await getSafeServerI18nState();
   const preview = isEcosystemFeatureEnabled("celefindPreview");
   const facts = standardCardRecoveryFacts();
-  const recovery = await listCeleFindRecovery(
-    session.user.id,
-    createPrismaCeleFindRecoveryRepository()
-  );
+  const recovery = await listCeleFindRecovery(session.user.id, createPrismaCeleFindRecoveryRepository(), {
+    page: cardPage,
+  });
   const devices = await listCeleFindDevices(session.user.id, createPrismaCeleFindDeviceRepository(), {
     page: requestedPage,
   });
@@ -105,8 +104,10 @@ export default async function CeleFindPage({
           {celefindCopy("cardsHeading", locale)}
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{celefindCopy("noLocation", locale)}</p>
-        {recovery.cards.length === 0 ? (
+        {recovery.total === 0 ? (
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{celefindCopy("noCards", locale)}</p>
+        ) : recovery.cards.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{celefindCopy("cardsPageEmpty", locale)}</p>
         ) : (
           <div className="mt-3">
             <CeleFindRecoveryPanel
@@ -124,6 +125,23 @@ export default async function CeleFindPage({
             />
           </div>
         )}
+        {recovery.pages > 1 ? (
+          <p className="mt-3 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+            <span>
+              Page {recovery.page} of {recovery.pages}
+            </span>
+            {recovery.page > 1 ? (
+              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?cardPage=${recovery.page - 1}${requestedPage ? `&page=${encodeURIComponent(requestedPage)}` : ""}`}>
+                Previous
+              </Link>
+            ) : null}
+            {recovery.page < recovery.pages ? (
+              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?cardPage=${recovery.page + 1}${requestedPage ? `&page=${encodeURIComponent(requestedPage)}` : ""}`}>
+                Next
+              </Link>
+            ) : null}
+          </p>
+        ) : null}
       </section>
       <section className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -150,12 +168,12 @@ export default async function CeleFindPage({
               Page {devices.page} of {devices.pages}
             </span>
             {devices.page > 1 ? (
-              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?page=${devices.page - 1}`}>
+              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?page=${devices.page - 1}${cardPage ? `&cardPage=${encodeURIComponent(cardPage)}` : ""}`}>
                 Previous
               </Link>
             ) : null}
             {devices.page < devices.pages ? (
-              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?page=${devices.page + 1}`}>
+              <Link className="font-semibold text-[#0369A1]" href={`/dashboard/celefind?page=${devices.page + 1}${cardPage ? `&cardPage=${encodeURIComponent(cardPage)}` : ""}`}>
                 Next
               </Link>
             ) : null}

@@ -36,10 +36,12 @@ function toMark(row: {
 
 export function createPrismaCeleFindRecoveryRepository(): CeleFindRecoveryRepository {
   return {
-    async listOwnedCards(ownerUserId): Promise<OwnedCardRecord[]> {
+    async listOwnedCards(ownerUserId, query): Promise<OwnedCardRecord[]> {
       const rows = await prisma.digitalBusinessCard.findMany({
         where: { userId: ownerUserId, deletedAt: null },
         orderBy: { updatedAt: "desc" },
+        skip: query.skip,
+        take: query.take,
         select: { id: true, userId: true, displayName: true },
       });
       return rows.map((row) => ({
@@ -47,6 +49,12 @@ export function createPrismaCeleFindRecoveryRepository(): CeleFindRecoveryReposi
         ownerUserId: row.userId,
         displayName: row.displayName,
       }));
+    },
+
+    async countOwnedCards(ownerUserId): Promise<number> {
+      return prisma.digitalBusinessCard.count({
+        where: { userId: ownerUserId, deletedAt: null },
+      });
     },
 
     async findOwnedCard(ownerUserId, cardId): Promise<OwnedCardRecord | null> {
@@ -65,9 +73,10 @@ export function createPrismaCeleFindRecoveryRepository(): CeleFindRecoveryReposi
       return row ? toMark(row) : null;
     },
 
-    async listMarks(ownerUserId): Promise<CeleFindRecoveryMarkRecord[]> {
+    async listMarks(ownerUserId, cardIds): Promise<CeleFindRecoveryMarkRecord[]> {
+      if (cardIds.length === 0) return [];
       const rows = await prisma.celeFindRecoveryMark.findMany({
-        where: { ownerUserId },
+        where: { ownerUserId, cardId: { in: cardIds } },
         orderBy: { updatedAt: "desc" },
       });
       return rows.map(toMark);

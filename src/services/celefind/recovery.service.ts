@@ -5,8 +5,11 @@
  */
 
 import { standardCardRecoveryFacts } from "@/lib/ecosystem/celefind";
+import { clampPage } from "@/lib/pagination";
 
 export const CELEFIND_RECOVERY_STATUSES = ["MISSING", "RECOVERED"] as const;
+/** Owned recovery cards shown at once. Marks are loaded only for that page. */
+export const CELEFIND_RECOVERY_PAGE_SIZE = 20;
 export type CeleFindRecoveryStatus = (typeof CELEFIND_RECOVERY_STATUSES)[number];
 
 export type OwnedCardRecord = {
@@ -25,10 +28,11 @@ export type CeleFindRecoveryMarkRecord = {
 };
 
 export interface CeleFindRecoveryRepository {
-  listOwnedCards(ownerUserId: string): Promise<OwnedCardRecord[]>;
+  listOwnedCards(ownerUserId: string, query: { skip: number; take: number }): Promise<OwnedCardRecord[]>;
+  countOwnedCards(ownerUserId: string): Promise<number>;
   findOwnedCard(ownerUserId: string, cardId: string): Promise<OwnedCardRecord | null>;
   findMark(ownerUserId: string, cardId: string): Promise<CeleFindRecoveryMarkRecord | null>;
-  listMarks(ownerUserId: string): Promise<CeleFindRecoveryMarkRecord[]>;
+  listMarks(ownerUserId: string, cardIds: string[]): Promise<CeleFindRecoveryMarkRecord[]>;
   saveMark(
     input: Omit<CeleFindRecoveryMarkRecord, "id"> & { id?: string }
   ): Promise<CeleFindRecoveryMarkRecord>;
@@ -51,6 +55,10 @@ export type CeleFindRecoveryList = {
   locationStored: false;
   capabilities: ReturnType<typeof standardCardRecoveryFacts>;
   cards: CeleFindRecoveryCardView[];
+  page: number;
+  pages: number;
+  total: number;
+  limit: number;
 };
 
 export type CeleFindRecoveryWrite =
@@ -113,19 +121,33 @@ function viewOf(card: OwnedCardRecord, mark: CeleFindRecoveryMarkRecord | null):
 
 export async function listCeleFindRecovery(
   ownerUserId: string,
-  repo: CeleFindRecoveryRepository
+  repo: CeleFindRecoveryRepository,
+  input?: { page?: number | string | null }
 ): Promise<CeleFindRecoveryList> {
   const actor = recoveryActorId(ownerUserId);
   if (!actor) throw new Error("A signed-in owner is required.");
-  const [cards, marks] = await Promise.all([repo.listOwnedCards(actor), repo.listMarks(actor)]);
-  const byCard = new Map(marks.map((mark) => [mark.cardId, mark]));
+  const total = Math.max(0, await repo.countOwnedCards(actor));
+  const limit = CELEFIND_RECOVERY_PAGE_SIZE;
+  const pages = total === 0 ? 1 : Math.ceil(total / limit);
+  const requested =
+    typeof input?.page === "string" && input.page.trim()
+      ? clampPage(Number.parseInt(input.page, 10))
+      : clampPage(typeof input?.page === "number" ? input.page : 1);
+  const page = Math.min(requested, pages);
+  const cards = (await repo.listOwnedCards(actor, { skip: (page - 1) * limit, take: limit })).filter(
+    (card) => card.ownerUserId === actor
+  );
+  const marks = await repo.listMarks(actor, cards.map((card) => card.id));
+  const byCard = new Map(marks.filter((mark) => mark.ownerUserId === actor).map((mark) => [mark.cardId, mark]));
   return {
     httpStatus: 200,
     ...honesty(),
     capabilities: standardCardRecoveryFacts(),
-    cards: cards
-      .filter((card) => card.ownerUserId === actor)
-      .map((card) => viewOf(card, byCard.get(card.id) ?? null)),
+    cards: cards.map((card) => viewOf(card, byCard.get(card.id) ?? null)),
+    page,
+    pages,
+    total,
+    limit,
   };
 }
 
