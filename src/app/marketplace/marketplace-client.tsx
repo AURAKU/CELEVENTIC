@@ -72,13 +72,17 @@ export function MarketplaceClient() {
     const res = await fetch(`/api/vendor-os/directory?${params}`);
     const d = await res.json();
     if (d.success) {
-      setVendors(d.data.vendors ?? d.data.items ?? []);
-      setTotal(d.data.total ?? 0);
-      setPages(d.data.pages ?? 1);
+      setVendors(Array.isArray(d.data.items) ? d.data.items : []);
+      setTotal(typeof d.data.total === "number" ? d.data.total : 0);
+      setPages(typeof d.data.pages === "number" && d.data.pages > 0 ? d.data.pages : 1);
       setCategories(mergeStoryCategories(d.data.categories ?? []));
+      const returnedPage = Number(d.data.page);
+      if (Number.isFinite(returnedPage) && returnedPage !== page) {
+        setPage(returnedPage);
+      }
     }
     setLoading(false);
-  }, [debouncedSearch, category, listing, debouncedCity, verified, feedTab, sort, appendToParams]);
+  }, [debouncedSearch, category, listing, debouncedCity, verified, feedTab, sort, appendToParams, page, setPage]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -258,7 +262,7 @@ export function MarketplaceClient() {
               />
             ))}
           </div>
-        ) : vendors.length === 0 ? (
+        ) : vendors.length === 0 && total === 0 ? (
           <div className="space-y-8">
             <MarketplaceMatchBoard
               kicker={t("marketplace.match_kicker")}
@@ -320,39 +324,47 @@ export function MarketplaceClient() {
           </div>
         ) : (
           <>
-            <p className="mb-4 text-sm text-white/55">
-              {total.toLocaleString()} {t("marketplace.results")}
-              {category ? ` · ${category}` : ""}
-            </p>
-            <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-              {vendors.map((vendor, index) => (
-                <SocialVendorPost
-                  key={vendor.id}
-                  vendor={vendor}
-                  index={index}
-                  saved={savedIds.has(vendor.id)}
-                  copied={copiedId === vendor.id}
-                  saveLabel={t("marketplace.save")}
-                  unsaveLabel={t("marketplace.saved")}
-                  shareLabel={t("marketplace.share")}
-                  copiedLabel={t("marketplace.link_copied")}
-                  viewLabel={t("marketplace.view_profile")}
-                  fromLabel={t("marketplace.from_price")}
-                  unverifiedLabel={t("marketplace.unverified")}
-                  noReviewsLabel={t("marketplace.no_reviews")}
-                  onSave={toggleSave}
-                  onShare={shareVendor}
-                />
-              ))}
-            </div>
-            <PaginationBar
-              page={page}
-              pages={pages}
-              total={total}
-              limit={PUBLIC_GRID_LIMIT * 2}
-              onPageChange={setPage}
-              className="text-white/70"
-            />
+            {vendors.length === 0 ? (
+              <p className="text-sm text-white/70">{t("marketplace.empty_page")}</p>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-white/55">
+                  {total.toLocaleString()} {t("marketplace.results")}
+                  {category ? ` · ${category}` : ""}
+                </p>
+                <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+                  {vendors.map((vendor, index) => (
+                    <SocialVendorPost
+                      key={vendor.id}
+                      vendor={vendor}
+                      index={index}
+                      saved={savedIds.has(vendor.id)}
+                      copied={copiedId === vendor.id}
+                      saveLabel={t("marketplace.save")}
+                      unsaveLabel={t("marketplace.saved")}
+                      shareLabel={t("marketplace.share")}
+                      copiedLabel={t("marketplace.link_copied")}
+                      viewLabel={t("marketplace.view_profile")}
+                      fromLabel={t("marketplace.from_price")}
+                      unverifiedLabel={t("marketplace.unverified")}
+                      noReviewsLabel={t("marketplace.no_reviews")}
+                      onSave={toggleSave}
+                      onShare={shareVendor}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+            {pages > 1 ? (
+              <PaginationBar
+                page={page}
+                pages={pages}
+                total={total}
+                limit={PUBLIC_GRID_LIMIT * 2}
+                onPageChange={setPage}
+                className="text-white/70"
+              />
+            ) : null}
           </>
         )}
 

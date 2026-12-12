@@ -455,6 +455,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "marketplace", key: "sort_featured", enValue: "Featured", frValue: "En vedette" },
   { namespace: "marketplace", key: "loading", enValue: "Loading vendors...", frValue: "Chargement des prestataires..." },
   { namespace: "marketplace", key: "empty", enValue: "No vendors found. Be the first to join!", frValue: "Aucun prestataire trouvé. Soyez le premier à rejoindre !" },
+  { namespace: "marketplace", key: "empty_page", enValue: "No vendors on this page.", frValue: "Aucun prestataire sur cette page." },
   { namespace: "marketplace", key: "empty_explore", enValue: "Vendors create an account to show work, services, rate cards, and quotes. Hosts find them here and hire.", frValue: "Les prestataires créent un compte pour montrer travaux, services, grilles tarifaires et devis. Les hôtes les trouvent ici et embauchent." },
   { namespace: "marketplace", key: "open_story", enValue: "Find and hire", frValue: "Trouver et embaucher" },
   { namespace: "marketplace", key: "empty_category", enValue: "No vendors in this trade yet. Create an account to show your work here, or browse another trade.", frValue: "Aucun prestataire dans ce métier pour l'instant. Créez un compte pour montrer votre travail ici, ou parcourez un autre métier." },

@@ -686,6 +686,7 @@ export const ZH_MESSAGES: Record<string, string> = {
   "marketplace.sort_featured": "精选",
   "marketplace.loading": "正在加载服务商...",
   "marketplace.empty": "未找到服务商。成为第一个加入的人！",
+  "marketplace.empty_page": "这一页没有服务商。",
   "marketplace.empty_explore": "服务商创建账户以展示作品、服务、价目和报价。主办方在这里找到他们并聘用。",
   "marketplace.open_story": "寻找并聘用",
   "marketplace.empty_category": "这个行当还没有服务商。创建账户以在此展示作品，或浏览其他行当。",

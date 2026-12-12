@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { vendorDirectoryService } from "@/services/vendor-os/vendor-directory.service";
+import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import { toPublicVendorCard } from "@/lib/privacy/public-vendor";
 
 export async function GET(req: Request) {
@@ -18,14 +19,17 @@ export async function GET(req: Request) {
     availableDate: p.get("date") ?? undefined,
     sort: (p.get("sort") as "recommended" | "newest" | "rating" | "verified" | "featured") ?? "recommended",
     page: p.get("page") ? Number(p.get("page")) : 1,
-    limit: p.get("limit") ? Number(p.get("limit")) : 24,
+    limit: p.get("limit") ? Number(p.get("limit")) : PUBLIC_GRID_LIMIT * 2,
   });
   const categories = await vendorDirectoryService.getCategories();
   return NextResponse.json({
     success: true,
     data: {
-      ...data,
-      vendors: data.vendors.map((vendor) => ({
+      page: data.page,
+      pages: data.pages,
+      total: data.total,
+      limit: data.limit,
+      items: data.items.map((vendor) => ({
         ...toPublicVendorCard(vendor as unknown as Record<string, unknown>),
         rateCards: vendor.rateCards,
         services: vendor.services,
