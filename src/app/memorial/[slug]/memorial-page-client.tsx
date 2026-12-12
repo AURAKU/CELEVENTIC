@@ -89,7 +89,13 @@ interface MemorialData {
   tributes?: { items: { id: string; userName: string; message: string; isFeatured: boolean; createdAt: string }[] };
   candles?: { items: { id: string; userName: string; message: string | null; country: string | null; createdAt: string }[]; total: number };
   guestbook?: { items: { id: string; userName: string; message: string; entryType: string; scriptureRef: string | null }[] };
-  timeline?: { id: string; year: number; title: string; description: string | null }[];
+  timeline?: {
+    items: { id: string; year: number; title: string; description: string | null }[];
+    page: number;
+    pages: number;
+    total: number;
+    limit: number;
+  };
   gallery?: { items: { id: string; kind: string; url: string; caption: string | null }[] };
   contributions?: { items: { contributor: string; amount: number; currency: string; purpose?: string }[] };
   livestreams?: { id: string; title: string; streamUrl: string; provider: string; isLive: boolean; scheduledAt: string | null }[];
@@ -153,6 +159,9 @@ export function MemorialPageClient() {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [lowBandwidth, setLowBandwidth] = useState(false);
   const [replayIntro, setReplayIntro] = useState<(() => void) | null>(null);
+  const [timelinePage, setTimelinePage] = useState(1);
+  const [timelinePages, setTimelinePages] = useState(1);
+  const [timelineTotal, setTimelineTotal] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -219,11 +228,19 @@ export function MemorialPageClient() {
     };
   }, []);
 
-  const load = useCallback(async (section = "overview") => {
-    const res = await fetch(`/api/memorial/${slug}?section=${section}&limit=20`);
+  const load = useCallback(async (section = "overview", nextTimelinePage = 1) => {
+    const params = new URLSearchParams({ section, limit: "20" });
+    if (section === "timeline") params.set("page", String(nextTimelinePage));
+    const res = await fetch(`/api/memorial/${slug}?${params.toString()}`);
     const d = await res.json();
     if (d.success) {
       setData((prev) => ({ ...(prev ?? d.data), ...d.data }));
+      if (section === "timeline" && d.data?.timeline && !Array.isArray(d.data.timeline)) {
+        setTimelineTotal(Number(d.data.timeline.total ?? 0));
+        setTimelinePages(Number(d.data.timeline.pages ?? 1));
+        const returned = Number(d.data.timeline.page ?? nextTimelinePage);
+        setTimelinePage((current) => (current === returned ? current : returned));
+      }
       setError("");
     } else {
       setError(d.error || "Memorial not found");
@@ -237,8 +254,12 @@ export function MemorialPageClient() {
 
   useEffect(() => {
     if (tab === "obituary" || tab === "program") return;
-    load(tab);
-  }, [tab, load]);
+    if (tab === "timeline") {
+      void load("timeline", timelinePage);
+      return;
+    }
+    void load(tab);
+  }, [tab, load, timelinePage]);
 
   const resolved = useMemo(() => {
     if (!data) return null;
@@ -647,18 +668,18 @@ export function MemorialPageClient() {
 
           {tab === "timeline" && (
             <Section title="Memorial Timeline">
-              {!data.timeline?.length ? (
+              {timelineTotal === 0 ? (
                 <p className="text-sm" style={{ color: "var(--funeral-muted)" }}>
                   Life timeline will appear here.
                 </p>
+              ) : (data.timeline?.items.length ?? 0) === 0 ? (
+                <p className="text-sm" style={{ color: "var(--funeral-muted)" }}>
+                  No milestones on this page.
+                </p>
               ) : (
-                <PaginatedSection
-                  items={data.timeline}
-                  limit={10}
-                  keyFor={(entry) => entry.id}
-                  listClassName="relative border-l ml-3 space-y-6 pl-6"
-                  renderItem={(entry) => (
-                    <div className="relative min-w-0">
+                <ul className="relative ml-3 space-y-6 border-l pl-6">
+                  {data.timeline?.items.map((entry) => (
+                    <li key={entry.id} className="relative min-w-0">
                       <span
                         className="absolute -left-[1.85rem] top-1 h-3 w-3 rounded-full"
                         style={{ background: "var(--funeral-gold)" }}
@@ -672,10 +693,35 @@ export function MemorialPageClient() {
                           {entry.description}
                         </p>
                       )}
-                    </div>
-                  )}
-                />
+                    </li>
+                  ))}
+                </ul>
               )}
+              {timelinePages > 1 ? (
+                <p className="flex items-center gap-3 text-sm" style={{ color: "var(--funeral-muted)" }}>
+                  <span>
+                    Page {timelinePage} of {timelinePages}
+                  </span>
+                  <button
+                    type="button"
+                    className="font-semibold disabled:opacity-40"
+                    style={{ color: "var(--funeral-gold)" }}
+                    disabled={timelinePage <= 1}
+                    onClick={() => setTimelinePage((current) => Math.max(1, current - 1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="font-semibold disabled:opacity-40"
+                    style={{ color: "var(--funeral-gold)" }}
+                    disabled={timelinePage >= timelinePages}
+                    onClick={() => setTimelinePage((current) => current + 1)}
+                  >
+                    Next
+                  </button>
+                </p>
+              ) : null}
             </Section>
           )}
 

@@ -98,6 +98,10 @@ export function FuneralPortalClient() {
   const [guestbookTotal, setGuestbookTotal] = useState(0);
   const [guestbookPages, setGuestbookPages] = useState(1);
   const [timeline, setTimeline] = useState<{ id: string; year: number; title: string }[]>([]);
+  const [timelinePage, setTimelinePage] = useState(1);
+  const [timelinePages, setTimelinePages] = useState(1);
+  const [timelineTotal, setTimelineTotal] = useState(0);
+  const [timelineReload, setTimelineReload] = useState(0);
   const [livestreams, setLivestreams] = useState<{ id: string; title: string; streamUrl: string }[]>([]);
   const [candleTotal, setCandleTotal] = useState(0);
   const [form, setForm] = useState({
@@ -161,7 +165,6 @@ export function FuneralPortalClient() {
       const p = d.data.profile;
       setProfile(p);
       setProgram(d.data.program);
-      setTimeline(d.data.timeline);
       setLivestreams(d.data.livestreams);
       setCandleTotal(d.data.candles.total);
       const parsed = parseFamilyContactsBlob(p.familyContacts);
@@ -199,6 +202,30 @@ export function FuneralPortalClient() {
   }
 
   useEffect(() => { if (eventId) load(); }, [eventId]);
+
+  useEffect(() => {
+    setTimelinePage(1);
+  }, [eventId]);
+
+  useEffect(() => {
+    if (!eventId) return;
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(
+        `/api/funeral/timeline?eventId=${encodeURIComponent(eventId)}&page=${timelinePage}`
+      );
+      const d = await res.json();
+      if (cancelled || !res.ok || !d.success) return;
+      setTimeline(d.data.items ?? []);
+      setTimelineTotal(Number(d.data.total ?? 0));
+      setTimelinePages(Number(d.data.pages ?? 1));
+      const returned = Number(d.data.page ?? timelinePage);
+      setTimelinePage((current) => (current === returned ? current : returned));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, timelinePage, timelineReload]);
 
   useEffect(() => {
     if (!eventId) return;
@@ -514,23 +541,48 @@ export function FuneralPortalClient() {
             <Card>
               <CardHeader><CardTitle className="text-base">Life Timeline</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                <form onSubmit={async (e) => { e.preventDefault(); await fetch("/api/funeral/timeline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, year: parseInt(timelineForm.year, 10), title: timelineForm.title, description: timelineForm.description }) }); setTimelineForm({ year: "", title: "", description: "" }); load(); }} className="grid sm:grid-cols-3 gap-2">
+                <form onSubmit={async (e) => { e.preventDefault(); await fetch("/api/funeral/timeline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, year: parseInt(timelineForm.year, 10), title: timelineForm.title, description: timelineForm.description }) }); setTimelineForm({ year: "", title: "", description: "" }); setTimelinePage(1); setTimelineReload((n) => n + 1); load(); }} className="grid sm:grid-cols-3 gap-2">
                   <Input placeholder="Year" value={timelineForm.year} onChange={(e) => setTimelineForm({ ...timelineForm, year: e.target.value })} required />
                   <Input placeholder="Title" value={timelineForm.title} onChange={(e) => setTimelineForm({ ...timelineForm, title: e.target.value })} required className="sm:col-span-2" />
                   <Button type="submit" size="sm" className="sm:col-span-3"><Plus className="h-4 w-4" /> Add Milestone</Button>
                 </form>
-                <PaginatedSection
-                  items={timeline}
-                  limit={10}
-                  keyFor={(t) => t.id}
-                  renderItem={(t) => (
-                    <div className="stack-mobile p-3 border rounded-lg text-sm">
-                      <span className="min-w-0"><strong>{t.year}</strong> {t.title}</span>
-                      <Button size="sm" variant="ghost" className="touch-target shrink-0 self-start sm:self-auto" onClick={async () => { await fetch(`/api/funeral/timeline?id=${t.id}`, { method: "DELETE" }); load(); }}>Remove</Button>
-                    </div>
-                  )}
-                  empty={<p className="text-sm text-slate-500">No timeline milestones yet.</p>}
-                />
+                {timelineTotal === 0 ? (
+                  <p className="text-sm text-slate-500">No timeline milestones yet.</p>
+                ) : timeline.length === 0 ? (
+                  <p className="text-sm text-slate-500">No milestones on this page.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {timeline.map((t) => (
+                      <div key={t.id} className="stack-mobile p-3 border rounded-lg text-sm">
+                        <span className="min-w-0"><strong>{t.year}</strong> {t.title}</span>
+                        <Button size="sm" variant="ghost" className="touch-target shrink-0 self-start sm:self-auto" onClick={async () => { await fetch(`/api/funeral/timeline?id=${t.id}`, { method: "DELETE" }); setTimelineReload((n) => n + 1); load(); }}>Remove</Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {timelinePages > 1 ? (
+                  <p className="flex items-center gap-3 text-sm text-slate-600">
+                    <span>
+                      Page {timelinePage} of {timelinePages}
+                    </span>
+                    <button
+                      type="button"
+                      className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                      disabled={timelinePage <= 1}
+                      onClick={() => setTimelinePage((current) => Math.max(1, current - 1))}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                      disabled={timelinePage >= timelinePages}
+                      onClick={() => setTimelinePage((current) => current + 1)}
+                    >
+                      Next
+                    </button>
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
           </TabsContent>

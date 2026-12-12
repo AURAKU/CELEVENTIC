@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { paginatedResult, parsePaginationInput } from "@/lib/pagination";
+import { MEMORIAL_TIMELINE_LIMIT, listWindow, paginatedResult, parsePaginationInput } from "@/lib/pagination";
 import type {
   ApprovalStatus,
   ContributionPurpose,
@@ -192,11 +192,8 @@ export class FuneralService {
     }
 
     if (section === "timeline") {
-      const items = await prisma.memorialTimelineEntry.findMany({
-        where: { eventId: event.id },
-        orderBy: [{ sortOrder: "asc" }, { year: "asc" }],
-      });
-      return { ...base, timeline: items };
+      const timeline = await this.getTimeline(event.id, page);
+      return { ...base, timeline };
     }
 
     if (section === "gallery") {
@@ -349,11 +346,23 @@ export class FuneralService {
     return prisma.memorialTimelineEntry.delete({ where: { id } });
   }
 
-  async getTimeline(eventId: string) {
-    return prisma.memorialTimelineEntry.findMany({
-      where: { eventId },
-      orderBy: [{ sortOrder: "asc" }, { year: "asc" }],
+  async getTimeline(eventId: string, page = 1) {
+    const where = { eventId };
+    const total = await prisma.memorialTimelineEntry.count({ where });
+    const window = listWindow(page, MEMORIAL_TIMELINE_LIMIT, total);
+    const items = await prisma.memorialTimelineEntry.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { year: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        year: true,
+        title: true,
+        description: true,
+      },
     });
+    return paginatedResult(items, total, window.page, window.limit);
   }
 
   async addLivestream(
@@ -519,7 +528,6 @@ export class FuneralService {
       tributes,
       guestbook,
       candles,
-      timeline,
       livestreams,
       media,
       family,
@@ -530,14 +538,13 @@ export class FuneralService {
       this.getTributes(eventId, true, 1, 20),
       this.getGuestbook(eventId, true, 1, 20),
       this.getCandles(eventId, 1, 20),
-      this.getTimeline(eventId),
       this.getLivestreams(eventId),
       this.getMedia(eventId, true, 1, 20),
       this.getFamilyMembers(eventId),
       prisma.legacyArchive.findUnique({ where: { eventId } }),
     ]);
 
-    return { profile, program, tributes, guestbook, candles, timeline, livestreams, media, family, legacy };
+    return { profile, program, tributes, guestbook, candles, livestreams, media, family, legacy };
   }
 }
 
