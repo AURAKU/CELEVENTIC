@@ -34,6 +34,26 @@ function hashesMatch(stored: string, presented: string): boolean {
   return timingSafeEqual(left, right);
 }
 
+/**
+ * Newest issuance log wins. Admitted counts only credentials in that log
+ * that already have a valid scan. Older replacement sets are ignored.
+ */
+export function summarizeIssuedLogs(
+  logs: { entityId: string | null; details: Prisma.JsonValue | null }[],
+  admittedIds: ReadonlySet<string>
+): Map<string, { issued: number; admitted: number }> {
+  const progress = new Map<string, { issued: number; admitted: number }>();
+  for (const log of logs) {
+    if (!log.entityId || progress.has(log.entityId)) continue;
+    const credentials = readCredentialIds(log.details);
+    progress.set(log.entityId, {
+      issued: credentials.length,
+      admitted: credentials.filter((row) => admittedIds.has(row.qrCodeId)).length,
+    });
+  }
+  return progress;
+}
+
 function readCredentialIds(details: Prisma.JsonValue | null): Array<{ qrCodeId: string; serial: string }> {
   if (!details || typeof details !== "object" || Array.isArray(details)) return [];
   const credentials = (details as { credentials?: unknown }).credentials;
@@ -148,6 +168,34 @@ async function mintCredentialRows(
     },
   });
   return minted;
+}
+
+/** Admission progress for one page of orders. The class token is not consulted. */
+export async function admissionProgressForOrders(eventId: string, orderIds: string[]) {
+  const unique = [...new Set(orderIds)];
+  if (unique.length === 0) return new Map<string, { issued: number; admitted: number }>();
+  const logs = await prisma.eventActivityLog.findMany({
+    where: { eventId, action: ISSUED_ACTION, entity: "TicketOrder", entityId: { in: unique } },
+    orderBy: { createdAt: "desc" },
+    select: { entityId: true, details: true },
+  });
+  const seen = new Set<string>();
+  const credentialIds: string[] = [];
+  for (const log of logs) {
+    if (!log.entityId || seen.has(log.entityId)) continue;
+    seen.add(log.entityId);
+    for (const row of readCredentialIds(log.details)) credentialIds.push(row.qrCodeId);
+  }
+  const admitted =
+    credentialIds.length === 0
+      ? []
+      : await prisma.qrScan.findMany({
+          where: { qrCodeId: { in: [...new Set(credentialIds)] }, result: "VALID" },
+          select: { qrCodeId: true },
+          distinct: ["qrCodeId"],
+        });
+  const admittedIds = new Set(admitted.map((row) => row.qrCodeId).filter((id): id is string => Boolean(id)));
+  return summarizeIssuedLogs(logs, admittedIds);
 }
 
 /** Latest issued rows for this order. Revoked credentials are omitted by the renderer. Does not mint. */

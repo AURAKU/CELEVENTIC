@@ -26,6 +26,7 @@ import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admissio
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy, transfersAllowed } from "@/lib/tickets/commercial-campaign";
 import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, salesChannelsFromOrders } from "@/lib/tickets/command-center";
 import {
+  admissionProgressForOrders,
   assertUnusedIssuedCredentials,
   issueOrderCredentials,
   loadOrderCredentials,
@@ -255,7 +256,19 @@ export class TicketService {
       }),
       prisma.ticketOrder.count({ where }),
     ]);
-    return paginatedResult(items, total, page, limit);
+    const progress = await admissionProgressForOrders(
+      eventId,
+      items.map((order) => order.id)
+    );
+    return paginatedResult(
+      items.map((order) => ({
+        ...order,
+        admission: progress.get(order.id) ?? null,
+      })),
+      total,
+      page,
+      limit
+    );
   }
 
   async getEventStats(eventId: string) {

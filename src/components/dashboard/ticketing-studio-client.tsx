@@ -59,6 +59,7 @@ interface TicketOrder {
   createdAt: string;
   ticket: { name: string; type: string };
   payments?: { id: string; status: string; amount: number; provider: string }[];
+  admission?: { issued: number; admitted: number } | null;
 }
 
 interface TicketStats {
@@ -310,13 +311,14 @@ export function TicketingStudioClient() {
 
   function exportOrdersCsv() {
     if (!orders.length) return;
-    const header = ["Buyer", "Email", "Phone", "Ticket", "Qty", "Total", "Promo", "Status", "Payment", "Date"];
+    const header = ["Buyer", "Email", "Phone", "Ticket", "Qty", "Admitted", "Total", "Promo", "Status", "Payment", "Date"];
     const rows = orders.map((o) => [
       o.buyerName,
       o.buyerEmail ?? "",
       o.buyerPhone ?? "",
       o.ticket.name,
       String(o.quantity),
+      o.admission && o.admission.issued > 0 ? `${o.admission.admitted}/${o.admission.issued}` : "",
       String(o.totalAmount),
       o.promoCode ?? "",
       o.status,
@@ -613,6 +615,7 @@ export function TicketingStudioClient() {
                           <th className="p-2">Buyer</th>
                           <th className="p-2">Ticket</th>
                           <th className="p-2">Qty</th>
+                          <th className="p-2">Admitted</th>
                           <th className="p-2">Total</th>
                           <th className="p-2">Promo</th>
                           <th className="p-2">Payment</th>
@@ -629,6 +632,11 @@ export function TicketingStudioClient() {
                             </td>
                             <td className="p-2">{o.ticket.name}</td>
                             <td className="p-2">{o.quantity}</td>
+                            <td className="p-2">
+                              {o.admission && o.admission.issued > 0
+                                ? `${o.admission.admitted}/${o.admission.issued}`
+                                : "—"}
+                            </td>
                             <td className="p-2 font-medium">{formatCurrency(o.totalAmount)}</td>
                             <td className="p-2 text-xs">{o.promoCode ?? "—"}</td>
                             <td className="p-2">
