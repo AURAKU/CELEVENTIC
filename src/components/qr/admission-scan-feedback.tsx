@@ -26,6 +26,7 @@ export interface AdmissionFeedbackResult {
   event?: { title: string } | null;
   selectedEventTitle?: string | null;
   qrType?: string;
+  serial?: string | null;
   admittedAt?: string | null;
   offline?: boolean;
   feedback?: string | null;
@@ -112,6 +113,9 @@ function FeedbackBody({
           <Badge variant="success" className="text-sm px-4 py-1">
             {statusLabel}
           </Badge>
+          {result.serial ? (
+            <p className="font-mono text-sm text-slate-700">Ticket {result.serial}</p>
+          ) : null}
           {result.feedback && (
             <p className="text-sm text-emerald-900/80 bg-emerald-100/70 rounded-xl px-4 py-3 leading-relaxed">
               {result.feedback}
@@ -149,6 +153,7 @@ function FeedbackBody({
           </Badge>
 
           {name && <p className="text-lg font-semibold text-slate-900">{name}</p>}
+          {result.serial ? <p className="font-mono text-sm text-slate-700">Ticket {result.serial}</p> : null}
 
           {result.status === "already_checked_in" && (
             <p className="text-sm font-medium text-amber-900 bg-amber-100/80 rounded-xl px-4 py-3">
@@ -175,7 +180,7 @@ function FeedbackBody({
             </div>
           )}
 
-          {isWrongPass && (
+          {isWrongPass && result.qrType !== "ticket" && (
             <div className="rounded-xl border border-rose-200 bg-white/80 px-4 py-3 text-left space-y-1">
               <p className="text-sm font-semibold text-rose-900">Not an admission pass</p>
               <p className="text-sm text-slate-600">

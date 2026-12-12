@@ -12,9 +12,18 @@ import { syncAdmissionAfterCheckIn, resetAdmission } from "@/services/admission/
 import { seatDisplayName, tableDisplayName } from "@/lib/seating/seating-types";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
 import { sharedClassTokenBlocksAdmission } from "@/lib/tickets/admission-gate";
+import { ticketSerial } from "@/lib/tickets/commercial-campaign";
 import { admissionBlockForOrderStatus } from "@/lib/tickets/lifecycle";
 
 const ticketAdmissionGates = new Map<string, Promise<unknown>>();
+
+function displayTicketSerial(credentialId: string): string | undefined {
+  try {
+    return ticketSerial(credentialId);
+  } catch {
+    return undefined;
+  }
+}
 
 /** One admission write at a time for a ticket credential inside this process. */
 function withTicketAdmissionGate<T>(qrCodeId: string, operation: () => Promise<T>): Promise<T> {
@@ -61,6 +70,8 @@ interface QrLookupResult {
   admittedAt?: Date | null;
   guest?: { id: string; name: string; email?: string | null } | null;
   ticket?: { id: string; name: string } | null;
+  /** Human-readable credential label. It is not the scan secret. */
+  serial?: string;
   event?: { id: string; title: string } | null;
   /** Selected gate event title when mismatch / context messaging */
   selectedEventTitle?: string | null;
@@ -471,6 +482,7 @@ export class QrService {
         );
         return {
           ...this.formatLookup("wrong_pass", scan, qrCode),
+          serial: undefined,
           feedback: "This is a shared ticket code, not an individual admission pass. Scan the guest's own ticket.",
         };
       }
@@ -634,6 +646,7 @@ export class QrService {
       admittedAt: status === "already_checked_in" ? firstValidScan : status === "valid" ? logged.scan.createdAt : null,
       guest: qrCode.guest ? { id: qrCode.guest.id, name: qrCode.guest.name } : null,
       ticket: qrCode.ticket ? { id: qrCode.ticket.id, name: qrCode.ticket.name } : null,
+      serial: qrCode.type === QR_TYPES.TICKET ? displayTicketSerial(qrCode.id) : undefined,
       event: { id: qrCode.event.id, title: qrCode.event.title },
       qrType: qrCode.type,
     };

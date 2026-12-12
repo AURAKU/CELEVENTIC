@@ -55,6 +55,7 @@ interface ScanResult {
   event?: { title: string } | null;
   selectedEventTitle?: string | null;
   qrType?: string;
+  serial?: string | null;
   admittedAt?: string | null;
   offline?: boolean;
   feedback?: string | null;
@@ -332,6 +333,7 @@ export function QrAdmissionClient() {
           event: data.data?.event,
           selectedEventTitle: data.data?.selectedEventTitle ?? selectedEventTitle,
           qrType: data.data?.qrType,
+          serial: data.data?.serial ?? null,
           admittedAt: data.data?.admittedAt ?? null,
           feedback: data.data?.feedback ?? null,
         };
