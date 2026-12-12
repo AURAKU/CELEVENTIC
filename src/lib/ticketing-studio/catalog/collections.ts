@@ -98,4 +98,20 @@ export const TICKET_COLLECTIONS: TicketCollection[] = [
     category: "Technology",
     publication: "published",
   },
+  {
+    id: "vows",
+    version: 1,
+    title: "Celeventic Vows",
+    description: "Weddings, ceremonies, and receptions.",
+    category: "Wedding",
+    publication: "published",
+  },
+  {
+    id: "gate",
+    version: 1,
+    title: "Celeventic Gate",
+    description: "General admission for public and private gatherings.",
+    category: "General admission",
+    publication: "published",
+  },
 ];

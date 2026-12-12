@@ -44,15 +44,15 @@ function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: num
 }
 
 describe("premium template catalog", () => {
-  it("publishes all twelve collections", () => {
-    assert.equal(TICKET_COLLECTIONS.length, 12);
+  it("publishes wedding and general admission with the other collections", () => {
+    assert.equal(TICKET_COLLECTIONS.length, 14);
     assert.deepEqual(TICKET_COLLECTIONS.map((collection) => collection.id), [
-      "elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future",
+      "elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future", "vows", "gate",
     ]);
-    assert.deepEqual(COLLECTION_MODULES.map((collection) => collection.collectionId), ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future"]);
+    assert.deepEqual(COLLECTION_MODULES.map((collection) => collection.collectionId), ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future", "vows", "gate"]);
     assert.deepEqual(
       TICKET_COLLECTIONS.filter((collection) => collection.publication === "published").map((collection) => collection.id),
-      ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future"],
+      ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future", "vows", "gate"],
     );
     assert.deepEqual(
       TICKET_COLLECTIONS.filter((collection) => collection.publication === "draft").map((collection) => collection.id),
@@ -60,11 +60,11 @@ describe("premium template catalog", () => {
     );
     const published = listPremiumTemplates().filter((template) => template.publication === "published");
     assert.equal(published.length, COLLECTION_MODULES.reduce((count, collection) => count + collection.templates.length, 0));
-    assert.equal(published.length, 60);
-    for (const collectionId of ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future"]) {
+    assert.equal(published.length, 70);
+    for (const collectionId of ["elite", "live", "arena", "cinema", "festival", "signature", "summit", "theatre", "nightlife", "expo", "community", "future", "vows", "gate"]) {
       assert.equal(published.filter((template) => template.collectionId === collectionId).length, 5);
     }
-    assert.equal(published.length * 3, 180);
+    assert.equal(published.length * 3, 210);
     assert.ok(published.every((template) => template.version === 1));
     assert.ok(published.every((template) => template.marketplace.payments === "not-in-this-phase" && template.marketplace.eligible));
     assert.deepEqual(PHASE1_OPEN_LIMITS.map((item) => item.status), ["open", "open", "open", "open", "open", "resolved"]);
@@ -74,11 +74,11 @@ describe("premium template catalog", () => {
   it("pages and searches the published catalog", () => {
     const first = queryPremiumTemplates({ limit: 4, page: 1 });
     assert.equal(first.items.length, 4);
-    assert.equal(first.total, 60);
-    assert.equal(first.pages, 15);
+    assert.equal(first.total, 70);
+    assert.equal(first.pages, 18);
     assert.equal(first.hasMore, true);
-    const last = queryPremiumTemplates({ limit: 4, page: 15 });
-    assert.equal(last.items.length, 4);
+    const last = queryPremiumTemplates({ limit: 4, page: 18 });
+    assert.equal(last.items.length, 2);
     assert.equal(last.hasMore, false);
     assert.equal(queryPremiumTemplates({ collectionId: "live" }).total, 5);
     assert.equal(queryPremiumTemplates({ collectionId: "arena" }).total, 5);
@@ -91,6 +91,8 @@ describe("premium template catalog", () => {
     assert.equal(queryPremiumTemplates({ collectionId: "expo" }).total, 5);
     assert.equal(queryPremiumTemplates({ collectionId: "community" }).total, 5);
     assert.equal(queryPremiumTemplates({ collectionId: "future" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "vows" }).total, 5);
+    assert.equal(queryPremiumTemplates({ collectionId: "gate" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Concert" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Cinema" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Festival" }).total, 5);
@@ -101,6 +103,8 @@ describe("premium template catalog", () => {
     assert.equal(queryPremiumTemplates({ category: "Exhibition" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Community" }).total, 5);
     assert.equal(queryPremiumTemplates({ category: "Technology" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "Wedding" }).total, 5);
+    assert.equal(queryPremiumTemplates({ category: "General admission" }).total, 5);
     assert.equal(queryPremiumTemplates({ query: "ivory salon" }).items[0]?.id, "elite-ivory-salon");
     assert.equal(queryPremiumTemplates({ query: "neon pulse" }).items[0]?.id, "live-neon-pulse");
     assert.equal(queryPremiumTemplates({ query: "final whistle" }).items[0]?.id, "arena-final-whistle");
@@ -113,6 +117,8 @@ describe("premium template catalog", () => {
     assert.equal(queryPremiumTemplates({ query: "grand pavilion" }).items[0]?.id, "expo-grand-pavilion");
     assert.equal(queryPremiumTemplates({ query: "town green" }).items[0]?.id, "community-town-green");
     assert.equal(queryPremiumTemplates({ query: "launchpad" }).items[0]?.id, "future-launchpad");
+    assert.equal(queryPremiumTemplates({ query: "ivory aisle" }).items[0]?.id, "vows-ivory-aisle");
+    assert.equal(queryPremiumTemplates({ query: "open lawn" }).items[0]?.id, "gate-open-lawn");
     assert.equal(queryPremiumTemplates({ publication: "archived" }).total, 0);
   });
 
