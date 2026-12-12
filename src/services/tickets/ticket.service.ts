@@ -624,7 +624,7 @@ export class TicketService {
           quantity: input.quantity,
           totalAmount,
           currency: ticket.currency,
-          promoCode: appliedPromo ?? input.promoCode,
+          promoCode: appliedPromo ?? "direct",
           status: isFree ? "PAID" : "PENDING",
         },
       });
@@ -732,7 +732,7 @@ export class TicketService {
         });
       }
 
-      if (order.promoCode) {
+      if (order.promoCode && order.promoCode !== "direct") {
         await incrementPromoUse(order.eventId, order.promoCode, tx, {
           userId: order.userId,
           orderId: order.id,
