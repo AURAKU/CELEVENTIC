@@ -420,6 +420,44 @@ export async function getCeleYouAccountIdentity(userId: string) {
   };
 }
 
+/**
+ * Username and primary card for the paged studio list.
+ * Resolves at most two cards. It does not load the owner's full collection.
+ */
+export async function getCeleYouListIdentity(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, username: true, celeYouPrimaryCardId: true },
+  });
+  if (!user) return null;
+  const active = await prisma.celeYouUsernameRecord.findFirst({
+    where: { userId, kind: "ACTIVE" },
+  });
+  const primary = user.celeYouPrimaryCardId
+    ? await prisma.digitalBusinessCard.findFirst({
+        where: { id: user.celeYouPrimaryCardId, userId, deletedAt: null },
+        select: { id: true, slug: true },
+      })
+    : null;
+  const newest = primary
+    ? null
+    : await prisma.digitalBusinessCard.findFirst({
+        where: { userId, deletedAt: null },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        select: { id: true, slug: true },
+      });
+  const card = primary ?? newest;
+  const username = active?.normalized ?? user.username ?? null;
+  return {
+    userId: user.id,
+    displayName: user.name,
+    username,
+    publicPath: username ? `/u/${username}` : card ? `/u/${card.slug}` : null,
+    primaryCardId: card?.id ?? null,
+    needsUsername: !username,
+  };
+}
+
 export type CeleYouPublicHandle =
   | { kind: "missing" }
   | { kind: "alias"; redirectTo: string }

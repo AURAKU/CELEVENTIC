@@ -11,10 +11,10 @@ import { getCeleCardLifecyclePolicy } from "@/services/digital-business-card/lif
 import {
   CeleYouPublishLimitError,
   createDigitalCard,
-  listDigitalCardsForUser,
+  listOwnedDigitalCardsPage,
   nfcTokensByCardId,
 } from "@/services/digital-business-card/digital-business-card.service";
-import { getCeleYouAccountIdentity } from "@/services/digital-business-card/username.service";
+import { getCeleYouListIdentity } from "@/services/digital-business-card/username.service";
 import { CELECARD_BIO_MAX_CHARS, type DigitalCardSocials } from "@/lib/digital-business-card/types";
 
 const socialsSchema = digitalCardSocialsSchema;
@@ -37,23 +37,36 @@ const createSchema = z.object({
 
 const themeIds = new Set(DIGITAL_CARD_THEMES.map((t) => t.id));
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const cards = await listDigitalCardsForUser(session.user.id);
+    const url = new URL(req.url);
+    const listed = await listOwnedDigitalCardsPage(session.user.id, {
+      page: url.searchParams.get("page"),
+      cardId: url.searchParams.get("card"),
+    });
     const [nfcTokens, policy, identity] = await Promise.all([
-      nfcTokensByCardId(cards),
+      nfcTokensByCardId(listed.items),
       getCeleCardLifecyclePolicy(),
-      getCeleYouAccountIdentity(session.user.id),
+      getCeleYouListIdentity(session.user.id),
     ]);
     const now = new Date();
-    const canRenew = ownerMayRenewSubscription(pickAccountPaidEntitlement(cards, now, policy), now);
+    const canRenew = ownerMayRenewSubscription(
+      pickAccountPaidEntitlement(listed.entitlementRows, now, policy),
+      now
+    );
     return NextResponse.json({
       success: true,
       identity,
-      data: cards.map((c) => ({
+      needsFirstCardActivation: listed.needsFirstCardActivation,
+      page: listed.page,
+      limit: listed.limit,
+      total: listed.total,
+      pages: listed.pages,
+      hasMore: listed.hasMore,
+      data: listed.items.map((c) => ({
         ...c,
         ...celeCardOwnerShareFlags(c, policy),
         nfcPublicToken: nfcTokens.get(c.id) || null,

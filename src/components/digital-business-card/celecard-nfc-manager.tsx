@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, Copy, Loader2, Nfc } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaginationBar } from "@/components/ui/pagination";
 import { detectNfcWriteSupport } from "@/lib/digital-business-card/nfc-capability";
 import { writeCeleCardNfcUrl } from "@/lib/digital-business-card/nfc-write";
 import type { NfcDeviceAction, NfcDeviceStatus } from "@/lib/digital-business-card/nfc-device";
@@ -38,7 +39,13 @@ export function CeleCardNfcManager() {
   const searchParams = useSearchParams();
   const requestedId = searchParams.get("card") ?? "";
   const [cards, setCards] = useState<CardRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [limit, setLimit] = useState(12);
   const [cardId, setCardId] = useState(requestedId);
+  const cardIdRef = useRef(requestedId);
+  cardIdRef.current = cardId;
   const [desk, setDesk] = useState<Desk | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<NfcDeviceAction | null>(null);
@@ -54,32 +61,47 @@ export function CeleCardNfcManager() {
     setDesk(json.data as Desk);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  const loadPage = useCallback(
+    async (nextPage: number, pinRequested: boolean) => {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("/api/digital-business-cards");
+        const params = new URLSearchParams();
+        if (pinRequested && requestedId) params.set("card", requestedId);
+        else params.set("page", String(nextPage));
+        const res = await fetch(`/api/digital-business-cards?${params.toString()}`);
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Could not load CeleYou.");
-        const list = ((json.data as CardRow[]) ?? []).map((row) => ({ id: row.id, displayName: row.displayName }));
-        if (cancelled) return;
+        const list = ((json.data as CardRow[]) ?? []).map((row) => ({
+          id: row.id,
+          displayName: row.displayName,
+        }));
+        const current = cardIdRef.current;
+        const nextId = list.some((row) => row.id === current)
+          ? current
+          : list.some((row) => row.id === requestedId)
+            ? requestedId
+            : list[0]?.id ?? "";
         setCards(list);
-        const nextId = list.some((row) => row.id === requestedId) ? requestedId : list[0]?.id ?? "";
+        setPage(typeof json.page === "number" ? json.page : nextPage);
+        setPages(typeof json.pages === "number" ? json.pages : 1);
+        setTotal(typeof json.total === "number" ? json.total : list.length);
+        setLimit(typeof json.limit === "number" ? json.limit : 12);
         setCardId(nextId);
         if (nextId) await loadDesk(nextId);
         else setDesk(null);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load NFC cards.");
+        setError(err instanceof Error ? err.message : "Could not load NFC cards.");
       } finally {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loadDesk, requestedId]);
+    },
+    [loadDesk, requestedId]
+  );
+
+  useEffect(() => {
+    void loadPage(1, true);
+  }, [loadPage]);
 
   async function run(action: NfcDeviceAction, deviceId?: string) {
     if (!cardId) return;
@@ -137,7 +159,9 @@ export function CeleCardNfcManager() {
         </p>
       </div>
 
-      {cards.length > 1 ? (
+      {total === 0 ? null : cards.length === 0 ? (
+        <p className="text-sm text-slate-600">No cards on this page.</p>
+      ) : cards.length > 1 || pages > 1 ? (
         <div className="flex flex-wrap gap-2">
           {cards.map((card) => (
             <button
@@ -157,6 +181,15 @@ export function CeleCardNfcManager() {
             </button>
           ))}
         </div>
+      ) : null}
+      {total > 0 ? (
+        <PaginationBar
+          page={page}
+          pages={pages}
+          total={total}
+          limit={limit}
+          onPageChange={(next) => void loadPage(next, false)}
+        />
       ) : null}
 
       {loading ? (

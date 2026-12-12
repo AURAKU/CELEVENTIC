@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { resolveOwnedCardListPage } from "@/lib/digital-business-card/card-list-page";
+import { paginatedResult } from "@/lib/pagination";
 import {
   DIGITAL_CARD_TRIAL_DAYS,
   clipCeleCardBio,
@@ -246,6 +248,81 @@ export async function listDigitalCardsForUser(userId: string) {
     orderBy: { updatedAt: "desc" },
   });
   return cards.filter(isRetainedCard);
+}
+
+const entitlementSelect = {
+  isPublished: true,
+  subscriptionStatus: true,
+  subscriptionExpiresAt: true,
+  adminSuspendedAt: true,
+  adminDeactivatedAt: true,
+  deletedAt: true,
+  lastActivatedAt: true,
+  lastCourtesyAt: true,
+} as const;
+
+/**
+ * One page of the owner's retained cards, newest first.
+ * Entitlement rows are the latest dated term plus an open-ended active term,
+ * which is enough to pick the account subscription without loading every card.
+ */
+export async function listOwnedDigitalCardsPage(
+  userId: string,
+  input?: { page?: number | string | null; cardId?: string | null }
+) {
+  const where = { userId, deletedAt: null };
+  const total = await prisma.digitalBusinessCard.count({ where });
+  const cardId = input?.cardId?.trim() || "";
+  let pinnedIndex: number | null = null;
+  if (cardId) {
+    const pinned = await prisma.digitalBusinessCard.findFirst({
+      where: { id: cardId, userId, deletedAt: null },
+      select: { id: true, updatedAt: true },
+    });
+    if (pinned) {
+      pinnedIndex = await prisma.digitalBusinessCard.count({
+        where: {
+          userId,
+          deletedAt: null,
+          OR: [
+            { updatedAt: { gt: pinned.updatedAt } },
+            { AND: [{ updatedAt: pinned.updatedAt }, { id: { gt: pinned.id } }] },
+          ],
+        },
+      });
+    }
+  }
+  const window = resolveOwnedCardListPage({
+    requestedPage: input?.page,
+    total,
+    pinnedIndex,
+  });
+  const [items, publishedCount, latestDated, openEnded] = await Promise.all([
+    prisma.digitalBusinessCard.findMany({
+      where,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      skip: window.skip,
+      take: window.limit,
+    }),
+    prisma.digitalBusinessCard.count({
+      where: { userId, deletedAt: null, isPublished: true },
+    }),
+    prisma.digitalBusinessCard.findFirst({
+      where: { userId, deletedAt: null, subscriptionExpiresAt: { not: null } },
+      orderBy: { subscriptionExpiresAt: "desc" },
+      select: entitlementSelect,
+    }),
+    prisma.digitalBusinessCard.findFirst({
+      where: { userId, deletedAt: null, subscriptionStatus: "ACTIVE", subscriptionExpiresAt: null },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      select: entitlementSelect,
+    }),
+  ]);
+  return {
+    ...paginatedResult(items, total, window.page, window.limit),
+    needsFirstCardActivation: publishedCount === 0,
+    entitlementRows: [latestDated, openEnded].filter((row) => row != null),
+  };
 }
 
 export async function getDigitalCardBySlug(slug: string) {
