@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTicketCommandCenter, discountFromChargedPrice } from "../command-center";
+import { buildTicketCommandCenter, discountFromChargedPrice, salesChannelsFromOrders } from "../command-center";
 
 test("command center keeps sales separate from unset fees and merchant balance", () => {
   const snapshot = buildTicketCommandCenter({
@@ -20,7 +20,8 @@ test("command center keeps sales separate from unset fees and merchant balance",
     ],
     salesOverTime: [{ day: "2026-12-12", amount: 200, orders: 2 }],
     gateActivity: [{ gate: "North", scans: 3 }],
-    directOrders: 2,
+    salesChannels: salesChannelsFromOrders([{ promoCode: null }, { promoCode: "RADIO" }]),
+    salesChannelsComplete: true,
     issuedAdmissionsComplete: true,
   });
 
@@ -31,7 +32,9 @@ test("command center keeps sales separate from unset fees and merchant balance",
   assert.equal(snapshot.fees, null);
   assert.equal(snapshot.merchantBalance, null);
   assert.equal(snapshot.pendingSettlement, null);
-  assert.equal(snapshot.salesChannels[0]?.channel, "direct");
+  assert.equal(snapshot.salesChannels.find((row) => row.channel === "direct")?.orders, 1);
+  assert.equal(snapshot.salesChannels.find((row) => row.channel === "RADIO")?.orders, 1);
+  assert.equal("commission" in snapshot, false);
 });
 
 test("a class with a known capacity reports remaining seats", () => {
@@ -49,7 +52,8 @@ test("a class with a known capacity reports remaining seats", () => {
     classPerformance: [{ name: "Regular", offerClass: "GENERAL_ADMISSION", sold: 2, capacity: 10, remaining: 8 }],
     salesOverTime: [],
     gateActivity: [],
-    directOrders: 0,
+    salesChannels: [],
+    salesChannelsComplete: true,
     issuedAdmissionsComplete: true,
   });
   assert.equal(snapshot.discounts, 50);

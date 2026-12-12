@@ -26,7 +26,8 @@ export interface TicketCommandCenterInput {
   classPerformance: TicketClassPerformance[];
   salesOverTime: { day: string; amount: number; orders: number }[];
   gateActivity: { gate: string; scans: number }[];
-  directOrders: number;
+  salesChannels: { channel: string; orders: number }[];
+  salesChannelsComplete: boolean;
   issuedAdmissionsComplete: boolean;
 }
 
@@ -55,11 +56,25 @@ export function buildTicketCommandCenter(input: TicketCommandCenterInput) {
     classPerformance: input.classPerformance,
     salesOverTime: input.salesOverTime,
     gateActivity: input.gateActivity,
-    salesChannels: [{ channel: "direct", orders: input.directOrders }],
+    salesChannels: input.salesChannels,
+    salesChannelsComplete: input.salesChannelsComplete,
     merchantBalance: null,
     pendingSettlement: null,
     fees: null,
   };
+}
+
+/** Orders with no promo code are direct. A code is reported as itself, with no commission rate. */
+export function salesChannelsFromOrders(orders: { promoCode: string | null }[]): { channel: string; orders: number }[] {
+  const counts = new Map<string, number>();
+  for (const order of orders) {
+    const code = order.promoCode?.trim();
+    const channel = code ? code : "direct";
+    counts.set(channel, (counts.get(channel) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([channel, orderCount]) => ({ channel, orders: orderCount }))
+    .sort((left, right) => right.orders - left.orders || left.channel.localeCompare(right.channel));
 }
 
 export function discountFromChargedPrice(listPrice: number, quantity: number, charged: number): number {

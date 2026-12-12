@@ -1,11 +1,15 @@
 /**
  * Isolated admission load check. Not an advertised capacity.
- * Default target is 100. A larger target stops at 1,000.
+ * Default target is 100. A larger target stops at 10,000.
  * Refuses every database except /tmp/ticket-load-<target>.db.
  */
 const target = Number(process.env.ADMISSION_LOAD_TARGET ?? "100");
-if (!Number.isInteger(target) || target < 1 || target > 1000) {
-  throw new Error("ADMISSION_LOAD_TARGET must be an integer from 1 to 1000");
+if (!Number.isInteger(target) || target < 1 || target > 10000) {
+  throw new Error("ADMISSION_LOAD_TARGET must be an integer from 1 to 10000");
+}
+const concurrency = Number(process.env.ADMISSION_LOAD_CONCURRENCY ?? "4");
+if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 4) {
+  throw new Error("ADMISSION_LOAD_CONCURRENCY must be an integer from 1 to 4");
 }
 const databaseUrl = process.env.DATABASE_URL ?? "";
 if (!databaseUrl.includes(`/tmp/ticket-load-${target}.db`)) {
@@ -61,7 +65,7 @@ async function main() {
 
   let succeeded = 0;
   let failed = 0;
-  await pool(Array.from({ length: target }, (_, n) => n), 4, async (n) => {
+  await pool(Array.from({ length: target }, (_, n) => n), concurrency, async (n) => {
     try {
       await ticketService.purchaseTicket({
         ticketId: ticket.id,

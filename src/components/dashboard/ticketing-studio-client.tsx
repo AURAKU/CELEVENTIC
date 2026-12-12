@@ -85,6 +85,8 @@ interface TicketStats {
     successfulCollections: number;
     merchantBalance: null;
     pendingSettlement: null;
+    salesChannels?: { channel: string; orders: number }[];
+    salesChannelsComplete?: boolean;
   };
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
@@ -449,6 +451,12 @@ export function TicketingStudioClient() {
                       </p>
                       <p className="text-[11px] text-slate-500">
                         Merchant balance and settlement are not calculated here.
+                        {stats.commandCenter.salesChannels?.length
+                          ? ` Channels: ${stats.commandCenter.salesChannels
+                              .map((row) => `${row.channel} ${row.orders}`)
+                              .join(", ")}.`
+                          : ""}
+                        {stats.commandCenter.salesChannelsComplete === false ? " Channel counts cover the latest 500 paid orders." : ""}
                       </p>
                     </CardContent>
                   </Card>

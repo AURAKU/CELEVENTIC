@@ -24,7 +24,7 @@ import {
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy, transfersAllowed } from "@/lib/tickets/commercial-campaign";
-import { buildTicketCommandCenter, discountFromChargedPrice } from "@/lib/tickets/command-center";
+import { buildTicketCommandCenter, discountFromChargedPrice, salesChannelsFromOrders } from "@/lib/tickets/command-center";
 import {
   assertUnusedIssuedCredentials,
   issueOrderCredentials,
@@ -291,6 +291,7 @@ export class TicketService {
           select: {
             quantity: true,
             totalAmount: true,
+            promoCode: true,
             createdAt: true,
             ticket: { select: { price: true } },
           },
@@ -375,7 +376,8 @@ export class TicketService {
         }))
         .sort((left, right) => right.scans - left.scans)
         .slice(0, 20),
-      directOrders: paidOrders,
+      salesChannels: salesChannelsFromOrders(paidRows),
+      salesChannelsComplete: paidOrders <= paidRows.length,
       issuedAdmissionsComplete: credentialLogs.length < 2000,
     });
 
