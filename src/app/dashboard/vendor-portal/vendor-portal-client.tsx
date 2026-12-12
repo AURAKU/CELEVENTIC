@@ -115,6 +115,7 @@ export default function VendorPortalClient() {
       setBookings(res.data.items ?? []);
       setBookingTotal(res.data.total ?? res.data.items?.length ?? 0);
       setBookingPages(Math.max(1, res.data.pages ?? 1));
+      if (typeof res.data.page === "number") setBookingPage(res.data.page);
     });
   }
 
@@ -125,6 +126,7 @@ export default function VendorPortalClient() {
       setQuotes(res.data.items ?? []);
       setQuoteTotal(res.data.total ?? res.data.items?.length ?? 0);
       setQuotePages(Math.max(1, res.data.pages ?? 1));
+      if (typeof res.data.page === "number") setQuotePage(res.data.page);
     });
   }
 
@@ -170,6 +172,7 @@ export default function VendorPortalClient() {
         setBookings(bookingsRes.data.items ?? []);
         setBookingTotal(bookingsRes.data.total ?? bookingsRes.data.items?.length ?? 0);
         setBookingPages(Math.max(1, bookingsRes.data.pages ?? 1));
+        if (typeof bookingsRes.data.page === "number") setBookingPage(bookingsRes.data.page);
       }
       setLoading(false);
     });
@@ -502,10 +505,13 @@ export default function VendorPortalClient() {
           <Card>
             <CardHeader><CardTitle className="text-base flex items-center gap-2"><Calendar className="h-4 w-4" /> Active Bookings</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              {bookings.length === 0 ? (
+              {bookingTotal === 0 ? (
                 <p className="text-slate-500 text-sm">No confirmed bookings yet. Send quotes from the Quotes tab.</p>
               ) : (
                 <>
+                  {bookings.length === 0 ? (
+                    <p className="text-slate-500 text-sm">No bookings on this page.</p>
+                  ) : null}
                   {bookings.map((b) => (
                     <div key={b.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
                       <div>
@@ -545,10 +551,13 @@ export default function VendorPortalClient() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {quotes.length === 0 ? (
+              {quoteTotal === 0 ? (
                 <p className="text-sm text-slate-500">No quotes yet. Open a lead under Bookings to send one.</p>
               ) : (
                 <>
+                  {quotes.length === 0 ? (
+                    <p className="text-sm text-slate-500">No quotes on this page.</p>
+                  ) : null}
                   {quotes.map((q) => (
                     <div key={q.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
                       <div>

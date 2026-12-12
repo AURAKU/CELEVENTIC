@@ -54,6 +54,21 @@ export function parsePaginationFromUrl(
   return parsePaginationInput({ page: params.get("page"), limit: params.get("limit") }, defaults);
 }
 
+/** Count first, then choose a page. An empty collection stays on page 1. */
+export function listWindow(page: number, limit: number, total: number) {
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const safeLimit = Math.max(1, Math.floor(limit) || DEFAULT_LIMIT);
+  const pages = count === 0 ? 1 : Math.ceil(count / safeLimit);
+  const current = Math.min(clampPage(page), pages);
+  return {
+    page: current,
+    pages,
+    skip: (current - 1) * safeLimit,
+    limit: safeLimit,
+    hasMore: current < pages,
+  };
+}
+
 export function paginatedResult<T>(
   items: T[],
   total: number,
