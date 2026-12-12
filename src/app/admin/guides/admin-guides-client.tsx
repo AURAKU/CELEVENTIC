@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, Eye, Plus, RefreshCw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
+import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
 
 type GuideRow = {
   id: string;
@@ -17,37 +18,66 @@ type GuideRow = {
   featured: boolean;
   adminOnly: boolean;
   sortOrder: number;
-  videoUrl: string | null;
-  steps: unknown[];
+  hasVideo: boolean;
+  stepCount: number;
 };
 
 export function AdminGuidesClient() {
   const [guides, setGuides] = useState<GuideRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [analytics, setAnalytics] = useState<{ totals: { views: number; yes: number; no: number }; guides: Array<{ slug: string; title: string; viewCount: number; helpfulYes: number; helpfulNo: number }> } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/guides");
-      const data = await res.json();
-      setGuides(data.guides ?? []);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQ(q.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [q]);
 
   useEffect(() => {
-    void load();
+    setPage(1);
+  }, [debouncedQ]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const query = debouncedQ ? `&q=${encodeURIComponent(debouncedQ)}` : "";
+    void fetch(`/api/admin/guides?page=${page}&limit=${ADMIN_TABLE_LIMIT}${query}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data.items) ? data.items : [];
+        setGuides(items);
+        setPages(typeof data.pages === "number" ? data.pages : 1);
+        setTotal(typeof data.total === "number" ? data.total : 0);
+        const returned = Number(data.page);
+        if (Number.isFinite(returned)) {
+          setPage((current) => (current === returned ? current : returned));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedQ, reloadKey]);
+
+  useEffect(() => {
     void (async () => {
       try {
         const res = await fetch("/api/admin/guides/analytics");
         if (res.ok) setAnalytics(await res.json());
       } catch { /* ignore */ }
     })();
-  }, [load]);
+  }, [reloadKey]);
+
+  const refresh = () => setReloadKey((current) => current + 1);
 
   const seed = async () => {
     setBusy(true);
@@ -57,7 +87,7 @@ export function AdminGuidesClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "seed" }),
       });
-      await load();
+      refresh();
     } finally {
       setBusy(false);
     }
@@ -69,7 +99,7 @@ export function AdminGuidesClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    await load();
+    refresh();
   };
 
   const toggleFeatured = async (g: GuideRow) => {
@@ -78,12 +108,12 @@ export function AdminGuidesClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ featured: !g.featured }),
     });
-    await load();
+    refresh();
   };
 
   const duplicate = async (id: string) => {
     await fetch(`/api/admin/guides/${id}/duplicate`, { method: "POST" });
-    await load();
+    refresh();
   };
 
   const createDraft = async () => {
@@ -102,11 +132,6 @@ export function AdminGuidesClient() {
     const data = await res.json();
     if (data.guide?.id) window.location.href = `/admin/guides/${data.guide.id}`;
   };
-
-  const filtered = guides.filter((g) => {
-    const hay = `${g.title} ${g.slug} ${g.role} ${g.category}`.toLowerCase();
-    return hay.includes(q.toLowerCase());
-  });
 
   return (
     <div className="space-y-6">
@@ -140,6 +165,10 @@ export function AdminGuidesClient() {
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>
+      ) : guides.length === 0 ? (
+        <p className="text-sm text-slate-500">
+          {total > 0 ? "No guides on this page." : "No guides yet."}
+        </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="min-w-full text-sm">
@@ -153,7 +182,7 @@ export function AdminGuidesClient() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((g) => (
+              {guides.map((g) => (
                 <tr key={g.id} className="border-t border-slate-100">
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-900 flex items-center gap-2">
@@ -165,8 +194,8 @@ export function AdminGuidesClient() {
                     <p className="text-xs text-slate-400 mt-0.5">
                       /guide/{g.slug}
                       {g.adminOnly ? " · admin only" : ""}
-                      {g.videoUrl ? " · video" : " · motion"}
-                      {` · ${Array.isArray(g.steps) ? g.steps.length : 0} steps`}
+                      {g.hasVideo ? " · video" : " · motion"}
+                      {` · ${g.stepCount} steps`}
                     </p>
                   </td>
                   <td className="px-4 py-3">{g.role}</td>
@@ -206,6 +235,27 @@ export function AdminGuidesClient() {
           </table>
         </div>
       )}
+
+      {pages > 1 ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={page >= pages}
+            onClick={() => setPage((current) => Math.min(pages, current + 1))}
+          >
+            Next
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

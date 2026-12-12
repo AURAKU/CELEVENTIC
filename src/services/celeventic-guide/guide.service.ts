@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import type { HelpGuide, GuideStep, HelpGuideRole, HelpGuideStatus, HelpGuideCategory, HelpGuideReviewStatus } from "@prisma/client";
+import type { Prisma, HelpGuide, GuideStep, HelpGuideRole, HelpGuideStatus, HelpGuideCategory, HelpGuideReviewStatus } from "@prisma/client";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { CELEVENTIC_GUIDE_CATALOG, getCatalogBySlug } from "@/lib/celeventic-guide/catalog";
 import {
   parseJsonStringArray,
@@ -497,11 +498,88 @@ export async function getGuideAnalyticsSummary() {
   };
 }
 
-export async function listAdminGuides() {
-  return prisma.helpGuide.findMany({
-    include: { steps: { orderBy: { sortOrder: "asc" } } },
-    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+const ADMIN_GUIDE_ROLES = ["GUEST", "ORGANIZER", "VENDOR", "SCANNER", "ADMIN"] as const;
+const ADMIN_GUIDE_CATEGORIES = [
+  "GETTING_STARTED",
+  "INVITATIONS",
+  "RSVP",
+  "GUESTS",
+  "SEATING",
+  "EVENT_GUIDE",
+  "ADMISSION",
+  "MEMORY",
+  "VENDOR",
+  "SCANNING",
+  "CELEBRATE",
+  "PLATFORM",
+  "TICKETS",
+  "PAYMENTS",
+  "GIFTS",
+  "MARKETPLACE",
+  "WALLET",
+  "CONTRIBUTIONS",
+  "COMMUNICATIONS",
+  "PRIVACY",
+  "COLLABORATION",
+  "TROUBLESHOOTING",
+] as const;
+
+function adminGuideSearchWhere(search?: string | null): Prisma.HelpGuideWhereInput {
+  const q = search?.trim() ?? "";
+  if (!q) return {};
+  const needle = q.toLowerCase();
+  const or: Prisma.HelpGuideWhereInput[] = [
+    { title: { contains: q } },
+    { slug: { contains: q } },
+  ];
+  const roles = ADMIN_GUIDE_ROLES.filter((role) => role.toLowerCase().includes(needle));
+  if (roles.length > 0) or.push({ role: { in: [...roles] } });
+  const categories = ADMIN_GUIDE_CATEGORIES.filter((category) => {
+    const label = category.toLowerCase().replace(/_/g, " ");
+    return label.includes(needle) || category.toLowerCase().includes(needle);
   });
+  if (categories.length > 0) or.push({ category: { in: [...categories] } });
+  return { OR: or };
+}
+
+export async function listAdminGuides(page = 1, limit = ADMIN_TABLE_LIMIT, search?: string | null) {
+  const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit) || ADMIN_TABLE_LIMIT));
+  const where = adminGuideSearchWhere(search);
+  const total = await prisma.helpGuide.count({ where });
+  const window = listWindow(page, safeLimit, total);
+  const rows = await prisma.helpGuide.findMany({
+    where,
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }, { id: "asc" }],
+    skip: window.skip,
+    take: window.limit,
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      role: true,
+      category: true,
+      status: true,
+      featured: true,
+      adminOnly: true,
+      sortOrder: true,
+      videoUrl: true,
+      _count: { select: { steps: true } },
+    },
+  });
+  const items = rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    role: row.role,
+    category: row.category,
+    status: row.status,
+    featured: row.featured,
+    adminOnly: row.adminOnly,
+    sortOrder: row.sortOrder,
+    hasVideo: Boolean(row.videoUrl),
+    stepCount: row._count.steps,
+  }));
+  return paginatedResult(items, total, window.page, window.limit);
 }
 
 export async function getAdminGuide(id: string) {

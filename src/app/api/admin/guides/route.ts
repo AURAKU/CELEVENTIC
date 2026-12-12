@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
 import { requireAdminSession } from "@/lib/require-admin";
 import {
   createAdminGuide,
@@ -6,15 +7,25 @@ import {
   seedCeleventicGuides,
 } from "@/services/celeventic-guide/guide.service";
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  let guides = await listAdminGuides();
-  if (guides.length === 0) {
+  const searchParams = new URL(req.url).searchParams;
+  const page = Number(searchParams.get("page") ?? 1);
+  const limit = Number(searchParams.get("limit") ?? ADMIN_TABLE_LIMIT);
+  const q = searchParams.get("q") ?? "";
+  let data = await listAdminGuides(page, limit, q);
+  if (data.total === 0 && q.trim() === "") {
     await seedCeleventicGuides();
-    guides = await listAdminGuides();
+    data = await listAdminGuides(page, limit);
   }
-  return NextResponse.json({ guides });
+  return NextResponse.json({
+    page: data.page,
+    pages: data.pages,
+    total: data.total,
+    limit: data.limit,
+    items: data.items,
+  });
 }
 
 export async function POST(req: Request) {
