@@ -6,6 +6,7 @@ import {
   operatorBypassesValidityWindow,
 } from "@/services/admission/guest-pass.service";
 import { applyPassAdmission } from "@/services/admission/admission.service";
+import { statusForClearedConflict } from "@/lib/admission/conflict-resolution";
 import { decideAdmission } from "@/lib/admission/pass-decision";
 import type { ResolvedAdmissionSettings } from "@/lib/admission/admission-settings";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
@@ -638,13 +639,15 @@ export async function resolveConflict(
 ) {
   const pass = await prisma.guestPass.findUnique({ where: { id: passId } });
   if (!pass) throw new Error("Pass not found");
-
-  const settings = await getEventAdmissionSettings(pass.eventId);
+  if (pass.status !== "CONFLICT" && pass.status !== "MANUAL_REVIEW") {
+    throw new Error("This pass is not waiting for review");
+  }
 
   if (resolution === "accept") {
     const remaining = Math.max(0, pass.partySize - pass.admittedCount);
     if (remaining > 0) {
-      await applyPassAdmission({
+      const settings = await getEventAdmissionSettings(pass.eventId);
+      const applied = await applyPassAdmission({
         passId,
         expectedRevision: pass.revision,
         admitQuantity: remaining,
@@ -654,20 +657,23 @@ export async function resolveConflict(
         offlineCreatedAt: null,
         portalUnlockPolicy: settings.portalUnlockPolicy,
       });
+      if (!applied) {
+        throw new Error("This pass changed while you were reviewing it. Reload and try again.");
+      }
+    } else {
+      await prisma.guestPass.update({
+        where: { id: passId },
+        data: { status: statusForClearedConflict(pass.admittedCount, pass.partySize) },
+      });
     }
+  } else {
+    await prisma.guestPass.update({
+      where: { id: passId },
+      data: { status: statusForClearedConflict(pass.admittedCount, pass.partySize) },
+    });
   }
 
-  const updated = await prisma.guestPass.update({
-    where: { id: passId },
-    data: {
-      status:
-        resolution === "accept"
-          ? pass.admittedCount + 1 >= pass.partySize
-            ? "ADMITTED"
-            : "PARTIALLY_ADMITTED"
-          : "ACTIVE",
-    },
-  });
+  const updated = await prisma.guestPass.findUniqueOrThrow({ where: { id: passId } });
 
   await createAuditLog({
     userId: actorUserId,

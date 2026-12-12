@@ -21,6 +21,7 @@ import { EntryPassGate } from "@/components/admission/entry-pass-gate";
 import { OfflineGatePack } from "@/components/admission/offline-gate-pack";
 import { downloadGatePack } from "@/lib/admission/offline-gate";
 import { AdmissionSettingsPanel } from "@/components/admission/admission-settings-panel";
+import { AdmissionConflictReview } from "@/components/admission/admission-conflict-review";
 import { PaginationBar } from "@/components/ui/pagination";
 import { useEventContext } from "@/hooks/use-event-context";
 import { useLocale } from "@/components/i18n/locale-provider";
@@ -622,6 +623,7 @@ export function QrAdmissionClient() {
         </CardContent>
       </Card>
 
+      {eventId && <AdmissionConflictReview eventId={eventId} />}
       {eventId && <AdmissionSettingsPanel eventId={eventId} />}
 
       {/* Single camera for the whole gate, Entry Pass + legacy guest QR. */}
