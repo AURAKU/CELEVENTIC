@@ -12,6 +12,7 @@ export async function GET(req: Request) {
     const data = await getSmartCardBilling(session.user.id, {
       page: url.searchParams.get("page"),
       limit: url.searchParams.get("limit"),
+      cardPage: url.searchParams.get("cardPage"),
     });
     return NextResponse.json({ success: true, data });
   } catch (error) {

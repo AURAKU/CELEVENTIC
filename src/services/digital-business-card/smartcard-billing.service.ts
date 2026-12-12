@@ -4,7 +4,8 @@ import { ownerMayRenewSubscription } from "@/lib/digital-business-card/billing-r
 import { pickAccountPaidEntitlement, resolveCeleCardLifecycle } from "@/lib/digital-business-card/lifecycle";
 import { isDigitalCardLive } from "@/services/digital-business-card/digital-business-card.service";
 import { getCeleCardLifecyclePolicy } from "@/services/digital-business-card/lifecycle-policy.service";
-import { parsePaginationInput } from "@/lib/pagination";
+import { clampPage, parsePaginationInput } from "@/lib/pagination";
+import { CELEYOU_OWNED_CARD_PAGE_SIZE, resolveOwnedCardListPage } from "@/lib/digital-business-card/card-list-page";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -99,22 +100,59 @@ export async function listCeleYouPaymentsForCard(input: {
   };
 }
 
+const billingCardSelect = {
+  id: true,
+  slug: true,
+  displayName: true,
+  themeId: true,
+  isPublished: true,
+  subscriptionStatus: true,
+  subscriptionExpiresAt: true,
+  adminSuspendedAt: true,
+  adminDeactivatedAt: true,
+  deletedAt: true,
+  lastActivatedAt: true,
+  lastCourtesyAt: true,
+} as const;
+
 export async function getSmartCardBilling(
   userId: string,
-  paging?: { page?: number | string | null; limit?: number | string | null }
+  paging?: { page?: number | string | null; limit?: number | string | null; cardPage?: number | string | null }
 ) {
   const { page, limit, skip } = parsePaginationInput(paging, { limit: 20 });
-  const [cards, payments] = await Promise.all([
-    prisma.digitalBusinessCard.findMany({
-      where: { userId },
-      orderBy: { updatedAt: "desc" },
-    }),
+  const retainedWhere = { userId, deletedAt: null };
+  const [cardTotal, payments, latestDated, openEnded] = await Promise.all([
+    prisma.digitalBusinessCard.count({ where: retainedWhere }),
     prisma.payment.findMany({
       where: { userId, purpose: "ADVERTISING" },
       orderBy: { createdAt: "desc" },
       take: 200,
     }),
+    prisma.digitalBusinessCard.findFirst({
+      where: { ...retainedWhere, subscriptionExpiresAt: { not: null } },
+      orderBy: { subscriptionExpiresAt: "desc" },
+      select: billingCardSelect,
+    }),
+    prisma.digitalBusinessCard.findFirst({
+      where: { ...retainedWhere, subscriptionExpiresAt: null, subscriptionStatus: "ACTIVE" },
+      orderBy: { updatedAt: "desc" },
+      select: billingCardSelect,
+    }),
   ]);
+  const cardWindow = resolveOwnedCardListPage({
+    requestedPage:
+      typeof paging?.cardPage === "string" && paging.cardPage.trim()
+        ? clampPage(Number.parseInt(paging.cardPage, 10))
+        : paging?.cardPage,
+    total: cardTotal,
+  });
+  const cards = await prisma.digitalBusinessCard.findMany({
+    where: retainedWhere,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    skip: cardWindow.skip,
+    take: cardWindow.limit,
+    select: billingCardSelect,
+  });
 
   const history = payments
     .filter((payment) => isCeleYouAdvertisingMeta(payment.metadata))
@@ -122,10 +160,13 @@ export async function getSmartCardBilling(
 
   const policy = await getCeleCardLifecyclePolicy();
   const now = new Date();
-  const retained = cards.filter((card) => !card.deletedAt);
-  const canRenew = ownerMayRenewSubscription(pickAccountPaidEntitlement(retained, now, policy), now);
+  const entitlementCards = [latestDated, openEnded].filter(
+    (card, index, list): card is NonNullable<typeof card> =>
+      card != null && list.findIndex((item) => item?.id === card.id) === index
+  );
+  const canRenew = ownerMayRenewSubscription(pickAccountPaidEntitlement(entitlementCards, now, policy), now);
   return {
-    cards: retained.map((card) => ({
+    cards: cards.map((card) => ({
       id: card.id,
       slug: card.slug,
       displayName: card.displayName,
@@ -143,5 +184,9 @@ export async function getSmartCardBilling(
     paymentTotal: history.length,
     paymentPage: page,
     paymentLimit: limit,
+    cardPage: cardWindow.page,
+    cardPages: cardWindow.pages,
+    cardTotal,
+    cardLimit: CELEYOU_OWNED_CARD_PAGE_SIZE,
   };
 }
