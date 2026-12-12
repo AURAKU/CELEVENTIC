@@ -15,7 +15,8 @@ export async function GET(req: Request) {
   try {
     await verifyEventAccess(eventId, session.user.id, session.user.role);
     const { page, limit } = parsePaginationFromUrl(req.url);
-    const stats = await ticketService.getEventStats(eventId, page, limit);
+    const datePage = Number(new URL(req.url).searchParams.get("datePage") ?? 1);
+    const stats = await ticketService.getEventStats(eventId, page, limit, datePage);
     return NextResponse.json({ success: true, data: stats });
   } catch (error) {
     return NextResponse.json(

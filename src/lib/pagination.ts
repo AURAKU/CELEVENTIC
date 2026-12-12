@@ -12,6 +12,8 @@ export const DEFAULT_PAGE = 1;
 export const DEFAULT_LIMIT = 20;
 export const PUBLIC_GRID_LIMIT = 12;
 export const ADMIN_TABLE_LIMIT = 20;
+/** Organizer command-center sales-by-date page size. */
+export const SALES_DATE_LIMIT = 7;
 /** Guest wishes / notification dropdown / feed-style lists */
 export const FEED_LIMIT = 20;
 /** Event picker / switcher bulk list */

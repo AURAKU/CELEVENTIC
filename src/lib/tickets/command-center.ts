@@ -28,6 +28,7 @@ export interface TicketCommandCenterInput {
   /** Whole-event inventory when classPerformance is only the current page. */
   remainingInventory?: number | null;
   classPerformance: TicketClassPerformance[];
+  /** Current page of sales days. Whole-event revenue stays on grossSales. */
   salesOverTime: { day: string; amount: number; orders: number }[];
   gateActivity: { gate: string; scans: number }[];
   salesChannels: { channel: string; orders: number }[];

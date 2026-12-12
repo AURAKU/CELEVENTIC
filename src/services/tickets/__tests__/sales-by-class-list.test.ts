@@ -89,7 +89,7 @@ describe("sales by class list", () => {
     assert.match(client, /setClassPage\(returned\)/);
     assert.match(client, /salesByClass/);
     assert.match(client, /onPageChange=\{setClassPage\}/);
-    assert.match(route, /getEventStats\(eventId, page, limit\)/);
+    assert.match(route, /getEventStats\(eventId, page, limit/);
     assert.match(route, /parsePaginationFromUrl/);
   });
 });

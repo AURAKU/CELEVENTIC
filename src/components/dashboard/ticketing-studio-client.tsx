@@ -34,7 +34,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useClientPagination } from "@/hooks/use-client-pagination";
-import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, SALES_DATE_LIMIT } from "@/lib/pagination";
 
 interface TicketItem {
   id: string;
@@ -98,6 +98,13 @@ interface TicketStats {
   };
   salesByClass?: {
     items: { id: string; name: string; offerClass?: string; soldCount: number; maxQuantity: number | null; price: number }[];
+    page: number;
+    pages: number;
+    total: number;
+    limit: number;
+  };
+  salesByDate?: {
+    items: { day: string; amount: number; orders: number }[];
     page: number;
     pages: number;
     total: number;
@@ -184,6 +191,7 @@ export function TicketingStudioClient() {
     try {
       const orderParams = ordersPageParams(new URLSearchParams({ eventId }));
       const statsParams = classPageParams(new URLSearchParams({ eventId }));
+      statsParams.set("datePage", String(salesDayPage));
       const [tRes, oRes, sRes, pRes] = await Promise.all([
         fetch(`/api/tickets?eventId=${eventId}`),
         fetch(`/api/tickets/orders?${orderParams}`),
@@ -206,6 +214,8 @@ export function TicketingStudioClient() {
         setStats(sData.data);
         const returned = Number(sData.data?.salesByClass?.page);
         if (Number.isFinite(returned) && returned !== classPage) setClassPage(returned);
+        const returnedDate = Number(sData.data?.salesByDate?.page);
+        if (Number.isFinite(returnedDate) && returnedDate !== salesDayPage) setSalesDayPage(returnedDate);
       }
       if (pRes.ok) setPromos(pData.data);
     } catch {
@@ -213,7 +223,7 @@ export function TicketingStudioClient() {
     } finally {
       setLoading(false);
     }
-  }, [classPage, classPageParams, eventId, ordersPageParams, setClassPage, t]);
+  }, [classPage, classPageParams, eventId, ordersPageParams, salesDayPage, setClassPage, t]);
 
   useEffect(() => {
     if (eventId) void loadAll();
@@ -921,32 +931,33 @@ export function TicketingStudioClient() {
                     limit={stats?.salesByClass?.limit ?? ADMIN_TABLE_LIMIT}
                     onPageChange={setClassPage}
                   />
-                  {stats?.commandCenter?.salesOverTime?.length ? (
-                    <div className="mt-6">
-                      <p className="text-xs uppercase tracking-wide text-slate-500">Sales by date</p>
+                  <div className="mt-6">
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Sales by date</p>
+                    {stats?.salesByDate && stats.salesByDate.total > 0 && stats.salesByDate.items.length > 0 ? (
                       <ul className="mt-2 space-y-1 text-sm">
-                        {stats.commandCenter.salesOverTime
-                          .slice((salesDayPage - 1) * 7, salesDayPage * 7)
-                          .map((row) => (
-                            <li key={row.day} className="flex justify-between">
-                              <span>{row.day}</span>
-                              <span className="text-slate-500">{row.orders} orders · {formatCurrency(row.amount)}</span>
-                            </li>
-                          ))}
+                        {stats.salesByDate.items.map((row) => (
+                          <li key={row.day} className="flex justify-between">
+                            <span>{row.day}</span>
+                            <span className="text-slate-500">{row.orders} orders · {formatCurrency(row.amount)}</span>
+                          </li>
+                        ))}
                       </ul>
-                      <PaginationBar
-                        page={salesDayPage}
-                        pages={Math.max(1, Math.ceil(stats.commandCenter.salesOverTime.length / 7))}
-                        total={stats.commandCenter.salesOverTime.length}
-                        limit={7}
-                        onPageChange={setSalesDayPage}
-                        className="mt-2"
-                      />
-                      {stats.commandCenter.salesChannelsComplete === false ? (
-                        <p className="text-[11px] text-slate-500">Date totals cover the latest 500 paid orders.</p>
-                      ) : null}
-                    </div>
-                  ) : null}
+                    ) : (
+                      <p className="mt-2 text-slate-500 text-sm">
+                        {(stats?.salesByDate?.total ?? 0) > 0
+                          ? "No sales days on this page."
+                          : "No sales days yet."}
+                      </p>
+                    )}
+                    <PaginationBar
+                      page={stats?.salesByDate?.page ?? salesDayPage}
+                      pages={stats?.salesByDate?.pages ?? 1}
+                      total={stats?.salesByDate?.total ?? 0}
+                      limit={stats?.salesByDate?.limit ?? SALES_DATE_LIMIT}
+                      onPageChange={setSalesDayPage}
+                      className="mt-2"
+                    />
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>

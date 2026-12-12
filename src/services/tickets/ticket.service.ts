@@ -1,6 +1,6 @@
 import { Prisma, type TicketStatus, type TicketType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_TABLE_LIMIT, MAX_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, SALES_DATE_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { decimalToMinorUnits, minorToDecimalString } from "@/lib/gifts/money";
 import {
   applyPromoDiscountMinor,
@@ -271,7 +271,7 @@ export class TicketService {
     );
   }
 
-  async getEventStats(eventId: string, page = 1, limit = ADMIN_TABLE_LIMIT) {
+  async getEventStats(eventId: string, page = 1, limit = ADMIN_TABLE_LIMIT, datePage = 1) {
     const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit) || ADMIN_TABLE_LIMIT));
     const ticketWhere = { eventId, status: { not: "CANCELLED" as const } };
     const [ticketTotal, ticketSums, capacityGroups, orders, paidOrders, pendingOrders, cancelledOrders, expiredOrders, revenue, refunded, eventPackage] = await Promise.all([
@@ -388,14 +388,6 @@ export class TicketService {
       (sum, row) => sum + discountFromChargedPrice(Number(row.ticket.price), row.quantity, Number(row.totalAmount)),
       0
     );
-    const salesByDay = new Map<string, { amount: number; orders: number }>();
-    for (const row of paidRows) {
-      const day = row.createdAt.toISOString().slice(0, 10);
-      const current = salesByDay.get(day) ?? { amount: 0, orders: 0 };
-      current.amount += Number(row.totalAmount);
-      current.orders += 1;
-      salesByDay.set(day, current);
-    }
     const activeReservations = pendingRows.filter(
       (row) => !isPendingReservationExpired(row.createdAt, now, ttlMs)
     ).length;
@@ -408,6 +400,34 @@ export class TicketService {
       price: Number(ticket.price),
     }));
     const salesByClass = paginatedResult(classItems, ticketTotal, window.page, window.limit);
+    const dayCountRows = await prisma.$queryRaw<Array<{ total: number | bigint }>>`
+      SELECT COUNT(DISTINCT substr("createdAt", 1, 10)) AS total
+      FROM ticket_orders
+      WHERE "eventId" = ${eventId} AND "status" = 'PAID'
+    `;
+    const dayTotal = Math.max(0, Math.floor(Number(dayCountRows[0]?.total ?? 0)) || 0);
+    const dateWindow = listWindow(datePage, SALES_DATE_LIMIT, dayTotal);
+    const dayRows = await prisma.$queryRaw<Array<{ day: string | null; orders: number | bigint; amount: unknown }>>`
+      SELECT substr("createdAt", 1, 10) AS day,
+             COUNT(*) AS orders,
+             SUM("totalAmount") AS amount
+      FROM ticket_orders
+      WHERE "eventId" = ${eventId} AND "status" = 'PAID'
+      GROUP BY substr("createdAt", 1, 10)
+      ORDER BY day DESC
+      LIMIT ${dateWindow.limit} OFFSET ${dateWindow.skip}
+    `;
+    const dayItems = dayRows.flatMap((row) => {
+      if (!row.day) return [];
+      const ordersOnDay = Number(row.orders);
+      const amount = Number(row.amount ?? 0);
+      return [{
+        day: row.day,
+        orders: Number.isFinite(ordersOnDay) ? ordersOnDay : 0,
+        amount: Number.isFinite(amount) ? amount : 0,
+      }];
+    });
+    const salesByDate = paginatedResult(dayItems, dayTotal, dateWindow.page, dateWindow.limit);
     const commandCenter = buildTicketCommandCenter({
       grossSales,
       refundedSales,
@@ -429,7 +449,7 @@ export class TicketService {
         capacity: ticket.maxQuantity,
         remaining: ticket.maxQuantity == null ? null : Math.max(0, ticket.maxQuantity - ticket.soldCount),
       })),
-      salesOverTime: [...salesByDay.entries()].map(([day, value]) => ({ day, ...value })),
+      salesOverTime: dayItems,
       gateActivity: gateCounts(gateGroups),
       salesChannels: salesChannelsFromOrders(paidRows),
       salesChannelsComplete: paidOrders <= paidRows.length,
@@ -453,6 +473,7 @@ export class TicketService {
       fees: null,
       commandCenter,
       salesByClass,
+      salesByDate,
       tickets: salesByClass.items,
     };
   }
