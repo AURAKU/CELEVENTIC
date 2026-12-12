@@ -157,10 +157,13 @@ export async function loadOrderCredentials(eventId: string, orderId: string): Pr
 }
 
 /**
- * Order status for one issued admission QR.
- * Returns null when the QR was not minted by commercial issuance.
+ * The order behind one issued admission QR.
+ * Returns null when this QR was not minted by commercial issuance.
  */
-export async function issuedOrderStatusForQr(eventId: string, qrCodeId: string): Promise<string | null> {
+export async function credentialOrderForQr(
+  eventId: string,
+  qrCodeId: string
+): Promise<{ orderId: string; status: string | null } | null> {
   const link = await prisma.eventActivityLog.findFirst({
     where: { eventId, action: CREDENTIAL_ACTION, entity: "QrCode", entityId: qrCodeId },
     orderBy: { createdAt: "desc" },
@@ -173,7 +176,16 @@ export async function issuedOrderStatusForQr(eventId: string, qrCodeId: string):
     where: { id: orderId, eventId },
     select: { status: true },
   });
-  return order?.status ?? null;
+  return { orderId, status: order?.status ?? null };
+}
+
+/**
+ * Order status for one issued admission QR.
+ * Returns null when the QR was not minted by commercial issuance.
+ */
+export async function issuedOrderStatusForQr(eventId: string, qrCodeId: string): Promise<string | null> {
+  const linked = await credentialOrderForQr(eventId, qrCodeId);
+  return linked?.status ?? null;
 }
 
 /** Refuses refund and transfer once any credential on the latest issuance has been admitted. */
