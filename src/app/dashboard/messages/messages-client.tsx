@@ -122,6 +122,9 @@ export function MessagesClient() {
   const [searchHits, setSearchHits] = useState<Array<{ id: string; body: string; createdAt: string; sender: { name: string } }>>([]);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryItems, setGalleryItems] = useState<Array<{ messageId: string; attachmentId: string; createdAt: string }>>([]);
+  const [galleryPage, setGalleryPage] = useState(1);
+  const [galleryPages, setGalleryPages] = useState(1);
+  const [galleryTotal, setGalleryTotal] = useState(0);
   const [peerPresence, setPeerPresence] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -639,12 +642,17 @@ export function MessagesClient() {
     if (d.success) setSearchHits(d.data.items ?? []);
   }
 
-  async function openGallery() {
+  async function openGallery(page = 1) {
     if (!activeThread) return;
-    const res = await fetch(`/api/messages/media?thread=${encodeURIComponent(activeThread)}&limit=24`);
+    const res = await fetch(
+      `/api/messages/media?thread=${encodeURIComponent(activeThread)}&page=${page}&limit=24`
+    );
     const d = await res.json();
     if (d.success) {
       setGalleryItems(d.data.items ?? []);
+      setGalleryTotal(Number(d.data.total ?? 0));
+      setGalleryPages(Number(d.data.pages ?? 1));
+      setGalleryPage(Number(d.data.page ?? page));
       setGalleryOpen(true);
     } else {
       setActionNotice(d.error || "Unable to load media gallery");
@@ -1220,8 +1228,10 @@ export function MessagesClient() {
         description="Attachments shared in this thread — participant access only."
       >
         <div className="max-h-72 space-y-2 overflow-y-auto">
-          {galleryItems.length === 0 ? (
+          {galleryTotal === 0 ? (
             <p className="text-sm text-slate-500">No media in this conversation yet.</p>
+          ) : galleryItems.length === 0 ? (
+            <p className="text-sm text-slate-500">No media on this page.</p>
           ) : (
             galleryItems.map((item) => (
               <a
@@ -1237,6 +1247,29 @@ export function MessagesClient() {
             ))
           )}
         </div>
+        {galleryPages > 1 ? (
+          <p className="mt-3 flex items-center gap-3 text-xs text-slate-500">
+            <span>
+              Page {galleryPage} of {galleryPages}
+            </span>
+            <button
+              type="button"
+              className="font-semibold text-[#0B8A83] disabled:opacity-40"
+              disabled={galleryPage <= 1}
+              onClick={() => void openGallery(galleryPage - 1)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="font-semibold text-[#0B8A83] disabled:opacity-40"
+              disabled={galleryPage >= galleryPages}
+              onClick={() => void openGallery(galleryPage + 1)}
+            >
+              Next
+            </button>
+          </p>
+        ) : null}
       </EcosystemBottomSheet>
 
       <EcosystemBottomSheet

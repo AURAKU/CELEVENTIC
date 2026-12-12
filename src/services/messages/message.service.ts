@@ -1,10 +1,20 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { clampPage } from "@/lib/pagination";
 import { notificationService } from "@/services/notifications/notification.service";
 import {
   enqueueOutboxEvent,
   userChannel,
 } from "@/services/ecosystem/realtime-bus.service";
+
+/** Page window for a conversation media gallery. An empty thread stays on page 1. */
+export function messageListWindow(page: number, limit: number, total: number, max = 48) {
+  const take = Math.min(max, Math.max(1, Math.floor(limit) || 1));
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const pages = count === 0 ? 1 : Math.ceil(count / take);
+  const current = Math.min(clampPage(page), pages);
+  return { take, page: current, pages, skip: (current - 1) * take, hasMore: current < pages };
+}
 
 export interface SendMessageInput {
   senderId: string;
@@ -239,8 +249,6 @@ export class MessageService {
       });
       if (!access) throw new Error("Conversation not found");
     }
-    const take = Math.min(48, Math.max(1, limit));
-    const skip = (Math.max(1, page) - 1) * take;
     const where = {
       threadId,
       deletedAt: null,
@@ -249,21 +257,20 @@ export class MessageService {
         ? {}
         : { OR: [{ senderId: userId }, { recipientId: userId }] }),
     };
-    const [rows, total] = await Promise.all([
-      prisma.userMessage.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take,
-        select: {
-          id: true,
-          attachmentId: true,
-          createdAt: true,
-          sender: { select: { id: true, name: true } },
-        },
-      }),
-      prisma.userMessage.count({ where }),
-    ]);
+    const total = await prisma.userMessage.count({ where });
+    const window = messageListWindow(page, limit, total);
+    const rows = await prisma.userMessage.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: window.skip,
+      take: window.take,
+      select: {
+        id: true,
+        attachmentId: true,
+        createdAt: true,
+        sender: { select: { id: true, name: true } },
+      },
+    });
     return {
       items: rows.map((r) => ({
         messageId: r.id,
@@ -272,10 +279,10 @@ export class MessageService {
         sender: r.sender,
       })),
       total,
-      page: Math.max(1, page),
-      limit: take,
-      pages: Math.max(1, Math.ceil(total / take)),
-      hasMore: skip + rows.length < total,
+      page: window.page,
+      limit: window.take,
+      pages: window.pages,
+      hasMore: window.hasMore,
     };
   }
 
