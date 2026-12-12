@@ -15,6 +15,7 @@ export {
 export type { AccessFacts } from "./policy";
 export { arrangeSuppliedMemoryText } from "./celepocket";
 export { assertFuneralEventType } from "./eligibility";
+export { toPublicReaderBook, publicMemoryMediaUrl } from "./public-reader";
 export { memoryBookService } from "./service";
 export type { CreateMemoryBookInput, MemoryBookView } from "./service";
 export {

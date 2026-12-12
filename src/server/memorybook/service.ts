@@ -433,7 +433,7 @@ export const memoryBookService = {
     const decision = await memoryBookService.checkAccess(publicId, viewer, purpose);
     if (!decision.allowed) {
       throw new MemoryBookError(decision.reason, {
-        status: 403,
+        status: decision.code === "PASSWORD" ? 401 : 403,
         code: decision.code,
         requiresRegistration: decision.requiresRegistration,
         requiresAdmission: decision.requiresAdmission,
