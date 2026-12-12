@@ -19,6 +19,26 @@ export function localCallbackBase(input: {
   return `${proto}://${host}`;
 }
 
+/**
+ * Next's middleware URL rewrites 127.0.0.1 to localhost. A session cookie set on
+ * the host the browser opened is then omitted, and the gate bounces back to login.
+ * Development keeps the request host when it is loopback. Production keeps Next's origin.
+ */
+export function localRedirectBase(input: {
+  nextOrigin: string;
+  host: string | null;
+  forwardedHost: string | null;
+  forwardedProto: string | null;
+  nodeEnv: string;
+}): string {
+  if (input.nodeEnv === "production") return input.nextOrigin;
+  const host = (input.host || input.forwardedHost || "").split(",")[0]?.trim();
+  if (!host || !isLocalHost(host)) return input.nextOrigin;
+  const proto = (input.forwardedProto?.split(",")[0]?.trim() || "http").replace(/:$/, "");
+  if (proto !== "http" && proto !== "https") return input.nextOrigin;
+  return `${proto}://${host}`;
+}
+
 /** Same-origin callback only. Relative paths stay on the effective base. */
 export function sameOriginCallback(url: string, baseUrl: string): string {
   if (url.startsWith("/") && !url.startsWith("//")) return `${baseUrl}${url}`;

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { localCallbackBase, sameOriginCallback } from "../local-callback-origin";
+import { localCallbackBase, localRedirectBase, sameOriginCallback } from "../local-callback-origin";
 
 describe("local development auth callback origin", () => {
   it("keeps an SSH-forwarded loopback port in development", () => {
@@ -36,6 +36,32 @@ describe("local development auth callback origin", () => {
         nodeEnv: "development",
       }),
       "http://127.0.0.1:3002"
+    );
+  });
+
+  it("keeps a 127.0.0.1 session on that host when Next rewrites the URL to localhost", () => {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "http://localhost:3107",
+        host: "127.0.0.1:3107",
+        forwardedHost: "127.0.0.1:3107",
+        forwardedProto: "http",
+        nodeEnv: "development",
+      }),
+      "http://127.0.0.1:3107"
+    );
+  });
+
+  it("does not follow a spoofed loopback host in production", () => {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "https://www.celeventic.com",
+        host: "127.0.0.1:3107",
+        forwardedHost: null,
+        forwardedProto: "http",
+        nodeEnv: "production",
+      }),
+      "https://www.celeventic.com"
     );
   });
 

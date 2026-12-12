@@ -1,8 +1,23 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import { canAccessAdminPanel } from "@/lib/rbac";
+import { localRedirectBase } from "@/lib/auth/local-callback-origin";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import type { UserRole } from "@prisma/client";
+
+function redirectUrl(
+  req: { headers: Headers; nextUrl: { origin: string } },
+  path: string
+) {
+  const base = localRedirectBase({
+    nextOrigin: req.nextUrl.origin,
+    host: req.headers.get("host"),
+    forwardedHost: req.headers.get("x-forwarded-host"),
+    forwardedProto: req.headers.get("x-forwarded-proto"),
+    nodeEnv: process.env.NODE_ENV ?? "development",
+  });
+  return new URL(path, base);
+}
 
 function needsConsumerAccountIntent(
   token: { accountType?: string | null; onboardingCompletedAt?: string | Date | null } | null | undefined,
@@ -42,18 +57,18 @@ export default withAuth(
             : role && canAccessAdminPanel(role) && adminViewMode !== "user"
               ? "/admin"
               : callback || "/dashboard";
-      return NextResponse.redirect(new URL(dest, req.url));
+      return NextResponse.redirect(redirectUrl(req, dest));
     }
 
     if (path.startsWith("/admin")) {
       if (!role || !canAccessAdminPanel(role)) {
-        return NextResponse.redirect(new URL("/dashboard?error=admin_forbidden", req.url));
+        return NextResponse.redirect(redirectUrl(req, "/dashboard?error=admin_forbidden"));
       }
       // Organizer “user view” cookie blocks /admin until return-to-admin clears it.
       // Do not also gate on token.isAdminView here, that JWT flag is optional and
       // was stranding live-domain admins when only the cookie had been cleared.
       if (adminViewMode === "user") {
-        return NextResponse.redirect(new URL("/dashboard", req.url));
+        return NextResponse.redirect(redirectUrl(req, "/dashboard"));
       }
     }
 
@@ -64,13 +79,13 @@ export default withAuth(
       needsAccountIntent &&
       (path.startsWith("/dashboard") || path.startsWith("/vendor/onboarding"))
     ) {
-      return NextResponse.redirect(new URL("/auth/onboarding/intent", req.url));
+      return NextResponse.redirect(redirectUrl(req, "/auth/onboarding/intent"));
     }
 
     const vendorOnboardingIncomplete = isVendor && !token?.onboardingCompletedAt;
 
     if (vendorOnboardingIncomplete && path.startsWith("/dashboard") && !path.startsWith("/dashboard/vendor-portal/signup")) {
-      return NextResponse.redirect(new URL("/vendor/onboarding", req.url));
+      return NextResponse.redirect(redirectUrl(req, "/vendor/onboarding"));
     }
 
     const firstRunAllowed =
@@ -95,18 +110,18 @@ export default withAuth(
       !firstRunAllowed;
 
     if (generalOnboardingIncomplete) {
-      const dest = new URL("/dashboard/getting-started", req.url);
+      const dest = redirectUrl(req, "/dashboard/getting-started");
       const intent = req.nextUrl.searchParams.get("intent");
       if (intent === "join") dest.searchParams.set("intent", "join");
       return NextResponse.redirect(dest);
     }
 
     if (vendorOnboardingIncomplete && path === "/dashboard/vendor-portal") {
-      return NextResponse.redirect(new URL("/vendor/onboarding", req.url));
+      return NextResponse.redirect(redirectUrl(req, "/vendor/onboarding"));
     }
 
     if (!vendorOnboardingIncomplete && path.startsWith("/vendor/onboarding") && token) {
-      return NextResponse.redirect(new URL("/dashboard/vendor-portal", req.url));
+      return NextResponse.redirect(redirectUrl(req, "/dashboard/vendor-portal"));
     }
 
     return NextResponse.next();
