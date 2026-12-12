@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   const session = await requireCeleCardPermission(Permission.CELECARD_VIEW);
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await ctx.params;
-  const data = await getCeleCardAdminDetail(id);
+  const data = await getCeleCardAdminDetail(id, _req.nextUrl.searchParams.get("paymentPage"));
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ success: true, data });
 }

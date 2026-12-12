@@ -38,6 +38,8 @@ type Detail = {
     planLabel: string | null;
   }[];
   paymentTotal?: number;
+  paymentPage?: number;
+  paymentPages?: number;
   entitlements: {
     id: string;
     kind: string;
@@ -106,13 +108,16 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
     themeId: "elegant-frost",
   });
   const [saved, setSaved] = useState<string | null>(null);
+  const [paymentPage, setPaymentPage] = useState(1);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/celecard/cards/${cardId}`);
+    const res = await fetch(`/api/admin/celecard/cards/${cardId}?paymentPage=${paymentPage}`);
     const payload = await res.json().catch(() => ({}));
     if (payload.success) {
       const next = payload.data as Detail;
       setData(next);
+      const returnedPage = Number(next.paymentPage ?? paymentPage);
+      setPaymentPage((current) => (current === returnedPage ? current : returnedPage));
       if (next.profile) {
         setProfile({
           displayName: next.profile.displayName || "",
@@ -126,7 +131,7 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
         });
       }
     } else setError(payload.error || "Could not load this card.");
-  }, [cardId]);
+  }, [cardId, paymentPage]);
 
   useEffect(() => {
     void load();
@@ -314,8 +319,32 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
                   {row.status} · {row.currency} {row.amount} · {row.planLabel || row.planId || "plan"} · {row.reference}
                 </li>
               ))}
-              {!(data.payments ?? []).length ? <li>No Paystack records yet.</li> : null}
+              {(data.paymentTotal ?? 0) === 0 ? <li>No Paystack records yet.</li> : null}
+              {(data.paymentTotal ?? 0) > 0 && !(data.payments ?? []).length ? <li>No Paystack records on this page.</li> : null}
             </ul>
+            {(data.paymentPages ?? 1) > 1 ? (
+              <p className="flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                  Page {data.paymentPage ?? paymentPage} of {data.paymentPages}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold disabled:opacity-40"
+                  disabled={(data.paymentPage ?? paymentPage) <= 1 || busy}
+                  onClick={() => setPaymentPage((page) => Math.max(1, page - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="font-semibold disabled:opacity-40"
+                  disabled={(data.paymentPage ?? paymentPage) >= (data.paymentPages ?? 1) || busy}
+                  onClick={() => setPaymentPage((page) => page + 1)}
+                >
+                  Next
+                </button>
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}

@@ -90,6 +90,7 @@ export function SmartCardBillingClient() {
   const [error, setError] = useState<string | null>(null);
   const [designChoices, setDesignChoices] = useState(false);
   const [paymentPage, setPaymentPage] = useState(1);
+  const [paymentPages, setPaymentPages] = useState(1);
   const [paymentTotal, setPaymentTotal] = useState(0);
   const [paymentLimit, setPaymentLimit] = useState(20);
   const [cardPage, setCardPage] = useState(1);
@@ -118,7 +119,10 @@ export function SmartCardBillingClient() {
       setCards(nextCards);
       setPayments(nextPayments);
       setPaymentTotal(Number(json.data?.paymentTotal ?? nextPayments.length));
+      setPaymentPages(Number(json.data?.paymentPages ?? 1));
       setPaymentLimit(Number(json.data?.paymentLimit ?? 20));
+      const returnedPaymentPage = Number(json.data?.paymentPage ?? paymentPage);
+      setPaymentPage((current) => (current === returnedPaymentPage ? current : returnedPaymentPage));
       setCardPages(Number(json.data?.cardPages ?? 1));
       setCardTotal(Number(json.data?.cardTotal ?? nextCards.length));
       const returnedCardPage = Number(json.data?.cardPage ?? cardPage);
@@ -445,8 +449,10 @@ export function SmartCardBillingClient() {
           <aside className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-semibold text-slate-900">Paystack charges</p>
             <p className="mt-1 text-xs text-slate-500">CeleYou subscriptions only. Event packages stay in account billing.</p>
-            {payments.length === 0 ? (
+            {paymentTotal === 0 ? (
               <p className="mt-6 text-sm text-slate-500">No CeleYou payments yet.</p>
+            ) : payments.length === 0 ? (
+              <p className="mt-6 text-sm text-slate-500">No CeleYou payments on this page.</p>
             ) : (
               <ul className="mt-4 divide-y divide-slate-100">
                 {payments.map((payment) => (
@@ -480,10 +486,10 @@ export function SmartCardBillingClient() {
                 ))}
               </ul>
             )}
-            {paymentTotal > paymentLimit ? (
+            {paymentPages > 1 ? (
               <div className="mt-3 flex items-center justify-between gap-2">
                 <p className="text-[11px] text-slate-500">
-                  Page {paymentPage} of {Math.max(1, Math.ceil(paymentTotal / paymentLimit))} · {paymentTotal} total
+                  Page {paymentPage} of {paymentPages} · {paymentTotal} total
                 </p>
                 <div className="flex gap-1">
                   <Button
@@ -499,7 +505,7 @@ export function SmartCardBillingClient() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    disabled={paymentPage * paymentLimit >= paymentTotal || loading}
+                    disabled={paymentPage >= paymentPages || loading}
                     onClick={() => setPaymentPage((page) => page + 1)}
                   >
                     Next
