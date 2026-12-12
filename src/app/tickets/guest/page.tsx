@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -32,15 +32,14 @@ export default function GuestTicketRetrievePage() {
   const [status, setStatus] = useState("");
   const [presentation, setPresentation] = useState<TicketPresentation | null>(null);
 
-  async function retrieve(e: React.FormEvent) {
-    e.preventDefault();
+  async function loadTickets(orderValue: string, keyValue: string) {
     setLoading(true);
     setError("");
     setCredentials([]);
     setStatus("");
     setPresentation(null);
     const response = await fetch(
-      `/api/tickets/orders/${encodeURIComponent(orderId.trim())}/credentials?key=${encodeURIComponent(key.trim())}`
+      `/api/tickets/orders/${encodeURIComponent(orderValue.trim())}/credentials?key=${encodeURIComponent(keyValue.trim())}`
     );
     const data = await response.json();
     if (!response.ok) {
@@ -53,6 +52,26 @@ export default function GuestTicketRetrievePage() {
     setCredentials(data.data?.credentials ?? []);
     setLoading(false);
   }
+
+  async function retrieve(e: React.FormEvent) {
+    e.preventDefault();
+    await loadTickets(orderId, key);
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const order = params.get("order")?.trim() ?? "";
+    const retrieval = params.get("key")?.trim() ?? "";
+    if (!order && !retrieval) return;
+    if (order) setOrderId(order);
+    if (retrieval) setKey(retrieval);
+    params.delete("key");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    if (order && retrieval) void loadTickets(order, retrieval);
+    // The delivery link is read once. Later edits use the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <>
