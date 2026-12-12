@@ -18,6 +18,8 @@ export interface TicketCommandCenterInput {
   discountAmount: number;
   pendingPaymentAmount: number;
   pendingPaymentCount: number;
+  cancelledOrderCount: number;
+  expiredOrderCount: number;
   successfulCollections: number;
   refundRequiredCases: number;
   issuedAdmissions: number;
@@ -45,6 +47,8 @@ export function buildTicketCommandCenter(input: TicketCommandCenterInput) {
     netSales: input.grossSales - input.refundedSales,
     pendingPayments: input.pendingPaymentAmount,
     pendingPaymentCount: input.pendingPaymentCount,
+    cancelledOrderCount: input.cancelledOrderCount,
+    expiredOrderCount: input.expiredOrderCount,
     successfulCollections: input.successfulCollections,
     refundRequiredCases: input.refundRequiredCases,
     issuedAdmissions: input.issuedAdmissions,

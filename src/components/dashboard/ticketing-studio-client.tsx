@@ -67,6 +67,8 @@ interface TicketStats {
   totalOrders: number;
   paidOrders: number;
   pendingOrders: number;
+  cancelledOrders?: number;
+  expiredOrders?: number;
   totalSold: number;
   totalCapacity: number | null;
   revenueGhs: number;
@@ -468,6 +470,9 @@ export function TicketingStudioClient() {
                 <CardContent className="p-4">
                   <p className="text-xs text-slate-500 uppercase tracking-wide">Orders</p>
                   <p className="text-2xl font-bold">{stats.paidOrders} <span className="text-sm font-normal text-slate-400">paid</span></p>
+                  <p className="text-[11px] text-slate-500">
+                    {stats.cancelledOrders ?? 0} cancelled · {stats.expiredOrders ?? 0} expired
+                  </p>
                 </CardContent>
               </Card>
               <Card>

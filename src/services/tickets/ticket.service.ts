@@ -272,11 +272,13 @@ export class TicketService {
   }
 
   async getEventStats(eventId: string) {
-    const [tickets, orders, paidOrders, pendingOrders, revenue, refunded, eventPackage] = await Promise.all([
+    const [tickets, orders, paidOrders, pendingOrders, cancelledOrders, expiredOrders, revenue, refunded, eventPackage] = await Promise.all([
       prisma.ticket.findMany({ where: { eventId, status: { not: "CANCELLED" } } }),
       prisma.ticketOrder.count({ where: { eventId } }),
       prisma.ticketOrder.count({ where: { eventId, status: "PAID" } }),
       prisma.ticketOrder.count({ where: { eventId, status: "PENDING" } }),
+      prisma.ticketOrder.count({ where: { eventId, status: "CANCELLED" } }),
+      prisma.ticketOrder.count({ where: { eventId, status: "EXPIRED" } }),
       prisma.ticketOrder.aggregate({
         where: { eventId, status: "PAID" },
         _sum: { totalAmount: true },
@@ -370,6 +372,8 @@ export class TicketService {
       discountAmount,
       pendingPaymentAmount: pendingRows.reduce((sum, row) => sum + Number(row.totalAmount), 0),
       pendingPaymentCount: pendingOrders,
+      cancelledOrderCount: cancelledOrders,
+      expiredOrderCount: expiredOrders,
       successfulCollections: Number(collections._sum.amount ?? 0),
       refundRequiredCases: refundReviews,
       issuedAdmissions,
@@ -394,6 +398,8 @@ export class TicketService {
       totalOrders: orders,
       paidOrders,
       pendingOrders,
+      cancelledOrders,
+      expiredOrders,
       totalSold,
       totalCapacity: totalCapacity || null,
       revenueGhs: grossSales,

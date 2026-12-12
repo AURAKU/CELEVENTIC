@@ -9,6 +9,8 @@ test("command center keeps sales separate from unset fees and merchant balance",
     discountAmount: 20,
     pendingPaymentAmount: 30,
     pendingPaymentCount: 1,
+    cancelledOrderCount: 2,
+    expiredOrderCount: 1,
     successfulCollections: 200,
     refundRequiredCases: 1,
     issuedAdmissions: 4,
@@ -26,6 +28,8 @@ test("command center keeps sales separate from unset fees and merchant balance",
   });
 
   assert.equal(snapshot.netSales, 150);
+  assert.equal(snapshot.cancelledOrderCount, 2);
+  assert.equal(snapshot.expiredOrderCount, 1);
   assert.equal(snapshot.discounts, 20);
   assert.equal(snapshot.attendanceRate, 0.25);
   assert.equal(snapshot.remainingInventory, null);
@@ -57,6 +61,8 @@ test("a class with a known capacity reports remaining seats", () => {
     discountAmount: discountFromChargedPrice(100, 2, 150),
     pendingPaymentAmount: 0,
     pendingPaymentCount: 0,
+    cancelledOrderCount: 0,
+    expiredOrderCount: 0,
     successfulCollections: 0,
     refundRequiredCases: 0,
     issuedAdmissions: 0,
