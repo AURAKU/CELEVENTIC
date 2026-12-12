@@ -35,4 +35,15 @@ describe("CeleYou access code page", () => {
     assert.equal(unlock.includes(".findMany("), true);
     assert.equal(unlock.includes("take:"), false);
   });
+
+  it("pages access requests instead of stopping at the newest 80", () => {
+    const source = readFileSync(new URL("../celecard-access.service.ts", import.meta.url), "utf8");
+    const list = source.slice(
+      source.indexOf("export async function listCeleCardAccessRequests"),
+      source.indexOf("export async function decideCeleCardAccessRequest")
+    );
+    assert.match(list, /smartCardAccessRequest\.count/);
+    assert.match(list, /take: window\.limit/);
+    assert.equal(list.includes("take: 80"), false);
+  });
 });

@@ -277,12 +277,22 @@ export async function createCeleCardAccessRequest(input: {
   return request;
 }
 
-export async function listCeleCardAccessRequests(cardId: string) {
-  return prisma.smartCardAccessRequest.findMany({
+export const CELECARD_ACCESS_REQUEST_PAGE_SIZE = 20;
+
+export async function listCeleCardAccessRequests(
+  cardId: string,
+  input?: { page?: number | string | null; limit?: number | string | null }
+) {
+  const requested = parsePaginationInput(input, { limit: CELECARD_ACCESS_REQUEST_PAGE_SIZE });
+  const total = await prisma.smartCardAccessRequest.count({ where: { cardId } });
+  const window = celeCardAccessCodeWindow(requested.page, requested.limit, total);
+  const items = await prisma.smartCardAccessRequest.findMany({
     where: { cardId },
-    orderBy: { createdAt: "desc" },
-    take: 80,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
   });
+  return { items, total, page: window.page, pages: window.pages, limit: window.limit };
 }
 
 export async function decideCeleCardAccessRequest(input: {

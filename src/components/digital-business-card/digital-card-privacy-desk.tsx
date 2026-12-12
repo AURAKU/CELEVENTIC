@@ -50,6 +50,9 @@ export function DigitalCardPrivacyDesk({
     status: string;
     itemKeys: unknown;
   }>>([]);
+  const [requestPage, setRequestPage] = useState(1);
+  const [requestPages, setRequestPages] = useState(1);
+  const [requestTotal, setRequestTotal] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const persistReady = useRef(false);
@@ -108,23 +111,38 @@ export function DigitalCardPrivacyDesk({
     setCodePage(returned);
   }, [cardId]);
 
+  const loadRequests = useCallback(async (page: number, signal?: AbortSignal) => {
+    if (!cardId) return;
+    const res = await fetch(`/api/digital-business-cards/${cardId}/access-requests?page=${page}`, { signal });
+    const json = await res.json().catch(() => null);
+    if (signal?.aborted || !res.ok) return;
+    const data = json?.data;
+    const items = Array.isArray(data) ? data : (data?.items ?? []);
+    setRequests(items);
+    setRequestTotal(Number(Array.isArray(data) ? items.length : (data?.total ?? items.length)));
+    setRequestPages(Number(Array.isArray(data) ? 1 : (data?.pages ?? 1)));
+    setRequestPage(Number(Array.isArray(data) ? 1 : (data?.page ?? page)));
+  }, [cardId]);
+
   useEffect(() => {
     if (!cardId) return;
     const ac = new AbortController();
-    void (async () => {
-      try {
-        const reqRes = await fetch(`/api/digital-business-cards/${cardId}/access-requests`, { signal: ac.signal });
-        const reqJson = await reqRes.json().catch(() => null);
-        await loadCodes(codePage, ac.signal);
-        if (ac.signal.aborted) return;
-        if (reqRes.ok) setRequests(reqJson?.data ?? []);
-      } catch (err) {
-        if (ac.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
-        setError("Could not load privacy settings.");
-      }
-    })();
+    void loadCodes(codePage, ac.signal).catch((err: unknown) => {
+      if (ac.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+      setError("Could not load privacy settings.");
+    });
     return () => ac.abort();
   }, [cardId, codePage, loadCodes]);
+
+  useEffect(() => {
+    if (!cardId) return;
+    const ac = new AbortController();
+    void loadRequests(requestPage, ac.signal).catch((err: unknown) => {
+      if (ac.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+      setError("Could not load privacy settings.");
+    });
+    return () => ac.abort();
+  }, [cardId, requestPage, loadRequests]);
 
   function setMode(id: string, mode: ReachVisibility) {
     const next = { ...visibility };
@@ -212,9 +230,7 @@ export function DigitalCardPrivacyDesk({
         await navigator.clipboard.writeText(`${customerShareOrigin(window.location.origin)}${json.data.grantPath}`);
         setMessage("Approved. The access link is copied. Send it to the visitor.");
       }
-      const list = await fetch(`/api/digital-business-cards/${cardId}/access-requests`);
-      const listed = await list.json().catch(() => null);
-      if (list.ok) setRequests(listed?.data ?? []);
+      await loadRequests(requestPage);
     } catch {
       setError("Could not update the request.");
     }
@@ -477,9 +493,10 @@ export function DigitalCardPrivacyDesk({
         </p>
       )}
 
-      {cardId && requests.length ? (
+      {cardId && requestTotal > 0 ? (
         <div className="space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Access requests</p>
+          {requests.length === 0 ? <p className="text-[11px] text-slate-500">No access requests on this page.</p> : null}
           {requests.map((row) => (
             <div key={row.id} className="rounded-xl border border-slate-200 px-3 py-2 text-xs">
               <p className="font-medium text-slate-800">
@@ -502,6 +519,29 @@ export function DigitalCardPrivacyDesk({
               ) : null}
             </div>
           ))}
+          {requestPages > 1 ? (
+            <p className="flex items-center gap-3 text-[11px] text-slate-500">
+              <span>
+                Page {requestPage} of {requestPages}
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                disabled={requestPage <= 1}
+                onClick={() => setRequestPage((page) => Math.max(1, page - 1))}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                disabled={requestPage >= requestPages}
+                onClick={() => setRequestPage((page) => page + 1)}
+              >
+                Next
+              </button>
+            </p>
+          ) : null}
         </div>
       ) : null}
 
