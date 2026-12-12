@@ -117,6 +117,10 @@ export function TicketingStudioClient() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [transferFor, setTransferFor] = useState<string | null>(null);
+  const [transferName, setTransferName] = useState("");
+  const [transferError, setTransferError] = useState("");
+  const [transferring, setTransferring] = useState(false);
   const {
     page: ticketPage,
     pages: ticketPages,
@@ -307,6 +311,35 @@ export function TicketingStudioClient() {
     const data = await res.json();
     if (!res.ok) setError(data.error || "Publish toggle failed");
     void loadAll();
+  }
+
+  async function transferOrder(orderId: string) {
+    const buyerName = transferName.trim();
+    if (buyerName.length < 2) {
+      setTransferError("Enter the new holder's name.");
+      return;
+    }
+    setTransferring(true);
+    setTransferError("");
+    try {
+      const res = await fetch(`/api/tickets/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "transfer", buyerName }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTransferError(data.error || "Transfer failed");
+        return;
+      }
+      setTransferFor(null);
+      setTransferName("");
+      await loadAll();
+    } catch {
+      setTransferError("Transfer failed");
+    } finally {
+      setTransferring(false);
+    }
   }
 
   function exportOrdersCsv() {
@@ -629,6 +662,60 @@ export function TicketingStudioClient() {
                             <td className="p-2">
                               <p className="font-medium">{o.buyerName}</p>
                               <p className="text-xs text-slate-400">{o.buyerEmail ?? o.buyerPhone ?? "—"}</p>
+                              {o.status === "PAID" && (o.admission?.admitted ?? 0) === 0 ? (
+                                transferFor === o.id ? (
+                                  <form
+                                    className="mt-2 space-y-1"
+                                    onSubmit={(event) => {
+                                      event.preventDefault();
+                                      void transferOrder(o.id);
+                                    }}
+                                  >
+                                    <Input
+                                      value={transferName}
+                                      onChange={(event) => setTransferName(event.target.value)}
+                                      placeholder="New holder name"
+                                      aria-label="New holder name"
+                                      required
+                                      minLength={2}
+                                    />
+                                    <p className="text-xs text-slate-500">
+                                      The current QR codes stop working. New tickets are issued to this holder.
+                                    </p>
+                                    {transferError ? (
+                                      <p role="alert" className="text-xs text-red-600">{transferError}</p>
+                                    ) : null}
+                                    <div className="flex gap-1">
+                                      <Button type="submit" size="sm" disabled={transferring}>
+                                        {transferring ? "Transferring…" : "Issue replacement tickets"}
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={transferring}
+                                        onClick={() => setTransferFor(null)}
+                                      >
+                                        Cancel
+                                      </Button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="mt-2"
+                                    onClick={() => {
+                                      setTransferFor(o.id);
+                                      setTransferName("");
+                                      setTransferError("");
+                                    }}
+                                  >
+                                    Transfer
+                                  </Button>
+                                )
+                              ) : null}
                             </td>
                             <td className="p-2">{o.ticket.name}</td>
                             <td className="p-2">{o.quantity}</td>
@@ -641,7 +728,7 @@ export function TicketingStudioClient() {
                             <td className="p-2 text-xs">{o.promoCode ?? "—"}</td>
                             <td className="p-2">
                               <Badge variant={o.payments?.[0]?.status === "SUCCESSFUL" ? "success" : "outline"}>
-                                {o.payments?.[0]?.status ?? (o.totalAmount === 0 ? "FREE" : ", ")}
+                                {o.payments?.[0]?.status ?? (o.totalAmount === 0 ? "FREE" : "—")}
                               </Badge>
                             </td>
                             <td className="p-2"><Badge variant={o.status === "PAID" ? "success" : "warning"}>{o.status}</Badge></td>
