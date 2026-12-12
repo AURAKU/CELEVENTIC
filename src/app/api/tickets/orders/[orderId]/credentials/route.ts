@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
-import { loadOrderCredentials, retrievalKeyMatches } from "@/services/tickets/ticket-issuance";
+import { parsePaginationFromUrl, ISSUED_CREDENTIAL_LIMIT } from "@/lib/pagination";
+import { listIssuedCredentialPage, retrievalKeyMatches } from "@/services/tickets/ticket-issuance";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  const credentials = await loadOrderCredentials(order.eventId, order.id);
+  const { page } = parsePaginationFromUrl(req.url, {
+    limit: ISSUED_CREDENTIAL_LIMIT,
+    maxLimit: ISSUED_CREDENTIAL_LIMIT,
+  });
+  const listed = await listIssuedCredentialPage(order.eventId, order.id, page);
   const venue = [order.event.venueName, order.event.city].filter(Boolean).join(", ");
   return NextResponse.json({
     success: true,
@@ -73,12 +78,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
       organizerName: order.event.hostName,
       organizerPhone: order.event.contactPhone,
       coverImageUrl: order.event.coverImageUrl,
-      pendingIssuance: credentials.length === 0,
-      credentials: credentials.map((credential) => ({
-        serial: credential.serial,
-        dataUrl: credential.dataUrl,
-        admitted: Boolean(credential.admitted),
-      })),
+      pendingIssuance: listed.total === 0,
+      page: listed.page,
+      pages: listed.pages,
+      total: listed.total,
+      limit: listed.limit,
+      items: listed.items,
+      credentials: listed.items,
     },
   });
 }

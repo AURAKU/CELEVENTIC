@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ISSUED_CREDENTIAL_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { QR_TYPES } from "@/lib/qr/qr-types";
 import { generateToken } from "@/lib/utils";
 import { credentialLogKind } from "@/lib/tickets/admission-gate";
@@ -217,6 +218,60 @@ export async function loadOrderCredentials(eventId: string, orderId: string): Pr
   const log = await latestIssuedLog(prisma, eventId, orderId);
   if (!log) return [];
   return renderCredentials(eventId, readCredentialIds(log.details));
+}
+
+export type IssuedCredentialPageItem = {
+  serial: string;
+  dataUrl?: string;
+  admitted: boolean;
+};
+
+/**
+ * One page of credentials already issued to an order, for the guest retrieve list.
+ * Count first, then the window. An empty order stays on page 1. A page past the
+ * end clamps to the last page. Revoked credentials stay off the list. Does not mint.
+ */
+export async function listIssuedCredentialPage(eventId: string, orderId: string, page = 1) {
+  const log = await latestIssuedLog(prisma, eventId, orderId);
+  const listed = readCredentialIds(log?.details ?? null);
+  if (!log || listed.length === 0) {
+    const window = listWindow(page, ISSUED_CREDENTIAL_LIMIT, 0);
+    return paginatedResult<IssuedCredentialPageItem>([], 0, window.page, window.limit);
+  }
+
+  const where = {
+    id: { in: listed.map((item) => item.qrCodeId) },
+    eventId,
+    isRevoked: false,
+  };
+  const total = await prisma.qrCode.count({ where });
+  const window = listWindow(page, ISSUED_CREDENTIAL_LIMIT, total);
+  const rows = await prisma.qrCode.findMany({
+    where,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    skip: window.skip,
+    take: window.limit,
+    select: { id: true },
+  });
+  const serialById = new Map(listed.map((item) => [item.qrCodeId, item.serial]));
+  const issuedOrder = new Map(listed.map((item, index) => [item.qrCodeId, index]));
+  const slice = rows
+    .map((row) => ({
+      qrCodeId: row.id,
+      serial: serialById.get(row.id) ?? ticketSerial(row.id),
+    }))
+    .sort((a, b) => (issuedOrder.get(a.qrCodeId) ?? 0) - (issuedOrder.get(b.qrCodeId) ?? 0));
+  const rendered = await renderCredentials(eventId, slice);
+  return paginatedResult(
+    rendered.map((credential) => ({
+      serial: credential.serial,
+      dataUrl: credential.dataUrl,
+      admitted: Boolean(credential.admitted),
+    })),
+    total,
+    window.page,
+    window.limit
+  );
 }
 
 /**
