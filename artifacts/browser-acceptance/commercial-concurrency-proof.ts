@@ -57,6 +57,47 @@ async function main() {
   const rejected = attempts.filter((item) => item.status === "rejected");
   const after = await prisma.ticket.findUnique({ where: { id: ticket.id } });
   const orders = await prisma.ticketOrder.count({ where: { eventId: event.id, status: "PAID" } });
+  const priced = await prisma.ticket.create({
+    data: {
+      eventId: event.id,
+      name: "Priced",
+      type: "PAID",
+      price: 20,
+      maxQuantity: 5,
+      status: "PAID",
+      inventoryState: "ON_SALE",
+      offerClass: "GENERAL_ADMISSION",
+    },
+  });
+  const reserved = await ticketService.purchaseTicket({
+    ticketId: priced.id,
+    buyerName: "Buyer C",
+    buyerEmail: `c-${run}@example.test`,
+    quantity: 2,
+  });
+  const confirmations = await Promise.allSettled([
+    ticketService.confirmPurchase(reserved.order.id),
+    ticketService.confirmPurchase(reserved.order.id),
+  ]);
+  const confirmed = confirmations.filter((item) => item.status === "fulfilled").length;
+  const issued = await prisma.eventActivityLog.findMany({
+    where: { eventId: event.id, action: "ticket.issued", entityId: reserved.order.id },
+  });
+  const credentialCount = issued.reduce((sum, log) => {
+    const details = log.details;
+    if (!details || typeof details !== "object" || Array.isArray(details)) return sum;
+    const credentials = (details as { credentials?: unknown }).credentials;
+    return sum + (Array.isArray(credentials) ? credentials.length : 0);
+  }, 0);
+
+  const ok =
+    paid.length === 1 &&
+    rejected.length === 1 &&
+    after?.soldCount === 1 &&
+    orders === 1 &&
+    confirmed === 2 &&
+    credentialCount === 2;
+
   console.log(
     JSON.stringify({
       run,
@@ -64,9 +105,13 @@ async function main() {
       rejected: rejected.length,
       soldCount: after?.soldCount ?? null,
       paidOrders: orders,
+      confirmations: confirmed,
+      credentialCount,
+      ok,
     })
   );
   await prisma.$disconnect();
+  if (!ok) process.exit(1);
 }
 
 main().catch((error) => {

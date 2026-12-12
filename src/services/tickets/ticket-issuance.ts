@@ -220,6 +220,11 @@ export async function issueOrderCredentials(order: {
   quantity: number;
 }): Promise<IssuedTicketCredential[]> {
   const listed = await prisma.$transaction(async (tx) => {
+    // Lock the order row so two confirmations cannot both observe an empty issuance log.
+    await tx.ticketOrder.update({
+      where: { id: order.id },
+      data: { updatedAt: new Date() },
+    });
     const existing = await latestIssuedLog(tx, order.eventId, order.id);
     const already = readCredentialIds(existing?.details ?? null);
     if (already.length > 0) return already;
