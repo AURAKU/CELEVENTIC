@@ -49,6 +49,31 @@ describe("marketplace list window", () => {
     assert.equal(list.includes("take: 20"), false);
   });
 
+  it("counts escrow holds before choosing the page", () => {
+    const source = readFileSync(
+      new URL("../../services/marketplace/marketplace-escrow.service.ts", import.meta.url),
+      "utf8"
+    );
+    const client = readFileSync(
+      new URL("../../app/admin/marketplace/escrow/admin-marketplace-escrow-client.tsx", import.meta.url),
+      "utf8"
+    );
+    const list = source.slice(
+      source.indexOf("async listHolds"),
+      source.indexOf("export const marketplaceEscrowService")
+    );
+    const countAt = list.indexOf("escrowHold.count");
+    const windowAt = list.indexOf("listWindow");
+    assert.ok(countAt >= 0 && windowAt > countAt);
+    assert.match(list, /window\.skip/);
+    assert.match(list, /window\.page/);
+    assert.equal(list.includes("skip: (page - 1) * limit"), false);
+    assert.match(client, /No escrow holds yet\./);
+    assert.match(client, /No escrow holds on this page\./);
+    assert.match(client, /json\.data\.page/);
+    assert.match(client, /PaginationBar/);
+  });
+
   it("counts active vendor prices before choosing the page", () => {
     const source = readFileSync(
       new URL("../../services/vendor-os/vendor-profile.service.ts", import.meta.url),
