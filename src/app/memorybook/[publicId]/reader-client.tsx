@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { MemorybookReader } from "@/components/memorybook-reader/memorybook-reader";
 import { useMemorybookCopy } from "@/components/memorybook-reader/use-memorybook-copy";
-import { MEMORYBOOK_API, readMemoryBook, silencePlayableMedia, type MemoryBookDocument } from "@/lib/memorybook-templates";
+import { MEMORYBOOK_API, readMemoryBook, type MemoryBookDocument } from "@/lib/memorybook-templates";
 
 export function ReaderClient({ publicId }: { publicId: string }) {
   const copy = useMemorybookCopy();
@@ -41,7 +41,7 @@ export function ReaderClient({ publicId }: { publicId: string }) {
           return;
         }
         if (!cancel) {
-          setDoc(silencePlayableMedia(book));
+          setDoc(book);
           setNotice("");
           setPhase("ready");
         }
@@ -101,7 +101,7 @@ export function ReaderClient({ publicId }: { publicId: string }) {
   }
   return (
     <div className="h-full">
-      <MemorybookReader doc={doc} publicId={publicId} playback={false} />
+      <MemorybookReader doc={doc} publicId={publicId} playback />
     </div>
   );
 }

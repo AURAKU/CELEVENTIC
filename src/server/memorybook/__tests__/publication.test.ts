@@ -2,9 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { prefersDoublePage } from "@/lib/memorybook-templates/spread";
-import { autosaveOperation, silencePlayableMedia, studioBookFromApi } from "@/lib/memorybook-templates/persist";
+import { autosaveOperation, studioBookFromApi } from "@/lib/memorybook-templates/persist";
 import { memoryMediaSrc, storageKeyFromUploadBody } from "@/lib/memorybook-templates/media";
-import { createMemoryBookFromTemplate, listMemorybookTemplates } from "@/lib/memorybook-templates";
+import { createMemoryBookFromTemplate, listMemorybookTemplates, readMemoryBook } from "@/lib/memorybook-templates";
 import { parseDocument, starterDocument } from "@/server/memorybook/document";
 import { toPublicReaderBook } from "@/server/memorybook/public-reader";
 import type { MemoryBookView } from "@/server/memorybook/service";
@@ -36,7 +36,13 @@ function view(): MemoryBookView {
       timeZone: null,
       entitlements: { pageAllowance: null, storageBytes: null, hostingPeriodDays: null },
     },
-    designTokens: { ink: "#241c16", bodyFont: "jost", bodySizePt: 13, headingSizePt: 24 },
+    designTokens: {
+      ink: "#241c16",
+      bodyFont: "jost",
+      bodySizePt: 13,
+      headingSizePt: 24,
+      audioAssignments: [{ mediaId: "song", scope: "book", targetId: null, role: "ambience" }],
+    },
     document: {
       title: "In remembrance",
       format: "LANDSCAPE",
@@ -159,6 +165,13 @@ describe("memory book publication", () => {
     assert.equal(encoded.includes("passwordHash"), false);
     assert.equal(book.media.find((item) => item.kind === "VIDEO")?.storageKey, "/uploads/memorybook/mbk_public01/private-film.mp4");
     assert.equal(book.media.find((item) => item.kind === "AUDIO")?.storageKey, "/uploads/memorybook/mbk_public01/private-song.mp3");
+    const played = readMemoryBook(book);
+    assert.ok(played);
+    assert.equal(played.status, "PUBLISHED");
+    assert.equal(played.media.find((item) => item.kind === "VIDEO")?.storageKey, "/uploads/memorybook/mbk_public01/private-film.mp4");
+    assert.equal(played.media.find((item) => item.kind === "AUDIO")?.storageKey, "/uploads/memorybook/mbk_public01/private-song.mp3");
+    assert.equal(played.designTokensJson.audioAssignments[0]?.mediaId, "song");
+    assert.equal(played.designTokensJson.audioAssignments[0]?.role, "ambience");
 
     const draft = view();
     draft.view = "draft";
@@ -276,7 +289,7 @@ describe("memory book publication", () => {
     );
   });
 
-  it("keeps film and sound files off the guest page and reads the registered upload key", () => {
+  it("keeps published film and music on the guest reader and reads the registered upload key", () => {
     const template = listMemorybookTemplates()[0];
     assert.ok(template);
     const doc = createMemoryBookFromTemplate(template.id, { eventId: "event-1", title: "Family book" });
@@ -305,15 +318,19 @@ describe("memory book publication", () => {
       ...doc.designTokensJson,
       audioAssignments: [{ mediaId: "song", scope: "book", targetId: null, role: "ambience" }],
     };
-    const guest = silencePlayableMedia(doc);
+    const guest = readMemoryBook(doc);
+    assert.ok(guest);
+    assert.equal(guest.status, "PUBLISHED");
     const encoded = JSON.stringify(guest);
-    assert.equal(encoded.includes("private-film.mp4"), false);
-    assert.equal(encoded.includes("private-song.mp3"), false);
+    assert.equal(encoded.includes("private-film.mp4"), true);
+    assert.equal(encoded.includes("private-song.mp3"), true);
     assert.equal(encoded.includes("portrait.jpg"), true);
     assert.equal(encoded.includes("still.jpg"), true);
     assert.equal(encoded.includes("Spoken line already in the book."), true);
-    assert.equal(guest.designTokensJson.audioAssignments.length, 0);
-    assert.equal(doc.media.find((item) => item.kind === "VIDEO")?.storageKey, "memorybook/mbk/private-film.mp4");
+    assert.equal(guest.designTokensJson.audioAssignments.length, 1);
+    assert.equal(guest.designTokensJson.audioAssignments[0]?.role, "ambience");
+    const draft = readMemoryBook({ ...doc, status: "DRAFT" });
+    assert.equal(draft?.status, "DRAFT");
 
     assert.equal(
       storageKeyFromUploadBody({
@@ -337,8 +354,13 @@ describe("memory book publication", () => {
     const client = fs.readFileSync("src/app/memorybook/[publicId]/reader-client.tsx", "utf8");
     const shell = fs.readFileSync("src/components/memorybook-studio/studio-shell.tsx", "utf8");
     assert.equal(page.includes("preview"), false);
+    assert.equal(client.includes("preview"), false);
     assert.equal(client.includes("sessionStorage"), false);
-    assert.equal(client.includes("playback={false}"), true);
+    assert.equal(client.includes("silencePlayableMedia"), false);
+    assert.equal(client.includes("playback={false}"), false);
+    assert.match(client, /book\.status !== "PUBLISHED"/);
+    assert.match(client, /setDoc\(book\)/);
+    assert.match(client, /<MemorybookReader doc=\{doc\} publicId=\{publicId\} playback \/>/);
     assert.equal(shell.includes("?preview=1"), false);
     assert.equal(fs.existsSync("src/app/memorybook/[bookId]/page.tsx"), false);
   });

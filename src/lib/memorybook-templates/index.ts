@@ -32,7 +32,6 @@ export {
   clientReadingExperience,
   memorybookDocumentUrl,
   memorybookPublishUrl,
-  silencePlayableMedia,
   studioBookFromApi,
 } from "@/lib/memorybook-templates/persist";
 export type { StudioContribution } from "@/lib/memorybook-templates/persist";
