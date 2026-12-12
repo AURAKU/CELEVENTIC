@@ -1,3 +1,6 @@
+import { EVENT_TYPE_TO_CATALOG_CATEGORY } from "@/lib/invitation/catalog-event-type";
+import { weddingBrowseCategoriesForEventType } from "@/lib/invitation/wedding-families";
+import { PUBLIC_GRID_LIMIT, listWindow, paginatedResult, type PaginatedResult } from "@/lib/pagination";
 import { getBrowseCatalogTemplates, type BrowseCatalogOptions, type CatalogTemplate } from "./catalogue";
 
 /**
@@ -73,4 +76,68 @@ export function queryCatalog(
     nextCursor: end < matched.length ? encodeCatalogCursor(end) : null,
     total: matched.length,
   };
+}
+
+/** URL filters for the public invitation catalogue grid. */
+export type CatalogueBrowseInput = {
+  eventType?: string | null;
+  category?: string | null;
+  style?: string | null;
+  mood?: string | null;
+  tier?: string | null;
+  parallax?: string | null;
+  search?: string | null;
+  page?: number | null;
+};
+
+export function resolveCatalogueBrowse(input: CatalogueBrowseInput = {}) {
+  const eventType = input.eventType ?? "WEDDING";
+  const weddingCategories = weddingBrowseCategoriesForEventType(eventType);
+  const urlCategory = input.category ?? null;
+  const eventCategory = EVENT_TYPE_TO_CATALOG_CATEGORY[eventType];
+  const category =
+    urlCategory ?? (weddingCategories.length > 0 ? "all" : eventCategory ?? "all");
+  return {
+    eventType,
+    weddingCategories,
+    urlCategory,
+    eventCategory,
+    category,
+    style: input.style ?? "all",
+    mood: input.mood ?? "all",
+    tier: input.tier ?? "all",
+    hasParallax: input.parallax === "true",
+    search: input.search ?? "",
+  };
+}
+
+/**
+ * Count the filtered catalogue, then take one window.
+ * An empty catalogue stays on page 1. A page past the end clamps to the last page.
+ */
+export function listCataloguePage(
+  templates: CatalogTemplate[],
+  input: CatalogueBrowseInput = {}
+): PaginatedResult<CatalogTemplate> {
+  const browse = resolveCatalogueBrowse(input);
+  const matched = templates.filter((template) => {
+    if (browse.weddingCategories.length > 0) {
+      if (!browse.weddingCategories.includes(template.category)) return false;
+    } else if (!browse.urlCategory && browse.eventCategory && template.category !== browse.eventCategory) {
+      return false;
+    }
+    return matchesCatalogFilters(template, {
+      category: browse.category,
+      style: browse.style,
+      mood: browse.mood,
+      tier: browse.tier,
+      hasParallax: browse.hasParallax,
+      search: browse.search,
+    });
+  });
+  const page = input.page ?? 1;
+  const total = matched.length;
+  const window = listWindow(page, PUBLIC_GRID_LIMIT, total);
+  const items = matched.slice(window.skip, window.skip + window.limit);
+  return paginatedResult(items, total, window.page, window.limit);
 }
