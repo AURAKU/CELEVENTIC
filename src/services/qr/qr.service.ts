@@ -475,7 +475,7 @@ export class QrService {
         };
       }
       const block = admissionBlockForOrderStatus(linked ? linked.status : null);
-      if (linked && !linked.status) {
+      if (linked?.orderId && !linked.status) {
         const scan = await this.logScan(
           qrCode.id,
           qrCode.eventId,

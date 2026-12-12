@@ -158,10 +158,26 @@ describe("ticket publishing persistence", () => {
     });
     assert.equal(ticketAfter?.status, "PENDING");
     assert.equal(ticketAfter?.soldCount, 0);
-    const token = ticketAfter?.qrToken ?? "";
+    const credential = await prisma.qrCode.findUnique({
+      where: { id: issued.qrCodeId },
+      select: { token: true },
+    });
+    const token = credential?.token ?? "";
+    assert.notEqual(token, ticketAfter?.qrToken);
     const stored = await prisma.studioProject.findUnique({ where: { id: issued.id }, select: { config: true } });
     const storedJson = JSON.stringify(stored?.config ?? {});
     if (!token || storedJson.includes(token)) assert.fail("design JSON must not contain the admission credential");
+    const credentialLog = await prisma.eventActivityLog.findFirst({
+      where: { entity: "QrCode", entityId: issued.qrCodeId, action: "ticket.credential" },
+      select: { details: true },
+    });
+    assert.equal(JSON.stringify(credentialLog?.details ?? {}).includes(token), false);
+    assert.equal(
+      credentialLog?.details && typeof credentialLog.details === "object" && !Array.isArray(credentialLog.details)
+        ? (credentialLog.details as { designStudio?: unknown }).designStudio
+        : null,
+      true
+    );
     const revisionAfterIssue = await prisma.studioProject.findUnique({ where: { id: first.id } });
     assert.equal(JSON.stringify(revisionAfterIssue?.config), JSON.stringify(revisionBeforeIssue?.config));
 

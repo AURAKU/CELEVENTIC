@@ -417,13 +417,14 @@ export async function issueHolderTicket(userId: string, assignmentId: string, bo
   if (variables["{{qr_credential}}"] !== TICKET_QR_PREVIEW_SENTINEL) {
     throw new TicketPublishingError("QR credential must stay the design preview sentinel in this phase");
   }
-  const minted = await qrService.createTicketQr(event.id, ticket.id);
+  const minted = await qrService.createTicketQr(event.id, ticket.id, { rotateClassToken: false });
   const afterMint = await prisma.ticket.findUnique({
     where: { id: ticket.id },
     select: { status: true, soldCount: true, qrToken: true },
   });
-  if (!afterMint || afterMint.status !== ticket.status || afterMint.soldCount !== ticket.soldCount || afterMint.qrToken !== minted.token) {
-    throw new TicketPublishingError("Issuing a holder ticket cannot change sales status or inventory");
+  if (!afterMint || afterMint.status !== ticket.status || afterMint.soldCount !== ticket.soldCount || afterMint.qrToken !== ticket.qrToken) {
+    await prisma.qrCode.delete({ where: { id: minted.qrCode.id } }).catch(() => undefined);
+    throw new TicketPublishingError("Issuing a holder ticket cannot change the class token, sales status, or inventory");
   }
   const document: IssuedDocument = {
     kind: ISSUED_KIND,
@@ -453,8 +454,11 @@ export async function issueHolderTicket(userId: string, assignmentId: string, bo
   });
   if (JSON.stringify(row.config).includes(minted.token)) {
     await prisma.studioProject.delete({ where: { id: row.id } });
+    await prisma.qrCode.delete({ where: { id: minted.qrCode.id } }).catch(() => undefined);
     throw new TicketPublishingError("Issued credential must not be stored in the design");
   }
+  const { recordDesignStudioCredential } = await import("@/services/tickets/ticket-issuance");
+  await recordDesignStudioCredential(event.id, minted.qrCode.id);
   return presentIssued(row.id, document);
 }
 

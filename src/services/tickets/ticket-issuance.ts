@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { QR_TYPES } from "@/lib/qr/qr-types";
 import { generateToken } from "@/lib/utils";
+import { credentialLogKind } from "@/lib/tickets/admission-gate";
 import { ticketSerial } from "@/lib/tickets/commercial-campaign";
 import { qrService } from "@/services/qr/qr.service";
 
@@ -163,13 +164,16 @@ export async function loadOrderCredentials(eventId: string, orderId: string): Pr
 export async function credentialOrderForQr(
   eventId: string,
   qrCodeId: string
-): Promise<{ orderId: string; status: string | null } | null> {
+): Promise<{ orderId: string | null; status: string | null } | null> {
   const link = await prisma.eventActivityLog.findFirst({
     where: { eventId, action: CREDENTIAL_ACTION, entity: "QrCode", entityId: qrCodeId },
     orderBy: { createdAt: "desc" },
     select: { details: true },
   });
   if (!link?.details || typeof link.details !== "object" || Array.isArray(link.details)) return null;
+  const kind = credentialLogKind(link.details);
+  if (kind === "design-studio") return { orderId: null, status: null };
+  if (kind !== "order") return null;
   const orderId = (link.details as { orderId?: unknown }).orderId;
   if (typeof orderId !== "string") return null;
   const order = await prisma.ticketOrder.findFirst({
@@ -177,6 +181,19 @@ export async function credentialOrderForQr(
     select: { status: true },
   });
   return { orderId, status: order?.status ?? null };
+}
+
+/** Marks one design-studio QR as its own admission pass. The token stays on QrCode. */
+export async function recordDesignStudioCredential(eventId: string, qrCodeId: string) {
+  await prisma.eventActivityLog.create({
+    data: {
+      eventId,
+      action: CREDENTIAL_ACTION,
+      entity: "QrCode",
+      entityId: qrCodeId,
+      details: { designStudio: true },
+    },
+  });
 }
 
 /**
