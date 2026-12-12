@@ -34,7 +34,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useClientPagination } from "@/hooks/use-client-pagination";
-import { ADMIN_TABLE_LIMIT, SALES_DATE_LIMIT } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, PROMO_LIST_LIMIT, SALES_DATE_LIMIT } from "@/lib/pagination";
 
 interface TicketItem {
   id: string;
@@ -135,6 +135,10 @@ export function TicketingStudioClient() {
   const [salesDayPage, setSalesDayPage] = useState(1);
   const [stats, setStats] = useState<TicketStats | null>(null);
   const [promos, setPromos] = useState<TicketPromo[]>([]);
+  const [promoPage, setPromoPage] = useState(1);
+  const [promoPages, setPromoPages] = useState(1);
+  const [promoTotal, setPromoTotal] = useState(0);
+  const [promoLimit, setPromoLimit] = useState(PROMO_LIST_LIMIT);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -152,13 +156,6 @@ export function TicketingStudioClient() {
     items: pagedTickets,
     setPage: setTicketPage,
   } = useClientPagination(tickets, 8);
-  const {
-    page: promoPage,
-    pages: promoPages,
-    total: promoTotal,
-    items: pagedPromos,
-    setPage: setPromoPage,
-  } = useClientPagination(promos, 8);
 
   const [form, setForm] = useState({
     name: "",
@@ -192,11 +189,13 @@ export function TicketingStudioClient() {
       const orderParams = ordersPageParams(new URLSearchParams({ eventId }));
       const statsParams = classPageParams(new URLSearchParams({ eventId }));
       statsParams.set("datePage", String(salesDayPage));
+      const promoParams = new URLSearchParams({ eventId });
+      promoParams.set("page", String(promoPage));
       const [tRes, oRes, sRes, pRes] = await Promise.all([
         fetch(`/api/tickets?eventId=${eventId}`),
         fetch(`/api/tickets/orders?${orderParams}`),
         fetch(`/api/tickets/stats?${statsParams}`),
-        fetch(`/api/tickets/promos?eventId=${eventId}`),
+        fetch(`/api/tickets/promos?${promoParams}`),
       ]);
       const [tData, oData, sData, pData] = await Promise.all([
         tRes.json(),
@@ -217,13 +216,20 @@ export function TicketingStudioClient() {
         const returnedDate = Number(sData.data?.salesByDate?.page);
         if (Number.isFinite(returnedDate) && returnedDate !== salesDayPage) setSalesDayPage(returnedDate);
       }
-      if (pRes.ok) setPromos(pData.data);
+      if (pRes.ok) {
+        setPromos(pData.data?.items ?? []);
+        setPromoPages(pData.data?.pages ?? 1);
+        setPromoTotal(pData.data?.total ?? 0);
+        setPromoLimit(pData.data?.limit ?? PROMO_LIST_LIMIT);
+        const returnedPromo = Number(pData.data?.page);
+        if (Number.isFinite(returnedPromo) && returnedPromo !== promoPage) setPromoPage(returnedPromo);
+      }
     } catch {
       setError(t("ecosystem.tickets_load_error"));
     } finally {
       setLoading(false);
     }
-  }, [classPage, classPageParams, eventId, ordersPageParams, salesDayPage, setClassPage, t]);
+  }, [classPage, classPageParams, eventId, ordersPageParams, promoPage, salesDayPage, setClassPage, t]);
 
   useEffect(() => {
     if (eventId) void loadAll();
@@ -867,11 +873,9 @@ export function TicketingStudioClient() {
                 <Card className="lg:col-span-2">
                   <CardHeader><CardTitle className="text-base">Active promos</CardTitle></CardHeader>
                   <CardContent>
-                    {promos.length === 0 ? (
-                      <p className="text-slate-500 text-sm">No promo codes yet.</p>
-                    ) : (
+                    {promos.length > 0 ? (
                       <div className="space-y-2">
-                        {pagedPromos.map((p) => (
+                        {promos.map((p) => (
                           <div key={p.id} className="flex items-center justify-between rounded-lg border p-3">
                             <div>
                               <p className="font-mono font-semibold">{p.code}</p>
@@ -880,15 +884,19 @@ export function TicketingStudioClient() {
                             <Button size="sm" variant="ghost" className="text-red-600" onClick={() => void deletePromo(p.id)}>Remove</Button>
                           </div>
                         ))}
-                        <PaginationBar
-                          page={promoPage}
-                          pages={promoPages}
-                          total={promoTotal}
-                          limit={8}
-                          onPageChange={setPromoPage}
-                        />
                       </div>
+                    ) : (
+                      <p className="text-slate-500 text-sm">
+                        {promoTotal > 0 ? "No promo codes on this page." : "No promo codes yet."}
+                      </p>
                     )}
+                    <PaginationBar
+                      page={promoPage}
+                      pages={promoPages}
+                      total={promoTotal}
+                      limit={promoLimit}
+                      onPageChange={setPromoPage}
+                    />
                   </CardContent>
                 </Card>
               </div>
