@@ -1,7 +1,16 @@
 import { prisma } from "@/lib/prisma";
+import { clampPage } from "@/lib/pagination";
 import { vendorProfileService } from "@/services/vendor-os/vendor-profile.service";
 import { notificationService } from "@/services/notifications/notification.service";
 import { messageService } from "@/services/messages/message.service";
+
+/** Page window for vendor enquiries. An empty inbox stays on page 1. */
+export function vendorLeadListWindow(page: number, limit: number, total: number) {
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const pages = count === 0 ? 1 : Math.ceil(count / limit);
+  const current = Math.min(clampPage(page), pages);
+  return { page: current, pages, skip: (current - 1) * limit, limit, hasMore: current < pages };
+}
 
 export interface CreateLeadInput {
   vendorId: string;
@@ -76,25 +85,21 @@ export class VendorLeadService {
     vendorId: string,
     options?: { status?: string; page?: number; limit?: number }
   ) {
-    const page = Math.max(1, options?.page ?? 1);
     const limit = Math.min(100, Math.max(1, options?.limit ?? 20));
-    const skip = (page - 1) * limit;
     const where = {
       vendorId,
       ...(options?.status ? { status: options.status as never } : {}),
     };
-    const [items, total] = await Promise.all([
-      prisma.vendorLead.findMany({
-        where,
-        include: { organizer: { select: { name: true, email: true } } },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.vendorLead.count({ where }),
-    ]);
-    const pages = Math.max(1, Math.ceil(total / limit));
-    return { items, total, page, limit, pages, hasMore: page < pages };
+    const total = await prisma.vendorLead.count({ where });
+    const window = vendorLeadListWindow(options?.page ?? 1, limit, total);
+    const items = await prisma.vendorLead.findMany({
+      where,
+      include: { organizer: { select: { name: true, email: true } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: window.skip,
+      take: window.limit,
+    });
+    return { items, total, page: window.page, limit: window.limit, pages: window.pages, hasMore: window.hasMore };
   }
 
   async updateLeadStatus(leadId: string, vendorId: string, status: string) {
@@ -108,24 +113,20 @@ export class VendorLeadService {
     organizerId: string,
     options?: { page?: number; limit?: number }
   ) {
-    const page = Math.max(1, options?.page ?? 1);
     const limit = Math.min(100, Math.max(1, options?.limit ?? 20));
-    const skip = (page - 1) * limit;
     const where = { organizerId };
-    const [items, total] = await Promise.all([
-      prisma.vendorLead.findMany({
-        where,
-        include: {
-          vendor: { select: { businessName: true, slug: true, profileImage: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.vendorLead.count({ where }),
-    ]);
-    const pages = Math.max(1, Math.ceil(total / limit));
-    return { items, total, page, limit, pages, hasMore: page < pages };
+    const total = await prisma.vendorLead.count({ where });
+    const window = vendorLeadListWindow(options?.page ?? 1, limit, total);
+    const items = await prisma.vendorLead.findMany({
+      where,
+      include: {
+        vendor: { select: { businessName: true, slug: true, profileImage: true } },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: window.skip,
+      take: window.limit,
+    });
+    return { items, total, page: window.page, limit: window.limit, pages: window.pages, hasMore: window.hasMore };
   }
 }
 
