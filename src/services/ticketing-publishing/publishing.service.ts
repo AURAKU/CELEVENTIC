@@ -17,9 +17,8 @@ import {
 import { cloneData } from "@/lib/ticketing-publishing/freeze";
 import { assertSnapshot } from "@/lib/ticketing-publishing/validate";
 import type { EditorSnapshot } from "@/lib/ticketing-studio/model";
-import { isPremiumTemplateId } from "@/lib/ticketing-studio/catalog";
-import { assertPremiumDesignEntitlement, readIssuanceEntitled } from "@/lib/tickets/sales-activation";
 import { DraftAccessError, getTicketDraft } from "@/services/ticketing-studio/draft.service";
+import { assertOrganizerCanPublishDesign } from "@/services/ticketing-studio/premium-entitlement";
 import { qrService } from "@/services/qr/qr.service";
 
 export const REVISION_PRODUCT_TYPE = "TICKET_DESIGN_REVISION";
@@ -227,57 +226,6 @@ async function owned(userId: string, id: string, productType: string, missing: s
   const row = await prisma.studioProject.findFirst({ where: { id, userId, productType } });
   if (!row) throw new PublishingAccessError(missing, 404);
   return row;
-}
-
-function designTemplateCandidates(snapshot: EditorSnapshot): string[] {
-  const ids = [snapshot.templateKind, snapshot.schema?.template_id];
-  return [...new Set(ids.filter((id): id is string => typeof id === "string" && id.trim().length > 0))];
-}
-
-/** Premium catalog designs and premium ticket templates cannot be published without an existing entitlement. */
-async function assertOrganizerCanPublishDesign(userId: string, snapshot: EditorSnapshot) {
-  const candidates = designTemplateCandidates(snapshot);
-  const stored = candidates.length
-    ? await prisma.designTemplate.findMany({
-        where: {
-          id: { in: candidates },
-          isPremium: true,
-          OR: [{ productType: "TICKET" }, { supportsTicket: true }],
-        },
-        select: { id: true },
-      })
-    : [];
-  const premiumTemplateIds = [
-    ...new Set([...candidates.filter((id) => isPremiumTemplateId(id)), ...stored.map((row) => row.id)]),
-  ];
-  if (premiumTemplateIds.length === 0) return;
-
-  const [purchases, packaged, flagged] = await Promise.all([
-    prisma.templatePurchase.findMany({
-      where: { userId, templateId: { in: premiumTemplateIds } },
-      select: { templateId: true },
-    }),
-    prisma.event.findFirst({
-      where: { organizerId: userId, package: { ticketLimit: { gt: 0 } } },
-      select: { package: { select: { ticketLimit: true } } },
-    }),
-    prisma.ticket.findMany({
-      where: { event: { organizerId: userId }, eligibilityJson: { contains: "issuanceEntitled" } },
-      select: { eligibilityJson: true },
-      take: 20,
-    }),
-  ]);
-
-  try {
-    assertPremiumDesignEntitlement({
-      premiumTemplateIds,
-      purchasedTemplateIds: purchases.map((row) => row.templateId),
-      packageTicketLimit: packaged?.package?.ticketLimit ?? null,
-      issuanceEntitled: flagged.some((row) => readIssuanceEntitled(row.eligibilityJson)),
-    });
-  } catch (error) {
-    throw new TicketPublishingError(error instanceof Error ? error.message : "Premium ticket design is not entitled");
-  }
 }
 
 async function loadDraft(userId: string, draftId: string) {

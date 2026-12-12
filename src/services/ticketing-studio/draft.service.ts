@@ -6,6 +6,7 @@ import {
   readTicketDesignDocument,
   type TicketDesignDocument,
 } from "@/lib/ticketing-studio/model";
+import { assertOrganizerCanPublishDesign } from "@/services/ticketing-studio/premium-entitlement";
 
 export class DraftAccessError extends Error {
   constructor(message: string, readonly status: number) {
@@ -50,6 +51,7 @@ export async function listTicketDrafts(userId: string, pageInput?: number, limit
 
 export async function createTicketDraft(userId: string, document: TicketDesignDocument) {
   const parsed = readTicketDesignDocument({ ...document, updatedAt: new Date().toISOString() });
+  await assertOrganizerCanPublishDesign(userId, parsed.snapshot);
   const row = await prisma.studioProject.create({
     data: {
       userId,
@@ -89,6 +91,7 @@ export async function getTicketDraft(userId: string, id: string) {
 export async function updateTicketDraft(userId: string, id: string, document: TicketDesignDocument) {
   await ownedDraft(userId, id);
   const parsed = readTicketDesignDocument({ ...document, updatedAt: new Date().toISOString() });
+  await assertOrganizerCanPublishDesign(userId, parsed.snapshot);
   const row = await prisma.studioProject.update({
     where: { id },
     data: {
