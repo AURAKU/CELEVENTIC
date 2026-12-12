@@ -1,10 +1,15 @@
 /**
- * Isolated 100-admission load check. Not an advertised capacity.
- * Refuses every database except /tmp/ticket-load-100.db.
+ * Isolated admission load check. Not an advertised capacity.
+ * Default target is 100. A larger target stops at 1,000.
+ * Refuses every database except /tmp/ticket-load-<target>.db.
  */
+const target = Number(process.env.ADMISSION_LOAD_TARGET ?? "100");
+if (!Number.isInteger(target) || target < 1 || target > 1000) {
+  throw new Error("ADMISSION_LOAD_TARGET must be an integer from 1 to 1000");
+}
 const databaseUrl = process.env.DATABASE_URL ?? "";
-if (!databaseUrl.includes("/tmp/ticket-load-100.db")) {
-  throw new Error("refusing load check outside /tmp/ticket-load-100.db");
+if (!databaseUrl.includes(`/tmp/ticket-load-${target}.db`)) {
+  throw new Error(`refusing load check outside /tmp/ticket-load-${target}.db`);
 }
 
 async function pool<T>(items: T[], size: number, run: (item: T) => Promise<void>) {
@@ -47,7 +52,7 @@ async function main() {
       name: "Admission",
       type: "FREE",
       price: 0,
-      maxQuantity: 100,
+      maxQuantity: target,
       status: "PAID",
       inventoryState: "ON_SALE",
       offerClass: "GENERAL_ADMISSION",
@@ -56,7 +61,7 @@ async function main() {
 
   let succeeded = 0;
   let failed = 0;
-  await pool(Array.from({ length: 100 }, (_, n) => n), 4, async (n) => {
+  await pool(Array.from({ length: target }, (_, n) => n), 4, async (n) => {
     try {
       await ticketService.purchaseTicket({
         ticketId: ticket.id,
@@ -96,15 +101,16 @@ async function main() {
   const elapsedMs = Date.now() - started;
   const heapMb = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
   const ok =
-    succeeded === 100 &&
+    succeeded === target &&
     failed === 0 &&
     overflowPaid === 0 &&
-    after?.soldCount === 100 &&
-    orders === 100 &&
-    credentialCount === 100;
+    after?.soldCount === target &&
+    orders === target &&
+    credentialCount === target;
 
   console.log(
     JSON.stringify({
+      target,
       run,
       succeeded,
       failed,
