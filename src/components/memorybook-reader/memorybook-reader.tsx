@@ -14,6 +14,7 @@ import {
   sortedPages,
   tableOfContents,
 } from "@/lib/memorybook-templates";
+import { clampReaderIndex, visiblePages } from "@/lib/memorybook-templates/visible-page";
 import type { MemoryBookDocument, MemoryPage } from "@/lib/memorybook-templates/types";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +94,7 @@ function ReaderStage({
       if (!raw) return;
       const parsed = JSON.parse(raw) as { index?: number };
       if (typeof parsed.index === "number") {
-        setIndex(Math.max(0, Math.min(pages.length - 1, parsed.index)));
+        setIndex(clampReaderIndex(pages.length, parsed.index));
       }
     } catch {
       /* ignore a bad session value */
@@ -110,7 +111,7 @@ function ReaderStage({
 
   const turnTo = useCallback(
     (next: number, direction: "forward" | "back") => {
-      const clamped = Math.max(0, Math.min(pages.length - 1, next));
+      const clamped = clampReaderIndex(pages.length, next);
       setIndex((current) => {
         if (current === clamped) return current;
         if (!reduced && doc.readingExperience !== "minimal-remembrance") setLeaf(direction);
@@ -415,14 +416,6 @@ function shareLink(publicId: string): string {
   } catch {
     return "";
   }
-}
-
-function visiblePages(pages: MemoryPage[], index: number, wide: boolean): MemoryPage[] {
-  const current = pages[index];
-  if (!current) return [];
-  if (!wide) return [current];
-  const spreads = buildSpreads(pages);
-  return spreads.find((spread) => spread.pages.some((page) => page.id === current.id))?.pages ?? [current];
 }
 
 function pageLabel(page: MemoryPage | undefined, numbers: Record<string, string | null>, fallback: number): string {
