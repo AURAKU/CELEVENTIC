@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PaginationBar } from "@/components/ui/pagination";
+import { CONFLICT_REVIEW_LIMIT } from "@/lib/pagination";
 
 interface ConflictCheckin {
   id: string;
@@ -29,38 +31,61 @@ interface ConflictPass {
  */
 export function AdmissionConflictReview({ eventId }: { eventId: string }) {
   const [passes, setPasses] = useState<ConflictPass[] | null>(null);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [hidden, setHidden] = useState(false);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const requestSeq = useRef(0);
 
-  const load = useCallback(async () => {
-    const res = await fetch(`/api/admission/conflicts?eventId=${encodeURIComponent(eventId)}`, {
+  const load = useCallback(async (nextPage: number) => {
+    const seq = ++requestSeq.current;
+    const params = new URLSearchParams({
+      eventId,
+      page: String(nextPage),
+    });
+    const res = await fetch(`/api/admission/conflicts?${params}`, {
       cache: "no-store",
     });
+    if (seq !== requestSeq.current) return;
     if (res.status === 403) {
       setHidden(true);
       return;
     }
     const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) {
+    if (seq !== requestSeq.current) return;
+    if (!res.ok || !json?.success || !json.data || !Array.isArray(json.data.items)) {
       setError(json?.error ?? "Could not load scans waiting for review");
       setPasses([]);
+      setTotal(0);
+      setPages(1);
       return;
     }
-    setPasses(Array.isArray(json.data) ? json.data : []);
+    setPasses(json.data.items);
+    setPages(Number(json.data.pages) || 1);
+    setTotal(Number(json.data.total) || 0);
+    const returnedPage = Number(json.data.page);
+    if (Number.isFinite(returnedPage) && returnedPage !== nextPage) setPage(returnedPage);
     setError("");
   }, [eventId]);
 
   useEffect(() => {
-    let cancelled = false;
-    load().catch(() => {
-      if (!cancelled) setError("Could not load scans waiting for review");
+    setPage(1);
+    setPasses(null);
+    setHidden(false);
+    setError("");
+  }, [eventId]);
+
+  useEffect(() => {
+    void load(page).catch(() => {
+      setError("Could not load scans waiting for review");
     });
     return () => {
-      cancelled = true;
+      requestSeq.current += 1;
     };
-  }, [load]);
+  }, [load, page]);
 
   async function resolve(passId: string, resolution: "accept" | "reject") {
     const reason = (reasons[passId] ?? "").trim();
@@ -80,7 +105,7 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
       if (!res.ok || !json?.success) {
         throw new Error(json?.error ?? "Could not save that decision");
       }
-      setPasses((current) => current?.filter((pass) => pass.id !== passId) ?? []);
+      await load(page);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save that decision");
     } finally {
@@ -89,7 +114,6 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
   }
 
   if (hidden || passes === null) return null;
-  if (passes.length === 0 && !error) return null;
 
   return (
     <Card className="border-amber-200">
@@ -101,6 +125,11 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
+        {passes.length === 0 && !error ? (
+          <p className="text-sm text-slate-500">
+            {total > 0 ? "No scans on this page." : "No scans waiting for review."}
+          </p>
+        ) : null}
         {passes.map((pass) => {
           const reason = pass.offlineCheckins.find((row) => row.conflictReason)?.conflictReason;
           const outside = Math.max(0, pass.partySize - pass.admittedCount);
@@ -142,6 +171,13 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
             {error}
           </p>
         )}
+        <PaginationBar
+          page={page}
+          pages={pages}
+          total={total}
+          limit={CONFLICT_REVIEW_LIMIT}
+          onPageChange={setPage}
+        />
       </CardContent>
     </Card>
   );

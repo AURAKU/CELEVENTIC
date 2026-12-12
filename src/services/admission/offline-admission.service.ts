@@ -11,6 +11,7 @@ import { decideAdmission } from "@/lib/admission/pass-decision";
 import type { ResolvedAdmissionSettings } from "@/lib/admission/admission-settings";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
 import { admitVendorTeamPass } from "@/services/vendor-pass/vendor-team-pass.service";
+import { CONFLICT_REVIEW_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 
 /**
  * Offline admission: the downloadable gate package and its reconciliation.
@@ -599,6 +600,41 @@ async function recordOffline(
       syncedAt: new Date(),
     },
   });
+}
+
+/** One page of passes waiting for organiser review. Count first, then the window. */
+export async function listConflictPage(eventId: string, page = 1) {
+  const where = { eventId, status: { in: ["CONFLICT", "MANUAL_REVIEW"] } };
+  const total = await prisma.guestPass.count({ where });
+  const window = listWindow(page, CONFLICT_REVIEW_LIMIT, total);
+  const items = await prisma.guestPass.findMany({
+    where,
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    skip: window.skip,
+    take: window.limit,
+    select: {
+      id: true,
+      code: true,
+      displayName: true,
+      partySize: true,
+      admittedCount: true,
+      status: true,
+      updatedAt: true,
+      offlineCheckins: {
+        where: { conflict: true },
+        orderBy: { checkedInAt: "desc" },
+        take: 5,
+        select: {
+          id: true,
+          checkedInAt: true,
+          admittedQuantity: true,
+          conflictReason: true,
+          usedManualCode: true,
+        },
+      },
+    },
+  });
+  return paginatedResult(items, total, window.page, window.limit);
 }
 
 /** Passes awaiting organiser review after an offline sync conflict. */

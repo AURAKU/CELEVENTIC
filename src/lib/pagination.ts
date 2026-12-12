@@ -20,6 +20,8 @@ export const PROMO_LIST_LIMIT = 8;
 export const SALES_CHANNEL_LIMIT = 8;
 /** Organizer ticket-type list page size. */
 export const TICKET_TYPE_LIMIT = 8;
+/** Organizer gate conflict-review list page size. */
+export const CONFLICT_REVIEW_LIMIT = 8;
 /** Guest wishes / notification dropdown / feed-style lists */
 export const FEED_LIMIT = 20;
 /** Event picker / switcher bulk list */
