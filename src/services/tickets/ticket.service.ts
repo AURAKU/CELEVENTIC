@@ -31,6 +31,7 @@ import {
   issueOrderCredentials,
   loadOrderCredentials,
   newRetrievalKey,
+  orderCredentialsWereReplaced,
   recordReservationKey,
   replaceOrderCredentials,
   revokeCredentialIds,
@@ -855,6 +856,16 @@ export class TicketService {
     const name = next.buyerName.trim();
     if (name.length < 2) throw new Error("New ticket holder name is required");
     return prisma.$transaction(async (tx) => {
+      const located = await tx.ticketOrder.findUnique({
+        where: { id: orderId },
+        select: { id: true },
+      });
+      if (!located) throw new Error("Order not found");
+      // Lock the order so two transfers cannot both mint a replacement set.
+      await tx.ticketOrder.update({
+        where: { id: orderId },
+        data: { updatedAt: new Date() },
+      });
       const order = await tx.ticketOrder.findUnique({
         where: { id: orderId },
         include: { ticket: { select: { eligibilityJson: true } } },
@@ -865,6 +876,9 @@ export class TicketService {
       }
       if (!canTransferTicketOrder(order.status)) {
         throw new Error("Only paid unused tickets can be transferred");
+      }
+      if (await orderCredentialsWereReplaced(tx, order.eventId, orderId)) {
+        throw new Error("This order can no longer be transferred");
       }
       const credentialIds = await assertUnusedIssuedCredentials(tx, order.eventId, orderId);
       const claimed = await tx.ticketOrder.updateMany({

@@ -355,6 +355,17 @@ export async function replaceOrderCredentials(
   return mintCredentialRows(tx, order, true);
 }
 
+/** True when the newest issuance is already a replacement set. */
+export async function orderCredentialsWereReplaced(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  orderId: string
+): Promise<boolean> {
+  const log = await latestIssuedLog(tx, eventId, orderId);
+  if (!log?.details || typeof log.details !== "object" || Array.isArray(log.details)) return false;
+  return (log.details as { replaced?: unknown }).replaced === true;
+}
+
 /**
  * Mints one credential per admission unit the first time an order is settled.
  * A later call returns the same rows.
