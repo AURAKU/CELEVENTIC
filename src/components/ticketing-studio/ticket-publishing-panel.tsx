@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ticketSerial } from "@/lib/tickets/commercial-campaign";
 
 interface TicketClassOption {
   id: string;
@@ -32,6 +33,7 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
   const [sequence, setSequence] = useState<number | null>(null);
   const [assignmentId, setAssignmentId] = useState<string | null>(null);
   const [issuedId, setIssuedId] = useState<string | null>(null);
+  const [issuedSerial, setIssuedSerial] = useState<string | null>(null);
   const [status, setStatus] = useState("Save a design, then publish a revision.");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,6 +114,12 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
       const body = await readBody(response);
       if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? "Could not issue");
       setIssuedId(body.data.id);
+      const credentialId = typeof body.data.qrCodeId === "string" ? body.data.qrCodeId : "";
+      try {
+        setIssuedSerial(credentialId ? ticketSerial(credentialId) : null);
+      } catch {
+        setIssuedSerial(null);
+      }
       setStatus("Holder ticket issued");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not issue");
@@ -164,12 +172,20 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
       </div>
       {revisionId ? <p className="mt-2 text-xs text-slate-400" data-revision-id={revisionId}>Revision {sequence ?? ""}</p> : null}
       {issuedId ? (
-        <img
-          className="mt-3 h-36 w-36 bg-white"
-          data-ticket-qr="issued"
-          alt="Issued holder ticket QR"
-          src={`/api/ticketing/studio/issued/${issuedId}/qr`}
-        />
+        <div className="mt-3">
+          <img
+            className="h-36 w-36 bg-white"
+            data-ticket-qr="issued"
+            alt={issuedSerial ? `Issued holder ticket ${issuedSerial}` : "Issued holder ticket QR"}
+            src={`/api/ticketing/studio/issued/${issuedId}/qr`}
+          />
+          {issuedSerial ? (
+            <p className="mt-2 font-mono text-sm text-slate-200" data-ticket-serial="issued">
+              Ticket {issuedSerial}
+            </p>
+          ) : null}
+          <p className="mt-1 text-xs text-slate-400">One holder. The class code was not changed.</p>
+        </div>
       ) : null}
     </section>
   );
