@@ -34,7 +34,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useClientPagination } from "@/hooks/use-client-pagination";
-import { ADMIN_TABLE_LIMIT, PROMO_LIST_LIMIT, SALES_DATE_LIMIT } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, PROMO_LIST_LIMIT, SALES_CHANNEL_LIMIT, SALES_DATE_LIMIT } from "@/lib/pagination";
 
 interface TicketItem {
   id: string;
@@ -110,6 +110,13 @@ interface TicketStats {
     total: number;
     limit: number;
   };
+  salesByChannel?: {
+    items: { channel: string; orders: number }[];
+    page: number;
+    pages: number;
+    total: number;
+    limit: number;
+  };
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
 
@@ -133,6 +140,7 @@ export function TicketingStudioClient() {
   const [ordersTotal, setOrdersTotal] = useState(0);
   const [ordersPages, setOrdersPages] = useState(1);
   const [salesDayPage, setSalesDayPage] = useState(1);
+  const [channelPage, setChannelPage] = useState(1);
   const [stats, setStats] = useState<TicketStats | null>(null);
   const [promos, setPromos] = useState<TicketPromo[]>([]);
   const [promoPage, setPromoPage] = useState(1);
@@ -189,6 +197,7 @@ export function TicketingStudioClient() {
       const orderParams = ordersPageParams(new URLSearchParams({ eventId }));
       const statsParams = classPageParams(new URLSearchParams({ eventId }));
       statsParams.set("datePage", String(salesDayPage));
+      statsParams.set("channelPage", String(channelPage));
       const promoParams = new URLSearchParams({ eventId });
       promoParams.set("page", String(promoPage));
       const [tRes, oRes, sRes, pRes] = await Promise.all([
@@ -215,6 +224,8 @@ export function TicketingStudioClient() {
         if (Number.isFinite(returned) && returned !== classPage) setClassPage(returned);
         const returnedDate = Number(sData.data?.salesByDate?.page);
         if (Number.isFinite(returnedDate) && returnedDate !== salesDayPage) setSalesDayPage(returnedDate);
+        const returnedChannel = Number(sData.data?.salesByChannel?.page);
+        if (Number.isFinite(returnedChannel) && returnedChannel !== channelPage) setChannelPage(returnedChannel);
       }
       if (pRes.ok) {
         setPromos(pData.data?.items ?? []);
@@ -229,7 +240,7 @@ export function TicketingStudioClient() {
     } finally {
       setLoading(false);
     }
-  }, [classPage, classPageParams, eventId, ordersPageParams, promoPage, salesDayPage, setClassPage, t]);
+  }, [channelPage, classPage, classPageParams, eventId, ordersPageParams, promoPage, salesDayPage, setClassPage, t]);
 
   useEffect(() => {
     if (eventId) void loadAll();
@@ -563,12 +574,6 @@ export function TicketingStudioClient() {
                       </p>
                       <p className="text-[11px] text-slate-500">
                         Merchant balance and settlement are not calculated here.
-                        {stats.commandCenter.salesChannels?.length
-                          ? ` Channels: ${stats.commandCenter.salesChannels
-                              .map((row) => `${row.channel} ${row.orders}`)
-                              .join(", ")}.`
-                          : ""}
-                        {stats.commandCenter.salesChannelsComplete === false ? " Channel counts cover the latest 500 paid orders." : ""}
                       </p>
                     </CardContent>
                   </Card>
@@ -963,6 +968,33 @@ export function TicketingStudioClient() {
                       total={stats?.salesByDate?.total ?? 0}
                       limit={stats?.salesByDate?.limit ?? SALES_DATE_LIMIT}
                       onPageChange={setSalesDayPage}
+                      className="mt-2"
+                    />
+                  </div>
+                  <div className="mt-6">
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Channels</p>
+                    {stats?.salesByChannel && stats.salesByChannel.total > 0 && stats.salesByChannel.items.length > 0 ? (
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {stats.salesByChannel.items.map((row) => (
+                          <li key={row.channel} className="flex justify-between">
+                            <span>{row.channel}</span>
+                            <span className="text-slate-500">{row.orders} orders</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-slate-500 text-sm">
+                        {(stats?.salesByChannel?.total ?? 0) > 0
+                          ? "No channels on this page."
+                          : "No channels yet."}
+                      </p>
+                    )}
+                    <PaginationBar
+                      page={stats?.salesByChannel?.page ?? channelPage}
+                      pages={stats?.salesByChannel?.pages ?? 1}
+                      total={stats?.salesByChannel?.total ?? 0}
+                      limit={stats?.salesByChannel?.limit ?? SALES_CHANNEL_LIMIT}
+                      onPageChange={setChannelPage}
                       className="mt-2"
                     />
                   </div>

@@ -16,6 +16,8 @@ export const ADMIN_TABLE_LIMIT = 20;
 export const SALES_DATE_LIMIT = 7;
 /** Organizer promo-code list page size. */
 export const PROMO_LIST_LIMIT = 8;
+/** Organizer promoter-channel list page size. A code is the channel. */
+export const SALES_CHANNEL_LIMIT = 8;
 /** Guest wishes / notification dropdown / feed-style lists */
 export const FEED_LIMIT = 20;
 /** Event picker / switcher bulk list */

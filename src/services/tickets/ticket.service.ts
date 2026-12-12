@@ -1,6 +1,6 @@
 import { Prisma, type TicketStatus, type TicketType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_TABLE_LIMIT, MAX_LIMIT, SALES_DATE_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, SALES_CHANNEL_LIMIT, SALES_DATE_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { decimalToMinorUnits, minorToDecimalString } from "@/lib/gifts/money";
 import {
   applyPromoDiscountMinor,
@@ -24,7 +24,7 @@ import {
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy, transfersAllowed } from "@/lib/tickets/commercial-campaign";
-import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, remainingTicketInventory, salesChannelsFromOrders } from "@/lib/tickets/command-center";
+import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, remainingTicketInventory } from "@/lib/tickets/command-center";
 import {
   admissionProgressForOrders,
   assertUnusedIssuedCredentials,
@@ -271,7 +271,7 @@ export class TicketService {
     );
   }
 
-  async getEventStats(eventId: string, page = 1, limit = ADMIN_TABLE_LIMIT, datePage = 1) {
+  async getEventStats(eventId: string, page = 1, limit = ADMIN_TABLE_LIMIT, datePage = 1, channelPage = 1) {
     const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit) || ADMIN_TABLE_LIMIT));
     const ticketWhere = { eventId, status: { not: "CANCELLED" as const } };
     const [ticketTotal, ticketSums, capacityGroups, orders, paidOrders, pendingOrders, cancelledOrders, expiredOrders, revenue, refunded, eventPackage] = await Promise.all([
@@ -339,7 +339,6 @@ export class TicketService {
           select: {
             quantity: true,
             totalAmount: true,
-            promoCode: true,
             createdAt: true,
             ticket: { select: { price: true } },
           },
@@ -428,6 +427,38 @@ export class TicketService {
       }];
     });
     const salesByDate = paginatedResult(dayItems, dayTotal, dateWindow.page, dateWindow.limit);
+    const channelCountRows = await prisma.$queryRaw<Array<{ total: number | bigint }>>`
+      SELECT COUNT(DISTINCT CASE
+               WHEN "promoCode" IS NULL OR trim("promoCode") = '' THEN 'direct'
+               ELSE trim("promoCode")
+             END) AS total
+      FROM ticket_orders
+      WHERE "eventId" = ${eventId} AND "status" = 'PAID'
+    `;
+    const channelTotal = Math.max(0, Math.floor(Number(channelCountRows[0]?.total ?? 0)) || 0);
+    const channelWindow = listWindow(channelPage, SALES_CHANNEL_LIMIT, channelTotal);
+    const channelRows = await prisma.$queryRaw<Array<{ channel: string | null; orders: number | bigint }>>`
+      SELECT CASE
+               WHEN "promoCode" IS NULL OR trim("promoCode") = '' THEN 'direct'
+               ELSE trim("promoCode")
+             END AS channel,
+             COUNT(*) AS orders
+      FROM ticket_orders
+      WHERE "eventId" = ${eventId} AND "status" = 'PAID'
+      GROUP BY channel
+      ORDER BY orders DESC, channel COLLATE NOCASE ASC
+      LIMIT ${channelWindow.limit} OFFSET ${channelWindow.skip}
+    `;
+    const channelItems = channelRows.flatMap((row) => {
+      const channel = row.channel?.trim();
+      if (!channel) return [];
+      const ordersOnChannel = Number(row.orders);
+      return [{
+        channel,
+        orders: Number.isFinite(ordersOnChannel) ? ordersOnChannel : 0,
+      }];
+    });
+    const salesByChannel = paginatedResult(channelItems, channelTotal, channelWindow.page, channelWindow.limit);
     const commandCenter = buildTicketCommandCenter({
       grossSales,
       refundedSales,
@@ -451,8 +482,8 @@ export class TicketService {
       })),
       salesOverTime: dayItems,
       gateActivity: gateCounts(gateGroups),
-      salesChannels: salesChannelsFromOrders(paidRows),
-      salesChannelsComplete: paidOrders <= paidRows.length,
+      salesChannels: channelItems,
+      salesChannelsComplete: true,
       issuedAdmissionsComplete: credentialLogs.length < 2000,
     });
 
@@ -474,6 +505,7 @@ export class TicketService {
       commandCenter,
       salesByClass,
       salesByDate,
+      salesByChannel,
       tickets: salesByClass.items,
     };
   }

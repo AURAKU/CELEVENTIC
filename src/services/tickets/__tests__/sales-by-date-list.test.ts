@@ -57,7 +57,7 @@ describe("sales by date list", () => {
     assert.equal(client.includes("salesDayPage * 7"), false);
     assert.equal(client.includes("Date totals cover the latest 500 paid orders."), false);
     assert.match(route, /datePage/);
-    assert.match(route, /getEventStats\(eventId, page, limit, datePage\)/);
+    assert.match(route, /getEventStats\(eventId, page, limit, datePage, channelPage\)/);
     assert.match(route, /parsePaginationFromUrl/);
   });
 });
