@@ -98,7 +98,13 @@ interface MemorialData {
   };
   gallery?: { items: { id: string; kind: string; url: string; caption: string | null }[] };
   contributions?: { items: { contributor: string; amount: number; currency: string; purpose?: string }[] };
-  livestreams?: { id: string; title: string; streamUrl: string; provider: string; isLive: boolean; scheduledAt: string | null }[];
+  livestreams?: {
+    items: { id: string; title: string; streamUrl: string; provider: string; isLive: boolean; scheduledAt: string | null }[];
+    page: number;
+    pages: number;
+    total: number;
+    limit: number;
+  };
   thankYou?: { shareToken: string | null; status: string } | null;
 }
 
@@ -162,6 +168,9 @@ export function MemorialPageClient() {
   const [timelinePage, setTimelinePage] = useState(1);
   const [timelinePages, setTimelinePages] = useState(1);
   const [timelineTotal, setTimelineTotal] = useState(0);
+  const [livestreamPage, setLivestreamPage] = useState(1);
+  const [livestreamPages, setLivestreamPages] = useState(1);
+  const [livestreamTotal, setLivestreamTotal] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -228,9 +237,10 @@ export function MemorialPageClient() {
     };
   }, []);
 
-  const load = useCallback(async (section = "overview", nextTimelinePage = 1) => {
+  const load = useCallback(async (section = "overview", nextTimelinePage = 1, nextLivestreamPage = 1) => {
     const params = new URLSearchParams({ section, limit: "20" });
     if (section === "timeline") params.set("page", String(nextTimelinePage));
+    if (section === "livestream") params.set("page", String(nextLivestreamPage));
     const res = await fetch(`/api/memorial/${slug}?${params.toString()}`);
     const d = await res.json();
     if (d.success) {
@@ -240,6 +250,12 @@ export function MemorialPageClient() {
         setTimelinePages(Number(d.data.timeline.pages ?? 1));
         const returned = Number(d.data.timeline.page ?? nextTimelinePage);
         setTimelinePage((current) => (current === returned ? current : returned));
+      }
+      if (section === "livestream" && d.data?.livestreams && !Array.isArray(d.data.livestreams)) {
+        setLivestreamTotal(Number(d.data.livestreams.total ?? 0));
+        setLivestreamPages(Number(d.data.livestreams.pages ?? 1));
+        const returned = Number(d.data.livestreams.page ?? nextLivestreamPage);
+        setLivestreamPage((current) => (current === returned ? current : returned));
       }
       setError("");
     } else {
@@ -258,8 +274,12 @@ export function MemorialPageClient() {
       void load("timeline", timelinePage);
       return;
     }
+    if (tab === "livestream") {
+      void load("livestream", 1, livestreamPage);
+      return;
+    }
     void load(tab);
-  }, [tab, load, timelinePage]);
+  }, [tab, load, timelinePage, livestreamPage]);
 
   const resolved = useMemo(() => {
     if (!data) return null;
@@ -1040,13 +1060,26 @@ export function MemorialPageClient() {
 
           {tab === "livestream" && (
             <Section title="Livestream">
-              {data.livestreams?.length ? (
-                <PaginatedSection
-                  items={data.livestreams}
-                  limit={8}
-                  keyFor={(s) => s.id}
-                  renderItem={(s) => (
-                    <Card style={{ background: "var(--funeral-surface)", borderColor: "var(--funeral-border)" }}>
+              {livestreamTotal === 0 ? (
+                p.livestreamUrl ? (
+                  <Button asChild className="w-full" variant="outline">
+                    <a href={p.livestreamUrl} target="_blank" rel="noopener noreferrer">
+                      Watch Livestream
+                    </a>
+                  </Button>
+                ) : (
+                  <p className="text-sm" style={{ color: "var(--funeral-muted)" }}>
+                    Livestream details will be shared by the family.
+                  </p>
+                )
+              ) : (data.livestreams?.items.length ?? 0) === 0 ? (
+                <p className="text-sm" style={{ color: "var(--funeral-muted)" }}>
+                  No livestreams on this page.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {data.livestreams?.items.map((s) => (
+                    <Card key={s.id} style={{ background: "var(--funeral-surface)", borderColor: "var(--funeral-border)" }}>
                       <CardContent className="p-4 stack-mobile gap-3 min-w-0">
                         <div className="min-w-0">
                           <p className="font-medium flex items-center gap-2 truncate">
@@ -1070,19 +1103,34 @@ export function MemorialPageClient() {
                         </Button>
                       </CardContent>
                     </Card>
-                  )}
-                />
-              ) : p.livestreamUrl ? (
-                <Button asChild className="w-full" variant="outline">
-                  <a href={p.livestreamUrl} target="_blank" rel="noopener noreferrer">
-                    Watch Livestream
-                  </a>
-                </Button>
-              ) : (
-                <p className="text-sm" style={{ color: "var(--funeral-muted)" }}>
-                  Livestream details will be shared by the family.
-                </p>
+                  ))}
+                </div>
               )}
+              {livestreamPages > 1 ? (
+                <p className="flex items-center gap-3 text-sm" style={{ color: "var(--funeral-muted)" }}>
+                  <span>
+                    Page {livestreamPage} of {livestreamPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="font-semibold disabled:opacity-40"
+                    style={{ color: "var(--funeral-gold)" }}
+                    disabled={livestreamPage <= 1}
+                    onClick={() => setLivestreamPage((current) => Math.max(1, current - 1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="font-semibold disabled:opacity-40"
+                    style={{ color: "var(--funeral-gold)" }}
+                    disabled={livestreamPage >= livestreamPages}
+                    onClick={() => setLivestreamPage((current) => current + 1)}
+                  >
+                    Next
+                  </button>
+                </p>
+              ) : null}
             </Section>
           )}
         </main>

@@ -62,8 +62,6 @@ describe("memorial life timeline", () => {
     assert.equal(desk.includes("getTimeline"), false);
     assert.equal(desk.includes("memorialTimelineEntry.findMany"), false);
 
-    const streams = source.slice(source.indexOf("async getLivestreams("), source.indexOf("async addMediaItem("));
-    assert.equal(streams.includes("listWindow"), false);
     const program = source.slice(source.indexOf("async getProgram("), source.indexOf("async getProgramItem("));
     assert.equal(program.includes("listWindow"), false);
   });

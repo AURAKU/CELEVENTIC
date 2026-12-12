@@ -1,5 +1,11 @@
 import { prisma } from "@/lib/prisma";
-import { MEMORIAL_TIMELINE_LIMIT, listWindow, paginatedResult, parsePaginationInput } from "@/lib/pagination";
+import {
+  MEMORIAL_LIVESTREAM_LIMIT,
+  MEMORIAL_TIMELINE_LIMIT,
+  listWindow,
+  paginatedResult,
+  parsePaginationInput,
+} from "@/lib/pagination";
 import type {
   ApprovalStatus,
   ContributionPurpose,
@@ -236,11 +242,8 @@ export class FuneralService {
     }
 
     if (section === "livestreams" || section === "livestream") {
-      const items = await prisma.memorialLivestream.findMany({
-        where: { eventId: event.id },
-        orderBy: [{ isLive: "desc" }, { sortOrder: "asc" }],
-      });
-      return { ...base, livestreams: items };
+      const livestreams = await this.getLivestreams(event.id, page);
+      return { ...base, livestreams };
     }
 
     return base;
@@ -393,11 +396,25 @@ export class FuneralService {
     return prisma.memorialLivestream.delete({ where: { id } });
   }
 
-  async getLivestreams(eventId: string) {
-    return prisma.memorialLivestream.findMany({
-      where: { eventId },
-      orderBy: [{ isLive: "desc" }, { sortOrder: "asc" }],
+  async getLivestreams(eventId: string, page = 1) {
+    const where = { eventId };
+    const total = await prisma.memorialLivestream.count({ where });
+    const window = listWindow(page, MEMORIAL_LIVESTREAM_LIMIT, total);
+    const items = await prisma.memorialLivestream.findMany({
+      where,
+      orderBy: [{ isLive: "desc" }, { sortOrder: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        title: true,
+        provider: true,
+        streamUrl: true,
+        isLive: true,
+        scheduledAt: true,
+      },
     });
+    return paginatedResult(items, total, window.page, window.limit);
   }
 
   async addMediaItem(
@@ -528,7 +545,6 @@ export class FuneralService {
       tributes,
       guestbook,
       candles,
-      livestreams,
       media,
       family,
       legacy,
@@ -538,13 +554,12 @@ export class FuneralService {
       this.getTributes(eventId, true, 1, 20),
       this.getGuestbook(eventId, true, 1, 20),
       this.getCandles(eventId, 1, 20),
-      this.getLivestreams(eventId),
       this.getMedia(eventId, true, 1, 20),
       this.getFamilyMembers(eventId),
       prisma.legacyArchive.findUnique({ where: { eventId } }),
     ]);
 
-    return { profile, program, tributes, guestbook, candles, livestreams, media, family, legacy };
+    return { profile, program, tributes, guestbook, candles, media, family, legacy };
   }
 }
 

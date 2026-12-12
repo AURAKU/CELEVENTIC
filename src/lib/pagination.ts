@@ -30,6 +30,8 @@ export const ISSUED_CREDENTIAL_LIMIT = 8;
 export const CALENDAR_EVENT_LIMIT = 8;
 /** Public and organizer memorial life-timeline page size. */
 export const MEMORIAL_TIMELINE_LIMIT = 8;
+/** Public and organizer memorial livestream page size. */
+export const MEMORIAL_LIVESTREAM_LIMIT = 8;
 /** Guest wishes / notification dropdown / feed-style lists */
 export const FEED_LIMIT = 20;
 /** Event picker / switcher bulk list */

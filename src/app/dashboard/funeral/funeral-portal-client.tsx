@@ -103,6 +103,10 @@ export function FuneralPortalClient() {
   const [timelineTotal, setTimelineTotal] = useState(0);
   const [timelineReload, setTimelineReload] = useState(0);
   const [livestreams, setLivestreams] = useState<{ id: string; title: string; streamUrl: string }[]>([]);
+  const [livestreamPage, setLivestreamPage] = useState(1);
+  const [livestreamPages, setLivestreamPages] = useState(1);
+  const [livestreamTotal, setLivestreamTotal] = useState(0);
+  const [livestreamReload, setLivestreamReload] = useState(0);
   const [candleTotal, setCandleTotal] = useState(0);
   const [form, setForm] = useState({
     deceasedName: "", biography: "", familyName: "", familyInformation: "", lifeJourney: "",
@@ -165,7 +169,6 @@ export function FuneralPortalClient() {
       const p = d.data.profile;
       setProfile(p);
       setProgram(d.data.program);
-      setLivestreams(d.data.livestreams);
       setCandleTotal(d.data.candles.total);
       const parsed = parseFamilyContactsBlob(p.familyContacts);
       const dress = parsed.experience.dressCode ?? [];
@@ -205,6 +208,7 @@ export function FuneralPortalClient() {
 
   useEffect(() => {
     setTimelinePage(1);
+    setLivestreamPage(1);
   }, [eventId]);
 
   useEffect(() => {
@@ -226,6 +230,26 @@ export function FuneralPortalClient() {
       cancelled = true;
     };
   }, [eventId, timelinePage, timelineReload]);
+
+  useEffect(() => {
+    if (!eventId) return;
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(
+        `/api/funeral/livestreams?eventId=${encodeURIComponent(eventId)}&page=${livestreamPage}`
+      );
+      const d = await res.json();
+      if (cancelled || !res.ok || !d.success) return;
+      setLivestreams(d.data.items ?? []);
+      setLivestreamTotal(Number(d.data.total ?? 0));
+      setLivestreamPages(Number(d.data.pages ?? 1));
+      const returned = Number(d.data.page ?? livestreamPage);
+      setLivestreamPage((current) => (current === returned ? current : returned));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, livestreamPage, livestreamReload]);
 
   useEffect(() => {
     if (!eventId) return;
@@ -666,7 +690,7 @@ export function FuneralPortalClient() {
             <Card>
               <CardHeader><CardTitle className="text-base">Livestream Center</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                <form onSubmit={async (e) => { e.preventDefault(); await fetch("/api/funeral/livestreams", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, title: streamForm.title, streamUrl: streamForm.streamUrl, provider: streamForm.provider }) }); setStreamForm({ title: "", streamUrl: "", provider: "YOUTUBE" }); load(); }} className="space-y-2">
+                <form onSubmit={async (e) => { e.preventDefault(); await fetch("/api/funeral/livestreams", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, title: streamForm.title, streamUrl: streamForm.streamUrl, provider: streamForm.provider }) }); setStreamForm({ title: "", streamUrl: "", provider: "YOUTUBE" }); setLivestreamPage(1); setLivestreamReload((n) => n + 1); }} className="space-y-2">
                   <Input placeholder="Stream title" value={streamForm.title} onChange={(e) => setStreamForm({ ...streamForm, title: e.target.value })} required />
                   <Input placeholder="YouTube / Vimeo / Facebook URL" value={streamForm.streamUrl} onChange={(e) => setStreamForm({ ...streamForm, streamUrl: e.target.value })} required />
                   <Select value={streamForm.provider} onValueChange={(v) => setStreamForm({ ...streamForm, provider: v })}>
@@ -677,18 +701,43 @@ export function FuneralPortalClient() {
                   </Select>
                   <Button type="submit" size="sm"><Plus className="h-4 w-4" /> Add Stream</Button>
                 </form>
-                <PaginatedSection
-                  items={livestreams}
-                  limit={8}
-                  keyFor={(s) => s.id}
-                  renderItem={(s) => (
-                    <div className="p-3 border rounded-lg text-sm stack-mobile min-w-0">
-                      <span className="truncate min-w-0">{s.title}</span>
-                      <a href={s.streamUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 text-xs touch-target shrink-0">Open</a>
-                    </div>
-                  )}
-                  empty={<p className="text-sm text-slate-500">No livestreams added yet.</p>}
-                />
+                {livestreamTotal === 0 ? (
+                  <p className="text-sm text-slate-500">No livestreams added yet.</p>
+                ) : livestreams.length === 0 ? (
+                  <p className="text-sm text-slate-500">No livestreams on this page.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {livestreams.map((s) => (
+                      <div key={s.id} className="p-3 border rounded-lg text-sm stack-mobile min-w-0">
+                        <span className="truncate min-w-0">{s.title}</span>
+                        <a href={s.streamUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 text-xs touch-target shrink-0">Open</a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {livestreamPages > 1 ? (
+                  <p className="flex items-center gap-3 text-sm text-slate-600">
+                    <span>
+                      Page {livestreamPage} of {livestreamPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                      disabled={livestreamPage <= 1}
+                      onClick={() => setLivestreamPage((current) => Math.max(1, current - 1))}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                      disabled={livestreamPage >= livestreamPages}
+                      onClick={() => setLivestreamPage((current) => current + 1)}
+                    >
+                      Next
+                    </button>
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
           </TabsContent>
