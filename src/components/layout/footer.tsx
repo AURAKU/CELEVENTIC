@@ -51,7 +51,7 @@ export function Footer() {
   const seen = new Set<string>();
   const product: FooterLink[] = [
     { label: t("header.services"), href: "/#services" },
-    ...LANDING_DIRECTORY.filter((service) => service.availability === "public" && service.exploreHref).flatMap(
+    ...LANDING_DIRECTORY.filter((service) => service.home !== false && service.availability === "public" && service.exploreHref).flatMap(
       (service) => {
         const href = service.exploreHref as string;
         if (seen.has(href)) return [];

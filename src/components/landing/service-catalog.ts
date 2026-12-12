@@ -24,7 +24,7 @@ import type { ComponentType } from "react";
 import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
 
 export type ServiceIntent = "host" | "guest" | "vendor" | "smartcard";
-export type ServiceGroup = "events" | "identity" | "discovery" | "creative" | "later";
+export type ServiceGroup = "events" | "identity" | "discovery" | "creative" | "payments" | "later";
 export type ServiceAvailability = "public" | "account" | "soon";
 
 export type LandingService = {
@@ -39,6 +39,11 @@ export type LandingService = {
   iconClassName?: string;
   /** Short hierarchy note. Not a second product. */
   detailKey?: string;
+  /**
+   * Homepage door. False keeps the route in the directory without a card.
+   * Those entries are opened from the service they belong to.
+   */
+  home?: boolean;
 };
 
 export const SERVICE_GROUPS: ReadonlyArray<{ id: ServiceGroup; titleKey: string }> = [
@@ -46,6 +51,7 @@ export const SERVICE_GROUPS: ReadonlyArray<{ id: ServiceGroup; titleKey: string 
   { id: "identity", titleKey: "landing.eco_group_identity" },
   { id: "discovery", titleKey: "landing.eco_group_discovery" },
   { id: "creative", titleKey: "landing.eco_group_creative" },
+  { id: "payments", titleKey: "landing.eco_group_payments" },
   { id: "later", titleKey: "landing.eco_group_soon" },
 ];
 
@@ -61,21 +67,21 @@ export const LANDING_DIRECTORY: LandingService[] = [
   { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users },
   { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair },
   { id: "admission", group: "events", nameKey: "dashboard.nav_qr", availability: "account", appHref: "/dashboard/qr-admission", intent: "host", icon: QrCode },
-  { id: "discover", group: "events", nameKey: "landing.pill_discover", availability: "public", exploreHref: "/discover", appHref: "/dashboard/discover", intent: "guest", icon: Compass },
-  { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", detailKey: "landing.eco_celeyou_detail", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-5 w-5" },
+  { id: "discover", group: "events", nameKey: "landing.pill_discover", availability: "public", exploreHref: "/discover", appHref: "/dashboard/discover", intent: "guest", icon: Compass, home: false },
+  { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", detailKey: "landing.eco_celeyou_detail", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-6 w-6" },
   { id: "celeme", group: "identity", nameKey: "landing.eco_celeme", availability: "account", appHref: "/dashboard/messages", intent: "guest", icon: MessageCircle },
-  { id: "marketplace", group: "discovery", nameKey: "landing.pill_marketplace", availability: "public", exploreHref: "/marketplace", appHref: "/marketplace", intent: "guest", icon: Store },
-  { id: "products", group: "discovery", nameKey: "landing.eco_products", availability: "public", exploreHref: "/shop", appHref: "/shop", intent: "guest", icon: ShoppingBag },
-  { id: "vendors", group: "discovery", nameKey: "landing.eco_vendors", availability: "public", exploreHref: "/marketplace?listing=vendors", appHref: "/marketplace?listing=vendors", intent: "guest", icon: Briefcase },
-  { id: "venues", group: "discovery", nameKey: "dashboard.nav_venues", availability: "public", exploreHref: "/marketplace?category=Venues", appHref: "/marketplace?category=Venues", intent: "guest", icon: MapPin },
+  { id: "marketplace", group: "discovery", nameKey: "landing.pill_marketplace", detailKey: "landing.eco_marketplace_detail", availability: "public", exploreHref: "/marketplace", appHref: "/marketplace", intent: "guest", icon: Store },
+  { id: "products", group: "discovery", nameKey: "landing.eco_products", availability: "public", exploreHref: "/shop", appHref: "/shop", intent: "guest", icon: ShoppingBag, home: false },
+  { id: "vendors", group: "discovery", nameKey: "landing.eco_vendors", availability: "public", exploreHref: "/marketplace?listing=vendors", appHref: "/marketplace?listing=vendors", intent: "guest", icon: Briefcase, home: false },
+  { id: "venues", group: "discovery", nameKey: "dashboard.nav_venues", availability: "public", exploreHref: "/marketplace?category=Venues", appHref: "/marketplace?category=Venues", intent: "guest", icon: MapPin, home: false },
   { id: "studio", group: "creative", nameKey: "dashboard.nav_design_studio", availability: "account", appHref: "/dashboard/design-studio", intent: "host", icon: Palette },
   { id: "memory", group: "creative", nameKey: "dashboard.nav_memory", availability: "account", appHref: "/dashboard/memory", intent: "host", icon: Archive },
-  { id: "workspace", group: "creative", nameKey: "landing.eco_workspace", availability: "account", appHref: "/dashboard/workspace", intent: "host", icon: LayoutDashboard },
-  { id: "celepay", group: "later", nameKey: "landing.eco_celepay", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
-  { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: Sparkles },
-  { id: "celefind", group: "later", nameKey: "landing.eco_celefind", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar },
-  { id: "celebusiness", group: "later", nameKey: "landing.eco_celebusiness", availability: "account", appHref: "/dashboard/celebusiness", intent: "vendor", icon: Building2 },
-  { id: "celerewards", group: "later", nameKey: "landing.eco_celerewards", availability: "account", appHref: "/dashboard/celerewards", intent: "guest", icon: Star },
+  { id: "workspace", group: "creative", nameKey: "landing.eco_workspace", availability: "account", appHref: "/dashboard/workspace", intent: "host", icon: LayoutDashboard, home: false },
+  { id: "celepay", group: "payments", nameKey: "landing.eco_celepay", detailKey: "landing.eco_celepay_detail", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
+  { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: Sparkles, home: false },
+  { id: "celefind", group: "later", nameKey: "landing.eco_celefind", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar, home: false },
+  { id: "celebusiness", group: "later", nameKey: "landing.eco_celebusiness", availability: "account", appHref: "/dashboard/celebusiness", intent: "vendor", icon: Building2, home: false },
+  { id: "celerewards", group: "later", nameKey: "landing.eco_celerewards", availability: "account", appHref: "/dashboard/celerewards", intent: "guest", icon: Star, home: false },
 ];
 
 /** Services a guest can open without creating an account. */
