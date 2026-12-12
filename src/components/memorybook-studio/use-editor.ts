@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStudioAutosave, type StudioSaveStatus } from "@/hooks/use-studio-autosave";
+import { MEMORY_BOOK_MEDIA_LIMIT } from "@/lib/pagination";
 import {
   accessPolicyOperation,
   autosaveOperation,
@@ -16,6 +17,13 @@ import {
   type StudioContribution,
 } from "@/lib/memorybook-templates";
 
+export type StudioMediaItem = {
+  id: string;
+  kind: string;
+  caption: string;
+  storageKey: string;
+};
+
 export type EditorPhase = "loading" | "ready" | "missing";
 export type Persistence = "server" | "device" | "unknown";
 
@@ -26,6 +34,23 @@ function readSession(key: string): unknown {
   } catch {
     return null;
   }
+}
+
+function readMediaItems(input: unknown): StudioMediaItem[] {
+  if (!Array.isArray(input)) return [];
+  const items: StudioMediaItem[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as { id?: unknown; kind?: unknown; caption?: unknown; storageKey?: unknown };
+    if (typeof record.id !== "string" || !record.id) continue;
+    items.push({
+      id: record.id,
+      kind: typeof record.kind === "string" ? record.kind : "",
+      caption: typeof record.caption === "string" ? record.caption : "",
+      storageKey: typeof record.storageKey === "string" ? record.storageKey : "",
+    });
+  }
+  return items;
 }
 
 function writeSession(doc: MemoryBookDocument) {
@@ -52,6 +77,13 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
   const [accessMode, setAccessMode] = useState("FAMILY");
   const [actionError, setActionError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [mediaItems, setMediaItems] = useState<StudioMediaItem[]>([]);
+  const [mediaPage, setMediaPage] = useState(1);
+  const [mediaPages, setMediaPages] = useState(1);
+  const [mediaTotal, setMediaTotal] = useState(0);
+  const [mediaListError, setMediaListError] = useState(false);
+  const [mediaListReady, setMediaListReady] = useState(false);
+  const [mediaTick, setMediaTick] = useState(0);
   const docRef = useRef<MemoryBookDocument | null>(null);
   const past = useRef<MemoryBookDocument[]>([]);
   const future = useRef<MemoryBookDocument[]>([]);
@@ -112,6 +144,73 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
       cancel = true;
     };
   }, [bookId, eventIdHint]);
+
+  const serverPublicId = doc && !doc.publicId.startsWith("draft-") && !doc.id.startsWith("draft-") ? doc.publicId : "";
+
+  useEffect(() => {
+    setMediaPage(1);
+  }, [serverPublicId]);
+
+  useEffect(() => {
+    if (!serverPublicId) {
+      setMediaItems([]);
+      setMediaPages(1);
+      setMediaTotal(0);
+      setMediaListError(false);
+      setMediaListReady(false);
+      return;
+    }
+    let cancel = false;
+    const params = new URLSearchParams({
+      publicId: serverPublicId,
+      page: String(mediaPage),
+      limit: String(MEMORY_BOOK_MEDIA_LIMIT),
+    });
+    void fetch(`${MEMORYBOOK_API.library}?${params}`)
+      .then(async (response) => {
+        if (!response.ok) return { ok: false as const };
+        const json = (await response.json()) as {
+          data?: { items?: unknown; page?: unknown; pages?: unknown; total?: unknown };
+        };
+        const data = json.data;
+        return {
+          ok: true as const,
+          items: readMediaItems(data?.items),
+          page: Number(data?.page),
+          pages: Number(data?.pages),
+          total: Number(data?.total),
+        };
+      })
+      .then((result) => {
+        if (cancel) return;
+        if (!result.ok) {
+          setMediaItems([]);
+          setMediaPages(1);
+          setMediaTotal(0);
+          setMediaListError(true);
+          setMediaListReady(true);
+          return;
+        }
+        setMediaListError(false);
+        setMediaItems(result.items);
+        setMediaPages(Number.isFinite(result.pages) && result.pages > 0 ? result.pages : 1);
+        setMediaTotal(Number.isFinite(result.total) && result.total >= 0 ? result.total : result.items.length);
+        setMediaListReady(true);
+        const returnedPage = result.page;
+        if (Number.isFinite(returnedPage) && returnedPage !== mediaPage) setMediaPage(returnedPage);
+      })
+      .catch(() => {
+        if (cancel) return;
+        setMediaItems([]);
+        setMediaPages(1);
+        setMediaTotal(0);
+        setMediaListError(true);
+        setMediaListReady(true);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [serverPublicId, mediaPage, mediaTick]);
 
   useEffect(() => {
     if (!doc || opened.current === doc.id) return;
@@ -300,6 +399,10 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
     setAccessMode(mode);
   }, []);
 
+  const noteMediaStored = useCallback(() => {
+    setMediaTick((tick) => tick + 1);
+  }, []);
+
   const reviewTribute = useCallback(async (contributionId: string, status: "APPROVED" | "REJECTED") => {
     const current = docRef.current;
     if (!current || current.id.startsWith("draft-")) {
@@ -361,5 +464,13 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
     stepHistory,
     saveAccess,
     reviewTribute,
+    mediaItems,
+    mediaPage,
+    mediaPages,
+    mediaTotal,
+    mediaListError,
+    mediaListReady,
+    setMediaPage,
+    noteMediaStored,
   };
 }

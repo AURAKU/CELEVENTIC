@@ -5,6 +5,7 @@ export const MEMORYBOOK_API = {
   book: (id: string) => `/api/funeral-memorybook/${encodeURIComponent(id)}`,
   publicBook: (publicId: string) => `/api/funeral-memorybook/public/${encodeURIComponent(publicId)}`,
   media: (id: string) => `/api/funeral-memorybook/${encodeURIComponent(id)}/media`,
+  library: "/api/funeral-memorybook/media",
   legacyMedia: "/api/funeral/media",
 } as const;
 

@@ -12,6 +12,7 @@ import { AudioProvider } from "@/components/memorybook-reader/audio-session";
 import {
   addPage,
   buildSpreads,
+  memoryMediaSrc,
   pageNumberMap,
   sortedPages,
   tableOfContents,
@@ -153,6 +154,50 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
             ))}
           </section>
         ) : null}
+        {doc.publicId && !doc.publicId.startsWith("draft-") && !doc.id.startsWith("draft-") ? (
+          <section className="max-h-40 space-y-2 overflow-auto border-b border-slate-200 bg-white px-3 py-2" aria-label={copy("studio.mediaLibrary")}>
+            <h2 className="text-xs uppercase tracking-[0.14em] text-slate-500">{copy("studio.mediaLibrary")}</h2>
+            {editor.mediaListError ? (
+              <p className="text-sm text-red-800" role="alert">
+                {copy("studio.mediaListError")}
+              </p>
+            ) : editor.mediaListReady && editor.mediaItems.length === 0 ? (
+              <p className="text-sm text-slate-600">{editor.mediaTotal > 0 ? copy("studio.emptyMediaPage") : copy("studio.noMediaYet")}</p>
+            ) : editor.mediaItems.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {editor.mediaItems.map((item) => {
+                  const thumb = item.kind === "IMAGE" ? memoryMediaSrc(item.storageKey, "thumb") : null;
+                  return (
+                    <li key={item.id} className="flex min-h-10 items-center gap-2 text-sm">
+                      {thumb ? <img src={thumb} alt="" className="h-10 w-10 object-cover" /> : null}
+                      <span>{item.caption || item.kind}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {editor.mediaListReady && !editor.mediaListError && editor.mediaPages > 1 ? (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
+                  disabled={editor.mediaPage <= 1}
+                  onClick={() => editor.setMediaPage((current) => Math.max(1, current - 1))}
+                >
+                  {copy("studio.previous")}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
+                  disabled={editor.mediaPage >= editor.mediaPages}
+                  onClick={() => editor.setMediaPage((current) => current + 1)}
+                >
+                  {copy("studio.next")}
+                </button>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
         {editor.persistence === "device" ? <p className="bg-amber-50 px-3 py-1 text-xs text-amber-900">{copy("studio.apiNote")}</p> : null}
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <ThumbnailRail
@@ -186,6 +231,7 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
             pendingFile={block?.mediaId ? editor.takeFile(block.mediaId) : undefined}
             onApply={editor.apply}
             onHoldFile={editor.holdFile}
+            onMediaStored={editor.noteMediaStored}
           />
         </div>
         {editor.preview ? (

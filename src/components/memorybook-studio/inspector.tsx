@@ -44,6 +44,7 @@ export function Inspector({
   pendingFile,
   onApply,
   onHoldFile,
+  onMediaStored,
 }: {
   doc: MemoryBookDocument;
   page: MemoryPage | null;
@@ -52,6 +53,7 @@ export function Inspector({
   pendingFile?: File;
   onApply: (recipe: (doc: MemoryBookDocument) => MemoryBookDocument, mode?: "commit" | "coalesce") => void;
   onHoldFile: (mediaId: string, file: File) => void;
+  onMediaStored?: () => void;
 }) {
   const copy = useMemorybookCopy();
   const layout = page ? resolveLayout(page, doc.designTokensJson) : null;
@@ -75,6 +77,8 @@ export function Inspector({
     if (!result.storageKey) {
       onHoldFile(mediaId, file);
       setUploadNote(copy("studio.uploadHeld"));
+    } else {
+      onMediaStored?.();
     }
     onApply((current) => attachMedia(current, page.id, block.id, mediaId, kind, result.storageKey, !result.storageKey));
   }

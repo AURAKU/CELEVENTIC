@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { DEFAULT_LIMIT, MAX_LIMIT, listWindow, paginatedResult, type PaginatedResult } from "@/lib/pagination";
+import { DEFAULT_LIMIT, MAX_LIMIT, MEMORY_BOOK_MEDIA_LIMIT, listWindow, paginatedResult, type PaginatedResult } from "@/lib/pagination";
 import { resolveEventAccess } from "@/lib/workspace/event-access";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
 import {
@@ -502,6 +502,48 @@ export const memoryBookService = {
       now: viewer.now,
       purpose,
     });
+  },
+
+  async eventIdForBook(publicId: string): Promise<string> {
+    const book = await loadBook(publicId);
+    return book.eventId;
+  },
+
+  async listMedia(
+    publicId: string,
+    viewer: MemoryBookViewer,
+    page?: number,
+    limit?: number
+  ): Promise<PaginatedResult<MemoryBookSnapshotMedia>> {
+    const book = await loadBook(publicId);
+    const event = await prisma.event.findUnique({
+      where: { id: book.eventId },
+      select: { id: true, organizerId: true },
+    });
+    if (!event) throw new MemoryBookError("Event not found", { status: 404, code: "EVENT_NOT_FOUND" });
+    await assertCanEdit(event, viewer);
+    const safeLimit = Math.min(
+      MAX_LIMIT,
+      Math.max(1, Math.floor(limit ?? MEMORY_BOOK_MEDIA_LIMIT) || MEMORY_BOOK_MEDIA_LIMIT)
+    );
+    const total = await prisma.memoryBookMedia.count({ where: { bookId: book.id } });
+    const window = listWindow(page ?? 1, safeLimit, total);
+    const rows = await prisma.memoryBookMedia.findMany({
+      where: { bookId: book.id },
+      select: {
+        id: true,
+        kind: true,
+        storageKey: true,
+        posterKey: true,
+        caption: true,
+        transcript: true,
+        attribution: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: window.skip,
+      take: window.limit,
+    });
+    return paginatedResult(rows.map(toMedia), total, window.page, window.limit);
   },
 
   async getForViewer(
