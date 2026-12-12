@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { vendorMediaService } from "@/services/vendor-os/vendor-media.service";
 import { slugify } from "@/lib/utils";
 import { seedVendorOs } from "@/services/vendor-os/vendor-os-seed.service";
 import type { Prisma } from "@prisma/client";
@@ -96,13 +97,12 @@ export class VendorProfileService {
     return this.getBySlug(slug);
   }
 
-  async getBySlug(slug: string) {
-    return prisma.vendor.findFirst({
+  async getBySlug(slug: string, mediaPage?: number | string | null) {
+    const vendor = await prisma.vendor.findFirst({
       where: { slug, isActive: true },
       include: {
         plan: true,
         socialLinks: { orderBy: { sortOrder: "asc" } },
-        media: { where: { status: "active" }, orderBy: { sortOrder: "asc" } },
         rateCards: { where: { isActive: true }, orderBy: { sortOrder: "asc" } },
         eventReferences: { where: { isPublished: true }, orderBy: { sortOrder: "asc" } },
         categoryAssignments: { include: { category: true } },
@@ -116,6 +116,16 @@ export class VendorProfileService {
         _count: { select: { favorites: true, leads: true } },
       },
     });
+    if (!vendor) return null;
+    const portfolio = await vendorMediaService.listActiveMedia(vendor.id, { page: mediaPage });
+    return {
+      ...vendor,
+      media: portfolio.items,
+      mediaTotal: portfolio.total,
+      mediaPage: portfolio.page,
+      mediaPages: portfolio.pages,
+      mediaLimit: portfolio.limit,
+    };
   }
 
   async getByUserId(userId: string) {
@@ -124,7 +134,6 @@ export class VendorProfileService {
       include: {
         plan: true,
         socialLinks: true,
-        media: true,
         rateCards: true,
         categoryAssignments: { include: { category: true } },
       },

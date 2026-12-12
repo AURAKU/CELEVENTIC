@@ -11,8 +11,6 @@ import { AgiFooter } from "@/components/agi-engine/agi-badge";
 import { UploadedMedia } from "@/components/media/uploaded-media";
 import { resolveMediaUrl } from "@/lib/uploads/media-url";
 import { PaginatedSection } from "@/components/ui/paginated-section";
-import { PaginationBar } from "@/components/ui/pagination";
-import { useClientPagination } from "@/hooks/use-client-pagination";
 
 interface VendorProfile {
   id: string;
@@ -35,6 +33,9 @@ interface VendorProfile {
   yearsExperience?: number | null;
   socialLinks?: { platform: string; url: string }[];
   media?: { id: string; type: string; url: string; caption?: string | null }[];
+  mediaTotal?: number;
+  mediaPage?: number;
+  mediaPages?: number;
   rateCards?: { serviceName: string; priceMin: number | string; priceMax?: number | string | null; description?: string | null }[];
   reviews?: { rating: number; comment?: string | null; user: { name: string } }[];
   eventReferences?: { eventTitle: string; eventType?: string | null; location?: string | null; eventYear?: number | null }[];
@@ -45,8 +46,30 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
   const location = [vendor.city, vendor.region].filter(Boolean).join(", ");
   const about = vendor.bio ?? vendor.description;
   const coverUrl = resolveMediaUrl(vendor.coverImage);
-  const media = vendor.media ?? [];
-  const mediaPage = useClientPagination(media, 9);
+  const [portfolio, setPortfolio] = useState(vendor.media ?? []);
+  const [portfolioPage, setPortfolioPage] = useState(vendor.mediaPage ?? 1);
+  const [portfolioPages, setPortfolioPages] = useState(vendor.mediaPages ?? 1);
+  const [portfolioTotal, setPortfolioTotal] = useState(vendor.mediaTotal ?? vendor.media?.length ?? 0);
+  const [portfolioError, setPortfolioError] = useState<string | null>(null);
+
+  async function loadPortfolio(page: number) {
+    setPortfolioError(null);
+    try {
+      const res = await fetch(`/api/vendors/${encodeURIComponent(vendor.slug)}/portfolio?page=${page}`);
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setPortfolioError("Could not load this portfolio page.");
+        return;
+      }
+      const data = json.data ?? {};
+      setPortfolio(data.items ?? []);
+      setPortfolioTotal(Number(data.total ?? 0));
+      setPortfolioPages(Number(data.pages ?? 1));
+      setPortfolioPage(Number(data.page ?? page));
+    } catch {
+      setPortfolioError("Could not load this portfolio page.");
+    }
+  }
 
   async function toggleSave() {
     const res = await fetch("/api/vendor-os/favorites", {
@@ -160,32 +183,57 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
           </section>
         )}
 
-        {media.length > 0 && (
+        {portfolioTotal > 0 ? (
           <section className="mt-6 bg-white rounded-2xl border p-6 min-w-0">
             <h2 className="font-display text-lg font-bold mb-4">Portfolio</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {mediaPage.items.map((m) => (
-                <div key={m.id} className="aspect-square rounded-xl overflow-hidden bg-slate-100 min-w-0">
-                  <UploadedMedia
-                    src={m.url}
-                    alt={m.caption ?? ""}
-                    className="w-full h-full object-cover"
-                    video={m.type === "video"}
-                    controls={m.type === "video"}
-                    autoPlay={false}
-                  />
+            {portfolio.length === 0 ? (
+              <p className="text-sm text-slate-500">No portfolio photos on this page.</p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {portfolio.map((m) => (
+                  <div key={m.id} className="aspect-square rounded-xl overflow-hidden bg-slate-100 min-w-0">
+                    <UploadedMedia
+                      src={m.url}
+                      alt={m.caption ?? ""}
+                      className="w-full h-full object-cover"
+                      video={m.type === "video"}
+                      controls={m.type === "video"}
+                      autoPlay={false}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+            {portfolioError ? <p className="mt-2 text-sm text-amber-800">{portfolioError}</p> : null}
+            {portfolioPages > 1 ? (
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <p className="text-xs text-slate-500">
+                  Page {portfolioPage} of {portfolioPages}
+                </p>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={portfolioPage <= 1}
+                    onClick={() => void loadPortfolio(portfolioPage - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={portfolioPage >= portfolioPages}
+                    onClick={() => void loadPortfolio(portfolioPage + 1)}
+                  >
+                    Next
+                  </Button>
                 </div>
-              ))}
-            </div>
-            <PaginationBar
-              page={mediaPage.page}
-              pages={mediaPage.pages}
-              total={mediaPage.total}
-              limit={mediaPage.limit}
-              onPageChange={mediaPage.setPage}
-            />
+              </div>
+            ) : null}
           </section>
-        )}
+        ) : null}
 
         {vendor.socialLinks && vendor.socialLinks.length > 0 && (
           <section className="mt-6 bg-white rounded-2xl border p-6">

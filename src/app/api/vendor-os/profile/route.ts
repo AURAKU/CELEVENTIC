@@ -26,9 +26,10 @@ const signupSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const slug = new URL(req.url).searchParams.get("slug");
+  const url = new URL(req.url);
+  const slug = url.searchParams.get("slug");
   if (!slug) return NextResponse.json({ error: "slug required" }, { status: 400 });
-  const vendor = await vendorProfileService.getBySlug(slug);
+  const vendor = await vendorProfileService.getBySlug(slug, url.searchParams.get("page"));
   if (!vendor) return NextResponse.json({ error: "Not found" }, { status: 404 });
   await vendorProfileService.trackEvent(vendor.id, "PROFILE_VIEW");
   return NextResponse.json({
@@ -37,6 +38,10 @@ export async function GET(req: Request) {
       ...toPublicVendorCard(vendor as unknown as Record<string, unknown>),
       socialLinks: vendor.socialLinks,
       media: vendor.media,
+      mediaTotal: vendor.mediaTotal,
+      mediaPage: vendor.mediaPage,
+      mediaPages: vendor.mediaPages,
+      mediaLimit: vendor.mediaLimit,
       rateCards: vendor.rateCards,
       eventReferences: vendor.eventReferences,
       categoryAssignments: vendor.categoryAssignments,
