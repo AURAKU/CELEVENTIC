@@ -17,16 +17,24 @@ type Item = {
 export function CalendarClient() {
   const [view, setView] = useState<"day" | "week" | "month" | "year">("week");
   const [items, setItems] = useState<Item[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<Array<{ provider: string; status: string }>>([]);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/v2/celepocket/calendar?view=${view}`);
+    const res = await fetch(`/api/v2/celepocket/calendar?view=${view}&page=${page}`);
     const d = await res.json();
-    if (d.success) setItems(d.data.items ?? []);
-  }, [view]);
+    if (!d.success) return;
+    setItems(d.data.items ?? []);
+    setTotal(Number(d.data.total ?? 0));
+    setPages(Number(d.data.pages ?? 1));
+    const returned = Number(d.data.page ?? page);
+    setPage((current) => (current === returned ? current : returned));
+  }, [view, page]);
 
   const loadAccounts = useCallback(async () => {
     const res = await fetch("/api/v2/celepocket/calendar/accounts");
@@ -81,7 +89,11 @@ export function CalendarClient() {
             key={v}
             size="sm"
             variant={view === v ? "default" : "outline"}
-            onClick={() => setView(v)}
+            onClick={() => {
+              if (v === view) return;
+              setView(v);
+              setPage(1);
+            }}
           >
             {v}
           </Button>
@@ -101,19 +113,45 @@ export function CalendarClient() {
       </section>
 
       <ul className="space-y-2">
-        {items.map((i) => (
-          <li key={i.id} className="rounded-2xl border border-slate-200 p-3 text-sm dark:border-slate-800">
-            <p className="font-semibold">{i.title}</p>
-            <p className="text-xs text-slate-500">
-              {i.kind} · {new Date(i.startsAt).toLocaleString()} –{" "}
-              {new Date(i.endsAt).toLocaleTimeString()}
-            </p>
-          </li>
-        ))}
-        {items.length === 0 ? (
-          <p className="text-sm text-slate-500">No events in this {view} view.</p>
-        ) : null}
+        {total === 0 ? (
+          <li className="text-sm text-slate-500">No events in this {view} view.</li>
+        ) : items.length === 0 ? (
+          <li className="text-sm text-slate-500">No events on this page.</li>
+        ) : (
+          items.map((i) => (
+            <li key={i.id} className="rounded-2xl border border-slate-200 p-3 text-sm dark:border-slate-800">
+              <p className="font-semibold">{i.title}</p>
+              <p className="text-xs text-slate-500">
+                {i.kind} · {new Date(i.startsAt).toLocaleString()} –{" "}
+                {new Date(i.endsAt).toLocaleTimeString()}
+              </p>
+            </li>
+          ))
+        )}
       </ul>
+      {pages > 1 ? (
+        <p className="flex items-center gap-3 text-sm text-slate-600">
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page >= pages}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            Next
+          </button>
+        </p>
+      ) : null}
 
       <section className="rounded-2xl border border-dashed border-slate-200 p-3 text-xs dark:border-slate-700">
         <p className="font-semibold">Provider accounts</p>

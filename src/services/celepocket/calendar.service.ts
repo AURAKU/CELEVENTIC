@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { CALENDAR_EVENT_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 
 const KINDS = new Set(["EVENT", "APPOINTMENT", "MEETING"]);
 
@@ -119,22 +120,40 @@ export class CelePocketCalendarService {
 
   async listView(
     userId: string,
-    input: { view: CalendarView; anchor?: Date; timezone?: string }
+    input: { view: CalendarView; anchor?: Date; timezone?: string; page?: number }
   ) {
     const anchor = input.anchor ?? new Date();
     const tz = input.timezone ?? "Africa/Accra";
     const { from, to } = viewWindow(input.view, anchor, tz);
+    const where = {
+      userId,
+      cancelledAt: null as Date | null,
+      startsAt: { lt: to },
+      endsAt: { gt: from },
+    };
+    const total = await prisma.celePocketCalendarEvent.count({ where });
+    const window = listWindow(input.page ?? 1, CALENDAR_EVENT_LIMIT, total);
     const items = await prisma.celePocketCalendarEvent.findMany({
-      where: {
-        userId,
-        cancelledAt: null,
-        startsAt: { lt: to },
-        endsAt: { gt: from },
+      where,
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        title: true,
+        kind: true,
+        startsAt: true,
+        endsAt: true,
+        location: true,
       },
-      orderBy: { startsAt: "asc" },
-      take: 500,
     });
-    return { view: input.view, from, to, timezone: tz, items };
+    return {
+      view: input.view,
+      from,
+      to,
+      timezone: tz,
+      ...paginatedResult(items, total, window.page, window.limit),
+    };
   }
 
   async cancel(userId: string, eventId: string) {

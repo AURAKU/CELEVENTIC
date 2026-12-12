@@ -26,12 +26,27 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const view = (url.searchParams.get("view") || "week") as "day" | "week" | "month" | "year";
   const anchor = url.searchParams.get("anchor");
+  const rawPage = url.searchParams.get("page");
   const data = await celePocketCalendarService.listView(session.user.id, {
     view,
     anchor: anchor ? new Date(anchor) : new Date(),
     timezone: url.searchParams.get("timezone") || undefined,
+    page: rawPage == null || rawPage === "" ? 1 : Number(rawPage),
   });
-  return NextResponse.json({ success: true, data });
+  return NextResponse.json({
+    success: true,
+    data: {
+      view: data.view,
+      from: data.from,
+      to: data.to,
+      timezone: data.timezone,
+      page: data.page,
+      pages: data.pages,
+      total: data.total,
+      limit: data.limit,
+      items: data.items,
+    },
+  });
 }
 
 export async function POST(req: Request) {

@@ -26,6 +26,8 @@ export const TICKET_TYPE_LIMIT = 8;
 export const CONFLICT_REVIEW_LIMIT = 8;
 /** Guest retrieval page of issued admission credentials. */
 export const ISSUED_CREDENTIAL_LIMIT = 8;
+/** CelePocket calendar events shown for one day, week, month, or year view. */
+export const CALENDAR_EVENT_LIMIT = 8;
 /** Guest wishes / notification dropdown / feed-style lists */
 export const FEED_LIMIT = 20;
 /** Event picker / switcher bulk list */
