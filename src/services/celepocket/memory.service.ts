@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { celePocketListWindow } from "@/services/celepocket/list-window";
 
 export type MemoryKind = "EXPLICIT" | "LEARNED" | "PREFERENCE";
 export type MemorySource = "USER_ENTRY" | "ASSISTANT_INFERRED" | "IMPORT" | "SYSTEM";
@@ -53,22 +54,20 @@ function redactPreview(content: string, sensitivity: string): string {
 
 export class CelePocketMemoryService {
   async list(userId: string, page = 1, pageSize = 20) {
-    const take = Math.min(Math.max(pageSize, 1), 50);
-    const skip = (Math.max(page, 1) - 1) * take;
     const where = { userId, deletedAt: null as Date | null };
-    const [rows, total] = await Promise.all([
-      prisma.celePocketMemory.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take,
-      }),
-      prisma.celePocketMemory.count({ where }),
-    ]);
+    const total = await prisma.celePocketMemory.count({ where });
+    const window = celePocketListWindow(page, pageSize, total);
+    const rows = await prisma.celePocketMemory.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: window.skip,
+      take: window.take,
+    });
     return {
       total,
-      page,
-      pageSize: take,
+      page: window.page,
+      pages: window.pages,
+      pageSize: window.take,
       items: rows.map((r) => ({
         id: r.id,
         kind: r.kind,

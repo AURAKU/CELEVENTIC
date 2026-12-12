@@ -28,12 +28,20 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
   const [recurWeekly, setRecurWeekly] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/v2/celepocket/tasks?page=1&pageSize=40");
+    const res = await fetch(`/api/v2/celepocket/tasks?page=${page}&pageSize=40`);
     const d = await res.json();
-    if (res.ok && d.success) setItems(d.data.items ?? []);
-  }, []);
+    if (!res.ok || !d.success) return;
+    setItems(d.data.items ?? []);
+    setTotal(Number(d.data.total ?? 0));
+    setPages(Number(d.data.pages ?? 1));
+    const returned = Number(d.data.page ?? page);
+    setPage((current) => (current === returned ? current : returned));
+  }, [page]);
 
   useEffect(() => {
     void load();
@@ -172,8 +180,10 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
       </div>
 
       <ul className="max-h-72 space-y-2 overflow-y-auto">
-        {items.length === 0 ? (
+        {total === 0 ? (
           <li className="text-xs text-slate-500">No tasks yet.</li>
+        ) : items.length === 0 ? (
+          <li className="text-xs text-slate-500">No tasks on this page.</li>
         ) : (
           items.map((t) => (
             <li
@@ -204,6 +214,29 @@ export function CelePocketTasksPanel({ timezone }: { timezone: string }) {
           ))
         )}
       </ul>
+      {pages > 1 ? (
+        <p className="flex items-center gap-3 text-xs text-slate-500">
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page <= 1 || busy}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page >= pages || busy}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            Next
+          </button>
+        </p>
+      ) : null}
       {status ? <p className="text-sm text-slate-600 dark:text-slate-300">{status}</p> : null}
     </section>
   );

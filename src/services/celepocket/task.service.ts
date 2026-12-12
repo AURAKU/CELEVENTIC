@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { celePocketCalendarService } from "@/services/celepocket/calendar.service";
+import { celePocketListWindow } from "@/services/celepocket/list-window";
 import { parseRecurrenceJson } from "@/services/celepocket/recurrence";
 
 export type TaskPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
@@ -32,26 +33,24 @@ function normalizeRecurrence(raw: string | null): string | null {
 
 export class CelePocketTaskService {
   async list(userId: string, page = 1, pageSize = 30, status?: TaskStatus) {
-    const take = Math.min(Math.max(pageSize, 1), 50);
-    const skip = (Math.max(page, 1) - 1) * take;
     const where = {
       userId,
       deletedAt: null as Date | null,
       ...(status ? { status } : {}),
     };
-    const [rows, total] = await Promise.all([
-      prisma.celePocketTask.findMany({
-        where,
-        orderBy: [{ status: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
-        skip,
-        take,
-      }),
-      prisma.celePocketTask.count({ where }),
-    ]);
+    const total = await prisma.celePocketTask.count({ where });
+    const window = celePocketListWindow(page, pageSize, total);
+    const rows = await prisma.celePocketTask.findMany({
+      where,
+      orderBy: [{ status: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
+      skip: window.skip,
+      take: window.take,
+    });
     return {
       total,
-      page,
-      pageSize: take,
+      page: window.page,
+      pages: window.pages,
+      pageSize: window.take,
       items: rows.map((r) => ({
         id: r.id,
         title: r.title,

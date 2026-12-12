@@ -25,12 +25,20 @@ export function CelePocketMemoryPanel({ allowMemory }: { allowMemory: boolean })
   const [sensitive, setSensitive] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/v2/celepocket/memory?page=1&pageSize=30");
+    const res = await fetch(`/api/v2/celepocket/memory?page=${page}&pageSize=30`);
     const d = await res.json();
-    if (res.ok && d.success) setItems(d.data.items ?? []);
-  }, []);
+    if (!res.ok || !d.success) return;
+    setItems(d.data.items ?? []);
+    setTotal(Number(d.data.total ?? 0));
+    setPages(Number(d.data.pages ?? 1));
+    const returned = Number(d.data.page ?? page);
+    setPage((current) => (current === returned ? current : returned));
+  }, [page]);
 
   useEffect(() => {
     void load();
@@ -159,8 +167,10 @@ export function CelePocketMemoryPanel({ allowMemory }: { allowMemory: boolean })
       )}
 
       <ul className="max-h-64 space-y-2 overflow-y-auto">
-        {items.length === 0 ? (
+        {total === 0 ? (
           <li className="text-xs text-slate-500">No memories yet.</li>
+        ) : items.length === 0 ? (
+          <li className="text-xs text-slate-500">No memories on this page.</li>
         ) : (
           items.map((m) => (
             <li
@@ -189,6 +199,29 @@ export function CelePocketMemoryPanel({ allowMemory }: { allowMemory: boolean })
           ))
         )}
       </ul>
+      {pages > 1 ? (
+        <p className="flex items-center gap-3 text-xs text-slate-500">
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page <= 1 || busy}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page >= pages || busy}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            Next
+          </button>
+        </p>
+      ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="button" variant="outline" className="min-h-[44px]" disabled={busy} onClick={() => void exportMemories()}>
