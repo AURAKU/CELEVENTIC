@@ -198,6 +198,20 @@ export async function admissionProgressForOrders(eventId: string, orderIds: stri
   return summarizeIssuedLogs(logs, admittedIds);
 }
 
+/** Human-readable serials for active credentials. Does not load or render admission tokens. */
+export async function listIssuedSerials(eventId: string, orderId: string): Promise<string[]> {
+  const log = await latestIssuedLog(prisma, eventId, orderId);
+  if (!log) return [];
+  const listed = readCredentialIds(log.details);
+  if (listed.length === 0) return [];
+  const rows = await prisma.qrCode.findMany({
+    where: { id: { in: listed.map((item) => item.qrCodeId) }, eventId, isRevoked: false },
+    select: { id: true },
+  });
+  const active = new Set(rows.map((row) => row.id));
+  return listed.filter((item) => active.has(item.qrCodeId)).map((item) => item.serial);
+}
+
 /** Latest issued rows for this order. Revoked credentials are omitted by the renderer. Does not mint. */
 export async function loadOrderCredentials(eventId: string, orderId: string): Promise<IssuedTicketCredential[]> {
   const log = await latestIssuedLog(prisma, eventId, orderId);

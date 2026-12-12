@@ -56,6 +56,16 @@ export default async function TicketOrderExperiencePage({
   });
   if (!order) notFound();
   const credentials = await loadOrderCredentials(order.eventId, order.id);
+  const payment = await prisma.payment.findFirst({
+    where: { ticketOrderId: order.id },
+    orderBy: { createdAt: "desc" },
+    select: { reference: true, status: true, amount: true, currency: true, metadata: true },
+  });
+  const sandboxPayment =
+    payment?.metadata &&
+    typeof payment.metadata === "object" &&
+    !Array.isArray(payment.metadata) &&
+    (payment.metadata as { kind?: unknown }).kind === "ticket-sandbox";
 
   const eventLocation = [
     order.event.venueName,
@@ -126,6 +136,20 @@ export default async function TicketOrderExperiencePage({
           </p>
         </div>
       </div>
+
+      {payment ? (
+        <section className="mt-4 space-y-1 rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800" data-testid="order-receipt">
+          <h2 className="font-semibold">Receipt</h2>
+          <p>
+            {payment.currency} {Number(payment.amount).toFixed(2)} · {payment.status}
+          </p>
+          <p className="font-mono text-xs text-slate-500">{payment.reference}</p>
+          <p className="text-xs text-slate-500">
+            Order {order.id} · qty {order.quantity}
+            {sandboxPayment ? " · Sandbox settlement. No provider was charged." : ""}
+          </p>
+        </section>
+      ) : null}
 
       <section className="mt-4 space-y-2 rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
         <h2 className="font-semibold">Admission status</h2>

@@ -83,6 +83,7 @@ export default function PublicEventPage() {
   const [buyer, setBuyer] = useState({ name: "", email: "", phone: "", quantity: "1", promoCode: "" });
   const [loading, setLoading] = useState(false);
   const [payMethod, setPayMethod] = useState<CheckoutMethodId | "">("");
+  const [sandboxCheckout, setSandboxCheckout] = useState<boolean | null>(null);
 
   useEffect(() => {
     fetch(`/api/public/events/${slug}`)
@@ -93,6 +94,12 @@ export default function PublicEventPage() {
           if (d.data.tickets.length > 0) setSelectedTicket(d.data.tickets[0].id);
         } else setError(d.error);
       });
+    fetch("/api/payments/methods")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success) setSandboxCheckout(d.data?.sandboxTicketCheckout === true);
+      })
+      .catch(() => setSandboxCheckout(false));
   }, [slug]);
 
   async function purchaseTicket(e: React.FormEvent) {
@@ -140,6 +147,26 @@ export default function PublicEventPage() {
       } catch {
         /* ignore */
       }
+    }
+
+    if (purchaseData.data.checkoutMode === "sandbox") {
+      const sandboxRes = await fetch("/api/payments/ticket-sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          ticketOrderId: purchaseData.data.order.id,
+          retrievalKey: purchaseData.data.retrievalKey,
+        }),
+      });
+      const sandboxData = await sandboxRes.json();
+      if (sandboxRes.ok && sandboxData.data?.checkoutPath) {
+        window.location.href = sandboxData.data.checkoutPath;
+        return;
+      }
+      setError(sandboxData.error || "Sandbox checkout could not start");
+      setLoading(false);
+      return;
     }
 
     const payRes = await fetch("/api/payments/initialize", {
@@ -272,10 +299,10 @@ export default function PublicEventPage() {
                     </select>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-3">
-                    <div className="space-y-1"><Label>Full Name</Label><Input value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} required /></div>
-                    <div className="space-y-1"><Label>Email</Label><Input type="email" value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} required /></div>
-                    <div className="space-y-1"><Label>Phone</Label><Input value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} /></div>
-                    <div className="space-y-1"><Label>Quantity</Label><Input type="number" min="1" value={buyer.quantity} onChange={(e) => setBuyer({ ...buyer, quantity: e.target.value })} /></div>
+                    <div className="space-y-1"><Label htmlFor="buyer-name">Full Name</Label><Input id="buyer-name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} required /></div>
+                    <div className="space-y-1"><Label htmlFor="buyer-email">Email</Label><Input id="buyer-email" type="email" value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} required /></div>
+                    <div className="space-y-1"><Label htmlFor="buyer-phone">Phone</Label><Input id="buyer-phone" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} /></div>
+                    <div className="space-y-1"><Label htmlFor="buyer-quantity">Quantity</Label><Input id="buyer-quantity" type="number" min="1" value={buyer.quantity} onChange={(e) => setBuyer({ ...buyer, quantity: e.target.value })} /></div>
                   </div>
                   <div className="space-y-1">
                     <Label>Promo code (optional)</Label>
@@ -285,7 +312,13 @@ export default function PublicEventPage() {
                       placeholder="SAVE10"
                     />
                   </div>
-                  {selected && lineTotal > 0 ? (
+                  {selected && lineTotal > 0 && sandboxCheckout === true ? (
+                    <p className="text-sm text-slate-600">
+                      Sandbox checkout. No card or mobile-money charge is sent. Tickets are issued only after the
+                      server records the sandbox payment.
+                    </p>
+                  ) : null}
+                  {selected && lineTotal > 0 && sandboxCheckout === false ? (
                     <PaymentMethodPicker value={payMethod} onChange={setPayMethod} />
                   ) : null}
                   {selected && (
@@ -307,8 +340,14 @@ export default function PublicEventPage() {
                     with your order reference and that code.
                   </p>
                   {error && <p className="text-sm text-red-600">{error}</p>}
-                  <Button type="submit" className="w-full bg-[#0B8A83] hover:bg-[#0B8A83]/90" disabled={loading}>
-                    {loading ? "Processing..." : lineTotal > 0 ? "Buy Tickets" : "Get Free Tickets"}
+                  <Button type="submit" className="w-full bg-[#0B8A83] hover:bg-[#0B8A83]/90" disabled={loading} data-testid="buy-tickets">
+                    {loading
+                      ? "Processing..."
+                      : lineTotal > 0
+                        ? sandboxCheckout
+                          ? "Continue to sandbox checkout"
+                          : "Buy Tickets"
+                        : "Get Free Tickets"}
                   </Button>
                 </form>
               </CardContent>

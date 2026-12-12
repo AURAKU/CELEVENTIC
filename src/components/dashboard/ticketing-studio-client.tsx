@@ -121,6 +121,9 @@ export function TicketingStudioClient() {
   const [transferName, setTransferName] = useState("");
   const [transferError, setTransferError] = useState("");
   const [transferring, setTransferring] = useState(false);
+  const [refundFor, setRefundFor] = useState<string | null>(null);
+  const [refundError, setRefundError] = useState("");
+  const [refunding, setRefunding] = useState<string | null>(null);
   const {
     page: ticketPage,
     pages: ticketPages,
@@ -339,6 +342,29 @@ export function TicketingStudioClient() {
       setTransferError("Transfer failed");
     } finally {
       setTransferring(false);
+    }
+  }
+
+  async function refundOrder(orderId: string) {
+    setRefunding(orderId);
+    setRefundError("");
+    try {
+      const res = await fetch(`/api/tickets/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "refund" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRefundError(data.error || "Refund failed");
+        return;
+      }
+      setRefundFor(null);
+      await loadAll();
+    } catch {
+      setRefundError("Refund failed");
+    } finally {
+      setRefunding(null);
     }
   }
 
@@ -663,58 +689,100 @@ export function TicketingStudioClient() {
                               <p className="font-medium">{o.buyerName}</p>
                               <p className="text-xs text-slate-400">{o.buyerEmail ?? o.buyerPhone ?? "—"}</p>
                               {o.status === "PAID" && (o.admission?.admitted ?? 0) === 0 ? (
-                                transferFor === o.id ? (
-                                  <form
-                                    className="mt-2 space-y-1"
-                                    onSubmit={(event) => {
-                                      event.preventDefault();
-                                      void transferOrder(o.id);
-                                    }}
-                                  >
-                                    <Input
-                                      value={transferName}
-                                      onChange={(event) => setTransferName(event.target.value)}
-                                      placeholder="New holder name"
-                                      aria-label="New holder name"
-                                      required
-                                      minLength={2}
-                                    />
-                                    <p className="text-xs text-slate-500">
-                                      The current QR codes stop working. New tickets are issued to this holder.
-                                    </p>
-                                    {transferError ? (
-                                      <p role="alert" className="text-xs text-red-600">{transferError}</p>
-                                    ) : null}
-                                    <div className="flex gap-1">
-                                      <Button type="submit" size="sm" disabled={transferring}>
-                                        {transferring ? "Transferring…" : "Issue replacement tickets"}
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        disabled={transferring}
-                                        onClick={() => setTransferFor(null)}
-                                      >
-                                        Cancel
-                                      </Button>
+                                <div className="mt-2 space-y-2">
+                                  {transferFor === o.id ? (
+                                    <form
+                                      className="space-y-1"
+                                      onSubmit={(event) => {
+                                        event.preventDefault();
+                                        void transferOrder(o.id);
+                                      }}
+                                    >
+                                      <Input
+                                        value={transferName}
+                                        onChange={(event) => setTransferName(event.target.value)}
+                                        placeholder="New holder name"
+                                        aria-label="New holder name"
+                                        required
+                                        minLength={2}
+                                      />
+                                      <p className="text-xs text-slate-500">
+                                        The current QR codes stop working. New tickets are issued to this holder.
+                                      </p>
+                                      {transferError ? (
+                                        <p role="alert" className="text-xs text-red-600">{transferError}</p>
+                                      ) : null}
+                                      <div className="flex gap-1">
+                                        <Button type="submit" size="sm" disabled={transferring}>
+                                          {transferring ? "Transferring…" : "Issue replacement tickets"}
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          disabled={transferring}
+                                          onClick={() => setTransferFor(null)}
+                                        >
+                                          Cancel
+                                        </Button>
+                                      </div>
+                                    </form>
+                                  ) : (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setTransferFor(o.id);
+                                        setTransferName("");
+                                        setTransferError("");
+                                      }}
+                                    >
+                                      Transfer
+                                    </Button>
+                                  )}
+                                  {refundFor === o.id ? (
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-500">
+                                        This revokes the admission credentials. No provider refund is sent.
+                                      </p>
+                                      {refundError ? (
+                                        <p role="alert" className="text-xs text-red-600">{refundError}</p>
+                                      ) : null}
+                                      <div className="flex gap-1">
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          disabled={refunding === o.id}
+                                          onClick={() => void refundOrder(o.id)}
+                                        >
+                                          {refunding === o.id ? "Refunding…" : "Refund and revoke tickets"}
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          disabled={refunding === o.id}
+                                          onClick={() => setRefundFor(null)}
+                                        >
+                                          Cancel
+                                        </Button>
+                                      </div>
                                     </div>
-                                  </form>
-                                ) : (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    className="mt-2"
-                                    onClick={() => {
-                                      setTransferFor(o.id);
-                                      setTransferName("");
-                                      setTransferError("");
-                                    }}
-                                  >
-                                    Transfer
-                                  </Button>
-                                )
+                                  ) : (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setRefundFor(o.id);
+                                        setRefundError("");
+                                      }}
+                                    >
+                                      Refund
+                                    </Button>
+                                  )}
+                                </div>
                               ) : null}
                             </td>
                             <td className="p-2">{o.ticket.name}</td>

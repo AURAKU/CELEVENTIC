@@ -40,7 +40,7 @@ export default async function MyTicketsPage({
       take: pageSize,
       include: {
         event: { select: { id: true, title: true, startDate: true, venueName: true, landmark: true, city: true, region: true, country: true, slug: true } },
-        ticket: { select: { id: true, name: true, offerClass: true, qrToken: true } },
+        ticket: { select: { id: true, name: true, offerClass: true } },
       },
     }),
   ]);
@@ -119,6 +119,8 @@ function OrderCard({
     id: string;
     status: string;
     quantity: number;
+    totalAmount: unknown;
+    currency: string;
     event: { id: string; title: string; startDate: Date; venueName: string | null; landmark: string | null; city: string | null; region: string | null; country: string | null };
     ticket: { name: string; offerClass: string };
   };
@@ -140,7 +142,8 @@ function OrderCard({
         <div>
           <p className="font-semibold text-slate-900 dark:text-white">{o.event.title}</p>
           <p className="text-xs text-slate-500">
-            {o.ticket.name} · {o.ticket.offerClass} · qty {o.quantity}
+            {o.ticket.name} · {o.ticket.offerClass} · qty {o.quantity} · {o.currency}{" "}
+            {Number(o.totalAmount).toFixed(2)}
           </p>
           <p className="text-xs text-slate-500">
             {o.event.startDate.toLocaleString()}

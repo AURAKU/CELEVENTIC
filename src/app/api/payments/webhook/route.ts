@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { paymentService } from "@/services/payments/payment.service";
+import { isTicketSandboxPayment } from "@/lib/payments/ticket-sandbox";
 import { createAuditLog } from "@/lib/audit";
 import { decimalToMinorUnits } from "@/lib/gifts/money";
 import type { PaymentProvider } from "@prisma/client";
@@ -133,6 +134,12 @@ export async function POST(req: Request) {
       const stored = await prisma.payment.findUnique({ where: { reference } });
       if (!stored) {
         return NextResponse.json({ error: "Unknown payment reference" }, { status: 404 });
+      }
+      if (isTicketSandboxPayment(stored.metadata)) {
+        return NextResponse.json(
+          { error: "Sandbox ticket payments are not settled by a provider webhook." },
+          { status: 409 }
+        );
       }
       const mismatch = signedChargeMismatch(body, stored.amount, stored.currency);
       if (mismatch) {

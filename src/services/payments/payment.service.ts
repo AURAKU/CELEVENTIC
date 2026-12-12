@@ -21,6 +21,7 @@ import {
 import { parseStripeCheckoutEvent, stripeSignatureValid } from "@/lib/payments/stripe-wallet";
 import { nextPaymentStatus } from "@/lib/payments/payment-status";
 import { ticketCollectionNeedsReview, TICKET_REFUND_REVIEW } from "@/lib/payments/ticket-reconciliation";
+import { isTicketSandboxPayment } from "@/lib/payments/ticket-sandbox";
 import { paymentMatchesTicketOrder } from "@/services/tickets/ticket-ledger.service";
 import { SMARTCARD_PAYMENT_KIND } from "@/lib/digital-business-card/plans";
 import { celeYouPaymentEvidenceMatches } from "@/lib/digital-business-card/billing-rules";
@@ -779,9 +780,20 @@ export class PaymentService {
     }
   }
 
-  async updatePaymentStatus(reference: string, status: PaymentStatus) {
+  async updatePaymentStatus(
+    reference: string,
+    status: PaymentStatus,
+    options?: { sandboxVerified?: boolean }
+  ) {
     const existing = await prisma.payment.findUnique({ where: { reference } });
     if (!existing) throw new Error("Payment not found");
+    if (
+      status === "SUCCESSFUL" &&
+      isTicketSandboxPayment(existing.metadata) &&
+      options?.sandboxVerified !== true
+    ) {
+      throw new Error("Sandbox ticket payments settle only through verified sandbox checkout.");
+    }
     const next = nextPaymentStatus(existing.status, status);
     if (next === existing.status) {
       if (existing.status === "SUCCESSFUL") {
@@ -842,6 +854,7 @@ export class PaymentService {
     const payment = await prisma.payment.findUnique({ where: { reference } });
     if (!payment) throw new Error("Payment not found");
     if (payment.status === "SUCCESSFUL") return payment;
+    if (isTicketSandboxPayment(payment.metadata)) return payment;
     const adapter = this.adapters[payment.provider];
     const result = await adapter.verifyTransaction(reference);
     if (result.status === "SUCCESSFUL") {
@@ -859,6 +872,7 @@ export class PaymentService {
     const payment = await prisma.payment.findUnique({ where: { reference } });
     if (!payment) throw new Error("Payment not found");
     if (payment.status === "FAILED") return payment;
+    if (isTicketSandboxPayment(payment.metadata)) return payment;
 
     if (payment.status !== "SUCCESSFUL") {
       const adapter = this.adapters[payment.provider];

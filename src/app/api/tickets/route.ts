@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ticketService } from "@/services/tickets/ticket.service";
+import { sandboxTicketCheckoutAllowed } from "@/lib/payments/ticket-sandbox";
 import { verifyEventAccess } from "@/lib/event-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { requestClientIp } from "@/lib/http/client-ip";
@@ -67,7 +68,16 @@ export async function POST(req: Request) {
         userId: session?.user?.id,
       });
       // data.retrievalKey lets guests load credentials at GET /api/tickets/orders/[orderId]/credentials?key=
-      return NextResponse.json({ success: true, data: result }, { status: 201 });
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            ...result,
+            checkoutMode: sandboxTicketCheckoutAllowed() ? "sandbox" : "provider",
+          },
+        },
+        { status: 201 }
+      );
     } catch (error) {
       if (error instanceof z.ZodError) {
         return NextResponse.json({ error: error.errors[0].message }, { status: 400 });

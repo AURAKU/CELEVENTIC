@@ -66,11 +66,20 @@ export default function GuestTicketRetrievePage() {
     const retrieval = params.get("key")?.trim() ?? "";
     if (!order && !retrieval) return;
     if (order) setOrderId(order);
-    if (retrieval) setKey(retrieval);
+    let stored = "";
+    if (order && !retrieval) {
+      try {
+        stored = sessionStorage.getItem(`celeventic-ticket-retrieval:${order}`) ?? "";
+      } catch {
+        stored = "";
+      }
+    }
+    const retrievalKey = retrieval || stored;
+    if (retrievalKey) setKey(retrievalKey);
     params.delete("key");
     const query = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-    if (order && retrieval) void loadTickets(order, retrieval);
+    if (order && retrievalKey) void loadTickets(order, retrievalKey);
     // The delivery link is read once. Later edits use the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -142,7 +151,7 @@ export default function GuestTicketRetrievePage() {
                           <img src={row.dataUrl} alt="" width={96} height={96} className="rounded bg-white p-1" />
                         ) : null}
                         <div>
-                          <p className="font-mono text-sm">{row.serial}</p>
+                          <p className="font-mono text-sm" data-testid="ticket-serial">{row.serial}</p>
                           <p className="text-sm">{row.admitted ? "Admitted" : "Ready for admission"}</p>
                           <p className="text-xs text-slate-500">Order {presentation.orderId}</p>
                         </div>
