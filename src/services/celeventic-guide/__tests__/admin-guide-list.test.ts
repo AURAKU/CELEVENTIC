@@ -46,12 +46,6 @@ describe("admin guide list", () => {
     assert.equal(query.includes("token"), false);
     assert.equal(query.includes("password"), false);
 
-    const published = source.slice(
-      source.indexOf("export async function listPublicGuides"),
-      source.indexOf("export async function getPublicGuideBySlug")
-    );
-    assert.equal(published.includes("listWindow"), false);
-
     const one = source.slice(
       source.indexOf("export async function getAdminGuide"),
       source.indexOf("export async function createAdminGuide")

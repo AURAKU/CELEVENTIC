@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -13,25 +13,38 @@ import { GuestFirstTimeIntro } from "./guest-first-time-intro";
 import { PUBLIC_GUIDE_ROLES, GUIDE_ROLE_LABELS, GUIDE_CATEGORY_LABELS } from "@/lib/celeventic-guide/types";
 import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
+import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
-
-const PAGE_SIZE = 12;
 
 export function GuideHomeClient({
   initialGuides,
+  initialPage,
+  initialPages,
+  initialTotal,
+  initialRole,
+  categories,
   preferredRole,
 }: {
   initialGuides: GuideCardData[];
+  initialPage: number;
+  initialPages: number;
+  initialTotal: number;
+  initialRole: GuideRole | "ALL";
+  categories: GuideCategory[];
   preferredRole?: GuideRole | null;
 }) {
   const [forceGuestTour, setForceGuestTour] = useState(false);
   const [q, setQ] = useState("");
-  const [role, setRole] = useState<GuideRole | "ALL">(preferredRole && preferredRole !== "ADMIN" ? preferredRole : "ALL");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [role, setRole] = useState<GuideRole | "ALL">(initialRole);
   const [category, setCategory] = useState<GuideCategory | "ALL">("ALL");
-  const [remote, setRemote] = useState<GuideCardData[] | null>(null);
+  const [guides, setGuides] = useState<GuideCardData[]>(initialGuides);
   const [searching, setSearching] = useState(false);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(initialGuides.length);
+  const [page, setPage] = useState(initialPage);
+  const [pages, setPages] = useState(initialPages);
+  const [total, setTotal] = useState(initialTotal);
+  const filterKey = `${debouncedQ}\0${role}\0${category}`;
+  const filterKeyRef = useRef(filterKey);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -41,55 +54,65 @@ export function GuideHomeClient({
   }, []);
 
   useEffect(() => {
-    setPage(1);
-  }, [q, role, category]);
+    const timer = window.setTimeout(() => setDebouncedQ(q.trim()), 220);
+    return () => window.clearTimeout(timer);
+  }, [q]);
 
   useEffect(() => {
-    const t = setTimeout(async () => {
-      if (!q.trim() && role === "ALL" && category === "ALL") {
-        setRemote(null);
-        setTotal(initialGuides.length);
-        return;
-      }
-      setSearching(true);
-      try {
-        const params = new URLSearchParams();
-        if (q.trim()) params.set("q", q.trim());
-        if (role !== "ALL") params.set("role", role);
-        if (category !== "ALL") params.set("category", category);
-        params.set("page", String(page));
-        params.set("pageSize", String(PAGE_SIZE));
-        const res = await fetch(`/api/guides/search?${params.toString()}`);
-        const data = await res.json();
-        const guides = (data.guides ?? []) as GuideCardData[];
-        setRemote(guides);
-        setTotal(typeof data.total === "number" ? data.total : guides.length);
-        trackGuideEvent(guides.length ? "guide_search" : "guide_search_no_result", {
-          q: q.trim().slice(0, 80),
-          results: typeof data.total === "number" ? data.total : guides.length,
-          role,
-          page,
-        });
-      } catch {
-        setRemote([]);
-        setTotal(0);
-      } finally {
-        setSearching(false);
-      }
-    }, 220);
-    return () => clearTimeout(t);
-  }, [q, role, category, page, initialGuides.length]);
+    if (filterKeyRef.current === filterKey) return;
+    filterKeyRef.current = filterKey;
+    setPage(1);
+  }, [filterKey]);
 
-  const categories = useMemo(() => {
-    const set = new Set(initialGuides.map((g) => g.category as GuideCategory));
-    return [...set];
-  }, [initialGuides]);
+  useEffect(() => {
+    const openDirectory = !debouncedQ && role === initialRole && category === "ALL";
+    if (openDirectory && page === initialPage) {
+      setGuides(initialGuides);
+      setPages(initialPages);
+      setTotal(initialTotal);
+      setSearching(false);
+      return;
+    }
 
-  const browsing = !q.trim() && role === "ALL" && category === "ALL";
-  const pageCount = Math.max(1, Math.ceil((browsing ? initialGuides.length : total) / PAGE_SIZE));
-  const guides = browsing
-    ? initialGuides.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-    : remote ?? [];
+    let cancelled = false;
+    setSearching(true);
+    const filters = new URLSearchParams();
+    if (debouncedQ) filters.set("q", debouncedQ);
+    if (role !== "ALL") filters.set("role", role);
+    if (category !== "ALL") filters.set("category", category);
+    const extra = filters.toString();
+    const suffix = extra ? `&${extra}` : "";
+    void fetch(`/api/guides/search?page=${page}&limit=${PUBLIC_GRID_LIMIT}${suffix}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data.items) ? data.items : [];
+        setGuides(items);
+        setPages(typeof data.pages === "number" ? data.pages : 1);
+        setTotal(typeof data.total === "number" ? data.total : 0);
+        const returned = Number(data.page);
+        if (Number.isFinite(returned)) {
+          setPage((current) => (current === returned ? current : returned));
+        }
+        if (debouncedQ || role !== "ALL" || category !== "ALL") {
+          trackGuideEvent(items.length ? "guide_search" : "guide_search_no_result", {
+            q: debouncedQ.slice(0, 80),
+            results: typeof data.total === "number" ? data.total : items.length,
+            role,
+            page,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSearching(false);
+      })
+      .finally(() => {
+        if (!cancelled) setSearching(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedQ, role, category, initialGuides, initialPage, initialPages, initialTotal, initialRole]);
 
   return (
     <div className="space-y-8">
@@ -141,44 +164,55 @@ export function GuideHomeClient({
 
       {searching && <p className="text-sm text-slate-500">Searching…</p>}
 
-      {!searching && guides.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-slate-200 p-10 text-center">
-          <p className="font-display text-lg text-slate-800">No guides matched</p>
-          <p className="text-sm text-slate-500 mt-2">Try another phrase, or browse by role.</p>
-          <Link href="/legal/contact" className="inline-block mt-4 text-sm text-brand-700 hover:underline">
-            Still need help? Contact support
-          </Link>
+      {!searching && guides.length === 0 ? (
+        total > 0 ? (
+          <p className="text-sm text-slate-500">No guides on this page.</p>
+        ) : debouncedQ || role !== "ALL" || category !== "ALL" ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 p-10 text-center">
+            <p className="font-display text-lg text-slate-800">No guides matched</p>
+            <p className="text-sm text-slate-500 mt-2">Try another phrase, or browse by role.</p>
+            <Link href="/legal/contact" className="inline-block mt-4 text-sm text-brand-700 hover:underline">
+              Still need help? Contact support
+            </Link>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">No guides in this directory yet.</p>
+        )
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {guides.map((g) => (
+            <GuideCard key={g.slug} guide={g} />
+          ))}
         </div>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {guides.map((g) => (
-          <GuideCard key={g.slug} guide={g} />
-        ))}
-      </div>
-
-      {pageCount > 1 && (
+      {pages > 1 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
-            Page {page} of {pageCount}
-            {!browsing ? ` · ${total} results` : ` · ${initialGuides.length} guides`}
+            Page {page} of {pages}
           </p>
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page <= 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
               Previous
             </Button>
             <Button
               type="button"
               size="sm"
               variant="outline"
-              disabled={page >= pageCount}
-              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= pages}
+              onClick={() => setPage((current) => current + 1)}
             >
               Next
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

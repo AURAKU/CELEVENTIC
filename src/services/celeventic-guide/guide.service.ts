@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma, HelpGuide, GuideStep, HelpGuideRole, HelpGuideStatus, HelpGuideCategory, HelpGuideReviewStatus } from "@prisma/client";
-import { ADMIN_TABLE_LIMIT, MAX_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, PUBLIC_GRID_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { CELEVENTIC_GUIDE_CATALOG, getCatalogBySlug } from "@/lib/celeventic-guide/catalog";
 import {
   parseJsonStringArray,
@@ -11,7 +11,7 @@ import {
 import { isGuidePubliclyVisible, roleFromUserRole } from "@/lib/celeventic-guide/visibility";
 import { searchGuides } from "@/lib/celeventic-guide/search";
 import { resolveRelatedGuides } from "@/lib/celeventic-guide/related";
-import type { GuideCatalogEntry, GuideRole } from "@/lib/celeventic-guide/types";
+import type { GuideCatalogEntry, GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 import { isGuideMarkedNew } from "@/lib/celeventic-guide/guide-new";
 import { retainGuideVersion } from "@/services/celeventic-guide/versioning.service";
 import { resolveGuidePlayback } from "@/lib/celeventic-guide/media";
@@ -37,7 +37,19 @@ export async function promoteScheduledGuides() {
   return due.length;
 }
 
-function mapDbToSearchShape(g: HelpGuide): GuideCatalogEntry {
+function mapDbToSearchShape(g: {
+  slug: string;
+  title: string;
+  summary: string;
+  synonyms: string;
+  category: string;
+  role: string;
+  featured: boolean;
+  adminOnly: boolean;
+  status: string;
+  relatedSlugs: string;
+  sortOrder: number;
+}): GuideCatalogEntry {
   return {
     slug: g.slug,
     title: g.title,
@@ -84,6 +96,30 @@ function publicCardFromCatalog(entry: GuideCatalogEntry): PublicGuideCard {
     posterUrl: entry.posterUrl ?? null,
     hasVideo: !!(entry.videoUrl || entry.mp4Url || entry.webmUrl || entry.mobileVideoUrl),
     stepCount: entry.steps.length,
+  };
+}
+
+function toPublicGuideCard(row: {
+  slug: string;
+  title: string;
+  summary: string;
+  role: HelpGuideRole;
+  category: HelpGuideCategory;
+  featured: boolean;
+  posterUrl: string | null;
+  videoUrl: string | null;
+  _count: { steps: number };
+}): PublicGuideCard {
+  return {
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary,
+    role: row.role,
+    category: row.category,
+    featured: row.featured,
+    posterUrl: row.posterUrl,
+    hasVideo: !!row.videoUrl,
+    stepCount: row._count.steps,
   };
 }
 
@@ -301,75 +337,150 @@ export async function seedCeleventicGuides(options?: { forceUpdate?: boolean; sl
   return { created, updated, total: CELEVENTIC_GUIDE_CATALOG.length };
 }
 
+function publicGuideWhere(opts?: {
+  role?: GuideRole | null;
+  category?: string | null;
+}): Prisma.HelpGuideWhereInput {
+  return {
+    status: "PUBLISHED",
+    adminOnly: false,
+    ...(opts?.role ? { role: opts.role as HelpGuideRole } : {}),
+    ...(opts?.category ? { category: opts.category as HelpGuideCategory } : {}),
+  };
+}
+
+function pagePublicGuideCards(cards: PublicGuideCard[], page: number) {
+  const total = cards.length;
+  const window = listWindow(page, PUBLIC_GRID_LIMIT, total);
+  return paginatedResult(cards.slice(window.skip, window.skip + window.limit), total, window.page, window.limit);
+}
+
+export async function listPublicGuideCategories(): Promise<GuideCategory[]> {
+  const catalog = CELEVENTIC_GUIDE_CATALOG.filter((entry) =>
+    isGuidePubliclyVisible({
+      status: entry.status ?? "PUBLISHED",
+      adminOnly: !!entry.adminOnly,
+    })
+  ).map((entry) => entry.category);
+  try {
+    const rows = await prisma.helpGuide.findMany({
+      where: { status: "PUBLISHED", adminOnly: false },
+      distinct: ["category"],
+      select: { category: true },
+    });
+    return [...new Set<GuideCategory>([...catalog, ...rows.map((row) => row.category as GuideCategory)])];
+  } catch (error) {
+    console.warn("[celeventic-guide] listPublicGuideCategories falling back to catalog", error);
+    return [...new Set(catalog)];
+  }
+}
+
 export async function listPublicGuides(opts?: {
   role?: GuideRole | null;
   category?: string | null;
   q?: string | null;
   viewerRole?: string | null;
+  page?: number;
 }) {
+  const page = opts?.page ?? 1;
   try {
-    const rows = await prisma.helpGuide.findMany({
-      where: {
-        status: "PUBLISHED",
-        adminOnly: false,
-        ...(opts?.role ? { role: opts.role as HelpGuideRole } : {}),
-        ...(opts?.category ? { category: opts.category as HelpGuideCategory } : {}),
-      },
-      include: { steps: { select: { id: true }, orderBy: { sortOrder: "asc" } } },
-      orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { title: "asc" }],
-    });
+    if (opts?.q?.trim()) return searchPublicGuidePage({ ...opts, page });
 
-    const preferred = opts?.role ?? roleFromUserRole(opts?.viewerRole ?? null);
+    const where = publicGuideWhere(opts);
+    const preferredRole = opts?.role ?? roleFromUserRole(opts?.viewerRole ?? null);
+    const rankPreferred = Boolean(preferredRole && preferredRole !== "ADMIN" && !opts?.role);
+    const catalogCards = listCatalogPublicGuides({ ...opts, q: null });
+    const catalogSlugs = [...new Set(catalogCards.map((card) => card.slug))];
 
-    if (opts?.q?.trim()) {
-      const hits = searchGuides(opts.q, {
-        role: preferred,
-        catalog: rows.map(mapDbToSearchShape),
+    let preferredDb = 0;
+    let dbTotal = 0;
+    if (rankPreferred && preferredRole) {
+      preferredDb = await prisma.helpGuide.count({
+        where: { ...where, role: preferredRole as HelpGuideRole },
       });
-      const bySlug = new Map(rows.map((r) => [r.slug, r]));
-      const cards = hits
-        .map((h) => bySlug.get(h.slug))
-        .filter(Boolean)
-        .map((g) => ({
-          slug: g!.slug,
-          title: g!.title,
-          summary: g!.summary,
-          role: g!.role,
-          category: g!.category,
-          featured: g!.featured,
-          posterUrl: g!.posterUrl,
-          hasVideo: !!g!.videoUrl,
-          stepCount: g!.steps.length,
-        }));
-      return appendCatalogGuidesMissingFromList(cards, opts);
+      const otherDb = await prisma.helpGuide.count({
+        where: { ...where, role: { not: preferredRole as HelpGuideRole } },
+      });
+      dbTotal = preferredDb + otherDb;
+    } else {
+      dbTotal = await prisma.helpGuide.count({ where });
+    }
+    const catalogInDb = catalogSlugs.length
+      ? await prisma.helpGuide.count({ where: { ...where, slug: { in: catalogSlugs } } })
+      : 0;
+    const extraCount = Math.max(0, catalogSlugs.length - catalogInDb);
+    const total = dbTotal + extraCount;
+    const window = listWindow(page, PUBLIC_GRID_LIMIT, total);
+    const orderBy: Prisma.HelpGuideOrderByWithRelationInput[] = [
+      { featured: "desc" },
+      { sortOrder: "asc" },
+      { title: "asc" },
+      { id: "asc" },
+    ];
+    const publicGuideCardSelect = {
+      slug: true,
+      title: true,
+      summary: true,
+      role: true,
+      category: true,
+      featured: true,
+      posterUrl: true,
+      videoUrl: true,
+      _count: { select: { steps: true } },
+    } satisfies Prisma.HelpGuideSelect;
+
+    let rows: Prisma.HelpGuideGetPayload<{ select: typeof publicGuideCardSelect }>[] = [];
+    if (window.skip < dbTotal) {
+      if (!rankPreferred || !preferredRole) {
+        rows = await prisma.helpGuide.findMany({
+          where,
+          orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { title: "asc" }, { id: "asc" }],
+          skip: window.skip,
+          take: window.limit,
+          select: publicGuideCardSelect,
+        });
+      } else {
+        let need = Math.min(window.limit, dbTotal - window.skip);
+        if (window.skip < preferredDb) {
+          const preferredRows = await prisma.helpGuide.findMany({
+            where: { ...where, role: preferredRole as HelpGuideRole },
+            orderBy,
+            skip: window.skip,
+            take: Math.min(need, preferredDb - window.skip),
+            select: publicGuideCardSelect,
+          });
+          rows.push(...preferredRows);
+          need -= preferredRows.length;
+        }
+        if (need > 0) {
+          const otherRows = await prisma.helpGuide.findMany({
+            where: { ...where, role: { not: preferredRole as HelpGuideRole } },
+            orderBy,
+            skip: Math.max(0, window.skip - preferredDb),
+            take: need,
+            select: publicGuideCardSelect,
+          });
+          rows.push(...otherRows);
+        }
+      }
     }
 
-    let sorted = rows;
-    if (preferred && preferred !== "ADMIN") {
-      sorted = [...rows].sort((a, b) => {
-        const ar = a.role === preferred ? 0 : 1;
-        const br = b.role === preferred ? 0 : 1;
-        if (ar !== br) return ar - br;
-        if (a.featured !== b.featured) return a.featured ? -1 : 1;
-        return a.sortOrder - b.sortOrder;
+    let items = rows.map(toPublicGuideCard);
+    if (items.length < window.limit && extraCount > 0 && catalogSlugs.length > 0) {
+      const known = await prisma.helpGuide.findMany({
+        where: { ...where, slug: { in: catalogSlugs } },
+        select: { slug: true },
       });
+      const knownSlugs = new Set(known.map((row) => row.slug));
+      const extras = catalogCards.filter((card) => !knownSlugs.has(card.slug));
+      const extraSkip = Math.max(0, window.skip - dbTotal);
+      const need = window.limit - items.length;
+      items = items.concat(extras.slice(extraSkip, extraSkip + need));
     }
-
-    const cards = sorted.map((g) => ({
-      slug: g.slug,
-      title: g.title,
-      summary: g.summary,
-      role: g.role,
-      category: g.category,
-      featured: g.featured,
-      posterUrl: g.posterUrl,
-      hasVideo: !!g.videoUrl,
-      stepCount: g.steps.length,
-    }));
-    return appendCatalogGuidesMissingFromList(cards, opts);
+    return paginatedResult(items, total, window.page, window.limit);
   } catch (error) {
     console.warn("[celeventic-guide] listPublicGuides falling back to catalog", error);
-    return listCatalogPublicGuides(opts);
+    return pagePublicGuideCards(listCatalogPublicGuides(opts), page);
   }
 }
 
@@ -396,6 +507,50 @@ export async function getPublicGuideBySlug(slug: string, opts?: { viewerIsAdmin?
     console.warn("[celeventic-guide] getPublicGuideBySlug falling back to catalog", error);
     return catalogGuideBySlug(slug, opts);
   }
+}
+
+async function searchPublicGuidePage(opts: {
+  role?: GuideRole | null;
+  category?: string | null;
+  q?: string | null;
+  viewerRole?: string | null;
+  page?: number;
+}) {
+  const page = opts.page ?? 1;
+  const where = publicGuideWhere(opts);
+  const rows = await prisma.helpGuide.findMany({
+    where,
+    select: {
+      slug: true,
+      title: true,
+      summary: true,
+      synonyms: true,
+      category: true,
+      role: true,
+      featured: true,
+      adminOnly: true,
+      status: true,
+      relatedSlugs: true,
+      sortOrder: true,
+      posterUrl: true,
+      videoUrl: true,
+      _count: { select: { steps: true } },
+    },
+  });
+  const preferred = opts.role ?? roleFromUserRole(opts.viewerRole ?? null);
+  const hits = searchGuides(opts.q ?? "", {
+    role: preferred,
+    catalog: rows.map((row) => mapDbToSearchShape(row)),
+  });
+  const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  const cards = hits
+    .map((hit) => bySlug.get(hit.slug))
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .map((row) => toPublicGuideCard(row));
+  const merged = appendCatalogGuidesMissingFromList(cards, opts);
+  const total = merged.length;
+  const window = listWindow(page, PUBLIC_GRID_LIMIT, total);
+  return paginatedResult(merged.slice(window.skip, window.skip + window.limit), total, window.page, window.limit);
 }
 
 export async function getRelatedPublicGuides(guide: HelpGuide, limit = 4) {

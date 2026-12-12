@@ -1,6 +1,7 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
+import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import {
   seedCeleventicGuides,
   listPublicGuides,
@@ -20,8 +21,9 @@ describe("celeventic-guide service CRUD + visibility", () => {
 
   it("seeds published guides and hides admin-only from public list", async () => {
     const publicGuides = await listPublicGuides();
-    assert.ok(publicGuides.length >= 30);
-    assert.ok(publicGuides.every((g) => g.slug !== "admin-guide-manager"));
+    assert.ok(publicGuides.total >= 30);
+    assert.equal(publicGuides.limit, PUBLIC_GRID_LIMIT);
+    assert.ok(publicGuides.items.every((g) => g.slug !== "admin-guide-manager"));
     const admin = await prisma.helpGuide.findUnique({ where: { slug: "admin-guide-manager" } });
     assert.ok(admin);
     assert.equal(admin!.adminOnly, true);
@@ -60,6 +62,8 @@ describe("celeventic-guide service CRUD + visibility", () => {
 
   it("search prefers organizer role ordering", async () => {
     const hits = await listPublicGuides({ q: "guest", viewerRole: "ORGANIZER" });
-    assert.ok(hits.length > 0);
+    assert.ok(hits.total > 0);
+    assert.ok(hits.items.length > 0);
+    assert.ok(hits.items.length <= hits.limit);
   });
 });

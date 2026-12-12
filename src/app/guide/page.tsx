@@ -19,12 +19,17 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function GuideHomePage() {
+export default async function GuideHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
   return (
     <>
       <HeaderShell />
       <main>
-        <CeleventicGuideHome />
+        <CeleventicGuideHome page={page} />
       </main>
       <Footer />
     </>
