@@ -75,6 +75,9 @@ type Detail = {
       createdAt: string;
     }[];
     activeDevice: { id: string; status: string; nfcUrl: string } | null;
+    deviceTotal?: number;
+    devicePage?: number;
+    devicePages?: number;
   };
   profile: {
     displayName: string;
@@ -109,15 +112,20 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
   });
   const [saved, setSaved] = useState<string | null>(null);
   const [paymentPage, setPaymentPage] = useState(1);
+  const [devicePage, setDevicePage] = useState(1);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/celecard/cards/${cardId}?paymentPage=${paymentPage}`);
+    const res = await fetch(
+      `/api/admin/celecard/cards/${cardId}?paymentPage=${paymentPage}&devicePage=${devicePage}`
+    );
     const payload = await res.json().catch(() => ({}));
     if (payload.success) {
       const next = payload.data as Detail;
       setData(next);
       const returnedPage = Number(next.paymentPage ?? paymentPage);
       setPaymentPage((current) => (current === returnedPage ? current : returnedPage));
+      const returnedDevicePage = Number(next.nfc?.devicePage ?? devicePage);
+      setDevicePage((current) => (current === returnedDevicePage ? current : returnedDevicePage));
       if (next.profile) {
         setProfile({
           displayName: next.profile.displayName || "",
@@ -131,7 +139,7 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
         });
       }
     } else setError(payload.error || "Could not load this card.");
-  }, [cardId, paymentPage]);
+  }, [cardId, paymentPage, devicePage]);
 
   useEffect(() => {
     void load();
@@ -372,14 +380,40 @@ export function CeleCardCardDetail({ cardId }: { cardId: string }) {
               Encode the NFC URL as an NDEF URL record. Chrome on Android can write from the owner studio. iPhone and desktop copy the link into an NFC writer.
             </p>
             <ul className="space-y-2">
+              {(data.nfc?.deviceTotal ?? 0) === 0 ? <li>No NFC card registered yet.</li> : null}
+              {(data.nfc?.deviceTotal ?? 0) > 0 && !(data.nfc?.devices ?? []).length ? (
+                <li>No NFC cards on this page.</li>
+              ) : null}
               {(data.nfc?.devices ?? []).map((device) => (
                 <li key={device.id} className="rounded-xl border border-slate-200 px-3 py-2">
                   <p>{device.name} · {device.status} · {device.tapCount} taps</p>
                   <p className="break-all font-mono text-[11px] text-slate-500">{device.nfcUrl}</p>
                 </li>
               ))}
-              {!data.nfc?.devices?.length ? <li>No NFC card registered yet.</li> : null}
             </ul>
+            {(data.nfc?.devicePages ?? 1) > 1 ? (
+              <p className="flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                  Page {data.nfc?.devicePage ?? devicePage} of {data.nfc?.devicePages}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold disabled:opacity-40"
+                  disabled={(data.nfc?.devicePage ?? devicePage) <= 1 || busy}
+                  onClick={() => setDevicePage((page) => Math.max(1, page - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="font-semibold disabled:opacity-40"
+                  disabled={(data.nfc?.devicePage ?? devicePage) >= (data.nfc?.devicePages ?? 1) || busy}
+                  onClick={() => setDevicePage((page) => page + 1)}
+                >
+                  Next
+                </button>
+              </p>
+            ) : null}
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for lost, replace, or revoke (required)" />
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy} variant="outline" onClick={() => act("nfc_register")}>Register NFC</Button>

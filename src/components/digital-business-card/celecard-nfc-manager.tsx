@@ -26,6 +26,9 @@ type Desk = {
   card: { id: string; displayName: string; nfcEnabled: boolean; slug: string };
   devices: DeviceRow[];
   activeDevice: DeviceRow | null;
+  deviceTotal?: number;
+  devicePage?: number;
+  devicePages?: number;
 };
 
 function statusLabel(status: NfcDeviceStatus) {
@@ -54,8 +57,8 @@ export function CeleCardNfcManager() {
   const [error, setError] = useState<string | null>(null);
   const nfc = useMemo(() => detectNfcWriteSupport(), []);
 
-  const loadDesk = useCallback(async (id: string) => {
-    const res = await fetch(`/api/digital-business-cards/${id}/nfc`);
+  const loadDesk = useCallback(async (id: string, devicePage = 1) => {
+    const res = await fetch(`/api/digital-business-cards/${id}/nfc?page=${devicePage}`);
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || "Could not load NFC cards.");
     setDesk(json.data as Desk);
@@ -254,9 +257,12 @@ export function CeleCardNfcManager() {
         </div>
       ) : null}
 
-      {desk && desk.devices.length > 1 ? (
+      {desk && (desk.deviceTotal ?? desk.devices.length) > 1 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-sm font-semibold text-slate-900">Earlier cards</p>
+          {desk.devices.filter((device) => device.id !== active?.id).length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">No earlier cards on this page.</p>
+          ) : null}
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
             {desk.devices
               .filter((device) => device.id !== active?.id)
@@ -277,6 +283,29 @@ export function CeleCardNfcManager() {
                 </li>
               ))}
           </ul>
+          {(desk.devicePages ?? 1) > 1 ? (
+            <p className="mt-3 flex items-center gap-3 text-xs text-slate-500">
+              <span>
+                Page {desk.devicePage ?? 1} of {desk.devicePages}
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                disabled={(desk.devicePage ?? 1) <= 1 || busy !== null}
+                onClick={() => void loadDesk(cardId, (desk.devicePage ?? 1) - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                disabled={(desk.devicePage ?? 1) >= (desk.devicePages ?? 1) || busy !== null}
+                onClick={() => void loadDesk(cardId, (desk.devicePage ?? 1) + 1)}
+              >
+                Next
+              </button>
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

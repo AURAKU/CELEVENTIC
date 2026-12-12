@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { clampPage, parsePaginationInput } from "@/lib/pagination";
+import { parsePaginationInput } from "@/lib/pagination";
 import { sha256Hex } from "@/lib/crypto/sha256-hex";
 import { resolveCeleYouPublicShare } from "@/lib/digital-business-card/access";
 import { getCeleCardLifecyclePolicy } from "@/services/digital-business-card/lifecycle-policy.service";
@@ -164,17 +166,52 @@ export async function resolveNfcDeviceTap(
   return { outcome };
 }
 
+export const CELECARD_NFC_DEVICE_PAGE_SIZE = 20;
+
+/** Page window for NFC cards on one CeleYou. An empty desk stays on page 1. */
+export function nfcDeviceListWindow(page: number, limit: number, total: number) {
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const pages = count === 0 ? 1 : Math.ceil(count / limit);
+  const current = Math.min(clampPage(page), pages);
+  return { page: current, pages, skip: (current - 1) * limit, limit };
+}
+
+async function findCurrentNfcDevice(cardId: string) {
+  const active = await prisma.smartCardNfcDevice.findFirst({
+    where: { cardId, status: "ACTIVE" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (active) return active;
+  const paused = await prisma.smartCardNfcDevice.findFirst({
+    where: { cardId, status: "DISABLED" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (paused) return paused;
+  return prisma.smartCardNfcDevice.findFirst({
+    where: { cardId, status: "LOST" },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function listNfcDevicesForCard(
   card: { id: string; displayName: string; nfcEnabled: boolean; slug: string; publicToken: string },
-  origin?: string
+  origin?: string,
+  input?: { page?: number | string | null; limit?: number | string | null }
 ) {
   await ensureDefaultNfcDevice(card);
-  const devices = await prisma.smartCardNfcDevice.findMany({
-    where: { cardId: card.id },
-    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+  const requested = parsePaginationInput(input, { limit: CELECARD_NFC_DEVICE_PAGE_SIZE });
+  const where = { cardId: card.id };
+  const [total, current] = await Promise.all([
+    prisma.smartCardNfcDevice.count({ where }),
+    findCurrentNfcDevice(card.id),
+  ]);
+  const window = nfcDeviceListWindow(requested.page, requested.limit, total);
+  const pageRows = await prisma.smartCardNfcDevice.findMany({
+    where,
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
   });
-  const mapped = devices.map((device) => toOwnerDevice(device, origin));
-  const current = pickCurrentNfcDevice(mapped);
   return {
     card: {
       id: card.id,
@@ -182,15 +219,24 @@ export async function listNfcDevicesForCard(
       nfcEnabled: card.nfcEnabled,
       slug: card.slug,
     },
-    devices: mapped,
-    activeDevice: current,
+    devices: pageRows.map((device) => toOwnerDevice(device, origin)),
+    activeDevice: current ? toOwnerDevice(current, origin) : null,
+    deviceTotal: total,
+    devicePage: window.page,
+    devicePages: window.pages,
+    deviceLimit: window.limit,
   };
 }
 
-export async function listNfcDevicesForUser(userId: string, cardId: string, origin?: string) {
+export async function listNfcDevicesForUser(
+  userId: string,
+  cardId: string,
+  origin?: string,
+  input?: { page?: number | string | null; limit?: number | string | null }
+) {
   const card = await getDigitalCardForUser(userId, cardId);
   if (!card) return null;
-  return listNfcDevicesForCard(card, origin);
+  return listNfcDevicesForCard(card, origin, input);
 }
 
 function lifecycleKindForNfcAction(action: NfcAdminDeviceAction) {

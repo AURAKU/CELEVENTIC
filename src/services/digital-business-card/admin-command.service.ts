@@ -1017,7 +1017,11 @@ export async function applyCeleCardAdminAction(
   throw new CeleCardAdminError("Unknown action.", 400);
 }
 
-export async function getCeleCardAdminDetail(cardId: string, paymentPage?: number | string | null) {
+export async function getCeleCardAdminDetail(
+  cardId: string,
+  paymentPage?: number | string | null,
+  devicePage?: number | string | null
+) {
   const card = await prisma.digitalBusinessCard.findUnique({
     where: { id: cardId },
     include: {
@@ -1102,7 +1106,7 @@ export async function getCeleCardAdminDetail(cardId: string, paymentPage?: numbe
       qrSvgSrc: celeYouPrintQrSvgSrc(celeCardStableQrUrl(card.publicToken, origin)),
       cardImageSrc: digitalCardExportImagePath(card.slug),
     },
-    nfc: await listNfcDevicesForCard(card, origin),
+    nfc: await listNfcDevicesForCard(card, origin, { page: devicePage }),
     profile: {
       displayName: card.displayName,
       title: card.title,
