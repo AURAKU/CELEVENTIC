@@ -15,8 +15,14 @@ No deployment is authorized.
 
 Redeploy the previous known production build. Restore the database only from the backup taken in step 3, and only if a migration in the release is not backward compatible. Do not run `prisma db push` against production to "fix" a rollback.
 
-## This shell
+## Redis
 
-`git fetch` to `git@github.com:AURAKU/CELEVENTIC.git` fails with `Permission denied (publickey)`. Do not generate a new key here. The founder terminal is the push path.
+`REDIS_URL` is optional for cache reads. The client uses a lazy connection and does not queue commands while offline. Cache misses fall through to the database.
 
-Current recovery artifact: `artifacts/git-recovery/integration-post-hetzner-migration.bundle` through `f16ad02c`.
+High-risk rate limits fail closed in production when Redis is absent or the command errors. Standard limits fall back to memory in that process. A deployment that serves login, retrieval, or payment routes needs Redis reachable before traffic, and a rollback does not require deleting Redis keys. Those keys expire on their own.
+
+Confirm readiness with `PING` against the configured host. A `PONG` is not a deployment.
+
+## Recovery bundle
+
+Local commits that are not yet on the remote are in `artifacts/git-recovery/integration-post-hetzner-migration.bundle`. Push that range from the terminal where the GitHub key is loaded. Do not force-push.
