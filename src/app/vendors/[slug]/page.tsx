@@ -15,6 +15,14 @@ export default async function VendorProfilePage({ params }: { params: Promise<{ 
       priceMin: Number(r.priceMin),
       priceMax: r.priceMax ? Number(r.priceMax) : null,
     })),
+    services: vendor.services?.map((service) => ({
+      id: service.id,
+      name: service.name,
+      description: service.description,
+      priceFrom: Number(service.priceFrom),
+      priceTo: service.priceTo == null ? null : Number(service.priceTo),
+      currency: service.currency,
+    })),
   };
 
   return <VendorProfileClient vendor={profile as Parameters<typeof VendorProfileClient>[0]["vendor"]} />;

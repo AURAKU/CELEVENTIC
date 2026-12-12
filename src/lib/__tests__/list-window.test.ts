@@ -88,4 +88,47 @@ describe("marketplace list window", () => {
     assert.match(list, /isActive: true/);
     assert.equal(source.includes("rateCards: { where: { isActive: true }, orderBy: { sortOrder: \"asc\" } }"), false);
   });
+
+  it("counts active services and published event references before choosing the page", () => {
+    const source = readFileSync(
+      new URL("../../services/vendor-os/vendor-profile.service.ts", import.meta.url),
+      "utf8"
+    );
+    const client = readFileSync(
+      new URL("../../app/vendors/[slug]/vendor-profile-client.tsx", import.meta.url),
+      "utf8"
+    );
+    const services = source.slice(
+      source.indexOf("async listActiveServices"),
+      source.indexOf("async listPublishedEventReferences")
+    );
+    const events = source.slice(
+      source.indexOf("async listPublishedEventReferences"),
+      source.indexOf("async getBySlug")
+    );
+    const lookup = source.slice(source.indexOf("async getBySlug"), source.indexOf("async getByUserId"));
+    const serviceCount = services.indexOf("vendorService.count");
+    const serviceWindow = services.indexOf("listWindow");
+    const eventCount = events.indexOf("vendorEventReference.count");
+    const eventWindow = events.indexOf("listWindow");
+    assert.ok(serviceCount >= 0 && serviceWindow > serviceCount);
+    assert.match(services, /isActive: true/);
+    assert.match(services, /window\.skip/);
+    assert.match(services, /take: window\.limit/);
+    assert.ok(eventCount >= 0 && eventWindow > eventCount);
+    assert.match(events, /isPublished: true/);
+    assert.match(events, /window\.skip/);
+    assert.match(events, /take: window\.limit/);
+    assert.match(lookup, /listActiveServices/);
+    assert.match(lookup, /listPublishedEventReferences/);
+    assert.equal(lookup.includes("services: { where: { isActive: true } }"), false);
+    assert.equal(
+      lookup.includes("eventReferences: { where: { isPublished: true }, orderBy: { sortOrder: \"asc\" } }"),
+      false
+    );
+    assert.match(client, /No services on this page\./);
+    assert.match(client, /No events on this page\./);
+    assert.match(client, /setServicePage\(Number\(data\.page/);
+    assert.match(client, /setEventPage\(Number\(data\.page/);
+  });
 });
