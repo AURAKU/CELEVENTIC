@@ -25,6 +25,8 @@ export interface TicketCommandCenterInput {
   issuedAdmissions: number;
   activeReservations: number;
   checkedInGuests: number;
+  /** Whole-event inventory when classPerformance is only the current page. */
+  remainingInventory?: number | null;
   classPerformance: TicketClassPerformance[];
   salesOverTime: { day: string; amount: number; orders: number }[];
   gateActivity: { gate: string; scans: number }[];
@@ -33,10 +35,24 @@ export interface TicketCommandCenterInput {
   issuedAdmissionsComplete: boolean;
 }
 
+/** Remaining seats across every class. An unlimited class keeps the total open. */
+export function remainingTicketInventory(
+  groups: { maxQuantity: number | null; soldCount: number; count: number }[]
+): number | null {
+  if (groups.some((row) => row.maxQuantity == null)) return null;
+  return groups.reduce(
+    (sum, row) => sum + Math.max(0, (row.maxQuantity ?? 0) - row.soldCount) * Math.max(0, row.count),
+    0
+  );
+}
+
 export function buildTicketCommandCenter(input: TicketCommandCenterInput) {
-  const remainingInventory = input.classPerformance.some((row) => row.capacity == null)
-    ? null
-    : input.classPerformance.reduce((sum, row) => sum + (row.remaining ?? 0), 0);
+  const remainingInventory =
+    input.remainingInventory !== undefined
+      ? input.remainingInventory
+      : input.classPerformance.some((row) => row.capacity == null)
+        ? null
+        : input.classPerformance.reduce((sum, row) => sum + (row.remaining ?? 0), 0);
   const attendanceRate =
     input.issuedAdmissions > 0 ? input.checkedInGuests / input.issuedAdmissions : null;
 

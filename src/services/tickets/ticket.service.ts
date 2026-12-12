@@ -1,6 +1,6 @@
 import { Prisma, type TicketStatus, type TicketType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { paginatedResult } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { decimalToMinorUnits, minorToDecimalString } from "@/lib/gifts/money";
 import {
   applyPromoDiscountMinor,
@@ -24,7 +24,7 @@ import {
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy, transfersAllowed } from "@/lib/tickets/commercial-campaign";
-import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, salesChannelsFromOrders } from "@/lib/tickets/command-center";
+import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, remainingTicketInventory, salesChannelsFromOrders } from "@/lib/tickets/command-center";
 import {
   admissionProgressForOrders,
   assertUnusedIssuedCredentials,
@@ -271,9 +271,20 @@ export class TicketService {
     );
   }
 
-  async getEventStats(eventId: string) {
-    const [tickets, orders, paidOrders, pendingOrders, cancelledOrders, expiredOrders, revenue, refunded, eventPackage] = await Promise.all([
-      prisma.ticket.findMany({ where: { eventId, status: { not: "CANCELLED" } } }),
+  async getEventStats(eventId: string, page = 1, limit = ADMIN_TABLE_LIMIT) {
+    const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit) || ADMIN_TABLE_LIMIT));
+    const ticketWhere = { eventId, status: { not: "CANCELLED" as const } };
+    const [ticketTotal, ticketSums, capacityGroups, orders, paidOrders, pendingOrders, cancelledOrders, expiredOrders, revenue, refunded, eventPackage] = await Promise.all([
+      prisma.ticket.count({ where: ticketWhere }),
+      prisma.ticket.aggregate({
+        where: ticketWhere,
+        _sum: { soldCount: true, maxQuantity: true },
+      }),
+      prisma.ticket.groupBy({
+        by: ["maxQuantity", "soldCount"],
+        where: ticketWhere,
+        _count: { _all: true },
+      }),
       prisma.ticketOrder.count({ where: { eventId } }),
       prisma.ticketOrder.count({ where: { eventId, status: "PAID" } }),
       prisma.ticketOrder.count({ where: { eventId, status: "PENDING" } }),
@@ -293,14 +304,36 @@ export class TicketService {
       }),
     ]);
 
-    const totalCapacity = tickets.reduce((sum, t) => sum + (t.maxQuantity ?? 0), 0);
-    const totalSold = tickets.reduce((sum, t) => sum + t.soldCount, 0);
+    const totalCapacity = Number(ticketSums._sum.maxQuantity ?? 0);
+    const totalSold = Number(ticketSums._sum.soldCount ?? 0);
+    const remainingInventory = remainingTicketInventory(
+      capacityGroups.map((row) => ({
+        maxQuantity: row.maxQuantity,
+        soldCount: row.soldCount,
+        count: row._count?._all ?? 0,
+      }))
+    );
+    const window = listWindow(page, safeLimit, ticketTotal);
     const grossSales = Number(revenue._sum.totalAmount ?? 0);
     const refundedSales = Number(refunded._sum.totalAmount ?? 0);
     const now = new Date();
     const ttlMs = ticketReservationTtlMs();
-    const [paidRows, pendingRows, collections, refundReviews, credentialLogs, admittedScans, gateGroups] =
+    const [classRows, paidRows, pendingRows, collections, refundReviews, credentialLogs, admittedScans, gateGroups] =
       await Promise.all([
+        prisma.ticket.findMany({
+          where: ticketWhere,
+          orderBy: [{ name: "asc" }, { id: "asc" }],
+          skip: window.skip,
+          take: window.limit,
+          select: {
+            id: true,
+            name: true,
+            offerClass: true,
+            soldCount: true,
+            maxQuantity: true,
+            price: true,
+          },
+        }),
         prisma.ticketOrder.findMany({
           where: { eventId, status: "PAID" },
           select: {
@@ -366,6 +399,15 @@ export class TicketService {
     const activeReservations = pendingRows.filter(
       (row) => !isPendingReservationExpired(row.createdAt, now, ttlMs)
     ).length;
+    const classItems = classRows.map((ticket) => ({
+      id: ticket.id,
+      name: ticket.name,
+      offerClass: ticket.offerClass,
+      soldCount: ticket.soldCount,
+      maxQuantity: ticket.maxQuantity,
+      price: Number(ticket.price),
+    }));
+    const salesByClass = paginatedResult(classItems, ticketTotal, window.page, window.limit);
     const commandCenter = buildTicketCommandCenter({
       grossSales,
       refundedSales,
@@ -379,7 +421,8 @@ export class TicketService {
       issuedAdmissions,
       activeReservations,
       checkedInGuests: admittedScans.filter((row) => row.qrCodeId).length,
-      classPerformance: tickets.map((ticket) => ({
+      remainingInventory,
+      classPerformance: classItems.map((ticket) => ({
         name: ticket.name,
         offerClass: ticket.offerClass,
         sold: ticket.soldCount,
@@ -394,7 +437,7 @@ export class TicketService {
     });
 
     return {
-      ticketTypes: tickets.length,
+      ticketTypes: ticketTotal,
       totalOrders: orders,
       paidOrders,
       pendingOrders,
@@ -409,13 +452,8 @@ export class TicketService {
       issuanceAllowance: eventPackage?.package?.ticketLimit ?? null,
       fees: null,
       commandCenter,
-      tickets: tickets.map((t) => ({
-        id: t.id,
-        name: t.name,
-        soldCount: t.soldCount,
-        maxQuantity: t.maxQuantity,
-        price: Number(t.price),
-      })),
+      salesByClass,
+      tickets: salesByClass.items,
     };
   }
 

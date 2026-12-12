@@ -96,6 +96,13 @@ interface TicketStats {
     classPerformance?: { name: string; offerClass: string; sold: number; remaining: number | null }[];
     salesOverTime?: { day: string; amount: number; orders: number }[];
   };
+  salesByClass?: {
+    items: { id: string; name: string; offerClass?: string; soldCount: number; maxQuantity: number | null; price: number }[];
+    page: number;
+    pages: number;
+    total: number;
+    limit: number;
+  };
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
 
@@ -113,6 +120,7 @@ export function TicketingStudioClient() {
   const { t } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const { page: ordersPage, setPage: setOrdersPage, appendToParams: ordersPageParams } = usePagination(ADMIN_TABLE_LIMIT);
+  const { page: classPage, setPage: setClassPage, appendToParams: classPageParams } = usePagination(ADMIN_TABLE_LIMIT);
   const [tickets, setTickets] = useState<TicketItem[]>([]);
   const [orders, setOrders] = useState<TicketOrder[]>([]);
   const [ordersTotal, setOrdersTotal] = useState(0);
@@ -175,10 +183,11 @@ export function TicketingStudioClient() {
     setError("");
     try {
       const orderParams = ordersPageParams(new URLSearchParams({ eventId }));
+      const statsParams = classPageParams(new URLSearchParams({ eventId }));
       const [tRes, oRes, sRes, pRes] = await Promise.all([
         fetch(`/api/tickets?eventId=${eventId}`),
         fetch(`/api/tickets/orders?${orderParams}`),
-        fetch(`/api/tickets/stats?eventId=${eventId}`),
+        fetch(`/api/tickets/stats?${statsParams}`),
         fetch(`/api/tickets/promos?eventId=${eventId}`),
       ]);
       const [tData, oData, sData, pData] = await Promise.all([
@@ -193,14 +202,18 @@ export function TicketingStudioClient() {
         setOrdersTotal(oData.data.total ?? 0);
         setOrdersPages(oData.data.pages ?? 1);
       }
-      if (sRes.ok) setStats(sData.data);
+      if (sRes.ok) {
+        setStats(sData.data);
+        const returned = Number(sData.data?.salesByClass?.page);
+        if (Number.isFinite(returned) && returned !== classPage) setClassPage(returned);
+      }
       if (pRes.ok) setPromos(pData.data);
     } catch {
       setError(t("ecosystem.tickets_load_error"));
     } finally {
       setLoading(false);
     }
-  }, [eventId, ordersPageParams]);
+  }, [classPage, classPageParams, eventId, ordersPageParams, setClassPage, t]);
 
   useEffect(() => {
     if (eventId) void loadAll();
@@ -875,16 +888,15 @@ export function TicketingStudioClient() {
               <Card>
                 <CardHeader><CardTitle className="text-base">Sales breakdown</CardTitle></CardHeader>
                 <CardContent>
-                  {stats?.tickets.length ? (
+                  {stats?.salesByClass && stats.salesByClass.total > 0 && stats.salesByClass.items.length > 0 ? (
                     <div className="space-y-4">
-                      {stats.tickets.map((t, index) => {
-                        const pct = t.maxQuantity ? Math.round((t.soldCount / t.maxQuantity) * 100) : null;
-                        const offerClass = stats.commandCenter?.classPerformance?.[index]?.offerClass;
+                      {stats.salesByClass.items.map((ticket) => {
+                        const pct = ticket.maxQuantity ? Math.round((ticket.soldCount / ticket.maxQuantity) * 100) : null;
                         return (
-                          <div key={t.id}>
+                          <div key={ticket.id}>
                             <div className="flex justify-between text-sm mb-1">
-                              <span className="font-medium">{t.name}{offerClass ? ` · ${offerClass}` : ""}</span>
-                              <span className="text-slate-500">{t.soldCount}{t.maxQuantity ? ` / ${t.maxQuantity}` : ""} · {formatCurrency(t.price)}</span>
+                              <span className="font-medium">{ticket.name}{ticket.offerClass ? ` · ${ticket.offerClass}` : ""}</span>
+                              <span className="text-slate-500">{ticket.soldCount}{ticket.maxQuantity ? ` / ${ticket.maxQuantity}` : ""} · {formatCurrency(ticket.price)}</span>
                             </div>
                             {pct !== null && (
                               <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -896,8 +908,19 @@ export function TicketingStudioClient() {
                       })}
                     </div>
                   ) : (
-                    <p className="text-slate-500 text-sm">No ticket data yet.</p>
+                    <p className="text-slate-500 text-sm">
+                      {(stats?.salesByClass?.total ?? 0) > 0
+                        ? "No ticket classes on this page."
+                        : "No ticket classes yet."}
+                    </p>
                   )}
+                  <PaginationBar
+                    page={stats?.salesByClass?.page ?? classPage}
+                    pages={stats?.salesByClass?.pages ?? 1}
+                    total={stats?.salesByClass?.total ?? 0}
+                    limit={stats?.salesByClass?.limit ?? ADMIN_TABLE_LIMIT}
+                    onPageChange={setClassPage}
+                  />
                   {stats?.commandCenter?.salesOverTime?.length ? (
                     <div className="mt-6">
                       <p className="text-xs uppercase tracking-wide text-slate-500">Sales by date</p>

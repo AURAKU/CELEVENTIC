@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ticketService } from "@/services/tickets/ticket.service";
 import { verifyEventAccess } from "@/lib/event-access";
+import { parsePaginationFromUrl } from "@/lib/pagination";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -13,7 +14,8 @@ export async function GET(req: Request) {
 
   try {
     await verifyEventAccess(eventId, session.user.id, session.user.role);
-    const stats = await ticketService.getEventStats(eventId);
+    const { page, limit } = parsePaginationFromUrl(req.url);
+    const stats = await ticketService.getEventStats(eventId, page, limit);
     return NextResponse.json({ success: true, data: stats });
   } catch (error) {
     return NextResponse.json(
