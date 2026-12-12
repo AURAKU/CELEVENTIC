@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_LIMIT, MAX_LIMIT, listWindow, paginatedResult, type PaginatedResult } from "@/lib/pagination";
 import { resolveEventAccess } from "@/lib/workspace/event-access";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
 import {
@@ -85,6 +86,13 @@ export type MemoryBookView = {
   media: MemoryBookSnapshotMedia[];
   contributions: Array<MemoryBookSnapshotContribution & { status: string }>;
   history: { cursor: number; length: number } | null;
+};
+
+export type MemoryBookListItem = {
+  publicId: string;
+  title: string;
+  status: BookRow["status"];
+  updatedAt: string;
 };
 
 export type CreateMemoryBookInput = {
@@ -427,6 +435,41 @@ export const memoryBookService = {
       }
     }
     return memoryBookService.getForViewer(createdId, viewer, { view: "draft" });
+  },
+
+  async listForEvent(
+    eventId: string,
+    viewer: MemoryBookViewer,
+    page?: number,
+    limit?: number
+  ): Promise<PaginatedResult<MemoryBookListItem>> {
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, organizerId: true },
+    });
+    if (!event) throw new MemoryBookError("Event not found", { status: 404, code: "EVENT_NOT_FOUND" });
+    await assertCanEdit(event, viewer);
+    const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit ?? DEFAULT_LIMIT) || DEFAULT_LIMIT));
+    const total = await prisma.memoryBook.count({ where: { eventId } });
+    const window = listWindow(page ?? 1, safeLimit, total);
+    const rows = await prisma.memoryBook.findMany({
+      where: { eventId },
+      select: { publicId: true, title: true, status: true, updatedAt: true },
+      orderBy: [{ updatedAt: "desc" }, { publicId: "desc" }],
+      skip: window.skip,
+      take: window.limit,
+    });
+    return paginatedResult(
+      rows.map((row) => ({
+        publicId: row.publicId,
+        title: row.title,
+        status: row.status,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      total,
+      window.page,
+      window.limit
+    );
   },
 
   async checkAccess(

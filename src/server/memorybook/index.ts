@@ -17,7 +17,7 @@ export { arrangeSuppliedMemoryText } from "./celepocket";
 export { assertFuneralEventType } from "./eligibility";
 export { toPublicReaderBook, publicMemoryMediaUrl } from "./public-reader";
 export { memoryBookService } from "./service";
-export type { CreateMemoryBookInput, MemoryBookView } from "./service";
+export type { CreateMemoryBookInput, MemoryBookListItem, MemoryBookView } from "./service";
 export {
   DEFAULT_LANDSCAPE_MM,
   DEFAULT_MEMORY_BOOK_FORMAT,

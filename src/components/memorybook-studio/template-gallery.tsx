@@ -12,53 +12,104 @@ import {
   memorybookDocumentUrl,
   draftStorageKey,
   listMemorybookTemplates,
-  readMemoryBook,
   sortedPages,
   toMemoryBookPayload,
 } from "@/lib/memorybook-templates";
+
+type SavedBook = { publicId: string; title: string; status: string; updatedAt: string };
 
 export function TemplateGallery({ initialEventId }: { initialEventId: string }) {
   const copy = useMemorybookCopy();
   const router = useRouter();
   const [eventId, setEventId] = useState(initialEventId);
   const [busy, setBusy] = useState<string | null>(null);
-  const [existing, setExisting] = useState<Array<{ id: string; title: string; publicId?: string }>>([]);
+  const [books, setBooks] = useState<SavedBook[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [listError, setListError] = useState(false);
+  const [listReady, setListReady] = useState(false);
+  const eventKey = eventId.trim();
 
   useEffect(() => {
-    if (!eventId.trim()) {
-      setExisting([]);
+    setPage(1);
+  }, [eventKey]);
+
+  useEffect(() => {
+    if (!eventKey) {
+      setBooks([]);
+      setPages(1);
+      setTotal(0);
+      setListError(false);
+      setListReady(false);
       return;
     }
     let cancel = false;
-    void fetch(`${MEMORYBOOK_API.collection}?eventId=${encodeURIComponent(eventId.trim())}`)
+    const params = new URLSearchParams({ eventId: eventKey, page: String(page) });
+    void fetch(`${MEMORYBOOK_API.collection}?${params}`)
       .then(async (response) => {
-        if (!response.ok) return [];
-        const json = (await response.json()) as { books?: unknown; data?: unknown };
-        const list = Array.isArray(json.books) ? json.books : Array.isArray(json.data) ? json.data : [];
-        const books: Array<{ id: string; title: string; publicId?: string }> = [];
+        if (!response.ok) return { ok: false as const };
+        const json = (await response.json()) as {
+          data?: { items?: unknown; page?: unknown; pages?: unknown; total?: unknown };
+        };
+        const data = json.data;
+        const list = Array.isArray(data?.items) ? data.items : [];
+        const saved: SavedBook[] = [];
         for (const item of list) {
-          const book = readMemoryBook(item);
-          if (book) {
-            books.push({ id: book.id, title: book.title, publicId: book.publicId });
-            continue;
-          }
-          if (item && typeof item === "object" && "id" in item && typeof item.id === "string") {
-            const record = item as { id: string; title?: string; publicId?: string };
-            books.push({ id: record.id, title: record.title || record.id, publicId: record.publicId });
-          }
+          if (!item || typeof item !== "object") continue;
+          const record = item as { publicId?: unknown; title?: unknown; name?: unknown; status?: unknown; updatedAt?: unknown };
+          if (typeof record.publicId !== "string" || !record.publicId) continue;
+          const title =
+            typeof record.title === "string" && record.title.trim()
+              ? record.title
+              : typeof record.name === "string" && record.name.trim()
+                ? record.name
+                : record.publicId;
+          saved.push({
+            publicId: record.publicId,
+            title,
+            status: typeof record.status === "string" ? record.status : "",
+            updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : "",
+          });
         }
-        return books;
+        return {
+          ok: true as const,
+          books: saved,
+          page: Number(data?.page),
+          pages: Number(data?.pages),
+          total: Number(data?.total),
+        };
       })
-      .then((books) => {
-        if (!cancel) setExisting(books);
+      .then((result) => {
+        if (cancel) return;
+        if (!result.ok) {
+          setBooks([]);
+          setPages(1);
+          setTotal(0);
+          setListError(true);
+          setListReady(true);
+          return;
+        }
+        setListError(false);
+        setBooks(result.books);
+        setPages(Number.isFinite(result.pages) && result.pages > 0 ? result.pages : 1);
+        setTotal(Number.isFinite(result.total) && result.total >= 0 ? result.total : result.books.length);
+        setListReady(true);
+        const returnedPage = result.page;
+        if (Number.isFinite(returnedPage) && returnedPage !== page) setPage(returnedPage);
       })
       .catch(() => {
-        if (!cancel) setExisting([]);
+        if (cancel) return;
+        setBooks([]);
+        setPages(1);
+        setTotal(0);
+        setListError(true);
+        setListReady(true);
       });
     return () => {
       cancel = true;
     };
-  }, [eventId]);
+  }, [eventKey, page]);
 
   async function start(templateId: string) {
     const template = listMemorybookTemplates().find((item) => item.id === templateId);
@@ -127,17 +178,52 @@ export function TemplateGallery({ initialEventId }: { initialEventId: string }) 
           <span className="mt-1 block text-xs text-slate-500">{copy("studio.eventHint")}</span>
         </label>
       </header>
-      {existing.length ? (
-        <section className="mx-auto max-w-6xl px-4 pb-4">
-          <ul className="flex flex-wrap gap-2">
-            {existing.map((book) => (
-              <li key={book.id}>
-                <a className="inline-flex min-h-10 items-center border border-slate-300 bg-white px-3 text-sm" href={`/studio/memorybook/${book.publicId || book.id}`}>
-                  {book.title}
-                </a>
-              </li>
-            ))}
-          </ul>
+      {eventKey ? (
+        <section className="mx-auto max-w-6xl px-4 pb-4" aria-label={copy("studio.savedBooks")}>
+          <h2 className="text-sm font-medium">{copy("studio.savedBooks")}</h2>
+          {listError ? (
+            <p className="mt-2 text-sm text-red-800" role="alert">
+              {copy("studio.listError")}
+            </p>
+          ) : listReady && books.length === 0 ? (
+            <p className="mt-2 text-sm text-slate-600">{total > 0 ? copy("studio.emptyPage") : copy("studio.noBooksYet")}</p>
+          ) : books.length > 0 ? (
+            <ul className="mt-2 flex flex-col gap-2">
+              {books.map((book) => (
+                <li key={book.publicId}>
+                  <a className="inline-flex min-h-10 items-center gap-3 border border-slate-300 bg-white px-3 text-sm" href={`/studio/memorybook/${encodeURIComponent(book.publicId)}`}>
+                    <span>{book.title}</span>
+                    {book.status ? <span className="text-xs uppercase tracking-[0.14em] text-slate-500">{book.status}</span> : null}
+                    {book.updatedAt ? (
+                      <time className="text-xs text-slate-500" dateTime={book.updatedAt}>
+                        {book.updatedAt.slice(0, 10)}
+                      </time>
+                    ) : null}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {listReady && !listError && pages > 1 ? (
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                {copy("studio.previous")}
+              </button>
+              <button
+                type="button"
+                className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
+                disabled={page >= pages}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                {copy("studio.next")}
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
       <section className="mx-auto grid max-w-6xl gap-4 px-4 pb-12 sm:grid-cols-2 xl:grid-cols-3" aria-label={copy("studio.templates")}>

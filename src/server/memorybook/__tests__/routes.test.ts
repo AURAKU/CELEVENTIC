@@ -19,6 +19,15 @@ describe("memory book routes", () => {
     assert.match(create, /getSession/);
     assert.match(create, /verifyEventAccess/);
     assert.match(create, /memoryBookService\.create/);
+    const list = create.slice(create.indexOf("export async function GET"), create.indexOf("export async function POST"));
+    assert.match(list, /getSession/);
+    assert.ok(list.indexOf("getSession") < list.indexOf("verifyEventAccess"));
+    assert.ok(list.indexOf("verifyEventAccess") < list.indexOf("listForEvent"));
+    assert.match(list, /UNAUTHORIZED/);
+    assert.match(list, /listWindow|parsePaginationFromUrl/);
+    const publicRead = read("public/[publicId]/route.ts");
+    assert.match(publicRead, /view: "published"/);
+    assert.equal(publicRead.includes("listForEvent"), false);
     assert.match(readBook, /getSession/);
     assert.match(readBook, /getForViewer/);
     assert.match(document, /getSession/);
