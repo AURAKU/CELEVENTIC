@@ -21,11 +21,15 @@ type DocumentState = {
   chapters: { id: string; title: string; sortOrder: number }[];
   pages: Page[];
 };
+type MediaItem = { id: string; kind: string; caption: string };
+type ContributionItem = { id: string; status: string; kind: string; payload: unknown };
 
 const PAGE_CHOICES = ["DEDICATION", "BIOGRAPHY", "GALLERY", "PROGRAMME", "CUSTOM", "CLOSING"] as const;
 
 export function MemoryBookStudioEditor({ publicId }: { publicId: string }) {
   const [documentState, setDocumentState] = useState<DocumentState | null>(null);
+  const [media, setMedia] = useState<MediaItem[]>([]);
+  const [contributions, setContributions] = useState<ContributionItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -43,6 +47,8 @@ export function MemoryBookStudioEditor({ publicId }: { publicId: string }) {
       return;
     }
     setDocumentState(next);
+    setMedia(Array.isArray(body.data?.media) ? body.data.media : []);
+    setContributions(Array.isArray(body.data?.contributions) ? body.data.contributions : []);
     setSelectedId((current) => current ?? next.pages[0]?.id ?? null);
     setError("");
   }
@@ -66,10 +72,13 @@ export function MemoryBookStudioEditor({ publicId }: { publicId: string }) {
     setSaving(false);
     if (!response.ok) {
       setError(body.error || "Save failed");
-      return;
+      return null;
     }
     const next = body.data?.document as DocumentState | undefined;
     if (next) setDocumentState(next);
+    if (Array.isArray(body.data?.media)) setMedia(body.data.media);
+    if (Array.isArray(body.data?.contributions)) setContributions(body.data.contributions);
+    return body.data as { document?: DocumentState; media?: MediaItem[] } | null;
   }
 
   const selected = documentState?.pages.find((page) => page.id === selectedId) ?? null;
@@ -205,15 +214,53 @@ export function MemoryBookStudioEditor({ publicId }: { publicId: string }) {
                 body,
               });
               setSaving(false);
+              const payload = await response.json().catch(() => ({}));
               if (!response.ok) {
-                const payload = await response.json().catch(() => ({}));
                 setError(payload.error || "Upload failed");
                 return;
+              }
+              const uploaded = Array.isArray(payload.data?.media) ? (payload.data.media as MediaItem[]) : [];
+              const draft = payload.data?.document as DocumentState | undefined;
+              if (draft) setDocumentState(draft);
+              setMedia(uploaded);
+              const latest = uploaded[uploaded.length - 1];
+              if (draft && latest && selectedId) {
+                await operate({
+                  type: "autosave",
+                  document: {
+                    ...draft,
+                    pages: draft.pages.map((page) =>
+                      page.id === selectedId
+                        ? {
+                            ...page,
+                            blocksJson: [
+                              ...page.blocksJson,
+                              { id: `media-${latest.id}`, kind: "image", mediaId: latest.id },
+                            ],
+                          }
+                        : page
+                    ),
+                  },
+                });
               }
               setError("");
             }}
           />
         </label>
+        {media.length > 0 ? (
+          <p className="mt-3 text-sm text-slate-600">{media.length} photograph{media.length === 1 ? "" : "s"} in this book.</p>
+        ) : null}
+        {contributions.filter((item) => item.status === "PENDING").map((item) => (
+          <div key={item.id} className="mt-3 flex items-center gap-2 text-sm">
+            <span>Tribute awaiting review</span>
+            <button type="button" className="rounded border px-2 py-1" onClick={() => void operate({ type: "reviewContribution", contributionId: item.id, status: "APPROVED" })}>
+              Approve
+            </button>
+            <button type="button" className="rounded border px-2 py-1" onClick={() => void operate({ type: "reviewContribution", contributionId: item.id, status: "REJECTED" })}>
+              Reject
+            </button>
+          </div>
+        ))}
         <p className="mt-3 text-xs text-slate-500">
           {documentState.format} · {documentState.widthMm}×{documentState.heightMm} mm
           {saving ? " · Saving" : ""}
