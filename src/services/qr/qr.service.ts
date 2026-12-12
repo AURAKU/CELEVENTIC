@@ -25,7 +25,7 @@ function displayTicketSerial(credentialId: string): string | undefined {
   }
 }
 
-/** One admission write at a time for a ticket credential inside this process. */
+/** One admission write at a time for one credential inside this process. */
 function withTicketAdmissionGate<T>(qrCodeId: string, operation: () => Promise<T>): Promise<T> {
   const previous = ticketAdmissionGates.get(qrCodeId) ?? Promise.resolve();
   const run = previous.catch(() => undefined).then(operation);
@@ -392,15 +392,18 @@ export class QrService {
     // Invitation / portal QR → smartly resolve to that guest’s admission pass for this event
     if (!ADMISSION_QR_TYPES.includes(qrCode.type as QrIntentType)) {
       if (INVITE_QR_TYPES.includes(qrCode.type as QrIntentType) && qrCode.guestId) {
-        const admission = await prisma.qrCode.findFirst({
-          where: {
-            guestId: qrCode.guestId,
-            eventId: qrCode.eventId,
-            type: QR_TYPES.GUEST_ADMISSION,
-            isRevoked: false,
-          },
-          include: this.admissionInclude(),
-        });
+        const admission =
+          qrCode.type === QR_TYPES.GUEST_INVITE
+            ? await this.ensureGuestAdmissionCredential(qrCode)
+            : await prisma.qrCode.findFirst({
+                where: {
+                  guestId: qrCode.guestId,
+                  eventId: qrCode.eventId,
+                  type: QR_TYPES.GUEST_ADMISSION,
+                  isRevoked: false,
+                },
+                include: this.admissionInclude(),
+              });
         if (admission) {
           qrCode = admission;
           token = admission.token;
@@ -557,7 +560,12 @@ export class QrService {
       };
     }
 
-    const scan = qrCode.type === QR_TYPES.TICKET && !override
+    const admitsOnce =
+      !override &&
+      (qrCode.type === QR_TYPES.TICKET ||
+        qrCode.type === QR_TYPES.GUEST_ADMISSION ||
+        qrCode.type === QR_TYPES.GUEST_INVITE);
+    const scan = admitsOnce
       ? await withTicketAdmissionGate(qrCode.id, () =>
           this.admitTicketOnce(qrCode, scannedBy, gate, deviceInfo)
         )
@@ -930,6 +938,78 @@ export class QrService {
         };
       }),
     };
+  }
+
+  /**
+   * The invitation QR stays the scan the guest presents. Gate entry is stored
+   * on one admission credential so a portal open cannot count as entry, and a
+   * revoked admission is not replaced. The invite row lock keeps two gates
+   * from minting two credentials. The token value does not change.
+   */
+  private async ensureGuestAdmissionCredential(invite: {
+    id: string;
+    eventId: string;
+    guestId: string | null;
+  }) {
+    const guestId = invite.guestId;
+    if (!guestId) return null;
+    const activeWhere = {
+      guestId,
+      eventId: invite.eventId,
+      type: QR_TYPES.GUEST_ADMISSION,
+      isRevoked: false,
+    };
+    const existing = await prisma.qrCode.findFirst({
+      where: activeWhere,
+      include: this.admissionInclude(),
+      orderBy: { createdAt: "asc" },
+    });
+    if (existing) return existing;
+
+    const revoked = await prisma.qrCode.findFirst({
+      where: {
+        guestId,
+        eventId: invite.eventId,
+        type: QR_TYPES.GUEST_ADMISSION,
+        isRevoked: true,
+      },
+      select: { id: true },
+    });
+    if (revoked) return null;
+
+    const admissionId = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`UPDATE qr_codes SET token = token WHERE id = ${invite.id}`;
+      const active = await tx.qrCode.findFirst({
+        where: activeWhere,
+        select: { id: true },
+        orderBy: { createdAt: "asc" },
+      });
+      if (active) return active.id;
+      const blocked = await tx.qrCode.findFirst({
+        where: {
+          guestId,
+          eventId: invite.eventId,
+          type: QR_TYPES.GUEST_ADMISSION,
+          isRevoked: true,
+        },
+        select: { id: true },
+      });
+      if (blocked) return null;
+      const created = await tx.qrCode.create({
+        data: {
+          eventId: invite.eventId,
+          guestId,
+          token: generateToken(24),
+          type: QR_TYPES.GUEST_ADMISSION,
+        },
+      });
+      return created.id;
+    });
+    if (!admissionId) return null;
+    return prisma.qrCode.findUnique({
+      where: { id: admissionId },
+      include: this.admissionInclude(),
+    });
   }
 
   /**
