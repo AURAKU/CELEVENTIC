@@ -5,8 +5,29 @@ export const TICKET_SANDBOX_KIND = "ticket-sandbox";
 
 export const TICKET_SANDBOX_COOKIE = "celeventic_ticket_sandbox";
 
+const PRODUCTION_DATABASE_MARKERS = ["integration-test.db", "production.db", "prisma/dev.db"];
+
+/**
+ * Sandbox checkout is a server setting. A request parameter, cookie, header,
+ * or query string is not an input to this decision.
+ * It stays off unless this process is explicitly in sandbox mode and the
+ * database is an isolated file under test, never a production or shared dev file.
+ */
+export function sandboxCheckoutRefusal(env: NodeJS.ProcessEnv = process.env): string | null {
+  const paymentEnv = (env.CELEVENTIC_PAYMENT_ENV ?? "").trim().toLowerCase();
+  if (paymentEnv !== "sandbox") {
+    return "Sandbox ticket checkout is not enabled on this server.";
+  }
+  const database = env.DATABASE_URL ?? "";
+  if (PRODUCTION_DATABASE_MARKERS.some((marker) => database.includes(marker))) {
+    return "Sandbox ticket checkout cannot use a production database.";
+  }
+  if (database.startsWith("file:") || /\/tmp\/[^/]+\.db/.test(database)) return null;
+  return "Sandbox ticket checkout requires an isolated test database.";
+}
+
 export function sandboxTicketCheckoutAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (env.CELEVENTIC_PAYMENT_ENV ?? "").trim().toLowerCase() === "sandbox";
+  return sandboxCheckoutRefusal(env) === null;
 }
 
 export function isTicketSandboxPayment(metadata: unknown): boolean {

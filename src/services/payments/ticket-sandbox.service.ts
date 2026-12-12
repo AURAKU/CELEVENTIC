@@ -5,7 +5,7 @@ import { isPendingReservationExpired } from "@/lib/tickets/lifecycle";
 import {
   isTicketSandboxPayment,
   sandboxCheckoutPath,
-  sandboxTicketCheckoutAllowed,
+  sandboxCheckoutRefusal,
   settlementHashesMatch,
   settlementTokenHash,
   TICKET_SANDBOX_KIND,
@@ -52,9 +52,8 @@ function metadataObject(value: unknown): Metadata {
 }
 
 function requireSandbox(): void {
-  if (!sandboxTicketCheckoutAllowed()) {
-    throw new SandboxCheckoutError("Sandbox ticket checkout is not enabled on this server.", 403);
-  }
+  const refusal = sandboxCheckoutRefusal();
+  if (refusal) throw new SandboxCheckoutError(refusal, 403);
 }
 
 async function loadOrder(orderId: string) {
