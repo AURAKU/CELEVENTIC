@@ -14,7 +14,7 @@ export interface TicketDeliveryInput {
   holderName: string;
   channel: TicketDeliveryChannel;
   destination?: string;
-  retrievalKey: string;
+  retrievalKey?: string;
   appOrigin: string;
 }
 
@@ -47,8 +47,9 @@ export function ticketDeliveryKey(orderId: string, channel: TicketDeliveryChanne
   return `${orderId}:${channel}`;
 }
 
-export function ticketRetrievalUrl(origin: string, orderId: string, retrievalKey: string): string {
+export function ticketRetrievalUrl(origin: string, orderId: string, retrievalKey?: string): string {
   const base = origin.replace(/\/$/, "");
+  if (!retrievalKey) return `${base}/tickets/orders/${encodeURIComponent(orderId)}`;
   const url = new URL(`${base}/tickets/guest`);
   url.searchParams.set("order", orderId);
   url.searchParams.set("key", retrievalKey);
@@ -83,7 +84,7 @@ export function deliverTicketMessage(
     return { record: existing, duplicate: false };
   }
 
-  const body = ticketDeliveryBody(input);
+  const body = ticketDeliveryBody({ ...input, retrievalKey: input.retrievalKey ?? "" });
   const message: CapturedTicketDelivery = {
     idempotencyKey,
     channel: input.channel,
