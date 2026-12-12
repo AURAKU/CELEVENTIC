@@ -24,7 +24,7 @@ import {
 import { postTicketRefund } from "@/services/tickets/ticket-ledger.service";
 import { loadOwnedCelePassAdmission } from "@/services/tickets/celepass-admission";
 import { assertCommercialCapacity, capacityUpgrade, readCommercialPolicy, transfersAllowed } from "@/lib/tickets/commercial-campaign";
-import { buildTicketCommandCenter, discountFromChargedPrice, salesChannelsFromOrders } from "@/lib/tickets/command-center";
+import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, salesChannelsFromOrders } from "@/lib/tickets/command-center";
 import {
   assertUnusedIssuedCredentials,
   issueOrderCredentials,
@@ -322,10 +322,11 @@ export class TicketService {
           distinct: ["qrCodeId"],
           take: 2000,
         }),
-        prisma.qrScan.groupBy({
-          by: ["gate"],
-          where: { eventId },
-          _count: { _all: true },
+        prisma.qrScan.findMany({
+          where: { eventId, result: "VALID", qrCode: { type: "ticket" } },
+          select: { gate: true, qrCodeId: true },
+          distinct: ["qrCodeId"],
+          take: 2000,
         }),
       ]);
     const credentialIds = credentialLogs
@@ -369,13 +370,7 @@ export class TicketService {
         remaining: ticket.maxQuantity == null ? null : Math.max(0, ticket.maxQuantity - ticket.soldCount),
       })),
       salesOverTime: [...salesByDay.entries()].map(([day, value]) => ({ day, ...value })),
-      gateActivity: gateGroups
-        .map((row) => ({
-          gate: row.gate ?? "unspecified",
-          scans: row._count._all,
-        }))
-        .sort((left, right) => right.scans - left.scans)
-        .slice(0, 20),
+      gateActivity: gateCounts(gateGroups),
       salesChannels: salesChannelsFromOrders(paidRows),
       salesChannelsComplete: paidOrders <= paidRows.length,
       issuedAdmissionsComplete: credentialLogs.length < 2000,

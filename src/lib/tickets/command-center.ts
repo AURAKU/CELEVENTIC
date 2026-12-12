@@ -64,6 +64,22 @@ export function buildTicketCommandCenter(input: TicketCommandCenterInput) {
   };
 }
 
+/** One admitted credential counts once, at the gate recorded on its valid scan. */
+export function gateCounts(rows: { gate: string | null; qrCodeId: string | null }[]): { gate: string; scans: number }[] {
+  const counts = new Map<string, Set<string>>();
+  for (const row of rows) {
+    if (!row.qrCodeId) continue;
+    const gate = row.gate?.trim() || "unspecified";
+    const seen = counts.get(gate) ?? new Set<string>();
+    seen.add(row.qrCodeId);
+    counts.set(gate, seen);
+  }
+  return [...counts.entries()]
+    .map(([gate, seen]) => ({ gate, scans: seen.size }))
+    .sort((left, right) => right.scans - left.scans || left.gate.localeCompare(right.gate))
+    .slice(0, 20);
+}
+
 /** Orders with no promo code are direct. A code is reported as itself, with no commission rate. */
 export function salesChannelsFromOrders(orders: { promoCode: string | null }[]): { channel: string; orders: number }[] {
   const counts = new Map<string, number>();

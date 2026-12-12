@@ -87,6 +87,8 @@ interface TicketStats {
     pendingSettlement: null;
     salesChannels?: { channel: string; orders: number }[];
     salesChannelsComplete?: boolean;
+    gateActivity?: { gate: string; scans: number }[];
+    issuedAdmissionsComplete?: boolean;
   };
   tickets: { id: string; name: string; soldCount: number; maxQuantity: number | null; price: number }[];
 }
@@ -430,7 +432,18 @@ export function TicketingStudioClient() {
                         {stats.commandCenter.attendanceRate == null
                           ? ""
                           : ` · ${Math.round(stats.commandCenter.attendanceRate * 100)}% of issued`}
+                        {stats.commandCenter.issuedAdmissionsComplete === false
+                          ? " · latest 2,000 credentials"
+                          : ""}
                       </p>
+                      {stats.commandCenter.gateActivity && stats.commandCenter.gateActivity.length > 0 ? (
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          Gates:{" "}
+                          {stats.commandCenter.gateActivity
+                            .map((row) => `${row.gate} ${row.scans}`)
+                            .join(", ")}
+                        </p>
+                      ) : null}
                     </CardContent>
                   </Card>
                   <Card>
@@ -612,12 +625,12 @@ export function TicketingStudioClient() {
                           <tr key={o.id} className="border-b last:border-0">
                             <td className="p-2">
                               <p className="font-medium">{o.buyerName}</p>
-                              <p className="text-xs text-slate-400">{o.buyerEmail ?? o.buyerPhone ?? ", "}</p>
+                              <p className="text-xs text-slate-400">{o.buyerEmail ?? o.buyerPhone ?? "—"}</p>
                             </td>
                             <td className="p-2">{o.ticket.name}</td>
                             <td className="p-2">{o.quantity}</td>
                             <td className="p-2 font-medium">{formatCurrency(o.totalAmount)}</td>
-                            <td className="p-2 text-xs">{o.promoCode ?? ", "}</td>
+                            <td className="p-2 text-xs">{o.promoCode ?? "—"}</td>
                             <td className="p-2">
                               <Badge variant={o.payments?.[0]?.status === "SUCCESSFUL" ? "success" : "outline"}>
                                 {o.payments?.[0]?.status ?? (o.totalAmount === 0 ? "FREE" : ", ")}

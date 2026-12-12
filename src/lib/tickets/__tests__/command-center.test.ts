@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTicketCommandCenter, discountFromChargedPrice, salesChannelsFromOrders } from "../command-center";
+import { buildTicketCommandCenter, discountFromChargedPrice, gateCounts, salesChannelsFromOrders } from "../command-center";
 
 test("command center keeps sales separate from unset fees and merchant balance", () => {
   const snapshot = buildTicketCommandCenter({
@@ -34,7 +34,20 @@ test("command center keeps sales separate from unset fees and merchant balance",
   assert.equal(snapshot.pendingSettlement, null);
   assert.equal(snapshot.salesChannels.find((row) => row.channel === "direct")?.orders, 1);
   assert.equal(snapshot.salesChannels.find((row) => row.channel === "RADIO")?.orders, 1);
+  assert.equal(snapshot.gateActivity[0]?.gate, "North");
+  assert.equal(snapshot.gateActivity[0]?.scans, 3);
   assert.equal("commission" in snapshot, false);
+});
+
+test("each admitted credential counts once at its gate", () => {
+  const rows = gateCounts([
+    { gate: "North", qrCodeId: "qr-1" },
+    { gate: "North", qrCodeId: "qr-1" },
+    { gate: "  ", qrCodeId: "qr-2" },
+    { gate: null, qrCodeId: null },
+  ]);
+  assert.equal(rows.find((row) => row.gate === "North")?.scans, 1);
+  assert.equal(rows.find((row) => row.gate === "unspecified")?.scans, 1);
 });
 
 test("a class with a known capacity reports remaining seats", () => {
