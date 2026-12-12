@@ -48,4 +48,19 @@ describe("marketplace list window", () => {
     assert.match(list, /status: "published"/);
     assert.equal(list.includes("take: 20"), false);
   });
+
+  it("counts active vendor prices before choosing the page", () => {
+    const source = readFileSync(
+      new URL("../../services/vendor-os/vendor-profile.service.ts", import.meta.url),
+      "utf8"
+    );
+    const list = source.slice(
+      source.indexOf("async listActiveRateCards"),
+      source.indexOf("async getBySlug")
+    );
+    assert.match(list, /vendorRateCard\.count/);
+    assert.match(list, /listWindow/);
+    assert.match(list, /isActive: true/);
+    assert.equal(source.includes("rateCards: { where: { isActive: true }, orderBy: { sortOrder: \"asc\" } }"), false);
+  });
 });

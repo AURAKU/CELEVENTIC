@@ -35,7 +35,10 @@ interface VendorProfile {
   mediaTotal?: number;
   mediaPage?: number;
   mediaPages?: number;
-  rateCards?: { serviceName: string; priceMin: number | string; priceMax?: number | string | null; description?: string | null }[];
+  rateCards?: { id?: string; serviceName: string; priceMin: number | string; priceMax?: number | string | null; description?: string | null }[];
+  rateCardTotal?: number;
+  rateCardPage?: number;
+  rateCardPages?: number;
   reviews?: { id?: string; rating: number; comment?: string | null; user: { name: string } }[];
   reviewPage?: number;
   reviewPages?: number;
@@ -58,6 +61,11 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
   const [reviewPages, setReviewPages] = useState(vendor.reviewPages ?? 1);
   const [reviewTotal, setReviewTotal] = useState(vendor.reviewListTotal ?? vendor.reviews?.length ?? 0);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [rateCards, setRateCards] = useState(vendor.rateCards ?? []);
+  const [rateCardPage, setRateCardPage] = useState(vendor.rateCardPage ?? 1);
+  const [rateCardPages, setRateCardPages] = useState(vendor.rateCardPages ?? 1);
+  const [rateCardTotal, setRateCardTotal] = useState(vendor.rateCardTotal ?? vendor.rateCards?.length ?? 0);
+  const [rateCardError, setRateCardError] = useState<string | null>(null);
 
   async function loadPortfolio(page: number) {
     setPortfolioError(null);
@@ -75,6 +83,25 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
       setPortfolioPage(Number(data.page ?? page));
     } catch {
       setPortfolioError("Could not load this portfolio page.");
+    }
+  }
+
+  async function loadRateCards(page: number) {
+    setRateCardError(null);
+    try {
+      const res = await fetch(`/api/vendors/${encodeURIComponent(vendor.slug)}/rate-cards?page=${page}`);
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setRateCardError("Could not load this rate card page.");
+        return;
+      }
+      const data = json.data ?? {};
+      setRateCards(data.items ?? []);
+      setRateCardTotal(Number(data.total ?? 0));
+      setRateCardPages(Number(data.pages ?? 1));
+      setRateCardPage(Number(data.page ?? page));
+    } catch {
+      setRateCardError("Could not load this rate card page.");
     }
   }
 
@@ -186,28 +213,53 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
           </section>
         )}
 
-        {vendor.rateCards && vendor.rateCards.length > 0 && (
+        {rateCardTotal > 0 ? (
           <section className="mt-6 bg-white rounded-2xl border p-6 min-w-0">
             <h2 className="font-display text-lg font-bold mb-4">Rate Card</h2>
-            <PaginatedSection
-              items={vendor.rateCards}
-              limit={8}
-              keyFor={(r) => r.serviceName}
-              renderItem={(r) => (
-                <div className="stack-mobile py-2 border-b last:border-0">
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">{r.serviceName}</p>
-                    {r.description && <p className="text-xs text-slate-500 break-words">{r.description}</p>}
+            {rateCards.length === 0 ? (
+              <p className="text-sm text-slate-500">No prices on this page.</p>
+            ) : (
+              <div>
+                {rateCards.map((rate) => (
+                  <div key={rate.id ?? rate.serviceName} className="stack-mobile py-2 border-b last:border-0">
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{rate.serviceName}</p>
+                      {rate.description ? <p className="text-xs text-slate-500 break-words">{rate.description}</p> : null}
+                    </div>
+                    <p className="font-semibold text-[#0B8A83] shrink-0">
+                      {formatCurrency(Number(rate.priceMin))}
+                      {rate.priceMax ? ` to ${formatCurrency(Number(rate.priceMax))}` : "+"}
+                    </p>
                   </div>
-                  <p className="font-semibold text-[#0B8A83] shrink-0">
-                    {formatCurrency(Number(r.priceMin))}
-                    {r.priceMax ? ` to ${formatCurrency(Number(r.priceMax))}` : "+"}
-                  </p>
-                </div>
-              )}
-            />
+                ))}
+              </div>
+            )}
+            {rateCardError ? <p className="mt-2 text-sm text-amber-800">{rateCardError}</p> : null}
+            {rateCardPages > 1 ? (
+              <p className="mt-4 flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                  Page {rateCardPage} of {rateCardPages}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={rateCardPage <= 1}
+                  onClick={() => void loadRateCards(rateCardPage - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={rateCardPage >= rateCardPages}
+                  onClick={() => void loadRateCards(rateCardPage + 1)}
+                >
+                  Next
+                </button>
+              </p>
+            ) : null}
           </section>
-        )}
+        ) : null}
 
         {portfolioTotal > 0 ? (
           <section className="mt-6 bg-white rounded-2xl border p-6 min-w-0">

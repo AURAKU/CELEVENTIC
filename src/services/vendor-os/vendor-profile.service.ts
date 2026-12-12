@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { listWindow, parsePaginationInput } from "@/lib/pagination";
 import { vendorMediaService } from "@/services/vendor-os/vendor-media.service";
 import { marketplaceReviewService } from "@/services/marketplace/marketplace-review.service";
 import { slugify } from "@/lib/utils";
@@ -98,13 +99,34 @@ export class VendorProfileService {
     return this.getBySlug(slug);
   }
 
+  async listActiveRateCards(vendorId: string, page?: number | string | null) {
+    const requested = parsePaginationInput({ page, limit: 8 }, { limit: 8, maxLimit: 8 });
+    const where = { vendorId, isActive: true };
+    const total = await prisma.vendorRateCard.count({ where });
+    const window = listWindow(requested.page, requested.limit, total);
+    const items = await prisma.vendorRateCard.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        serviceName: true,
+        priceMin: true,
+        priceMax: true,
+        currency: true,
+        description: true,
+      },
+    });
+    return { items, total, page: window.page, pages: window.pages, limit: window.limit };
+  }
+
   async getBySlug(slug: string, mediaPage?: number | string | null) {
     const vendor = await prisma.vendor.findFirst({
       where: { slug, isActive: true },
       include: {
         plan: true,
         socialLinks: { orderBy: { sortOrder: "asc" } },
-        rateCards: { where: { isActive: true }, orderBy: { sortOrder: "asc" } },
         eventReferences: { where: { isPublished: true }, orderBy: { sortOrder: "asc" } },
         categoryAssignments: { include: { category: true } },
         services: { where: { isActive: true } },
@@ -112,12 +134,17 @@ export class VendorProfileService {
       },
     });
     if (!vendor) return null;
-    const [portfolio, reviews] = await Promise.all([
+    const [portfolio, reviews, rateCards] = await Promise.all([
       vendorMediaService.listActiveMedia(vendor.id, { page: mediaPage }),
       marketplaceReviewService.listReviews(vendor.id, 1, 10),
+      this.listActiveRateCards(vendor.id, 1),
     ]);
     return {
       ...vendor,
+      rateCards: rateCards.items,
+      rateCardTotal: rateCards.total,
+      rateCardPage: rateCards.page,
+      rateCardPages: rateCards.pages,
       media: portfolio.items,
       mediaTotal: portfolio.total,
       mediaPage: portfolio.page,
