@@ -8,7 +8,12 @@ import { DiscoverFeaturedHeading, DiscoverHero } from "./discover-hero";
 import { PublicEventCard } from "@/components/discover/public-event-card";
 
 export default async function PublicDiscoverPage() {
-  const featured = await discoveryService.getFeatured();
+  const featured = await Promise.race([
+    discoveryService.getFeatured(),
+    new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error("discover-featured-timeout")), 2500);
+    }),
+  ]).catch(() => [] as Awaited<ReturnType<typeof discoveryService.getFeatured>>);
 
   return (
     <>
