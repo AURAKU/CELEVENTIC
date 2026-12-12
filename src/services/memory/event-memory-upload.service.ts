@@ -28,7 +28,17 @@ export class EventMemoryUploadService {
     return prisma.eventMemoryUpload.findUnique({ where: { id } });
   }
 
-  async createGuestUpload(input: CreateGuestUploadInput) {
+  /**
+   * Permission and per-guest quota for a guest photo or video.
+   * Callers must run this before writing the file.
+   */
+  async assertGuestUploadAllowed(input: {
+    eventId: string;
+    guestId?: string;
+    uploaderName?: string;
+    uploaderPhone?: string;
+    mediaType: "image" | "video";
+  }) {
     const settings = await eventMemorySettingsService.getOrCreate(input.eventId);
     if (!settings.isEnabled) throw new Error("Memory uploads are disabled for this event");
     if (!eventMemorySettingsService.isUploadWindowOpen(settings)) {
@@ -56,6 +66,11 @@ export class EventMemoryUploadService {
     if (!settings.allowAnonymousUploads && !input.uploaderName) {
       throw new Error("Name is required for uploads");
     }
+  }
+
+  async createGuestUpload(input: CreateGuestUploadInput) {
+    await this.assertGuestUploadAllowed(input);
+    const settings = await eventMemorySettingsService.getOrCreate(input.eventId);
 
     const status: EventMemoryUploadStatus = settings.approvalRequired ? "PENDING" : "APPROVED";
 
