@@ -1,6 +1,6 @@
 import { Prisma, type TicketStatus, type TicketType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_TABLE_LIMIT, MAX_LIMIT, SALES_CHANNEL_LIMIT, SALES_DATE_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, SALES_CHANNEL_LIMIT, SALES_DATE_LIMIT, TICKET_TYPE_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { decimalToMinorUnits, minorToDecimalString } from "@/lib/gifts/money";
 import {
   applyPromoDiscountMinor,
@@ -209,6 +209,43 @@ export class TicketService {
       where: { eventId, status: { not: "CANCELLED" } },
       orderBy: { price: "asc" },
     });
+  }
+
+  async getEventTicketPage(eventId: string, page = 1) {
+    const where = { eventId, status: { not: "CANCELLED" as const } };
+    const total = await prisma.ticket.count({ where });
+    const window = listWindow(page, TICKET_TYPE_LIMIT, total);
+    const rows = await prisma.ticket.findMany({
+      where,
+      orderBy: [{ price: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        description: true,
+        price: true,
+        soldCount: true,
+        maxQuantity: true,
+        status: true,
+      },
+    });
+    return paginatedResult(
+      rows.map((ticket) => ({
+        id: ticket.id,
+        name: ticket.name,
+        type: ticket.type,
+        description: ticket.description,
+        price: ticket.price.toString(),
+        soldCount: ticket.soldCount,
+        maxQuantity: ticket.maxQuantity,
+        status: ticket.status,
+      })),
+      total,
+      window.page,
+      window.limit
+    );
   }
 
   async publishTicket(ticketId: string) {

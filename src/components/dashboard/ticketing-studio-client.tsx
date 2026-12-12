@@ -33,8 +33,7 @@ import { TICKET_TYPES } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
-import { useClientPagination } from "@/hooks/use-client-pagination";
-import { ADMIN_TABLE_LIMIT, PROMO_LIST_LIMIT, SALES_CHANNEL_LIMIT, SALES_DATE_LIMIT } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, PROMO_LIST_LIMIT, SALES_CHANNEL_LIMIT, SALES_DATE_LIMIT, TICKET_TYPE_LIMIT } from "@/lib/pagination";
 
 interface TicketItem {
   id: string;
@@ -136,6 +135,10 @@ export function TicketingStudioClient() {
   const { page: ordersPage, setPage: setOrdersPage, appendToParams: ordersPageParams } = usePagination(ADMIN_TABLE_LIMIT);
   const { page: classPage, setPage: setClassPage, appendToParams: classPageParams } = usePagination(ADMIN_TABLE_LIMIT);
   const [tickets, setTickets] = useState<TicketItem[]>([]);
+  const [ticketPage, setTicketPage] = useState(1);
+  const [ticketPages, setTicketPages] = useState(1);
+  const [ticketTotal, setTicketTotal] = useState(0);
+  const [ticketLimit, setTicketLimit] = useState(TICKET_TYPE_LIMIT);
   const [orders, setOrders] = useState<TicketOrder[]>([]);
   const [ordersTotal, setOrdersTotal] = useState(0);
   const [ordersPages, setOrdersPages] = useState(1);
@@ -157,13 +160,6 @@ export function TicketingStudioClient() {
   const [refundFor, setRefundFor] = useState<string | null>(null);
   const [refundError, setRefundError] = useState("");
   const [refunding, setRefunding] = useState<string | null>(null);
-  const {
-    page: ticketPage,
-    pages: ticketPages,
-    total: ticketTotal,
-    items: pagedTickets,
-    setPage: setTicketPage,
-  } = useClientPagination(tickets, 8);
 
   const [form, setForm] = useState({
     name: "",
@@ -198,10 +194,12 @@ export function TicketingStudioClient() {
       const statsParams = classPageParams(new URLSearchParams({ eventId }));
       statsParams.set("datePage", String(salesDayPage));
       statsParams.set("channelPage", String(channelPage));
+      const ticketParams = new URLSearchParams({ eventId });
+      ticketParams.set("page", String(ticketPage));
       const promoParams = new URLSearchParams({ eventId });
       promoParams.set("page", String(promoPage));
       const [tRes, oRes, sRes, pRes] = await Promise.all([
-        fetch(`/api/tickets?eventId=${eventId}`),
+        fetch(`/api/tickets?${ticketParams}`),
         fetch(`/api/tickets/orders?${orderParams}`),
         fetch(`/api/tickets/stats?${statsParams}`),
         fetch(`/api/tickets/promos?${promoParams}`),
@@ -212,7 +210,14 @@ export function TicketingStudioClient() {
         sRes.json(),
         pRes.json(),
       ]);
-      if (tRes.ok) setTickets(tData.data);
+      if (tRes.ok) {
+        setTickets(tData.data?.items ?? []);
+        setTicketPages(tData.data?.pages ?? 1);
+        setTicketTotal(tData.data?.total ?? 0);
+        setTicketLimit(tData.data?.limit ?? TICKET_TYPE_LIMIT);
+        const returnedTicket = Number(tData.data?.page);
+        if (Number.isFinite(returnedTicket) && returnedTicket !== ticketPage) setTicketPage(returnedTicket);
+      }
       if (oRes.ok) {
         setOrders(oData.data.items ?? []);
         setOrdersTotal(oData.data.total ?? 0);
@@ -240,7 +245,7 @@ export function TicketingStudioClient() {
     } finally {
       setLoading(false);
     }
-  }, [channelPage, classPage, classPageParams, eventId, ordersPageParams, promoPage, salesDayPage, setClassPage, t]);
+  }, [channelPage, classPage, classPageParams, eventId, ordersPageParams, promoPage, salesDayPage, setClassPage, t, ticketPage]);
 
   useEffect(() => {
     if (eventId) void loadAll();
@@ -621,11 +626,9 @@ export function TicketingStudioClient() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {tickets.length === 0 ? (
-                      <p className="text-center text-slate-500 py-8">No ticket types yet.</p>
-                    ) : (
+                    {tickets.length > 0 ? (
                       <div className="space-y-3">
-                        {pagedTickets.map((ticket) => (
+                        {tickets.map((ticket) => (
                           <div key={ticket.id} className="rounded-lg border p-4">
                             {editingId === ticket.id ? (
                               <div className="space-y-3">
@@ -683,15 +686,19 @@ export function TicketingStudioClient() {
                             )}
                           </div>
                         ))}
-                        <PaginationBar
-                          page={ticketPage}
-                          pages={ticketPages}
-                          total={ticketTotal}
-                          limit={8}
-                          onPageChange={setTicketPage}
-                        />
                       </div>
+                    ) : (
+                      <p className="text-center text-slate-500 py-8">
+                        {ticketTotal > 0 ? "No ticket types on this page." : "No ticket types yet."}
+                      </p>
                     )}
+                    <PaginationBar
+                      page={ticketPage}
+                      pages={ticketPages}
+                      total={ticketTotal}
+                      limit={ticketLimit}
+                      onPageChange={setTicketPage}
+                    />
                   </CardContent>
                 </Card>
               </div>

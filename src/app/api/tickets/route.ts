@@ -7,6 +7,7 @@ import { sandboxTicketCheckoutAllowed } from "@/lib/payments/ticket-sandbox";
 import { verifyEventAccess } from "@/lib/event-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { requestClientIp } from "@/lib/http/client-ip";
+import { parsePaginationFromUrl } from "@/lib/pagination";
 
 const createSchema = z.object({
   eventId: z.string(),
@@ -39,7 +40,8 @@ export async function GET(req: Request) {
 
   try {
     await verifyEventAccess(eventId, session.user.id, session.user.role);
-    const tickets = await ticketService.getEventTickets(eventId);
+    const { page } = parsePaginationFromUrl(req.url);
+    const tickets = await ticketService.getEventTicketPage(eventId, page);
     return NextResponse.json({ success: true, data: tickets });
   } catch (error) {
     return NextResponse.json(
