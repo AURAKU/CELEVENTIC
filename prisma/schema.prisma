@@ -8873,3 +8873,226 @@ model CeleMeSafetyReport {
   @@map("celeme_safety_reports")
 }
 
+// ─── FuneralOS MemoryBook ───────────────────────────────────────
+// A multi-page memorial publication. Scalar eventId / createdById /
+// userId point at existing Event and User rows. Those models are not
+// given back-relations, so invitation and customer data stay untouched.
+
+enum MemoryBookFormat {
+  PORTRAIT
+  LANDSCAPE
+}
+
+enum MemoryBookStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MemoryBookPageType {
+  COVER
+  BACK_COVER
+  DEDICATION
+  PROGRAMME
+  BIOGRAPHY
+  EARLY_LIFE
+  EDUCATION
+  CAREER
+  FAMILY
+  FAITH
+  TIMELINE
+  FAMILY_TRIBUTE
+  PROFESSIONAL_TRIBUTE
+  GALLERY
+  VIDEO
+  HYMN
+  BURIAL
+  ACKNOWLEDGEMENT
+  CLOSING
+  CUSTOM
+}
+
+enum MemoryBookMediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+enum MemoryBookContributionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVISION_REQUESTED
+}
+
+enum MemoryBookExportProfile {
+  DIGITAL
+  PRINT
+}
+
+enum MemoryBookExportStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+}
+
+model MemoryBook {
+  id                  String           @id @default(cuid())
+  eventId             String
+  publicId            String           @unique
+  title               String
+  format              MemoryBookFormat @default(PORTRAIT)
+  widthMm             Int
+  heightMm            Int
+  readingExperience   String
+  designTokensJson    Json
+  accessPolicyJson    Json
+  publishedRevisionId String?
+  status              MemoryBookStatus @default(DRAFT)
+  createdById         String
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  revisions     MemoryBookRevision[]
+  chapters      MemoryBookChapter[]
+  pages         MemoryBookPage[]
+  media         MemoryBookMedia[]
+  contributors  MemoryBookContributor[]
+  contributions MemoryBookContribution[]
+  exportJobs    MemoryBookExportJob[]
+
+  @@index([eventId])
+  @@index([createdById])
+  @@index([status])
+  @@index([publishedRevisionId])
+  @@map("memory_books")
+}
+
+model MemoryBookRevision {
+  id          String    @id @default(cuid())
+  bookId      String
+  number      Int
+  snapshotJson Json
+  publishedAt DateTime?
+  immutable   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  book MemoryBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, number])
+  @@index([bookId, immutable])
+  @@map("memory_book_revisions")
+}
+
+model MemoryBookChapter {
+  id        String   @id @default(cuid())
+  bookId    String
+  title     String
+  sortOrder Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  book  MemoryBook       @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  pages MemoryBookPage[]
+
+  @@index([bookId, sortOrder])
+  @@map("memory_book_chapters")
+}
+
+model MemoryBookPage {
+  id         String             @id @default(cuid())
+  bookId     String
+  chapterId  String?
+  sortOrder  Int
+  pageType   MemoryBookPageType
+  layoutJson Json
+  blocksJson Json
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  book    MemoryBook         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapter MemoryBookChapter? @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+
+  @@index([bookId, sortOrder])
+  @@index([chapterId])
+  @@map("memory_book_pages")
+}
+
+model MemoryBookMedia {
+  id          String              @id @default(cuid())
+  bookId      String
+  kind        MemoryBookMediaKind
+  storageKey  String
+  posterKey   String?
+  caption     String              @default("")
+  transcript  String?
+  attribution String              @default("")
+  /// Byte size used for the configurable storage allowance. Null until known.
+  byteSize    Int?
+  createdAt   DateTime            @default(now())
+
+  book MemoryBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, kind])
+  @@map("memory_book_media")
+}
+
+model MemoryBookContributor {
+  id        String   @id @default(cuid())
+  bookId    String
+  email     String
+  userId    String?
+  role      String
+  status    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  book          MemoryBook               @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  contributions MemoryBookContribution[]
+
+  @@unique([bookId, email])
+  @@index([userId])
+  @@map("memory_book_contributors")
+}
+
+model MemoryBookContribution {
+  id            String                       @id @default(cuid())
+  bookId        String
+  contributorId String
+  kind          String
+  payloadJson   Json
+  status        MemoryBookContributionStatus @default(PENDING)
+  createdAt     DateTime                     @default(now())
+  updatedAt     DateTime                     @updatedAt
+
+  book        MemoryBook            @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  contributor MemoryBookContributor @relation(fields: [contributorId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, status])
+  @@index([contributorId])
+  @@map("memory_book_contributions")
+}
+
+model MemoryBookExportJob {
+  id                String                   @id @default(cuid())
+  bookId            String
+  revisionId        String
+  profile           MemoryBookExportProfile
+  orientation       MemoryBookFormat
+  status            MemoryBookExportStatus   @default(QUEUED)
+  progress          Int                      @default(0)
+  attempt           Int                      @default(0)
+  failure           String?
+  downloadTokenHash String?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  book MemoryBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, status])
+  @@index([revisionId])
+  @@index([downloadTokenHash])
+  @@map("memory_book_export_jobs")
+}
+

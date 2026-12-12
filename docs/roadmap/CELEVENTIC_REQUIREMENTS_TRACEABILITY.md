@@ -103,5 +103,11 @@ Completion uses the V2.0 labels. Presence of source code is not enough.
 | CEL-UX1-00B | Five-gate acceptance (Visual/Functional/Integration/Security/Production) | P0 | Policy | UX-1 §12 | measured | — | POLICY ADOPTED — ENFORCE ON UX-1C+ | Build≠complete |
 | CEL-UX1-00C | UX-1J native design continuity (tokens + nav contracts) | P1 | Shared packages | packages/design-tokens; packages/contracts/navigation | ux1i + unit | `d6ad898f`+ | IMPLEMENTED — CONTINUITY | No WebView wrapper |
 | CEL-UX1-00D | UX-1I authenticated consumer journey verification | P1 | Journey contracts + launcher | ux1i-consumer-journeys.test | unit | feature | IMPLEMENTED — BROWSER EVIDENCE PENDING | Auth screenshots need operator session |
+| FOS-MB-001 | Funeral-only MemoryBook models and creation | P0 | New | `prisma/schema.prisma` MemoryBook models; `Event.eventType === FUNERAL` | memorybook service.test.ts | Disposable `/tmp` sqlite | IMPLEMENTED — LOCAL TEST | No production migration. See `docs/roadmap/FUNERAL_MEMORYBOOK.md` |
+| FOS-MB-002 | Multi-page document, undo/redo, immutable publish, stable publicId | P0 | New | `src/server/memorybook/service.ts` | memorybook service + policy tests | Published snapshot unchanged after draft edit | IMPLEMENTED — LOCAL TEST | Service-enforced immutability |
+| FOS-MB-003 | Access policies for book JSON, media, and downloads | P0 | New | `evaluateMemoryBookAccess`; existing Guest/GuestPass admission | policy.test.ts + service access cases | PUBLIC does not require admission | IMPLEMENTED — LOCAL TEST | Admission matches Guest.userId or User.email |
+| FOS-MB-004 | Contributions stay unpublished until organizer approval | P0 | New | PENDING default; publish copies APPROVED only | service.test.ts | First snapshot excludes pending | IMPLEMENTED — LOCAL TEST | No public contribution HTTP route yet |
+| FOS-MB-005 | CelePocket formats supplied text and does not invent life facts | P0 | New | `arrangeSuppliedMemoryText` | policy.test.ts | FACT_INVENTION | IMPLEMENTED — LOCAL TEST | No model call |
+| FOS-MB-006 | Configurable page, storage, and hosting allowances; no prices | P0 | New | `accessPolicyJson.entitlements`; package `features.memoryBook` | policy + service tests | PRICE_REJECTED | IMPLEMENTED — LOCAL TEST | No checkout and no live charge |
 
 Do not mark the platform production-ready from this matrix.
