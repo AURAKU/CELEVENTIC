@@ -13,6 +13,8 @@ export const DEFAULT_LIMIT = 20;
 export const PUBLIC_GRID_LIMIT = 12;
 /** Memory Book studio file list page size. */
 export const MEMORY_BOOK_MEDIA_LIMIT = 8;
+/** Memory Book studio published-version list page size. */
+export const MEMORY_BOOK_REVISION_LIMIT = 8;
 export const ADMIN_TABLE_LIMIT = 20;
 /** Organizer command-center sales-by-date page size. */
 export const SALES_DATE_LIMIT = 7;

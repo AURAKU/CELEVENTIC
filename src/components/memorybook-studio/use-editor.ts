@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStudioAutosave, type StudioSaveStatus } from "@/hooks/use-studio-autosave";
-import { MEMORY_BOOK_MEDIA_LIMIT } from "@/lib/pagination";
+import { MEMORY_BOOK_MEDIA_LIMIT, MEMORY_BOOK_REVISION_LIMIT } from "@/lib/pagination";
 import {
   accessPolicyOperation,
   autosaveOperation,
@@ -22,6 +22,13 @@ export type StudioMediaItem = {
   kind: string;
   caption: string;
   storageKey: string;
+};
+
+export type StudioRevisionItem = {
+  id: string;
+  number: number;
+  publishedAt: string;
+  createdAt: string;
 };
 
 export type EditorPhase = "loading" | "ready" | "missing";
@@ -48,6 +55,25 @@ function readMediaItems(input: unknown): StudioMediaItem[] {
       kind: typeof record.kind === "string" ? record.kind : "",
       caption: typeof record.caption === "string" ? record.caption : "",
       storageKey: typeof record.storageKey === "string" ? record.storageKey : "",
+    });
+  }
+  return items;
+}
+
+function readRevisionItems(input: unknown): StudioRevisionItem[] {
+  if (!Array.isArray(input)) return [];
+  const items: StudioRevisionItem[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as { id?: unknown; number?: unknown; publishedAt?: unknown; createdAt?: unknown };
+    if (typeof record.id !== "string" || !record.id) continue;
+    const number = Number(record.number);
+    if (!Number.isInteger(number)) continue;
+    items.push({
+      id: record.id,
+      number,
+      publishedAt: typeof record.publishedAt === "string" ? record.publishedAt : "",
+      createdAt: typeof record.createdAt === "string" ? record.createdAt : "",
     });
   }
   return items;
@@ -84,6 +110,13 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
   const [mediaListError, setMediaListError] = useState(false);
   const [mediaListReady, setMediaListReady] = useState(false);
   const [mediaTick, setMediaTick] = useState(0);
+  const [revisions, setRevisions] = useState<StudioRevisionItem[]>([]);
+  const [revisionPage, setRevisionPage] = useState(1);
+  const [revisionPages, setRevisionPages] = useState(1);
+  const [revisionTotal, setRevisionTotal] = useState(0);
+  const [revisionListError, setRevisionListError] = useState(false);
+  const [revisionListReady, setRevisionListReady] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
   const docRef = useRef<MemoryBookDocument | null>(null);
   const past = useRef<MemoryBookDocument[]>([]);
   const future = useRef<MemoryBookDocument[]>([]);
@@ -149,6 +182,7 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
 
   useEffect(() => {
     setMediaPage(1);
+    setRevisionPage(1);
   }, [serverPublicId]);
 
   useEffect(() => {
@@ -211,6 +245,67 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
       cancel = true;
     };
   }, [serverPublicId, mediaPage, mediaTick]);
+
+  useEffect(() => {
+    if (!serverPublicId) {
+      setRevisions([]);
+      setRevisionPages(1);
+      setRevisionTotal(0);
+      setRevisionListError(false);
+      setRevisionListReady(false);
+      return;
+    }
+    let cancel = false;
+    const params = new URLSearchParams({
+      publicId: serverPublicId,
+      page: String(revisionPage),
+      limit: String(MEMORY_BOOK_REVISION_LIMIT),
+    });
+    void fetch(`${MEMORYBOOK_API.revisions}?${params}`)
+      .then(async (response) => {
+        if (!response.ok) return { ok: false as const };
+        const json = (await response.json()) as {
+          data?: { items?: unknown; page?: unknown; pages?: unknown; total?: unknown };
+        };
+        const data = json.data;
+        return {
+          ok: true as const,
+          items: readRevisionItems(data?.items),
+          page: Number(data?.page),
+          pages: Number(data?.pages),
+          total: Number(data?.total),
+        };
+      })
+      .then((result) => {
+        if (cancel) return;
+        if (!result.ok) {
+          setRevisions([]);
+          setRevisionPages(1);
+          setRevisionTotal(0);
+          setRevisionListError(true);
+          setRevisionListReady(true);
+          return;
+        }
+        setRevisionListError(false);
+        setRevisions(result.items);
+        setRevisionPages(Number.isFinite(result.pages) && result.pages > 0 ? result.pages : 1);
+        setRevisionTotal(Number.isFinite(result.total) && result.total >= 0 ? result.total : result.items.length);
+        setRevisionListReady(true);
+        const returnedPage = result.page;
+        if (Number.isFinite(returnedPage) && returnedPage !== revisionPage) setRevisionPage(returnedPage);
+      })
+      .catch(() => {
+        if (cancel) return;
+        setRevisions([]);
+        setRevisionPages(1);
+        setRevisionTotal(0);
+        setRevisionListError(true);
+        setRevisionListReady(true);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [serverPublicId, revisionPage]);
 
   useEffect(() => {
     if (!doc || opened.current === doc.id) return;
@@ -366,6 +461,29 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
     await replaceFromServer(response);
   }, [replaceFromServer]);
 
+  const restoreRevision = useCallback(async (revisionId: string) => {
+    const current = docRef.current;
+    if (!current || current.id.startsWith("draft-")) {
+      setActionError("device");
+      return;
+    }
+    setRestoringId(revisionId);
+    setActionError(null);
+    try {
+      const response = await fetch(MEMORYBOOK_API.revisions, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ publicId: current.publicId, revisionId }),
+      });
+      const ok = await replaceFromServer(response, true);
+      if (!ok) setActionError("restore");
+    } catch {
+      setActionError("restore");
+    } finally {
+      setRestoringId(null);
+    }
+  }, [replaceFromServer]);
+
   const stepHistory = useCallback(async (direction: "undo" | "redo") => {
     const current = docRef.current;
     if (!current || current.id.startsWith("draft-")) {
@@ -461,6 +579,15 @@ export function useMemorybookEditor(bookId: string, eventIdHint: string) {
     publishing,
     publishNow,
     restorePublished,
+    restoreRevision,
+    restoringId,
+    revisions,
+    revisionPage,
+    revisionPages,
+    revisionTotal,
+    revisionListError,
+    revisionListReady,
+    setRevisionPage,
     stepHistory,
     saveAccess,
     reviewTribute,

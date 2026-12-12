@@ -134,7 +134,17 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          {editor.actionError ? <p className="text-red-800">{editor.actionError === "device" ? copy("studio.apiNote") : editor.actionError === "publish" ? copy("studio.publishError") : copy("studio.saveError")}</p> : null}
+          {editor.actionError ? (
+            <p className="text-red-800">
+              {editor.actionError === "device"
+                ? copy("studio.apiNote")
+                : editor.actionError === "publish"
+                  ? copy("studio.publishError")
+                  : editor.actionError === "restore"
+                    ? copy("studio.restoreError")
+                    : copy("studio.saveError")}
+            </p>
+          ) : null}
         </div>
         {editor.contributions.length ? (
           <section className="max-h-36 space-y-2 overflow-auto border-b border-slate-200 bg-[#f7f4ef] px-3 py-2" aria-label={copy("studio.tributes")}>
@@ -191,6 +201,57 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
                   className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
                   disabled={editor.mediaPage >= editor.mediaPages}
                   onClick={() => editor.setMediaPage((current) => current + 1)}
+                >
+                  {copy("studio.next")}
+                </button>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+        {doc.publicId && !doc.publicId.startsWith("draft-") && !doc.id.startsWith("draft-") ? (
+          <section className="max-h-40 space-y-2 overflow-auto border-b border-slate-200 bg-white px-3 py-2" aria-label={copy("studio.versions")}>
+            <h2 className="text-xs uppercase tracking-[0.14em] text-slate-500">{copy("studio.versions")}</h2>
+            {editor.revisionListError ? (
+              <p className="text-sm text-red-800" role="alert">
+                {copy("studio.revisionListError")}
+              </p>
+            ) : editor.revisionListReady && editor.revisions.length === 0 ? (
+              <p className="text-sm text-slate-600">{editor.revisionTotal > 0 ? copy("studio.emptyRevisionPage") : copy("studio.noRevisionsYet")}</p>
+            ) : editor.revisions.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {editor.revisions.map((revision) => (
+                  <li key={revision.id} className="flex min-h-10 items-center gap-2 text-sm">
+                    <span className="min-w-0 flex-1">
+                      {copy("studio.versionLabel", { n: revision.number })}
+                      {revision.publishedAt ? <span className="ml-2 text-xs text-slate-500">{revision.publishedAt}</span> : null}
+                    </span>
+                    <button
+                      type="button"
+                      className="min-h-10 border border-slate-300 bg-white px-2 text-xs disabled:opacity-60"
+                      disabled={editor.restoringId !== null}
+                      onClick={() => void editor.restoreRevision(revision.id)}
+                    >
+                      {copy("studio.restoreVersion")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {editor.revisionListReady && !editor.revisionListError && editor.revisionPages > 1 ? (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
+                  disabled={editor.revisionPage <= 1}
+                  onClick={() => editor.setRevisionPage((current) => Math.max(1, current - 1))}
+                >
+                  {copy("studio.previous")}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-10 border border-slate-300 bg-white px-3 text-sm disabled:opacity-60"
+                  disabled={editor.revisionPage >= editor.revisionPages}
+                  onClick={() => editor.setRevisionPage((current) => current + 1)}
                 >
                   {copy("studio.next")}
                 </button>

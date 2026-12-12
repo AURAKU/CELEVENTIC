@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { DEFAULT_LIMIT, MAX_LIMIT, MEMORY_BOOK_MEDIA_LIMIT, listWindow, paginatedResult, type PaginatedResult } from "@/lib/pagination";
+import { DEFAULT_LIMIT, MAX_LIMIT, MEMORY_BOOK_MEDIA_LIMIT, MEMORY_BOOK_REVISION_LIMIT, listWindow, paginatedResult, type PaginatedResult } from "@/lib/pagination";
 import { resolveEventAccess } from "@/lib/workspace/event-access";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
 import {
@@ -93,6 +93,13 @@ export type MemoryBookListItem = {
   title: string;
   status: BookRow["status"];
   updatedAt: string;
+};
+
+export type MemoryBookRevisionListItem = {
+  id: string;
+  number: number;
+  publishedAt: string | null;
+  createdAt: string;
 };
 
 export type CreateMemoryBookInput = {
@@ -750,6 +757,70 @@ export const memoryBookService = {
       },
     });
     return { jobId: job.id, downloadToken, revisionId: revision.id, status: "QUEUED" };
+  },
+
+  async listRevisions(
+    publicId: string,
+    viewer: MemoryBookViewer,
+    page?: number,
+    limit?: number
+  ): Promise<PaginatedResult<MemoryBookRevisionListItem>> {
+    const book = await loadBook(publicId);
+    const event = await prisma.event.findUnique({
+      where: { id: book.eventId },
+      select: { id: true, organizerId: true },
+    });
+    if (!event) throw new MemoryBookError("Event not found", { status: 404, code: "EVENT_NOT_FOUND" });
+    await assertCanEdit(event, viewer);
+    const safeLimit = Math.min(
+      MAX_LIMIT,
+      Math.max(1, Math.floor(limit ?? MEMORY_BOOK_REVISION_LIMIT) || MEMORY_BOOK_REVISION_LIMIT)
+    );
+    const total = await prisma.memoryBookRevision.count({ where: { bookId: book.id, immutable: true } });
+    const window = listWindow(page ?? 1, safeLimit, total);
+    const rows = await prisma.memoryBookRevision.findMany({
+      where: { bookId: book.id, immutable: true },
+      select: { id: true, number: true, publishedAt: true, createdAt: true },
+      orderBy: [{ number: "desc" }, { id: "desc" }],
+      skip: window.skip,
+      take: window.limit,
+    });
+    return paginatedResult(
+      rows.map((row) => ({
+        id: row.id,
+        number: row.number,
+        publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      total,
+      window.page,
+      window.limit
+    );
+  },
+
+  async restoreRevision(publicId: string, revisionId: string, viewer: MemoryBookViewer): Promise<MemoryBookView> {
+    const book = await loadBook(publicId);
+    const event = await prisma.event.findUnique({
+      where: { id: book.eventId },
+      select: { id: true, organizerId: true },
+    });
+    if (!event) throw new MemoryBookError("Event not found", { status: 404, code: "EVENT_NOT_FOUND" });
+    await assertCanEdit(event, viewer);
+    const source = await prisma.memoryBookRevision.findFirst({
+      where: { id: revisionId, bookId: book.id, immutable: true },
+    });
+    if (!source) throw new MemoryBookError("Revision not found", { status: 404, code: "REVISION_NOT_FOUND" });
+    const snapshot = readPublishedSnapshot(source.snapshotJson);
+    const document = snapshot.document;
+    assertPageAllowance(document.pages.length, readAccessPolicy(book.accessPolicyJson));
+    const draft = await loadDraft(book.id);
+    const history = readHistory(draft.snapshotJson);
+    const nextHistory = pushHistory(history, "restore", document, new Date().toISOString());
+    await prisma.$transaction(async (tx) => {
+      await applyDocument(tx, book.id, document);
+      await saveDraftHistory(tx, draft.id, nextHistory);
+    });
+    return draftView(await loadBook(publicId));
   },
 };
 
