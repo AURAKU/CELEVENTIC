@@ -36,4 +36,16 @@ describe("marketplace list window", () => {
     assert.match(quoteList, /vendorQuote\.count/);
     assert.match(quoteList, /listWindow/);
   });
+
+  it("counts published vendor reviews before choosing the page", () => {
+    const source = readFileSync(
+      new URL("../../services/marketplace/marketplace-review.service.ts", import.meta.url),
+      "utf8"
+    );
+    const list = source.slice(source.indexOf("async listReviews"), source.indexOf("export const marketplaceReviewService"));
+    assert.match(list, /vendorReview\.count/);
+    assert.match(list, /listWindow/);
+    assert.match(list, /status: "published"/);
+    assert.equal(list.includes("take: 20"), false);
+  });
 });

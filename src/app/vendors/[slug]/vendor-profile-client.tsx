@@ -10,7 +10,6 @@ import { formatCurrency } from "@/lib/utils";
 import { AgiFooter } from "@/components/agi-engine/agi-badge";
 import { UploadedMedia } from "@/components/media/uploaded-media";
 import { resolveMediaUrl } from "@/lib/uploads/media-url";
-import { PaginatedSection } from "@/components/ui/paginated-section";
 
 interface VendorProfile {
   id: string;
@@ -37,7 +36,10 @@ interface VendorProfile {
   mediaPage?: number;
   mediaPages?: number;
   rateCards?: { serviceName: string; priceMin: number | string; priceMax?: number | string | null; description?: string | null }[];
-  reviews?: { rating: number; comment?: string | null; user: { name: string } }[];
+  reviews?: { id?: string; rating: number; comment?: string | null; user: { name: string } }[];
+  reviewPage?: number;
+  reviewPages?: number;
+  reviewListTotal?: number;
   eventReferences?: { eventTitle: string; eventType?: string | null; location?: string | null; eventYear?: number | null }[];
 }
 
@@ -51,6 +53,11 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
   const [portfolioPages, setPortfolioPages] = useState(vendor.mediaPages ?? 1);
   const [portfolioTotal, setPortfolioTotal] = useState(vendor.mediaTotal ?? vendor.media?.length ?? 0);
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
+  const [reviews, setReviews] = useState(vendor.reviews ?? []);
+  const [reviewPage, setReviewPage] = useState(vendor.reviewPage ?? 1);
+  const [reviewPages, setReviewPages] = useState(vendor.reviewPages ?? 1);
+  const [reviewTotal, setReviewTotal] = useState(vendor.reviewListTotal ?? vendor.reviews?.length ?? 0);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   async function loadPortfolio(page: number) {
     setPortfolioError(null);
@@ -68,6 +75,25 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
       setPortfolioPage(Number(data.page ?? page));
     } catch {
       setPortfolioError("Could not load this portfolio page.");
+    }
+  }
+
+  async function loadReviews(page: number) {
+    setReviewError(null);
+    try {
+      const res = await fetch(`/api/vendors/${encodeURIComponent(vendor.slug)}/reviews?page=${page}`);
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setReviewError("Could not load this review page.");
+        return;
+      }
+      const data = json.data ?? {};
+      setReviews(data.items ?? []);
+      setReviewTotal(Number(data.total ?? 0));
+      setReviewPages(Number(data.pages ?? 1));
+      setReviewPage(Number(data.page ?? page));
+    } catch {
+      setReviewError("Could not load this review page.");
     }
   }
 
@@ -251,26 +277,51 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
           </section>
         )}
 
-        {vendor.reviews && vendor.reviews.length > 0 && (
+        {reviewTotal > 0 ? (
           <section className="mt-6 bg-white rounded-2xl border p-6 min-w-0">
             <h2 className="font-display text-lg font-bold mb-4">Reviews</h2>
-            <PaginatedSection
-              items={vendor.reviews}
-              limit={5}
-              keyFor={(r, i) => `${r.user.name}-${i}`}
-              renderItem={(r) => (
-                <div className="border-b pb-4 last:border-0 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Star className="h-3.5 w-3.5 text-[#D4A63A] fill-[#D4A63A] shrink-0" />
-                    <span className="text-sm font-medium">{r.rating}/5</span>
-                    <span className="text-xs text-slate-400 truncate">· {r.user.name}</span>
+            {reviews.length === 0 ? (
+              <p className="text-sm text-slate-500">No reviews on this page.</p>
+            ) : (
+              <div className="space-y-4">
+                {reviews.map((review, index) => (
+                  <div key={review.id ?? `${review.user.name}-${index}`} className="border-b pb-4 last:border-0 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Star className="h-3.5 w-3.5 text-[#D4A63A] fill-[#D4A63A] shrink-0" />
+                      <span className="text-sm font-medium">{review.rating}/5</span>
+                      <span className="text-xs text-slate-400 truncate">· {review.user.name}</span>
+                    </div>
+                    {review.comment ? <p className="text-sm text-slate-600 mt-1 break-words">{review.comment}</p> : null}
                   </div>
-                  {r.comment && <p className="text-sm text-slate-600 mt-1 break-words">{r.comment}</p>}
-                </div>
-              )}
-            />
+                ))}
+              </div>
+            )}
+            {reviewError ? <p className="mt-2 text-sm text-amber-800">{reviewError}</p> : null}
+            {reviewPages > 1 ? (
+              <p className="mt-4 flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                  Page {reviewPage} of {reviewPages}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={reviewPage <= 1}
+                  onClick={() => void loadReviews(reviewPage - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={reviewPage >= reviewPages}
+                  onClick={() => void loadReviews(reviewPage + 1)}
+                >
+                  Next
+                </button>
+              </p>
+            ) : null}
           </section>
-        )}
+        ) : null}
 
         <div className="mt-8 text-center space-y-2">
           <Link href="/marketplace" className="text-sm text-[#0B8A83] hover:underline">← Back to Marketplace</Link>

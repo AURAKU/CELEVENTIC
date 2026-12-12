@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { vendorMediaService } from "@/services/vendor-os/vendor-media.service";
+import { marketplaceReviewService } from "@/services/marketplace/marketplace-review.service";
 import { slugify } from "@/lib/utils";
 import { seedVendorOs } from "@/services/vendor-os/vendor-os-seed.service";
 import type { Prisma } from "@prisma/client";
@@ -106,18 +107,15 @@ export class VendorProfileService {
         rateCards: { where: { isActive: true }, orderBy: { sortOrder: "asc" } },
         eventReferences: { where: { isPublished: true }, orderBy: { sortOrder: "asc" } },
         categoryAssignments: { include: { category: true } },
-        reviews: {
-          where: { status: "published" },
-          include: { user: { select: { name: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 20,
-        },
         services: { where: { isActive: true } },
         _count: { select: { favorites: true, leads: true } },
       },
     });
     if (!vendor) return null;
-    const portfolio = await vendorMediaService.listActiveMedia(vendor.id, { page: mediaPage });
+    const [portfolio, reviews] = await Promise.all([
+      vendorMediaService.listActiveMedia(vendor.id, { page: mediaPage }),
+      marketplaceReviewService.listReviews(vendor.id, 1, 10),
+    ]);
     return {
       ...vendor,
       media: portfolio.items,
@@ -125,6 +123,10 @@ export class VendorProfileService {
       mediaPage: portfolio.page,
       mediaPages: portfolio.pages,
       mediaLimit: portfolio.limit,
+      reviews: reviews.items,
+      reviewPage: reviews.page,
+      reviewPages: reviews.pages,
+      reviewListTotal: reviews.total,
     };
   }
 
