@@ -625,7 +625,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
           )}
           style={{ touchAction: "pan-y" }}
         >
-          {!staticPreview ? (
+          {!staticPreview && current?.id !== "rsvp" ? (
             <>
               <button type="button" aria-label="Previous" className="absolute left-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={prev} />
               <button type="button" aria-label="Next" className="absolute right-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={next} />
@@ -640,7 +640,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
               exit={transitionMotion.exit}
               transition={transitionMotion.transition as Transition}
               id={current?.id}
-              className="w-full"
+              className="relative z-30 w-full"
               style={{ color: textColor }}
             >
               {current?.content}

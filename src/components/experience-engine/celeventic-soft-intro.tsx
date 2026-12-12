@@ -259,11 +259,20 @@ export function CeleventicSoftIntro({
    * worst restart the 720ms fade, never cancel it and strand the guest on the
    * faded-out black overlay with the invitation still unmounted beneath it.
    */
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
   useEffect(() => {
     if (!exiting || completed.current) return;
-    const timer = setTimeout(finish, reduceMotion ? 0 : SOFT_INTRO_EXIT_MS);
-    return () => clearTimeout(timer);
-  }, [exiting, finish, reduceMotion]);
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled || completed.current) return;
+      finishRef.current();
+    }, reduceMotion ? 0 : SOFT_INTRO_EXIT_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [exiting, reduceMotion]);
 
   // Mount: preload media. Live path never autoplays. Embedded may muted-autoplay.
   useEffect(() => {
