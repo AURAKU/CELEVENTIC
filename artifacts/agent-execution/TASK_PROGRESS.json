@@ -1,16 +1,16 @@
 {
   "manifest": "agent-execution",
-  "updatedAt": "2026-12-13T18:20:00Z",
+  "updatedAt": "2026-12-13T19:50:00Z",
   "workspace": "/home/celeadmin/apps/celeventic-integration",
   "repository": {
     "branch": "integration/post-hetzner-migration",
-    "head": "7033ab4d2d7501ee6ca6bbe53a76ea825004b773",
-    "headSubject": "Open the homepage as a service launcher so guests reach Celeventic apps before the marketing story.",
-    "headCommitTime": "2026-12-13T17:41:47Z",
-    "parent": "a745110c7bf35418f64301b52a2d2d2416dceb10",
+    "head": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
+    "headSubject": "Show only app names on the homepage launcher tiles.",
+    "headCommitTime": "2026-12-13T19:45:54Z",
+    "parent": "a21236e5b95a3826054f6700103c6138e328c074",
     "locallyRecordedRemote": "origin/integration/post-hetzner-migration",
     "recordedRemoteCommit": "001bc4ddb6ffced283f0f413a4fe7354e7d12bff",
-    "leftRightCountAgainstRecordedRemote": "0 13",
+    "leftRightCountAgainstRecordedRemote": "0 17",
     "unsynchronizedCommits": [
       {
         "commit": "bf9afa2d75b855b529a181444159f0228328a527",
@@ -89,6 +89,30 @@
         "subject": "Open the homepage as a service launcher so guests reach Celeventic apps before the marketing story.",
         "commitTime": "2026-12-13T17:41:47Z",
         "deployed": false
+      },
+      {
+        "commit": "a2cfc30abf575414aef1ffb2fb5dd56e17abd313",
+        "subject": "Sync the agent task manifest with homepage launcher HEAD and phase-2 closure state.",
+        "commitTime": "2026-12-13T18:20:35Z",
+        "deployed": false
+      },
+      {
+        "commit": "3a68bcd5821d92a7c5d19f3baf7828e30ba49b50",
+        "subject": "Test legacy QR verify event binding for CEL-QR-003.",
+        "commitTime": "2026-12-13T18:24:48Z",
+        "deployed": false
+      },
+      {
+        "commit": "a21236e5b95a3826054f6700103c6138e328c074",
+        "subject": "Test organizer seating routes so guest roster loads never expose qrToken (CEL-SEC-003).",
+        "commitTime": "2026-12-13T18:29:37Z",
+        "deployed": false
+      },
+      {
+        "commit": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
+        "subject": "Show only app names on the homepage launcher tiles.",
+        "commitTime": "2026-12-13T19:45:54Z",
+        "deployed": false
       }
     ],
     "integrationHeadDeployed": false,
@@ -121,23 +145,22 @@
     "liveDatabaseOpened": false
   },
   "latestReport": {
-    "at": "2026-12-13T18:20:00Z",
-    "newWorkSincePreviousReport": "Manifest sync only. HEAD is 7033ab4d (homepage service launcher). Phase-2 pack artifacts/founder-audit/20261213T155354Z stays CLOSED; POST_AUDIT_IMPLEMENTATION.md still ends at eb11a868 and was not rebuilt. Product commits a745110c (memorial name on studio canvas) and 7033ab4d are on branch only.",
+    "at": "2026-12-13T19:50:00Z",
+    "newWorkSincePreviousReport": "Launcher tiles show names only (623027d4); detailKey honesty stays in aria-label. CEL-QR-003 and CEL-SEC-003 test commits on branch. Final assessment zip artifacts/final-founder-assessment/CELEVENTIC_FINAL_FOUNDER_ASSESSMENT.zip (assessed a21236e5, not rebuilt for 623027d4).",
     "filesCreatedOrModified": [
-      "artifacts/agent-execution/TASK_PROGRESS.json",
-      "artifacts/landing-review/2026-12-13T1820Z-FOUNDER_SCREENSHOT.md"
+      "src/components/landing/features.tsx",
+      "artifacts/agent-execution/TASK_PROGRESS.json"
     ],
     "testsExecuted": [
-      "npx tsx --test src/components/landing/__tests__/discovery-links.test.ts",
-      "npx tsx --test src/lib/invitation/__tests__/studio-preview-event.test.ts"
+      "npx tsx --test src/components/landing/__tests__/discovery-links.test.ts"
     ],
-    "testResult": "Homepage launcher 4 passed, 0 failed. Studio preview event 2 passed, 0 failed.",
-    "commit": "7033ab4d2d7501ee6ca6bbe53a76ea825004b773",
+    "testResult": "Homepage launcher 4 passed, 0 failed after caption removal.",
+    "commit": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
     "manifestCommitted": true,
     "memoryGate": {
       "status": "FAIL",
-      "memAvailableMiB": 1219,
-      "swapUsedMiB": 7110,
+      "memAvailableMiB": 1928,
+      "swapUsedMiB": 8194,
       "requirement": "MemAvailable >= 8192 MiB and swap used <= 2048 MiB for npm run typecheck, next build, and Playwright"
     },
     "push": {
@@ -423,6 +446,46 @@
         "recheckedAt": "2026-12-13T18:20:00Z",
         "deployed": false,
         "phase2Note": "Sealed audit 20261213T155354Z unchanged. POST_AUDIT addendum not extended for this commit."
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "HOME-LAUNCHER-002",
+      "title": "Launcher tiles show names only",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Visible detailKey captions removed from grid; aria-label retains restriction text for assistive tech.",
+      "evidence": {
+        "commit": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
+        "test": "npx tsx --test src/components/landing/__tests__/discovery-links.test.ts",
+        "testResult": "4 passed, 0 failed",
+        "recheckedAt": "2026-12-13T19:50:00Z",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "CEL-QR-003",
+      "title": "Legacy QR verify requires event binding",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "legacyQrVerifySchema requires eventId; tests assert SCAN_QR before verify.",
+      "evidence": {
+        "commit": "3a68bcd5821d92a7c5d19f3baf7828e30ba49b50",
+        "test": "npx tsx --test src/lib/qr/__tests__/legacy-verify-schema.test.ts",
+        "testResult": "3 passed, 0 failed",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "CEL-SEC-003",
+      "title": "Seating roster must not expose qrToken",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Contract tests on organizer seating GET handlers forbid qrToken in JSON.",
+      "evidence": {
+        "commit": "a21236e5b95a3826054f6700103c6138e328c074",
+        "test": "npx tsx --test src/lib/seating/__tests__/seating-guest-credential-exposure.test.ts",
+        "testResult": "2 passed, 0 failed",
+        "deployed": false
       },
       "doNotRestart": true
     },
