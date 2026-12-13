@@ -5,7 +5,9 @@
  * An unset class still allows a public Postgres host so current production
  * checkouts keep working until that host sets CELEVENTIC_PAYMENT_ENV=production.
  */
-export function livePaymentNetworkRefusal(env: NodeJS.ProcessEnv = process.env): string | null {
+export function livePaymentNetworkRefusal(
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): string | null {
   if (env.NODE_TEST_CONTEXT || env.VITEST) {
     return "Automated tests cannot open a live payment.";
   }

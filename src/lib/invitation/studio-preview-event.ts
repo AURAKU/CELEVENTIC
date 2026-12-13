@@ -50,7 +50,19 @@ export function studioOrderPreviewEvent(order: {
   contactPhone?: string | null;
   dressCode?: string | null;
   deceasedName?: string | null;
-}): Partial<InvitationEventData> {
+}): {
+  title: string;
+  hostName: string;
+  description: string | null;
+  startDate: string;
+  startDateRaw?: string;
+  venueName: string | null;
+  landmark: string | null;
+  mapsLink: string | null;
+  contactPhone: string | null;
+  dressCode: string | null;
+  deceasedName: string | null;
+} {
   const eventDate = order.eventDate;
   return {
     title: order.eventTitle ?? "Your Event",

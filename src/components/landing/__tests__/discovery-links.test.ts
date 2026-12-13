@@ -44,8 +44,8 @@ describe("Homepage launcher order", () => {
     assert.equal(HOME_MORE_IDS.includes("celepay"), true);
     assert.equal(HOME_MORE_IDS.includes("memorybook"), true);
     assert.equal(HOME_MORE_IDS.includes("studio"), true);
-    assert.equal(HOME_PRIMARY_IDS.includes("celewallet"), false);
-    assert.equal(HOME_PRIMARY_IDS.includes("celepalm"), false);
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celewallet"), false);
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celepalm"), false);
     const celepay = LANDING_DIRECTORY.find((item) => item.id === "celepay");
     assert.equal(celepay?.detailKey, "landing.eco_celepay_not_live");
     assert.equal(APP_LAUNCHER_IDS.length, HOME_PRIMARY_IDS.length + HOME_MORE_IDS.length);

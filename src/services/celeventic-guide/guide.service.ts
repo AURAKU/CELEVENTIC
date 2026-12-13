@@ -111,7 +111,7 @@ function toPublicGuideCard(row: {
 }
 
 function listCatalogPublicGuides(opts?: {
-  role?: GuideRole | null;
+  role?: GuideRole | string | null;
   category?: string | null;
   q?: string | null;
   viewerRole?: string | null;
