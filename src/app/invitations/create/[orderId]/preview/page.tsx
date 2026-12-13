@@ -11,6 +11,7 @@ import { getDefaultDesignConfig } from "@/lib/invitation-templates";
 import { resolveInvitationMusic } from "@/lib/music/resolve-invitation-music";
 import type { InvitationDesignConfig } from "@/types/invitation-design";
 import { displayHostNameFromOrder } from "@/lib/invitation/catalog-event-type";
+import { publishedCeremonyStartIso } from "@/lib/invitation/ceremony-start";
 
 export default function PreviewPage() {
   const router = useRouter();
@@ -54,7 +55,10 @@ export default function PreviewPage() {
     hostName,
     description: (order.story as string) ?? null,
     startDate: order.eventDate ? new Date(order.eventDate as string).toLocaleDateString() : "TBD",
-    startDateRaw: order.eventDate ? new Date(order.eventDate as string).toISOString() : undefined,
+    startDateRaw: publishedCeremonyStartIso(
+      order.eventDate as string | null | undefined,
+      order.eventTime as string | null | undefined
+    ),
     venueName: (order.venueName as string) ?? null,
     landmark: (order.landmark as string) ?? null,
     mapsLink: (order.mapsLink as string) ?? null,

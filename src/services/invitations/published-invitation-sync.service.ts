@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { isVideoUrl } from "@/lib/invitation/theme-media-assets";
+import { publishedCeremonyStart } from "@/lib/invitation/ceremony-start";
 import { buildPublishedDesignConfig } from "@/lib/invitation/published-design";
 import { revalidateLiveInvite } from "@/lib/invitation/revalidate-live-invite";
 import { invitationBlockService } from "@/services/invitations/invitation-block.service";
@@ -100,6 +101,7 @@ export class PublishedInvitationSyncService {
     order: {
       eventTitle: string | null;
       eventDate: Date | null;
+      eventTime: string | null;
       story: string | null;
       venueName: string | null;
       landmark: string | null;
@@ -110,13 +112,15 @@ export class PublishedInvitationSyncService {
     hostName: string | null
   ) {
     const title = order.eventTitle?.trim();
+    const ceremonyStart = publishedCeremonyStart(order.eventDate, order.eventTime);
     await prisma.event.update({
       where: { id: eventId },
       data: {
         // `title`, `startDate` and `hostName` are non-nullable on Event, so an
         // order that has been blanked out keeps the last good published value.
+        // A saved ceremony clock is folded onto the calendar day first.
         ...(title ? { title } : {}),
-        ...(order.eventDate ? { startDate: order.eventDate } : {}),
+        ...(ceremonyStart ? { startDate: ceremonyStart } : {}),
         ...(hostName?.trim() ? { hostName: hostName.trim() } : {}),
         description: order.story,
         venueName: order.venueName,

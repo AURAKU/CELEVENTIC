@@ -20,6 +20,7 @@ import { useStudioAutosave } from "@/hooks/use-studio-autosave";
 import { hasFullPackageAccess } from "@/lib/access/package-access";
 import { isStudioUnlocked, isLiveInvitation } from "@/lib/invitation/studio-access";
 import { displayHostNameFromOrder } from "@/lib/invitation/catalog-event-type";
+import { publishedCeremonyStartIso } from "@/lib/invitation/ceremony-start";
 import {
   customisationThreadId,
   isCustomisationInvitationPackage,
@@ -165,9 +166,10 @@ export default function StudioPage() {
       startDate: order.eventDate
         ? new Date(order.eventDate as string).toLocaleDateString()
         : "TBD",
-      startDateRaw: order.eventDate
-        ? new Date(order.eventDate as string).toISOString()
-        : undefined,
+      startDateRaw: publishedCeremonyStartIso(
+        order.eventDate as string | null | undefined,
+        order.eventTime as string | null | undefined
+      ),
       venueName: (order.venueName as string) ?? null,
       landmark: (order.landmark as string) ?? null,
       mapsLink: (order.mapsLink as string) ?? null,
