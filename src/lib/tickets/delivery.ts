@@ -109,7 +109,7 @@ export function deliverTicketMessage(
     channel: input.channel,
     status: outcome === "ok" ? "sent" : "failed",
     attempts,
-    logText: redactTicketDeliverySecrets(body, [input.retrievalKey]),
+    logText: redactTicketDeliverySecrets(body, input.retrievalKey ? [input.retrievalKey] : []),
   };
   if (outcome === "ok") store.outbox.push(message);
   store.records.set(idempotencyKey, record);

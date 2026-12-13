@@ -22,7 +22,7 @@ type RevisionList = (typeof import("../../../app/api/funeral-memorybook/revision
 type RevisionRestore = (typeof import("../../../app/api/funeral-memorybook/revisions/route"))["memoryBookRevisionRestore"];
 type ErrorResponse = (typeof import("../../../app/api/funeral-memorybook/respond"))["memoryBookErrorResponse"];
 type PublicBook = (typeof import("../public-reader"))["toPublicReaderBook"];
-type Document = (typeof import("../contract"))["MemoryBookDocument"];
+type Document = import("../contract").MemoryBookDocument;
 
 let prisma: Prisma;
 let memoryBookService: Service;

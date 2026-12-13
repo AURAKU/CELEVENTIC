@@ -28,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ jobId: s
         organizerAuthorized: await organizerAuthorized(organizerId),
       },
     });
-    return new NextResponse(file.bytes, {
+    return new NextResponse(new Uint8Array(file.bytes), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",

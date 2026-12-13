@@ -213,6 +213,7 @@ describe("draft restore public read", () => {
       assert.equal(publicJson.includes(older), false);
       assert.equal(publicJson.includes(working), false);
 
+      if (!publishedId) throw new Error("published revision missing");
       const revision = await prisma.memoryBookRevision.findFirstOrThrow({
         where: { id: publishedId, bookId: created.id, immutable: true },
       });

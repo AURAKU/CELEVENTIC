@@ -262,6 +262,7 @@ export function Inspector({
                     await storeFile(file, "IMAGE", media?.id);
                     return { url: URL.createObjectURL(blob), name };
                   }}
+                  onUploaded={() => {}}
                   onError={(message) => setUploadNote(message)}
                 />
               ) : null}

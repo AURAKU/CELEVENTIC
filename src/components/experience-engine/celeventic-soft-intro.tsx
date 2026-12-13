@@ -383,7 +383,8 @@ export function CeleventicSoftIntro({
       return;
     }
 
-    lastPlayRejection.current = result.reason ?? result.name ?? "play-rejected";
+    const playName = "name" in result ? result.name : undefined;
+    lastPlayRejection.current = result.reason ?? playName ?? "play-rejected";
     diagnose("open-invitation-rejected");
     openingInFlightRef.current = false;
     setOpeningBusy(false);

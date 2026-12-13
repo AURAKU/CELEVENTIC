@@ -583,7 +583,7 @@ export function DigitalCardStudioClient() {
       setCardPage(nextPage);
       setCardPages(payload.pages ?? 1);
       setCardTotal(payload.total ?? list.length);
-      setCardLimit(payload.limit ?? list.length || 12);
+      setCardLimit(payload.limit ?? (list.length || 12));
       setSavedUsername(identity?.username ?? null);
       setAccountUsername(identity?.username ?? "");
       setPrimaryCardId(identity?.primaryCardId ?? list[0]?.id ?? null);

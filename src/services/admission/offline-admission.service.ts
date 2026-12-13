@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
 import {
@@ -604,7 +605,10 @@ async function recordOffline(
 
 /** One page of passes waiting for organiser review. Count first, then the window. */
 export async function listConflictPage(eventId: string, page = 1) {
-  const where = { eventId, status: { in: ["CONFLICT", "MANUAL_REVIEW"] } };
+  const where = {
+    eventId,
+    status: { in: ["CONFLICT", "MANUAL_REVIEW"] },
+  } satisfies Prisma.GuestPassWhereInput;
   const total = await prisma.guestPass.count({ where });
   const window = listWindow(page, CONFLICT_REVIEW_LIMIT, total);
   const items = await prisma.guestPass.findMany({
