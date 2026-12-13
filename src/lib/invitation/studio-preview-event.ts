@@ -1,4 +1,5 @@
 import type { InvitationEventData } from "@/types/invitation-design";
+import { publishedCeremonyStartIso } from "@/lib/invitation/ceremony-start";
 
 const PLACEHOLDER_DATE = /^t\.?b\.?d\.?$/i;
 
@@ -29,6 +30,42 @@ export function resolveStudioPreviewEvent(
     dressCode: keptBlank(host.dressCode, sample.dressCode),
     coverImageUrl: host.coverImageUrl ?? coverImage,
     deceasedName: host.deceasedName === undefined ? sample.deceasedName : host.deceasedName,
+  };
+}
+
+/**
+ * Studio and the publish preview build this object from the order.
+ * `deceasedName` is always present: leaving it out made the resolver
+ * fill the catalogue memorial name the published invite does not use.
+ */
+export function studioOrderPreviewEvent(order: {
+  eventTitle?: string | null;
+  hostName: string;
+  story?: string | null;
+  eventDate?: string | Date | null;
+  eventTime?: string | null;
+  venueName?: string | null;
+  landmark?: string | null;
+  mapsLink?: string | null;
+  contactPhone?: string | null;
+  dressCode?: string | null;
+  deceasedName?: string | null;
+}): Partial<InvitationEventData> {
+  const eventDate = order.eventDate;
+  return {
+    title: order.eventTitle ?? "Your Event",
+    hostName: order.hostName,
+    description: order.story ?? null,
+    startDate: eventDate
+      ? (eventDate instanceof Date ? eventDate : new Date(eventDate)).toLocaleDateString()
+      : "TBD",
+    startDateRaw: publishedCeremonyStartIso(eventDate, order.eventTime),
+    venueName: order.venueName ?? null,
+    landmark: order.landmark ?? null,
+    mapsLink: order.mapsLink ?? null,
+    contactPhone: order.contactPhone ?? null,
+    dressCode: order.dressCode ?? null,
+    deceasedName: order.deceasedName ?? null,
   };
 }
 

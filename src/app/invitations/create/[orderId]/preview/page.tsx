@@ -11,7 +11,7 @@ import { getDefaultDesignConfig } from "@/lib/invitation-templates";
 import { resolveInvitationMusic } from "@/lib/music/resolve-invitation-music";
 import type { InvitationDesignConfig } from "@/types/invitation-design";
 import { displayHostNameFromOrder } from "@/lib/invitation/catalog-event-type";
-import { publishedCeremonyStartIso } from "@/lib/invitation/ceremony-start";
+import { studioOrderPreviewEvent } from "@/lib/invitation/studio-preview-event";
 
 export default function PreviewPage() {
   const router = useRouter();
@@ -50,21 +50,19 @@ export default function PreviewPage() {
     deceasedName: order.deceasedName as string | undefined,
   });
 
-  const previewEvent = {
-    title: (order.eventTitle as string) ?? "Your Event",
+  const previewEvent = studioOrderPreviewEvent({
+    eventTitle: (order.eventTitle as string | null) ?? null,
     hostName,
-    description: (order.story as string) ?? null,
-    startDate: order.eventDate ? new Date(order.eventDate as string).toLocaleDateString() : "TBD",
-    startDateRaw: publishedCeremonyStartIso(
-      order.eventDate as string | null | undefined,
-      order.eventTime as string | null | undefined
-    ),
-    venueName: (order.venueName as string) ?? null,
-    landmark: (order.landmark as string) ?? null,
-    mapsLink: (order.mapsLink as string) ?? null,
-    contactPhone: (order.contactPhone as string) ?? null,
-    dressCode: (order.dressCode as string) ?? null,
-  };
+    story: (order.story as string | null) ?? null,
+    eventDate: (order.eventDate as string | Date | null) ?? null,
+    eventTime: (order.eventTime as string | null) ?? null,
+    venueName: (order.venueName as string | null) ?? null,
+    landmark: (order.landmark as string | null) ?? null,
+    mapsLink: (order.mapsLink as string | null) ?? null,
+    contactPhone: (order.contactPhone as string | null) ?? null,
+    dressCode: (order.dressCode as string | null) ?? null,
+    deceasedName: (order.deceasedName as string | null) ?? null,
+  });
 
   async function publish() {
     setPublishing(true);

@@ -20,7 +20,7 @@ import { useStudioAutosave } from "@/hooks/use-studio-autosave";
 import { hasFullPackageAccess } from "@/lib/access/package-access";
 import { isStudioUnlocked, isLiveInvitation } from "@/lib/invitation/studio-access";
 import { displayHostNameFromOrder } from "@/lib/invitation/catalog-event-type";
-import { publishedCeremonyStartIso } from "@/lib/invitation/ceremony-start";
+import { studioOrderPreviewEvent } from "@/lib/invitation/studio-preview-event";
 import {
   customisationThreadId,
   isCustomisationInvitationPackage,
@@ -159,23 +159,19 @@ export default function StudioPage() {
         startDate: "TBD",
       };
     }
-    return {
-      title: (order.eventTitle as string) ?? "Your Event",
+    return studioOrderPreviewEvent({
+      eventTitle: (order.eventTitle as string | null) ?? null,
       hostName,
-      description: (order.story as string) ?? null,
-      startDate: order.eventDate
-        ? new Date(order.eventDate as string).toLocaleDateString()
-        : "TBD",
-      startDateRaw: publishedCeremonyStartIso(
-        order.eventDate as string | null | undefined,
-        order.eventTime as string | null | undefined
-      ),
-      venueName: (order.venueName as string) ?? null,
-      landmark: (order.landmark as string) ?? null,
-      mapsLink: (order.mapsLink as string) ?? null,
-      contactPhone: (order.contactPhone as string) ?? null,
-      dressCode: (order.dressCode as string) ?? null,
-    };
+      story: (order.story as string | null) ?? null,
+      eventDate: (order.eventDate as string | Date | null) ?? null,
+      eventTime: (order.eventTime as string | null) ?? null,
+      venueName: (order.venueName as string | null) ?? null,
+      landmark: (order.landmark as string | null) ?? null,
+      mapsLink: (order.mapsLink as string | null) ?? null,
+      contactPhone: (order.contactPhone as string | null) ?? null,
+      dressCode: (order.dressCode as string | null) ?? null,
+      deceasedName: (order.deceasedName as string | null) ?? null,
+    });
   }, [order, hostName]);
 
   async function saveAndGoPreview() {

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { resolveStudioPreviewEvent } from "@/lib/invitation/studio-preview-event";
+import { resolveDeceasedName } from "@/lib/invite-blueprints/funeral-invitation-copy";
+import {
+  resolveStudioPreviewEvent,
+  studioOrderPreviewEvent,
+} from "@/lib/invitation/studio-preview-event";
 import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import type { InvitationEventData } from "@/types/invitation-design";
 
@@ -89,5 +94,65 @@ describe("studio preview event", () => {
     assert.equal(omitted.startDateRaw, catalogue.startDateRaw);
     assert.equal(omitted.description, catalogue.description);
     assert.equal(omitted.coverImageUrl, "/catalogue-cover.jpg");
+  });
+
+  it("keeps the host memorial name and does not fill a blank from the catalogue", () => {
+    const funeralSample: InvitationEventData = {
+      ...catalogue,
+      deceasedName: "The Danso Family",
+    };
+
+    const named = resolveStudioPreviewEvent(
+      studioOrderPreviewEvent({
+        eventTitle: "In Loving Memory of Ama Mensah",
+        hostName: "The Mensah Family",
+        story: null,
+        eventDate: null,
+        venueName: null,
+        landmark: null,
+        mapsLink: null,
+        contactPhone: null,
+        dressCode: null,
+        deceasedName: "Ama Mensah",
+      }),
+      funeralSample,
+      null
+    );
+    assert.equal(named.deceasedName, "Ama Mensah");
+    assert.equal(resolveDeceasedName(named), "Ama Mensah");
+    assert.equal(named.venueName, null);
+    assert.equal(named.startDate, "TBD");
+    assert.equal(named.startDateRaw, undefined);
+
+    const blank = resolveStudioPreviewEvent(
+      studioOrderPreviewEvent({
+        eventTitle: "Memorial",
+        hostName: "The Mensah Family",
+        story: null,
+        eventDate: null,
+        venueName: null,
+        deceasedName: null,
+      }),
+      funeralSample,
+      null
+    );
+    assert.equal(blank.deceasedName, null);
+    assert.notEqual(resolveDeceasedName(blank, "Ama Mensah Memorial"), "The Danso Family");
+
+    const omitted = resolveStudioPreviewEvent({}, funeralSample, null);
+    assert.equal(omitted.deceasedName, "The Danso Family");
+
+    const studio = readFileSync(
+      new URL("../../../app/invitations/create/[orderId]/studio/page.tsx", import.meta.url),
+      "utf8"
+    );
+    const preview = readFileSync(
+      new URL("../../../app/invitations/create/[orderId]/preview/page.tsx", import.meta.url),
+      "utf8"
+    );
+    assert.match(studio, /studioOrderPreviewEvent\(/);
+    assert.match(preview, /studioOrderPreviewEvent\(/);
+    assert.match(studio, /deceasedName: \(order\.deceasedName/);
+    assert.match(preview, /deceasedName: \(order\.deceasedName/);
   });
 });
