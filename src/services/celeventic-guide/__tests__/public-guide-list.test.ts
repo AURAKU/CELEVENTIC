@@ -28,9 +28,29 @@ describe("public guide directory", () => {
 
   it("counts published guides before choosing the directory page", () => {
     const source = readFileSync(new URL("../guide.service.ts", import.meta.url), "utf8");
+    const visibility = source.slice(
+      source.indexOf("function publicGuideWhere"),
+      source.indexOf("function publicGuideSearchWhere")
+    );
+    assert.match(visibility, /status: "PUBLISHED"/);
+    assert.match(visibility, /adminOnly: false/);
+    const presence = source.slice(
+      source.indexOf("async function catalogCardsAbsentFromDatabase"),
+      source.indexOf("async function loadPublicGuidePage")
+    );
+    assert.match(presence, /slug: \{ in: catalogSlugs \}/);
+    assert.match(presence, /take: catalogSlugs\.length/);
+    assert.equal(presence.includes("status:"), false);
+    const cardSelect = source.slice(
+      source.indexOf("const publicGuideCardSelect"),
+      source.indexOf("async function catalogCardsAbsentFromDatabase")
+    );
+    assert.match(cardSelect, /_count: \{ select: \{ steps: true \} \}/);
+    assert.match(cardSelect, /thumbnailUrl: true/);
+    assert.equal(cardSelect.includes("body: true"), false);
     const list = source.slice(
-      source.indexOf("export async function listPublicGuides"),
-      source.indexOf("export async function getPublicGuideBySlug")
+      source.indexOf("async function loadPublicGuidePage"),
+      source.indexOf("export async function listPublicGuideCategories")
     );
     const countAt = list.indexOf("helpGuide.count");
     const windowAt = list.indexOf("listWindow(page, PUBLIC_GRID_LIMIT, total)");
@@ -39,7 +59,7 @@ describe("public guide directory", () => {
     assert.match(list, /skip: window\.skip/);
     assert.match(list, /take: window\.limit/);
     assert.match(list, /orderBy: \[\{ featured: "desc" \}, \{ sortOrder: "asc" \}, \{ title: "asc" \}, \{ id: "asc" \}\]/);
-    assert.match(list, /_count: \{ select: \{ steps: true \} \}/);
+    assert.match(list, /select: publicGuideCardSelect/);
     assert.match(list, /paginatedResult\(items, total, window\.page, window\.limit\)/);
     assert.equal(list.includes("include: { steps:"), false);
     assert.equal(list.includes("ADMIN_TABLE_LIMIT"), false);
@@ -48,6 +68,7 @@ describe("public guide directory", () => {
     assert.equal(query.includes("token"), false);
     assert.equal(query.includes("password"), false);
     assert.equal(query.includes("body:"), false);
+    assert.equal(list.includes("merged.slice"), false);
 
     const detail = source.slice(
       source.indexOf("export async function getPublicGuideBySlug"),
@@ -59,9 +80,11 @@ describe("public guide directory", () => {
       source.indexOf("async function searchPublicGuidePage"),
       source.indexOf("export async function getRelatedPublicGuides")
     );
-    assert.match(search, /listWindow\(page, PUBLIC_GRID_LIMIT, total\)/);
-    assert.match(search, /_count: \{ select: \{ steps: true \} \}/);
-    assert.match(search, /merged\.slice\(window\.skip, window\.skip \+ window\.limit\)/);
+    assert.match(search, /publicGuideWhere\(opts\)/);
+    assert.match(search, /publicGuideSearchWhere/);
+    assert.match(search, /loadPublicGuidePage\(opts, where, page\)/);
+    assert.equal(search.includes("helpGuide.findMany"), false);
+    assert.equal(search.includes("merged.slice"), false);
     assert.equal(search.includes("include: { steps:"), false);
     assert.equal(search.includes("body:"), false);
 
@@ -87,6 +110,9 @@ describe("public guide directory", () => {
 
     assert.match(client, /No guides in this directory yet\./);
     assert.match(client, /No guides on this page\./);
+    assert.match(client, /The guide directory could not be loaded\./);
+    assert.match(client, /role="alert"/);
+    assert.match(client, /history\.replaceState/);
     assert.match(client, /\/api\/guides\/search\?page=\$\{page\}&limit=\$\{PUBLIC_GRID_LIMIT\}/);
     assert.match(client, /setGuides\(items\)/);
     assert.equal(client.includes("data.guides"), false);
@@ -101,11 +127,14 @@ describe("public guide directory", () => {
     assert.equal(shown.includes("token"), false);
     assert.equal(shown.includes("password"), false);
 
-    assert.match(home, /coverage\.total < publishedCatalog/);
+    assert.match(home, /countUnseededPublicCatalogGuides/);
+    assert.match(home, /unseeded > 0/);
     assert.match(home, /directory\.items\.map/);
     assert.match(home, /initialPage=\{directory\.page\}/);
-    assert.match(page, /searchParams: Promise<\{ page\?: string \}>/);
-    assert.match(page, /<CeleventicGuideHome page=\{page\} \/>/);
+    assert.match(home, /initialQuery=/);
+    assert.match(home, /initialCategory=/);
+    assert.match(page, /searchParams: Promise<\{ page\?: string; q\?: string; role\?: string; category\?: string; topic\?: string \}>/);
+    assert.match(page, /<CeleventicGuideHome page=\{page\} q=\{q\} role=\{role\} category=\{category \?\? topic\} \/>/);
 
     const get = route.slice(route.indexOf("export async function GET"));
     assert.match(get, /searchParams\.get\("page"\)/);

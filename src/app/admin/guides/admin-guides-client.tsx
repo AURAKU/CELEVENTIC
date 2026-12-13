@@ -27,10 +27,12 @@ export function AdminGuidesClient() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
+  const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [analytics, setAnalytics] = useState<{ totals: { views: number; yes: number; no: number }; guides: Array<{ slug: string; title: string; viewCount: number; helpfulYes: number; helpfulNo: number }> } | null>(null);
 
@@ -41,17 +43,24 @@ export function AdminGuidesClient() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedQ]);
+  }, [debouncedQ, status]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setError(null);
     const query = debouncedQ ? `&q=${encodeURIComponent(debouncedQ)}` : "";
-    void fetch(`/api/admin/guides?page=${page}&limit=${ADMIN_TABLE_LIMIT}${query}`)
-      .then((res) => res.json())
-      .then((data) => {
+    const statusQuery = status ? `&status=${encodeURIComponent(status)}` : "";
+    void fetch(`/api/admin/guides?page=${page}&limit=${ADMIN_TABLE_LIMIT}${query}${statusQuery}`)
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
         if (cancelled) return;
-        const items = Array.isArray(data.items) ? data.items : [];
+        if (!res.ok || !data || !Array.isArray(data.items)) {
+          setError("The guide directory could not be loaded.");
+          setGuides([]);
+          return;
+        }
+        const items = data.items as GuideRow[];
         setGuides(items);
         setPages(typeof data.pages === "number" ? data.pages : 1);
         setTotal(typeof data.total === "number" ? data.total : 0);
@@ -60,13 +69,19 @@ export function AdminGuidesClient() {
           setPage((current) => (current === returned ? current : returned));
         }
       })
+      .catch(() => {
+        if (!cancelled) {
+          setError("The guide directory could not be loaded.");
+          setGuides([]);
+        }
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedQ, reloadKey]);
+  }, [page, debouncedQ, status, reloadKey]);
 
   useEffect(() => {
     void (async () => {
@@ -93,11 +108,11 @@ export function AdminGuidesClient() {
     }
   };
 
-  const setStatus = async (id: string, status: string) => {
+  const updateStatus = async (id: string, nextStatus: string) => {
     await fetch(`/api/admin/guides/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status: nextStatus }),
     });
     refresh();
   };
@@ -113,6 +128,16 @@ export function AdminGuidesClient() {
 
   const duplicate = async (id: string) => {
     await fetch(`/api/admin/guides/${id}/duplicate`, { method: "POST" });
+    refresh();
+  };
+
+  const remove = async (id: string) => {
+    if (!window.confirm("Delete this guide? This cannot be undone.")) return;
+    const res = await fetch(`/api/admin/guides/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setError("The guide could not be deleted.");
+      return;
+    }
     refresh();
   };
 
@@ -146,7 +171,19 @@ export function AdminGuidesClient() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Filter guides…"
           className="max-w-xs"
+          aria-label="Search guides"
         />
+        <select
+          className="rounded-md border border-slate-200 px-2 py-2 text-sm"
+          value={status}
+          aria-label="Filter by status"
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          <option value="DRAFT">DRAFT</option>
+          <option value="PUBLISHED">PUBLISHED</option>
+          <option value="ARCHIVED">ARCHIVED</option>
+        </select>
         <Button type="button" onClick={createDraft}>
           <Plus className="h-4 w-4 mr-1.5" /> New draft
         </Button>
@@ -163,11 +200,19 @@ export function AdminGuidesClient() {
         </div>
       ) : null}
 
+      {error ? (
+        <p role="alert" className="text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
+
       {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <p className="text-sm text-slate-500" role="status">
+          Loading…
+        </p>
       ) : guides.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          {total > 0 ? "No guides on this page." : "No guides yet."}
+        <p className="text-sm text-slate-500" role="status">
+          {total > 0 ? "No guides on this page." : debouncedQ || status ? "No guides match this filter." : "No guides yet."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -203,7 +248,7 @@ export function AdminGuidesClient() {
                     <select
                       className="rounded-md border border-slate-200 px-2 py-1"
                       value={g.status}
-                      onChange={(e) => void setStatus(g.id, e.target.value)}
+                      onChange={(e) => void updateStatus(g.id, e.target.value)}
                     >
                       <option value="DRAFT">DRAFT</option>
                       <option value="PUBLISHED">PUBLISHED</option>
@@ -227,6 +272,9 @@ export function AdminGuidesClient() {
                       <Button type="button" size="sm" variant="outline" asChild>
                         <Link href={`/admin/guides/${g.id}`}>Edit</Link>
                       </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => void remove(g.id)}>
+                        Delete
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -237,7 +285,10 @@ export function AdminGuidesClient() {
       )}
 
       {pages > 1 ? (
-        <div className="flex flex-wrap gap-2">
+        <nav aria-label="Guide pages" className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-slate-500">
+            Page {page} of {pages}
+          </p>
           <Button
             type="button"
             variant="outline"
@@ -254,7 +305,7 @@ export function AdminGuidesClient() {
           >
             Next
           </Button>
-        </div>
+        </nav>
       ) : null}
     </div>
   );

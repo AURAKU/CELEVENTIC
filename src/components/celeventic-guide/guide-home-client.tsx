@@ -21,7 +21,9 @@ export function GuideHomeClient({
   initialPage,
   initialPages,
   initialTotal,
+  initialQuery = "",
   initialRole,
+  initialCategory = "ALL",
   categories,
   preferredRole,
 }: {
@@ -29,17 +31,21 @@ export function GuideHomeClient({
   initialPage: number;
   initialPages: number;
   initialTotal: number;
+  initialQuery?: string;
   initialRole: GuideRole | "ALL";
+  initialCategory?: GuideCategory | "ALL";
   categories: GuideCategory[];
   preferredRole?: GuideRole | null;
 }) {
   const [forceGuestTour, setForceGuestTour] = useState(false);
-  const [q, setQ] = useState("");
-  const [debouncedQ, setDebouncedQ] = useState("");
+  const [q, setQ] = useState(initialQuery);
+  const [debouncedQ, setDebouncedQ] = useState(initialQuery.trim());
   const [role, setRole] = useState<GuideRole | "ALL">(initialRole);
-  const [category, setCategory] = useState<GuideCategory | "ALL">("ALL");
+  const [category, setCategory] = useState<GuideCategory | "ALL">(initialCategory);
   const [guides, setGuides] = useState<GuideCardData[]>(initialGuides);
   const [searching, setSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(initialPage);
   const [pages, setPages] = useState(initialPages);
   const [total, setTotal] = useState(initialTotal);
@@ -65,17 +71,38 @@ export function GuideHomeClient({
   }, [filterKey]);
 
   useEffect(() => {
-    const openDirectory = !debouncedQ && role === initialRole && category === "ALL";
-    if (openDirectory && page === initialPage) {
+    const filters = new URLSearchParams();
+    if (debouncedQ) filters.set("q", debouncedQ);
+    if (role !== "ALL") filters.set("role", role);
+    if (category !== "ALL") filters.set("category", category);
+    if (page > 1) filters.set("page", String(page));
+    const next = filters.toString();
+    const path = window.location.pathname;
+    const current = window.location.search.replace(/^\?/, "");
+    if (current !== next) {
+      window.history.replaceState(null, "", next ? `${path}?${next}` : path);
+    }
+  }, [debouncedQ, role, category, page]);
+
+  useEffect(() => {
+    const matchesInitial =
+      debouncedQ === initialQuery.trim() &&
+      role === initialRole &&
+      category === initialCategory &&
+      page === initialPage &&
+      reloadKey === 0;
+    if (matchesInitial) {
       setGuides(initialGuides);
       setPages(initialPages);
       setTotal(initialTotal);
       setSearching(false);
+      setError(null);
       return;
     }
 
     let cancelled = false;
     setSearching(true);
+    setError(null);
     const filters = new URLSearchParams();
     if (debouncedQ) filters.set("q", debouncedQ);
     if (role !== "ALL") filters.set("role", role);
@@ -83,10 +110,15 @@ export function GuideHomeClient({
     const extra = filters.toString();
     const suffix = extra ? `&${extra}` : "";
     void fetch(`/api/guides/search?page=${page}&limit=${PUBLIC_GRID_LIMIT}${suffix}`)
-      .then((res) => res.json())
-      .then((data) => {
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
         if (cancelled) return;
-        const items = Array.isArray(data.items) ? data.items : [];
+        if (!res.ok || !data || !Array.isArray(data.items)) {
+          setError("The guide directory could not be loaded.");
+          setGuides([]);
+          return;
+        }
+        const items = data.items as GuideCardData[];
         setGuides(items);
         setPages(typeof data.pages === "number" ? data.pages : 1);
         setTotal(typeof data.total === "number" ? data.total : 0);
@@ -104,7 +136,11 @@ export function GuideHomeClient({
         }
       })
       .catch(() => {
-        if (!cancelled) setSearching(false);
+        if (!cancelled) {
+          setError("The guide directory could not be loaded.");
+          setGuides([]);
+          setSearching(false);
+        }
       })
       .finally(() => {
         if (!cancelled) setSearching(false);
@@ -112,7 +148,20 @@ export function GuideHomeClient({
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedQ, role, category, initialGuides, initialPage, initialPages, initialTotal, initialRole]);
+  }, [
+    page,
+    debouncedQ,
+    role,
+    category,
+    reloadKey,
+    initialGuides,
+    initialPage,
+    initialPages,
+    initialTotal,
+    initialQuery,
+    initialRole,
+    initialCategory,
+  ]);
 
   return (
     <div className="space-y-8">
@@ -162,9 +211,22 @@ export function GuideHomeClient({
         ))}
       </div>
 
-      {searching && <p className="text-sm text-slate-500">Searching…</p>}
+      <div aria-live="polite">
+        {searching ? (
+          <p className="text-sm text-slate-500" role="status">
+            Searching…
+          </p>
+        ) : null}
+      </div>
 
-      {!searching && guides.length === 0 ? (
+      {error ? (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+          <p className="font-display text-lg text-slate-800">{error}</p>
+          <Button type="button" className="mt-4" onClick={() => setReloadKey((current) => current + 1)}>
+            Try again
+          </Button>
+        </div>
+      ) : !searching && guides.length === 0 ? (
         total > 0 ? (
           <p className="text-sm text-slate-500">No guides on this page.</p>
         ) : debouncedQ || role !== "ALL" || category !== "ALL" ? (
@@ -187,7 +249,7 @@ export function GuideHomeClient({
       )}
 
       {pages > 1 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Guide pages" className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
             Page {page} of {pages}
           </p>
@@ -196,6 +258,7 @@ export function GuideHomeClient({
               type="button"
               size="sm"
               variant="outline"
+              className="min-h-11"
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
             >
@@ -205,13 +268,14 @@ export function GuideHomeClient({
               type="button"
               size="sm"
               variant="outline"
+              className="min-h-11"
               disabled={page >= pages}
               onClick={() => setPage((current) => current + 1)}
             >
               Next
             </Button>
           </div>
-        </div>
+        </nav>
       ) : null}
     </div>
   );
@@ -231,7 +295,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+        "min-h-11 rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
         active
           ? "bg-brand-700 text-white shadow-sm"
           : "bg-white/80 text-slate-600 border border-slate-200 hover:border-brand-300"

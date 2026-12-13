@@ -34,6 +34,20 @@ function expandQuery(query: string): string[] {
   return [...tokens];
 }
 
+/** Tokens used to search the whole eligible guide collection without loading it. */
+export function guideSearchTokens(query: string): string[] {
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+  for (const raw of expandQuery(query)) {
+    const token = raw.replace(/[%_\\]/g, "").trim();
+    if (token.length < 1 || seen.has(token)) continue;
+    seen.add(token);
+    tokens.push(token);
+    if (tokens.length >= 24) break;
+  }
+  return tokens;
+}
+
 export function scoreGuideAgainstQuery(
   guide: Pick<GuideCatalogEntry, "slug" | "title" | "summary" | "synonyms" | "category" | "role" | "featured">,
   query: string

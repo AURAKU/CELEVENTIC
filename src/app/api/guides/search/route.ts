@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { listPublicGuides, seedCeleventicGuides } from "@/services/celeventic-guide/guide.service";
+import {
+  countUnseededPublicCatalogGuides,
+  listPublicGuides,
+  seedCeleventicGuides,
+} from "@/services/celeventic-guide/guide.service";
 import type { GuideRole } from "@/lib/celeventic-guide/types";
 
 export async function GET(req: Request) {
   const searchParams = new URL(req.url).searchParams;
   const q = searchParams.get("q");
   const role = searchParams.get("role") as GuideRole | null;
-  const category = searchParams.get("category");
+  const category = searchParams.get("category") || searchParams.get("topic");
   const page = Number(searchParams.get("page") ?? 1);
   const session = await getServerSession(authOptions);
   const listOpts = {
@@ -20,9 +24,12 @@ export async function GET(req: Request) {
   };
 
   let data = await listPublicGuides(listOpts);
-  if (data.total === 0 && !q?.trim()) {
-    await seedCeleventicGuides();
-    data = await listPublicGuides(listOpts);
+  if (data.total === 0 && !q?.trim() && !listOpts.role && !listOpts.category) {
+    const gap = await countUnseededPublicCatalogGuides().catch(() => 0);
+    if (gap > 0) {
+      await seedCeleventicGuides();
+      data = await listPublicGuides(listOpts);
+    }
   }
 
   return NextResponse.json({

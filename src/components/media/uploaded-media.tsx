@@ -19,6 +19,7 @@ interface UploadedMediaProps {
   controls?: boolean;
   priority?: boolean;
   sizes?: string;
+  preload?: "none" | "metadata" | "auto";
 }
 
 /**
@@ -39,6 +40,7 @@ export function UploadedMedia({
   controls = false,
   priority,
   sizes,
+  preload = "metadata",
 }: UploadedMediaProps) {
   const resolved = resolvePublicMediaUrl(src);
   if (!resolved) return null;
@@ -57,7 +59,7 @@ export function UploadedMedia({
         autoPlayMuted={autoPlay && muted}
         loop={loop}
         controls={controls || !(autoPlay && muted)}
-        preload="metadata"
+        preload={preload}
         pauseOffscreen
       />
     );

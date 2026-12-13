@@ -65,6 +65,10 @@ describe("admin guide list", () => {
 
     assert.match(client, /No guides yet\./);
     assert.match(client, /No guides on this page\./);
+    assert.match(client, /No guides match this filter\./);
+    assert.match(client, /Filter by status/);
+    assert.match(client, /Delete/);
+    assert.match(client, /method: "DELETE"/);
     assert.match(client, /\/api\/admin\/guides\?page=\$\{page\}/);
     assert.match(client, /setGuides\(items\)/);
     assert.equal(client.includes("data.guides"), false);

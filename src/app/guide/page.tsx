@@ -22,14 +22,14 @@ export const dynamic = "force-dynamic";
 export default async function GuideHomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; role?: string; category?: string; topic?: string }>;
 }) {
-  const { page } = await searchParams;
+  const { page, q, role, category, topic } = await searchParams;
   return (
     <>
       <HeaderShell />
       <main>
-        <CeleventicGuideHome page={page} />
+        <CeleventicGuideHome page={page} q={q} role={role} category={category ?? topic} />
       </main>
       <Footer />
     </>

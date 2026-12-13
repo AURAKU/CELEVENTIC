@@ -16,6 +16,8 @@ export default function AdminGuideEditPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: "",
     slug: "",
@@ -43,10 +45,12 @@ export default function AdminGuideEditPage() {
 
   useEffect(() => {
     void (async () => {
+      try {
       const res = await fetch(`/api/admin/guides/${params.id}`);
       const data = await res.json();
       const g = data.guide;
-      if (!g) {
+      if (!res.ok || !g) {
+        setMissing(true);
         setLoading(false);
         return;
       }
@@ -80,11 +84,16 @@ export default function AdminGuideEditPage() {
         })),
       });
       setLoading(false);
+      } catch {
+        setMissing(true);
+        setLoading(false);
+      }
     })();
   }, [params.id]);
 
   const save = async () => {
     setSaving(true);
+    setError(null);
     try {
       const payload = {
         ...form,
@@ -98,25 +107,51 @@ export default function AdminGuideEditPage() {
         contextRoutes: form.contextRoutes.split(",").map((s) => s.trim()).filter(Boolean),
         steps: form.steps,
       };
-      await fetch(`/api/admin/guides/${params.id}`, {
+      const res = await fetch(`/api/admin/guides/${params.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (!res.ok) {
+        setError("The guide could not be saved.");
+        return;
+      }
       router.refresh();
+    } catch {
+      setError("The guide could not be saved.");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p className="text-sm text-slate-500 p-6">Loading…</p>;
+  const remove = async () => {
+    if (!window.confirm("Delete this guide? This cannot be undone.")) return;
+    setError(null);
+    const res = await fetch(`/api/admin/guides/${params.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setError("The guide could not be deleted.");
+      return;
+    }
+    router.push("/admin/guides");
+  };
+
+  if (loading) return <p className="text-sm text-slate-500 p-6" role="status">Loading…</p>;
+  if (missing) return <p className="text-sm text-rose-700 p-6" role="alert">This guide could not be found.</p>;
 
   return (
     <div className="space-y-6 max-w-3xl">
       <PageHeader title="Edit guide" subtitle={form.slug} />
-      <div className="flex gap-2">
+      {error ? (
+        <p role="alert" className="text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save"}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => void remove()}>
+          Delete
         </Button>
         <Button type="button" variant="outline" asChild>
           <Link href={`/guide/${form.slug}`} target="_blank">

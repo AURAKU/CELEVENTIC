@@ -14,10 +14,16 @@ export async function GET(req: Request) {
   const page = Number(searchParams.get("page") ?? 1);
   const limit = Number(searchParams.get("limit") ?? ADMIN_TABLE_LIMIT);
   const q = searchParams.get("q") ?? "";
-  let data = await listAdminGuides(page, limit, q);
-  if (data.total === 0 && q.trim() === "") {
+  const filters = {
+    status: searchParams.get("status"),
+    role: searchParams.get("role"),
+    category: searchParams.get("category"),
+  };
+  const filtered = Boolean(filters.status || filters.role || filters.category);
+  let data = await listAdminGuides(page, limit, q, filters);
+  if (data.total === 0 && q.trim() === "" && !filtered) {
     await seedCeleventicGuides();
-    data = await listAdminGuides(page, limit);
+    data = await listAdminGuides(page, limit, q, filters);
   }
   return NextResponse.json({
     page: data.page,

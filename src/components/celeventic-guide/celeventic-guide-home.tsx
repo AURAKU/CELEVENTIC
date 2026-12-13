@@ -6,7 +6,12 @@ import { JourneyWalkthroughTeaser } from "@/components/celeventic-guide/journey-
 import { StartHereJourneys } from "@/components/celeventic-guide/start-here-journeys";
 import { GuideFaqAccordion } from "@/components/celeventic-guide/guide-faq-accordion";
 import { GuideAssistantChat } from "@/components/celeventic-guide/guide-assistant-chat";
-import { listPublicGuideCategories, listPublicGuides, seedCeleventicGuides } from "@/services/celeventic-guide/guide.service";
+import {
+  countUnseededPublicCatalogGuides,
+  listPublicGuideCategories,
+  listPublicGuides,
+  seedCeleventicGuides,
+} from "@/services/celeventic-guide/guide.service";
 import { CELEVENTIC_GUIDE_CATALOG } from "@/lib/celeventic-guide/catalog";
 import { PUBLIC_GRID_LIMIT, paginatedResult } from "@/lib/pagination";
 import { roleFromUserRole } from "@/lib/celeventic-guide/visibility";
@@ -15,6 +20,7 @@ import {
   guideSupportCallHref,
   guideSupportWhatsAppUrl,
 } from "@/lib/celeventic-guide/support-contact";
+import { GUIDE_CATEGORY_LABELS, PUBLIC_GUIDE_ROLES } from "@/lib/celeventic-guide/types";
 import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 
 /**
@@ -24,19 +30,25 @@ import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 export async function CeleventicGuideHome({
   showClassicFaq = true,
   page,
+  q,
+  role,
+  category,
 }: {
   showClassicFaq?: boolean;
   page?: string | number | null;
+  q?: string | null;
+  role?: string | null;
+  category?: string | null;
 }) {
   const requested = typeof page === "string" ? Number(page) : (page ?? 1);
   const publishedCatalog = CELEVENTIC_GUIDE_CATALOG.filter(
     (g) => (g.status ?? "PUBLISHED") === "PUBLISHED" && !g.adminOnly
   ).length;
-  const coverage = await listPublicGuides().catch((error) => {
-    console.warn("[celeventic-guide] listPublicGuides unavailable", error);
-    return null;
+  const unseeded = await countUnseededPublicCatalogGuides().catch((error) => {
+    console.warn("[celeventic-guide] catalog seed check unavailable", error);
+    return publishedCatalog;
   });
-  if (!coverage || coverage.total < publishedCatalog) {
+  if (unseeded > 0) {
     await seedCeleventicGuides().catch((error) => {
       console.warn("[celeventic-guide] seed skipped", error);
     });
@@ -51,14 +63,24 @@ export async function CeleventicGuideHome({
   } catch (error) {
     console.warn("[celeventic-guide] session unavailable", error);
   }
-  const initialRole = preferredRole && preferredRole !== "ADMIN" ? preferredRole : null;
+  const sessionRole = preferredRole && preferredRole !== "ADMIN" ? preferredRole : null;
+  const rawRole = role?.trim().toUpperCase() ?? "";
+  const requestedRole = (PUBLIC_GUIDE_ROLES as readonly string[]).includes(rawRole)
+    ? (rawRole as GuideRole)
+    : null;
+  const directoryRole = requestedRole ?? sessionRole;
+  const rawCategory = category?.trim().toUpperCase().replace(/\s+/g, "_") ?? "";
+  const requestedCategory = rawCategory in GUIDE_CATEGORY_LABELS ? (rawCategory as GuideCategory) : null;
+  const requestedQuery = q?.trim() ? q.trim() : null;
   const loaded = await listPublicGuides({
     viewerRole,
-    role: initialRole,
+    role: directoryRole,
+    category: requestedCategory,
+    q: requestedQuery,
     page: requested,
   }).catch((error) => {
     console.warn("[celeventic-guide] listPublicGuides unavailable", error);
-    return coverage;
+    return null;
   });
   const directory = loaded ?? paginatedResult([], 0, 1, PUBLIC_GRID_LIMIT);
   const categories = await listPublicGuideCategories().catch((error) => {
@@ -102,7 +124,9 @@ export async function CeleventicGuideHome({
           initialPage={directory.page}
           initialPages={directory.pages}
           initialTotal={directory.total}
-          initialRole={initialRole ?? "ALL"}
+          initialQuery={requestedQuery ?? ""}
+          initialRole={(directoryRole as GuideRole | null) ?? "ALL"}
+          initialCategory={(requestedCategory as GuideCategory | null) ?? "ALL"}
           categories={categories}
           preferredRole={preferredRole}
         />
