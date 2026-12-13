@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LANDING_DIRECTORY, serviceOpenHref } from "@/components/landing/service-catalog";
+import {
+  APP_LAUNCHER_IDS,
+  HOME_MORE_IDS,
+  HOME_PRIMARY_IDS,
+  LANDING_DIRECTORY,
+  serviceOpenHref,
+} from "@/components/landing/service-catalog";
 import { categoryMatch, venueListingMatch } from "@/services/vendor-os/vendor-directory.service";
 
 describe("Discovery tiles open the marketplace filter", () => {
@@ -26,6 +32,25 @@ describe("Discovery tiles open the marketplace filter", () => {
     const ids = LANDING_DIRECTORY.map((item) => item.id);
     assert.equal(ids.includes("celewallet"), false);
     assert.equal(ids.includes("celepalm"), false);
+  });
+});
+
+describe("Homepage launcher order", () => {
+  it("keeps frequent services on the first screen and restricted services behind All services", () => {
+    assert.deepEqual(
+      [...HOME_PRIMARY_IDS],
+      ["celeyou", "celeme", "invitations", "tickets", "marketplace", "invitation-templates", "celepocket", "guide"]
+    );
+    assert.equal(HOME_MORE_IDS.includes("celepay"), true);
+    assert.equal(HOME_MORE_IDS.includes("memorybook"), true);
+    assert.equal(HOME_MORE_IDS.includes("studio"), true);
+    assert.equal(HOME_PRIMARY_IDS.includes("celewallet"), false);
+    assert.equal(HOME_PRIMARY_IDS.includes("celepalm"), false);
+    const celepay = LANDING_DIRECTORY.find((item) => item.id === "celepay");
+    assert.equal(celepay?.detailKey, "landing.eco_celepay_not_live");
+    assert.equal(APP_LAUNCHER_IDS.length, HOME_PRIMARY_IDS.length + HOME_MORE_IDS.length);
+    const ids = new Set(APP_LAUNCHER_IDS);
+    assert.equal(ids.size, APP_LAUNCHER_IDS.length);
   });
 });
 

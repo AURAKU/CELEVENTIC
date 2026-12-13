@@ -66,7 +66,7 @@ export function Hero() {
     : { initial: { opacity: 1, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay: 0.12 } };
 
   return (
-    <section className="relative overflow-hidden bg-gradient-hero text-white lg:min-h-app-viewport">
+    <section className="relative overflow-hidden bg-gradient-hero text-white">
       {reduceMotion ? null : (
         <ClientErrorBoundary>
           <div className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden w-1/2 opacity-25 lg:block" aria-hidden>

@@ -92,33 +92,43 @@ export const LANDING_DIRECTORY: LandingService[] = [
 ];
 
 /**
- * Homepage app grid. Replaces the events-only group.
- * Hidden directory rows (Discover, workspace) stay off the grid because another tile already opens them.
+ * First-screen launcher. Frequently used public and account services.
+ * Add a new id here without changing the homepage layout.
  */
-export const APP_LAUNCHER_IDS = [
+export const HOME_PRIMARY_IDS = [
   "celeyou",
   "celeme",
-  "marketplace",
+  "invitations",
   "tickets",
+  "marketplace",
   "invitation-templates",
   "celepocket",
-  "celepay",
-  "invitations",
-  "events",
-  "rsvp",
-  "seating",
-  "admission",
-  "memorybook",
   "guide",
-  "vendors",
-  "products",
-  "venues",
-  "memory",
+] as const;
+
+/**
+ * Secondary launcher. Opened from All services so the first screen stays sparse.
+ * Restricted services stay here with their existing honesty labels.
+ */
+export const HOME_MORE_IDS = [
+  "celepay",
+  "memorybook",
   "studio",
   "celefind",
   "celebusiness",
   "celerewards",
+  "events",
+  "rsvp",
+  "seating",
+  "admission",
+  "vendors",
+  "products",
+  "venues",
+  "memory",
 ] as const;
+
+/** Full homepage directory. Primary first, then All services. */
+export const APP_LAUNCHER_IDS = [...HOME_PRIMARY_IDS, ...HOME_MORE_IDS] as const;
 
 /** Services a guest can open without creating an account. */
 export const PUBLIC_SHORTCUTS = ["invitations", "tickets", "marketplace", "celeyou"] as const;
