@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import {
   MEMORY_BOOK_ACCESS_MODES,
   MEMORY_BOOK_AUDIENCES,
@@ -35,17 +35,71 @@ export function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function hashPassword(password: string, salt: string): string {
+const SCRYPT_KEYLEN = 32;
+const SCRYPT_PREFIX = "scrypt$";
+
+function encodeScryptPassword(password: string): { salt: string; passwordHash: string } {
+  const salt = randomBytes(16).toString("hex");
+  const derived = scryptSync(password, salt, SCRYPT_KEYLEN).toString("hex");
+  return { salt, passwordHash: `${SCRYPT_PREFIX}${salt}$${derived}` };
+}
+
+/** Previous publication rows stored sha256(salt + ":" + password) as hex. */
+function legacySha256Password(password: string, salt: string): string {
   return createHash("sha256").update(`${salt}:${password}`, "utf8").digest("hex");
 }
 
-export function passwordMatches(policy: MemoryBookAccessPolicy, password: string): boolean {
-  if (!policy.passwordHash || !policy.passwordSalt) return false;
-  const next = hashPassword(password, policy.passwordSalt);
-  const left = Buffer.from(policy.passwordHash);
-  const right = Buffer.from(next);
+function sameBytes(left: Buffer, right: Buffer): boolean {
   if (left.length !== right.length) return false;
   return timingSafeEqual(left, right);
+}
+
+function verifyScryptPassword(password: string, encoded: string): boolean {
+  const parts = encoded.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const salt = parts[1];
+  const hash = parts[2];
+  if (!salt || !hash || !/^[0-9a-f]+$/i.test(hash)) return false;
+  let actual: Buffer;
+  try {
+    actual = scryptSync(password, salt, SCRYPT_KEYLEN);
+  } catch {
+    return false;
+  }
+  const expected = Buffer.from(hash, "hex");
+  if (expected.length !== actual.length) return false;
+  return timingSafeEqual(actual, expected);
+}
+
+function isLegacySha256(policy: MemoryBookAccessPolicy): boolean {
+  return Boolean(
+    policy.passwordSalt && policy.passwordHash && /^[0-9a-f]{64}$/i.test(policy.passwordHash)
+  );
+}
+
+export function passwordMatches(policy: MemoryBookAccessPolicy, password: string): boolean {
+  const stored = policy.passwordHash;
+  if (!stored || !password) return false;
+  if (stored.startsWith(SCRYPT_PREFIX)) return verifyScryptPassword(password, stored);
+  if (isLegacySha256(policy) && policy.passwordSalt) {
+    return sameBytes(Buffer.from(stored), Buffer.from(legacySha256Password(password, policy.passwordSalt)));
+  }
+  if (/^[0-9a-f]{64}$/i.test(stored)) return false;
+  return sameBytes(Buffer.from(stored), Buffer.from(password));
+}
+
+/**
+ * After a legacy secret checks out, return the same policy with a scrypt hash.
+ * Already-scrypt rows and failed checks return null so the caller does not write.
+ */
+export function upgradedPublicationPassword(
+  policy: MemoryBookAccessPolicy,
+  password: string
+): MemoryBookAccessPolicy | null {
+  if (!password || !policy.passwordHash || policy.passwordHash.startsWith(SCRYPT_PREFIX)) return null;
+  if (!passwordMatches(policy, password)) return null;
+  const next = encodeScryptPassword(password);
+  return { ...policy, passwordSalt: next.salt, passwordHash: next.passwordHash };
 }
 
 function optionalIso(value: unknown): string | null {
@@ -129,8 +183,9 @@ export function writeAccessPolicy(current: unknown, patch: unknown): MemoryBookA
   let passwordSalt = previous.passwordSalt;
   let passwordHash = previous.passwordHash;
   if (typeof raw.password === "string" && raw.password.length > 0) {
-    passwordSalt = randomBytes(16).toString("hex");
-    passwordHash = hashPassword(raw.password, passwordSalt);
+    const next = encodeScryptPassword(raw.password);
+    passwordSalt = next.salt;
+    passwordHash = next.passwordHash;
   }
   for (const key of Object.keys(raw)) {
     if (PRICE_KEYS.has(key.toLowerCase())) {

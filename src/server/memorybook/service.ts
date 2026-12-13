@@ -35,6 +35,7 @@ import {
   publicAccessView,
   readAccessPolicy,
   readPackageMemoryEntitlements,
+  upgradedPublicationPassword,
   writeAccessPolicy,
 } from "./policy";
 
@@ -498,8 +499,9 @@ export const memoryBookService = {
         select: { publishedAt: true },
       }),
     ]);
-    return evaluateMemoryBookAccess({
-      policy: readAccessPolicy(book.accessPolicyJson),
+    const policy = readAccessPolicy(book.accessPolicyJson);
+    const decision = evaluateMemoryBookAccess({
+      policy,
       status: book.status,
       publishedAt: firstPublished?.publishedAt ?? null,
       eventStartsAt: event.startDate,
@@ -509,6 +511,25 @@ export const memoryBookService = {
       now: viewer.now,
       purpose,
     });
+    if (
+      decision.allowed &&
+      viewer.password &&
+      policy.passwordHash &&
+      !policy.passwordHash.startsWith("scrypt$")
+    ) {
+      const upgraded = upgradedPublicationPassword(policy, viewer.password);
+      if (upgraded) {
+        try {
+          await prisma.memoryBook.update({
+            where: { id: book.id },
+            data: { accessPolicyJson: jsonValue(upgraded) },
+          });
+        } catch {
+          // The guest is already allowed. Leave the legacy hash if the rewrite fails.
+        }
+      }
+    }
+    return decision;
   },
 
   async eventIdForBook(publicId: string): Promise<string> {

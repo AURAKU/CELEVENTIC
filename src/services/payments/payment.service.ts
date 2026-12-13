@@ -292,8 +292,7 @@ class FlutterwaveAdapter implements PaymentProviderAdapter {
     const webhookHash =
       (typeof creds.config.webhookHash === "string" && creds.config.webhookHash) ||
       creds.secret;
-    if (!webhookHash || !signature) return false;
-    return signature === webhookHash;
+    return sharedSecretWebhookAllowed(creds.enabled, webhookHash, signature);
   }
 
   async verifyTransaction(reference: string): Promise<{ status: PaymentStatus; amount: number }> {
