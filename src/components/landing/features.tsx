@@ -65,11 +65,6 @@ function AppTile({
       <span className="block w-full break-words text-[12px] font-semibold leading-tight text-[#1c1612]">
         {name}
       </span>
-      {restriction ? (
-        <span className="block w-full break-words text-[10px] font-medium leading-tight text-[#8A5A12]">
-          {restriction}
-        </span>
-      ) : null}
     </>
   );
 
