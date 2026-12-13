@@ -115,6 +115,7 @@ export function CeleventicImage({
         width={width}
         height={height}
         className={cn(fitClass, className)}
+        sizes={sizes}
         unoptimized={unoptimized}
         priority={priority}
         onError={onError}

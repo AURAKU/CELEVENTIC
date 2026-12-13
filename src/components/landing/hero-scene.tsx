@@ -16,14 +16,14 @@ function AnimatedOrb() {
 
   return (
     <Float speed={2} rotationIntensity={0.4} floatIntensity={1.2}>
-      <Sphere ref={ref} args={[1.2, 32, 32]} scale={1.8}>
+      <Sphere ref={ref} args={[1, 32, 32]} scale={1.05}>
         <MeshDistortMaterial
           color="#0D9488"
           attach="material"
-          distort={0.35}
-          speed={1.5}
-          roughness={0.2}
-          metalness={0.8}
+          distort={0.12}
+          speed={0.6}
+          roughness={0.35}
+          metalness={0.55}
         />
       </Sphere>
     </Float>
@@ -32,7 +32,7 @@ function AnimatedOrb() {
 
 export function HeroScene() {
   return (
-    <div className="absolute inset-0 opacity-40 pointer-events-none [&>div]:!bg-transparent">
+    <div className="absolute inset-0 pointer-events-none [&>div]:!bg-transparent">
       <Canvas
         camera={{ position: [0, 0, 5], fov: 45 }}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}

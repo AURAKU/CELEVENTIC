@@ -53,7 +53,7 @@ const TOGGLE_GROUPS: { title: string; toggles: ToggleSpec[] }[] = [
       {
         key: "offlineAdmissionEnabled",
         label: "Offline admission",
-        hint: "Gate devices can cache the guest list and admit without signal.",
+        hint: "A downloaded list can record arrivals without signal. The same scan uploaded twice is ignored. A second device that would exceed the party is held for review and is not counted twice.",
       },
     ],
   },
@@ -286,6 +286,11 @@ export function AdmissionSettingsPanel({ eventId, onSaved, className }: Admissio
                       <SelectItem value="ALLOW">Allow silently</SelectItem>
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-slate-500">
+                    Online, Block refuses a second scan, Warn says the party is already inside, and
+                    Allow lets them through without counting them again. A scan saved with no signal
+                    is judged when the device reconnects.
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">

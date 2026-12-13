@@ -44,13 +44,25 @@ export async function performLogout(callbackPath = "/") {
   }
 }
 
-/** OAuth / login callbacks should use the current browser origin on live hosts. */
+/**
+ * Login and OAuth callbacks stay on the origin the browser opened.
+ * A local NEXT_PUBLIC_APP_URL can name a different port than an SSH forward.
+ * Production domains already match the browser origin.
+ */
 export function resolveAuthCallbackUrl(path = "/dashboard"): string {
-  if (typeof window !== "undefined" && !isLocalHost(window.location.origin)) {
-    const normalized = path.startsWith("/") ? path : `/${path}`;
-    return `${window.location.origin}${normalized}`;
+  if (path.startsWith("http://") || path.startsWith("https://")) {
+    if (typeof window === "undefined") return path;
+    try {
+      const parsed = new URL(path);
+      if (isLocalHost(parsed.origin) || isLocalHost(window.location.origin)) {
+        return `${window.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+      return path;
+    } catch {
+      return path;
+    }
   }
-  const base = getClientAppUrl();
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  return `${base}${normalized}`;
+  if (typeof window !== "undefined") return `${window.location.origin}${normalized}`;
+  return `${getClientAppUrl()}${normalized}`;
 }

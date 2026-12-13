@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireAdminSession } from "@/lib/require-admin";
+import { createAuditLog } from "@/lib/audit";
+import { integrationService } from "@/services/admin/integration.service";
+
+/**
+ * One-step admin connect for catalog providers (Paystack, Resend, etc.).
+ * Secrets are encrypted at rest. No .env or DB shell required.
+ */
+const schema = z.object({
+  provider: z.string().min(2).max(64),
+  publicKey: z.string().max(500).optional(),
+  secret: z.string().max(2000).optional(),
+  webhookUrl: z.string().url().optional().or(z.literal("")),
+  isEnabled: z.boolean().optional(),
+  config: z.record(z.unknown()).optional(),
+  test: z.boolean().optional(),
+});
+
+export async function POST(req: Request) {
+  const session = await requireAdminSession();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  try {
+    const body = schema.parse(await req.json());
+    const integration = await integrationService.connectByProvider({
+      provider: body.provider,
+      publicKey: body.publicKey,
+      secret: body.secret,
+      webhookUrl: body.webhookUrl || undefined,
+      isEnabled: body.isEnabled,
+      config: body.config,
+    });
+
+    await createAuditLog({
+      userId: session.user.id,
+      action: "UPDATE",
+      entity: "integration",
+      entityId: integration.id,
+      details: {
+        provider: integration.provider,
+        connectedVia: "admin_connect",
+        hasSecret: integration.hasSecret,
+        hasPublicKey: Boolean(integration.publicKey),
+        tested: Boolean(body.test),
+      },
+    });
+
+    let test: { ok: boolean; message: string } | null = null;
+    if (body.test !== false) {
+      test = await integrationService.testConnection(integration.id);
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: { integration, test },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Connect failed" },
+      { status: 400 }
+    );
+  }
+}

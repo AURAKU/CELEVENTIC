@@ -41,10 +41,9 @@ migration_failed_unresolved() {
 
 restore_on_failure() {
   local code=$?
-  log "Failure detected (exit ${code}). Attempting rollback of DB/.next..."
+  log "Failure detected (exit ${code}). Leaving the live database in place."
   if [[ -f "${BACKUP_DIR}/production.db" ]]; then
-    cp -a "${BACKUP_DIR}/production.db" "${APP_DIR}/${DB_PATH}"
-    log "Restored SQLite DB from ${BACKUP_DIR}/production.db"
+    log "Reference backup kept at ${BACKUP_DIR}/production.db. Not copied over ${DB_PATH}."
   fi
   if [[ -d "${BACKUP_DIR}/next-build" ]]; then
     rm -rf "${APP_DIR}/.next"

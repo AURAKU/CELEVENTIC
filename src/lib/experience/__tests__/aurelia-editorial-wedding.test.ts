@@ -1037,8 +1037,13 @@ test("Aurelia guest copy has no pause dashes between clauses", () => {
   assert.equal(merged.ceremonies[1]?.venueName, "Ultimate Christian Ministry Tse-Addo");
   assert.match(merged.venuesLede, /turn-by-turn/);
   assert.match(merged.faqs.find((item) => item.id === "park")?.answer ?? "", /On-site/);
-  assert.equal(merged.dressLede.includes("—"), false);
-  assert.equal(merged.dressLede.includes(" to "), false);
+  const pauseDash = /[—–‒―]|(\w)\s+-\s+(\w)/;
+  for (const text of [merged.dressLede, merged.journeyLede, merged.albumLede, merged.venuesLede]) {
+    assert.equal(pauseDash.test(text), false, text);
+  }
+  assert.match(merged.dressLede, /\bto\b/);
+  assert.equal(pauseDash.test("Tse-Addo"), false);
+  assert.equal(pauseDash.test("turn-by-turn"), false);
   assert.equal(
     mergeAureliaWedding({
       dressLede: "Come dressed to be photographed. We would love the day to look as beautiful as it feels.",

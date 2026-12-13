@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:gifts
       - run: npm run test:integrity
+      - run: npm run test:app-url
       - run: npm run test:admission
       - run: npm run test:accept-sqlite
       - run: npm run build

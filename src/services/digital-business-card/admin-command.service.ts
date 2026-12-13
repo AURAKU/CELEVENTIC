@@ -1017,7 +1017,11 @@ export async function applyCeleCardAdminAction(
   throw new CeleCardAdminError("Unknown action.", 400);
 }
 
-export async function getCeleCardAdminDetail(cardId: string) {
+export async function getCeleCardAdminDetail(
+  cardId: string,
+  paymentPage?: number | string | null,
+  devicePage?: number | string | null
+) {
   const card = await prisma.digitalBusinessCard.findUnique({
     where: { id: cardId },
     include: {
@@ -1044,9 +1048,9 @@ export async function getCeleCardAdminDetail(cardId: string) {
   const payments = await listCeleYouPaymentsForCard({
     cardId,
     userId: card.userId,
-    page: 1,
+    page: paymentPage,
     limit: 20,
-  }).catch(() => ({ items: [], total: 0, page: 1, limit: 20 }));
+  }).catch(() => ({ items: [], total: 0, page: 1, limit: 20, pages: 1 }));
   return {
     card: serializeDirectoryCard(card, origin, policy),
     owner: isUnclaimedHolderEmail(card.user?.email)
@@ -1056,6 +1060,7 @@ export async function getCeleCardAdminDetail(cardId: string) {
     payments: payments.items,
     paymentTotal: payments.total,
     paymentPage: payments.page,
+    paymentPages: payments.pages,
     paymentLimit: payments.limit,
     entitlements: card.entitlementGrants.map((row) => ({
       id: row.id,
@@ -1101,7 +1106,7 @@ export async function getCeleCardAdminDetail(cardId: string) {
       qrSvgSrc: celeYouPrintQrSvgSrc(celeCardStableQrUrl(card.publicToken, origin)),
       cardImageSrc: digitalCardExportImagePath(card.slug),
     },
-    nfc: await listNfcDevicesForCard(card, origin),
+    nfc: await listNfcDevicesForCard(card, origin, { page: devicePage }),
     profile: {
       displayName: card.displayName,
       title: card.title,

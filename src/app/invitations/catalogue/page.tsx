@@ -8,13 +8,39 @@ import {
   getVisibleBrowseCatalogTemplates,
 } from "@/lib/invitation-mvp/catalog-visibility";
 import { isCatalogTemplatePubliclyListed } from "@/lib/invitation-mvp/catalogue";
+import { listCataloguePage } from "@/lib/invitation-mvp/catalogue-query";
 
-export default async function CataloguePage() {
+export default async function CataloguePage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    page?: string;
+    eventType?: string;
+    category?: string;
+    style?: string;
+    mood?: string;
+    tier?: string;
+    parallax?: string;
+    q?: string;
+  }>;
+}) {
+  const params = await searchParams;
   const session = await getSession();
   const isAdmin = isAdminRole(session?.user?.role);
   const overlay = await loadCatalogVisibilityOverlay();
   const templates = getVisibleBrowseCatalogTemplates(overlay, { includeHidden: isAdmin });
-  const hiddenSlugs = templates
+  const requested = Math.max(1, Number(params.page ?? 1) || 1);
+  const listed = listCataloguePage(templates, {
+    eventType: params.eventType,
+    category: params.category,
+    style: params.style,
+    mood: params.mood,
+    tier: params.tier,
+    parallax: params.parallax,
+    search: params.q,
+    page: requested,
+  });
+  const hiddenSlugs = listed.items
     .filter((template) => !isCatalogTemplatePubliclyListed(template, overlay))
     .map((template) => template.slug);
 
@@ -31,7 +57,16 @@ export default async function CataloguePage() {
             </p>
           </div>
           <Suspense>
-            <CatalogueClient templates={templates} isAdmin={isAdmin} hiddenSlugs={hiddenSlugs} />
+            <CatalogueClient
+              items={listed.items}
+              page={listed.page}
+              pages={listed.pages}
+              total={listed.total}
+              limit={listed.limit}
+              catalogueEmpty={templates.length === 0}
+              isAdmin={isAdmin}
+              hiddenSlugs={hiddenSlugs}
+            />
           </Suspense>
         </div>
       </main>

@@ -1,6 +1,11 @@
 /**
  * Safe destination validation for custom Event QR Hub links.
+ * Celeventic-owned app hosts are pinned to https://www.celeventic.com.
+ * Venue LAN addresses stay, because Event Guide offline QR is only reachable on event Wi-Fi.
+ * The media CDN and third-party hosts are not rewritten.
  */
+
+import { isLocalHost, isPreviewHost, pinOwnedCustomerUrl } from "@/lib/app-url";
 
 const BLOCKED_SCHEMES = /^(javascript|data|vbscript|file|about):/i;
 const ADMIN_PATHS = [
@@ -30,13 +35,23 @@ export function validateCustomQrDestination(
   if (!["http:", "https:"].includes(parsed.protocol)) {
     return { ok: false, error: "Only http and https destinations are allowed" };
   }
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: "Destination URL must not include credentials" };
+  }
+  if (isLocalHost(parsed.hostname)) {
+    return { ok: false, error: "Localhost destinations cannot be encoded into a guest QR" };
+  }
+  if (isPreviewHost(parsed.hostname)) {
+    return { ok: false, error: "Preview hosts cannot be encoded into a guest QR" };
+  }
 
   const path = parsed.pathname.toLowerCase();
   if (ADMIN_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {
     return { ok: false, error: "Admin and dashboard destinations cannot be used in public QRs" };
   }
 
-  return { ok: true, url: parsed.toString() };
+  const pinned = pinOwnedCustomerUrl(parsed.toString());
+  return { ok: true, url: pinned ?? parsed.toString() };
 }
 
 export const VENDOR_PRINT_ROLES: Array<{ key: string; heading: string }> = [

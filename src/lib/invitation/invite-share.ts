@@ -1,3 +1,4 @@
+import { customerShareOrigin, isProductionPublicClass, CANONICAL_PUBLIC_ORIGIN } from "@/lib/app-url";
 import { copyText } from "@/lib/clipboard";
 import { resolveDeceasedName } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { InviteCategory } from "@/lib/invite-blueprints/blueprint-types";
@@ -32,9 +33,10 @@ export function resolveInviteShareUrl(input: {
   fallbackHref?: string;
   guestToken?: string | null;
 }): string {
-  const origin =
-    input.origin?.replace(/\/$/, "") ||
-    (typeof window !== "undefined" ? window.location.origin : "");
+  const explicit = input.origin?.replace(/\/$/, "") || "";
+  const origin = isProductionPublicClass()
+    ? CANONICAL_PUBLIC_ORIGIN
+    : explicit || customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "");
   const link = guestFacingInviteLink(input.uniqueLink?.trim() || "");
   const guest = input.guestToken?.trim();
   if (origin && link) {
@@ -43,7 +45,7 @@ export function resolveInviteShareUrl(input: {
   }
   if (input.fallbackHref) {
     try {
-      const u = new URL(input.fallbackHref, origin || "https://celeventic.com");
+      const u = new URL(input.fallbackHref, origin || CANONICAL_PUBLIC_ORIGIN);
       u.hash = "";
       if (guest) u.searchParams.set("guest", guest);
       return u.toString();

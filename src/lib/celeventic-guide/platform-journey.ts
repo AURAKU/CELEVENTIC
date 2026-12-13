@@ -35,7 +35,26 @@ export type PlatformCapability = {
 
 /** Shared service list for landing, teaser, and walkthrough metadata. */
 export const GUIDE_SERVICE_LINE =
-  "Invitations, RSVP, QR admission, Event Guide, CeleYou, gifts, vendors, and Memory Vault.";
+  "Invitations, RSVP, QR admission, Event Guide, CeleYou, CelePass, the shop, CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, CeleRewards, and Memory Vault.";
+
+/** Product guides linked from the walkthrough teaser. Restricted tools stay labeled in their guide. */
+export const GUIDE_GROWTH_LINKS: Array<{ label: string; href: string }> = [
+  { label: "Invitations", href: "/guide/open-your-invitation" },
+  { label: "RSVP", href: "/guide/rsvp" },
+  { label: "QR admission", href: "/guide/your-qr-admission-pass" },
+  { label: "Event Guide", href: "/guide/event-guide-guest" },
+  { label: "CeleYou", href: "/guide/celeyou" },
+  { label: "CelePass", href: "/guide/celepass" },
+  { label: "Shop", href: "/guide/shop" },
+  { label: "CeleBusiness", href: "/guide/celebusiness" },
+  { label: "CelePay", href: "/guide/celepay" },
+  { label: "CelePocket", href: "/guide/celepocket" },
+  { label: "CeleFind", href: "/guide/celefind" },
+  { label: "CeleMe", href: "/guide/celeme" },
+  { label: "CeleRewards", href: "/guide/celerewards" },
+  { label: "CelePalm", href: "/guide/celepalm" },
+  { label: "Memory Vault", href: "/guide/memory-vault-guest" },
+];
 
 /** Guest celebration path. Invite → Remember */
 export const GUEST_JOURNEY_STAGES: JourneyStage[] = [
@@ -167,8 +186,8 @@ export const PLATFORM_LANES: PlatformLane[] = [
         body: "Build seating, programme, menu, and Event Guide so day-of stays clear.",
       },
       {
-        title: "Door & money",
-        body: "Enable QR admission, gifts, tickets, contributions, wallet payouts, and vendor passes.",
+        title: "Door, tickets, and shop",
+        body: "QR admission is live. Venue holds can be released, and a buyer can cancel an unpaid ticket reservation. Shop orders can be saved unpaid. CelePay stays in sandbox until live money is approved.",
       },
       {
         title: "Aftercare",
@@ -304,5 +323,59 @@ export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
     label: "Workspace & privacy",
     body: "Collaborate with your team and keep guest data protected.",
     guideHref: "/guide/privacy-security",
+  },
+  {
+    id: "celepass",
+    label: "CelePass",
+    body: "My Tickets, venue seat holds, and cancellation of an unpaid reservation. A paid order is not refunded here.",
+    guideHref: "/guide/celepass",
+  },
+  {
+    id: "shop",
+    label: "Shop",
+    body: "Save a published product, or save an unpaid order. Payment is not taken and stock is not reserved.",
+    guideHref: "/guide/shop",
+  },
+  {
+    id: "celebusiness",
+    label: "CeleBusiness",
+    body: "A store and marketplace that do not require an event. Paid checkout, invoices, and payroll are not live.",
+    guideHref: "/guide/celebusiness",
+  },
+  {
+    id: "celepay",
+    label: "CelePay",
+    body: "The fintech account. CeleWallet is its ledger. Live money, cards, and provider settlement stay off.",
+    guideHref: "/guide/celepay",
+  },
+  {
+    id: "celepocket",
+    label: "CelePocket",
+    body: "Personal tasks, reminders, and preferences. No event is required. Voice and external calendars are not connected.",
+    guideHref: "/guide/celepocket",
+  },
+  {
+    id: "celefind",
+    label: "CeleFind",
+    body: "Register a CeleYou device you own and mark it lost. A passive card is not a live tracker.",
+    guideHref: "/guide/celefind",
+  },
+  {
+    id: "celeme",
+    label: "CeleMe",
+    body: "Profiles and messages. Audio and video calling is not available.",
+    guideHref: "/guide/celeme",
+  },
+  {
+    id: "celerewards",
+    label: "CeleRewards",
+    body: "A non-cash points account that opens at zero. No earning rule is approved, and points do not move GHS.",
+    guideHref: "/guide/celerewards",
+  },
+  {
+    id: "celepalm",
+    label: "CelePalm",
+    body: "A CeleYou hand check that is not debit authority. Live matching and camera enrollment stay off.",
+    guideHref: "/guide/celepalm",
   },
 ];

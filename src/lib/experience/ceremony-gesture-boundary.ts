@@ -132,18 +132,30 @@ export function createCeremonyGestureBoundary(
     },
 
     mayOpenFromSealClick(token: number | null) {
-      if (state !== "armed" || token == null || token !== ownedToken) {
+      if (state !== "armed") {
         logGesture({
-          armed: state === "armed",
+          armed: false,
           reason: "click-rejected",
           gestureId: token,
           ownedToken,
         });
         return false;
       }
-      ownedToken = null;
-      logGesture({ armed: true, reason: "click-accepted", gestureId: token });
-      return true;
+      // The intro gesture's click already fired before arming. Once the seal
+      // is armed, a click that lost its pointerdown (mobile click synthesis)
+      // is still an intentional activation of this button.
+      if (token == null || token === ownedToken) {
+        ownedToken = null;
+        logGesture({ armed: true, reason: "click-accepted", gestureId: token });
+        return true;
+      }
+      logGesture({
+        armed: true,
+        reason: "click-rejected",
+        gestureId: token,
+        ownedToken,
+      });
+      return false;
     },
 
     mayOpenFromKeyboard() {

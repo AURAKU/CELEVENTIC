@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RevealConfetti } from "@/components/invitation-os/reveal/reveal-confetti";
 
 interface PalaceEntranceRevealProps {
@@ -12,6 +12,16 @@ interface PalaceEntranceRevealProps {
 
 export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComplete }: PalaceEntranceRevealProps) {
   const [phase, setPhase] = useState<"doors" | "hall" | "done">("doors");
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const finished = useRef(false);
+
+  const enterHall = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    setPhase("done");
+    onCompleteRef.current();
+  }, []);
 
   useEffect(() => {
     if (phase === "doors") {
@@ -19,13 +29,10 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
       return () => clearTimeout(t);
     }
     if (phase === "hall") {
-      const t = setTimeout(() => {
-        setPhase("done");
-        onComplete();
-      }, 2200);
+      const t = setTimeout(enterHall, 2200);
       return () => clearTimeout(t);
     }
-  }, [phase, onComplete]);
+  }, [enterHall, phase]);
 
   if (phase === "done") return null;
 
@@ -55,7 +62,7 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
       </div>
 
       {/* Hall center */}
-      <div className={`absolute inset-0 flex items-center justify-center z-30 transition-opacity duration-1000 ${phase === "hall" ? "opacity-100" : "opacity-0"}`}>
+      <div className={`absolute inset-0 flex items-center justify-center z-30 transition-opacity duration-1000 ${phase === "hall" ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}>
         <div className="text-center px-8 max-w-md inv-fade-in">
           <p className="text-[#D4A63A] text-xs tracking-[0.4em] uppercase mb-4">Welcome to the celebration</p>
           {guestName && <p className="text-white/60 text-sm mb-2">Dear {guestName}</p>}
@@ -64,6 +71,14 @@ export function PalaceEntranceReveal({ guestName, eventTitle, hostName, onComple
           <div className="mt-8 flex justify-center gap-2 text-2xl text-[#D4A63A]/50">✦ ✦ ✦</div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={enterHall}
+        className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-40 min-h-11 -translate-x-1/2 rounded-full border border-[#D4AF37]/50 bg-black/55 px-6 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37] touch-manipulation"
+      >
+        Enter the hall
+      </button>
     </div>
   );
 }

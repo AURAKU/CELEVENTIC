@@ -66,6 +66,36 @@ export const ECOSYSTEM_DESIGN_TOKENS = {
       darkBorder: "dark:border-slate-700",
     },
   },
+  /**
+   * Icon accents for the universal set. Existing brand hex values stay on the
+   * product registry. These are the extra tones the glyphs need so a mark
+   * stays visible on a light well in both color schemes.
+   */
+  iconAccents: {
+    emerald: "#047857",
+    cyan: "#155E75",
+    deepGreen: "#065F46",
+    royalBlue: "#1D4ED8",
+    turquoise: "#0E7490",
+    sky: "#0369A1",
+    amber: "#B45309",
+    amberDeep: "#92400E",
+    gold: "#A16207",
+    indigo: "#4338CA",
+    teal: "#0F766E",
+    electricBlue: "#1E40AF",
+    orange: "#C2410C",
+    rose: "#9F1239",
+    coral: "#BE123C",
+    burgundy: "#881337",
+    cobalt: "#1E3A8A",
+    slate: "#334155",
+    forest: "#166534",
+    navy: "#1E1B4B",
+    rsvpGreen: "#15803D",
+    chartBlue: "#1E40AF",
+    brand: "#0B8A83",
+  },
   touchTargets: {
     minCssPx: 44,
     preferredCssPx: 48,

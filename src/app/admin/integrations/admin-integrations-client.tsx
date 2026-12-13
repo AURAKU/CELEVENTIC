@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { AdminToolbar } from "@/components/admin/admin-toolbar";
 import { AdminQrBrandingCard } from "@/components/admin/admin-qr-branding-card";
+import { AdminProviderConnectCard } from "@/components/admin/admin-provider-connect-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,13 @@ import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { customerShareOrigin } from "@/lib/app-url";
 import { INTEGRATION_CATEGORIES, type IntegrationCatalogEntry } from "@/lib/integrations/integration-catalog";
+import {
+  deriveIntegrationOperationalStatus,
+  integrationOperationalLabel,
+  integrationOperationalTone,
+} from "@/lib/integrations/operational-status";
 import { PaginatedSection } from "@/components/ui/paginated-section";
 
 interface IntegrationRow {
@@ -265,7 +272,12 @@ export function AdminIntegrationsClient() {
     setError("");
     const payload =
       addMode === "catalog"
-        ? { fromCatalog: addCatalogProvider, isEnabled: addForm.isEnabled }
+        ? {
+            fromCatalog: addCatalogProvider,
+            isEnabled: addForm.isEnabled,
+            secret: addForm.secret || undefined,
+            publicKey: addForm.publicKey || undefined,
+          }
         : {
             label: addForm.label,
             category: addForm.category,
@@ -299,19 +311,37 @@ export function AdminIntegrationsClient() {
 
   function copyWebhook(path: string | null) {
     if (!path) return;
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "");
     navigator.clipboard.writeText(`${origin}${path}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const enabledCount = integrations.filter((i) => i.isEnabled).length;
+  const statusRows = useMemo(
+    () =>
+      integrations.map((i) => ({
+        ...i,
+        operationalStatus: deriveIntegrationOperationalStatus(i),
+      })),
+    [integrations]
+  );
+  const operationalCount = statusRows.filter(
+    (i) =>
+      i.operationalStatus === "operational" || i.operationalStatus === "operational_via_env"
+  ).length;
+  const envOperationalCount = statusRows.filter(
+    (i) => i.operationalStatus === "operational_via_env"
+  ).length;
+  const notConfiguredCount = statusRows.filter(
+    (i) => i.operationalStatus === "not_configured"
+  ).length;
+  const dbToggleOnCount = integrations.filter((i) => i.isEnabled).length;
 
   return (
     <div className="space-y-6">
       <AdminToolbar
         title="Integrations & API Hub"
-        subtitle="Paystack, email, SMS, WhatsApp, AWS storage, OpenAI, and custom APIs. Secrets are encrypted at rest."
+        subtitle="Connect every API with public/secret keys from this page — no database, server shell, or .env edit required. Secrets are encrypted at rest; env fallbacks still work if already set."
         count={integrations.length}
         search={search}
         onSearchChange={setSearch}
@@ -319,7 +349,12 @@ export function AdminIntegrationsClient() {
         onAdd={() => { setShowAdd(!showAdd); setError(""); }}
         addLabel="Add Integration"
       >
-        <Badge variant="success">{enabledCount} active</Badge>
+        <Badge variant="success">{operationalCount} operational</Badge>
+        {envOperationalCount > 0 ? (
+          <Badge variant="warning">{envOperationalCount} via env</Badge>
+        ) : null}
+        <Badge variant="outline">{notConfiguredCount} not configured</Badge>
+        <Badge variant="secondary">{dbToggleOnCount} DB toggle on</Badge>
       </AdminToolbar>
 
       {error && (
@@ -328,6 +363,28 @@ export function AdminIntegrationsClient() {
           {error}
         </div>
       )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <AdminProviderConnectCard
+          provider="PAYSTACK"
+          title="Quick connect · Paystack"
+          description="Public key + secret key for Ghana checkout (card, MoMo, bank)."
+          publicKeyLabel="Public Key"
+          secretLabel="Secret Key"
+          publicKeyPlaceholder="pk_test_… or pk_live_…"
+          secretPlaceholder="sk_test_… or sk_live_…"
+          requirePublicKey
+        />
+        <AdminProviderConnectCard
+          provider="RESEND"
+          title="Quick connect · Resend email"
+          description="API key for invitation and receipt email. No public key required."
+          publicKeyLabel="From domain (optional note)"
+          secretLabel="Resend API Key"
+          secretPlaceholder="re_…"
+          requirePublicKey={false}
+        />
+      </div>
 
       {(envStorageHealth.environment || envStorageHealth.storage) && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -511,21 +568,57 @@ export function AdminIntegrationsClient() {
             </div>
             <form onSubmit={createIntegration} className="space-y-4">
               {addMode === "catalog" ? (
-                <div>
-                  <Label>Provider</Label>
-                  <Select value={addCatalogProvider} onValueChange={setAddCatalogProvider} required>
-                    <SelectTrigger><SelectValue placeholder="Select provider..." /></SelectTrigger>
-                    <SelectContent>
-                      {availableCatalog.map((c) => (
-                        <SelectItem key={c.provider} value={c.provider}>
-                          {c.label}, {c.category}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {availableCatalog.length === 0 && (
-                    <p className="text-xs text-slate-500 mt-1">All catalog providers are already added.</p>
-                  )}
+                <div className="space-y-4">
+                  <div>
+                    <Label>Provider</Label>
+                    <Select value={addCatalogProvider} onValueChange={setAddCatalogProvider} required>
+                      <SelectTrigger><SelectValue placeholder="Select provider..." /></SelectTrigger>
+                      <SelectContent>
+                        {availableCatalog.map((c) => (
+                          <SelectItem key={c.provider} value={c.provider}>
+                            {c.label}, {c.category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {availableCatalog.length === 0 && (
+                      <p className="text-xs text-slate-500 mt-1">All catalog providers are already added.</p>
+                    )}
+                  </div>
+                  {(() => {
+                    const entry = catalog.find((c) => c.provider === addCatalogProvider);
+                    if (!entry) return null;
+                    return (
+                      <div className="grid sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                        {entry.publicKeyLabel ? (
+                          <div>
+                            <Label>{entry.publicKeyLabel}</Label>
+                            <Input
+                              value={addForm.publicKey}
+                              onChange={(e) => setAddForm({ ...addForm, publicKey: e.target.value })}
+                              placeholder={entry.provider === "PAYSTACK" ? "pk_test_… / pk_live_…" : undefined}
+                              className="font-mono text-xs"
+                              autoComplete="off"
+                            />
+                          </div>
+                        ) : null}
+                        <div className={entry.publicKeyLabel ? "" : "sm:col-span-2"}>
+                          <Label>{entry.secretFieldLabel ?? "API Secret / Key"}</Label>
+                          <Input
+                            type="password"
+                            value={addForm.secret}
+                            onChange={(e) => setAddForm({ ...addForm, secret: e.target.value })}
+                            placeholder={entry.provider === "PAYSTACK" ? "sk_test_… / sk_live_…" : "Encrypted when saved"}
+                            className="font-mono text-xs"
+                            autoComplete="new-password"
+                          />
+                        </div>
+                        <p className="sm:col-span-2 text-[11px] text-slate-500">
+                          Paste keys here — no .env or server access needed. Secrets are encrypted at rest.
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -627,7 +720,9 @@ export function AdminIntegrationsClient() {
                   limit={12}
                   keyFor={(row) => row.id}
                   listClassName="grid sm:grid-cols-2 gap-3"
-                  renderItem={(row) => (
+                  renderItem={(row) => {
+                    const operationalStatus = deriveIntegrationOperationalStatus(row);
+                    return (
                     <Card
                       className={`cursor-pointer transition-all hover:border-brand-300 min-w-0 ${
                         selectedId === row.id ? "ring-2 ring-brand-500 border-brand-300" : ""
@@ -640,8 +735,11 @@ export function AdminIntegrationsClient() {
                             <CardTitle className="text-sm font-semibold truncate">{row.label}</CardTitle>
                             <p className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">{row.provider}</p>
                           </div>
-                          <Badge variant={row.isEnabled ? "success" : "outline"} className="shrink-0">
-                            {row.isEnabled ? "On" : "Off"}
+                          <Badge
+                            variant={integrationOperationalTone(operationalStatus)}
+                            className="shrink-0 max-w-[9.5rem] whitespace-normal text-center leading-tight"
+                          >
+                            {integrationOperationalLabel(operationalStatus)}
                           </Badge>
                         </div>
                       </CardHeader>
@@ -678,7 +776,8 @@ export function AdminIntegrationsClient() {
                         </div>
                       </CardContent>
                     </Card>
-                  )}
+                    );
+                  }}
                 />
               )}
             </TabsContent>
@@ -695,6 +794,23 @@ export function AdminIntegrationsClient() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={integrationOperationalTone(
+                      deriveIntegrationOperationalStatus(selected)
+                    )}
+                  >
+                    {integrationOperationalLabel(
+                      deriveIntegrationOperationalStatus(selected)
+                    )}
+                  </Badge>
+                  {selected.hasEnvFallback ? (
+                    <p className="text-xs text-amber-800">
+                      Environment credentials are already present. Leave the secret blank unless you
+                      intend to override them in the database.
+                    </p>
+                  ) : null}
+                </div>
                 <div className="grid gap-3">
                   <div>
                     <Label>Display name</Label>

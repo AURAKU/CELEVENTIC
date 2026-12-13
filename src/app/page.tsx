@@ -3,6 +3,8 @@ import { HeaderShell } from "@/components/layout/header-shell";
 import { Footer } from "@/components/layout/footer";
 import { Hero } from "@/components/landing/hero";
 import { Features } from "@/components/landing/features";
+import { HomeDock } from "@/components/landing/home-dock";
+import { HomeFeatured } from "@/components/landing/home-featured";
 import dynamic from "next/dynamic";
 const HowItWorks = dynamic(() => import("@/components/landing/how-it-works").then((m) => m.HowItWorks), { ssr: true });
 import { EventCategories } from "@/components/landing/event-categories";
@@ -17,18 +19,22 @@ export default async function HomePage() {
   return (
     <>
       <HeaderShell />
-      <main className="page-scaffold min-w-0 overflow-x-hidden">
-        <Hero />
-        <Features />
-        <InvitationExperience />
-        <HowItWorks />
-        <EventCategories />
-        <Suspense fallback={<PageLoaderClient labelKey="landing.loading_pricing" className="py-28" />}>
-          <Pricing />
-        </Suspense>
-        <HomeCta />
-      </main>
-      <Footer />
+      <div className="pb-24 md:pb-0">
+        <main className="page-scaffold min-w-0 overflow-x-hidden">
+          <Features />
+          <HomeFeatured />
+          <Hero />
+          <InvitationExperience />
+          <HowItWorks />
+          <EventCategories />
+          <Suspense fallback={<PageLoaderClient labelKey="landing.loading_pricing" className="py-28" />}>
+            <Pricing />
+          </Suspense>
+          <HomeCta />
+        </main>
+        <Footer />
+      </div>
+      <HomeDock />
     </>
   );
 }

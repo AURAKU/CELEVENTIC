@@ -5,7 +5,7 @@ import type {
   InspirationPlatform,
   InspirationSourceType,
 } from "@prisma/client";
-import { paginatedResult, parsePaginationInput } from "@/lib/pagination";
+import { ADMIN_TABLE_LIMIT, MAX_LIMIT, listWindow, paginatedResult, parsePaginationInput } from "@/lib/pagination";
 import { slugify } from "@/lib/utils";
 import { detectPlatform, extractDomain, inferTitleFromUrl } from "@/lib/inspiration/platform-detector";
 import { isCanvaShareUrl } from "@/lib/inspiration/canva-inspiration";
@@ -457,8 +457,16 @@ export class InspirationEngineService {
     await this.audit("admin.review", adminId, sourceId, { reviewStatus });
   }
 
-  async listDomainPolicies() {
-    return prisma.inspirationDomainPolicy.findMany({ orderBy: { domain: "asc" } });
+  async listDomainPolicies(page = 1, limit = ADMIN_TABLE_LIMIT) {
+    const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit) || ADMIN_TABLE_LIMIT));
+    const total = await prisma.inspirationDomainPolicy.count();
+    const window = listWindow(page, safeLimit, total);
+    const items = await prisma.inspirationDomainPolicy.findMany({
+      orderBy: { domain: "asc" },
+      skip: window.skip,
+      take: window.limit,
+    });
+    return paginatedResult(items, total, window.page, window.limit);
   }
 
   async upsertDomainPolicy(domain: string, policyType: "ALLOWED" | "BANNED", reason?: string, createdById?: string) {

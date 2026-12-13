@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ticketService } from "@/services/tickets/ticket.service";
-import { requireEventPermission } from "@/lib/workspace/event-access";
+import { EventPermissionError, requireEventPermission } from "@/lib/workspace/event-access";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
 import { createAuditLog } from "@/lib/audit";
 import type { UserRole } from "@prisma/client";
@@ -64,15 +64,26 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ orderI
       details: { action: body.action, previousStatus: existing.status },
     });
 
+    const settledPayment =
+      body.action === "refund"
+        ? await prisma.payment.findFirst({
+            where: { ticketOrderId: orderId, status: "SUCCESSFUL" },
+            select: { id: true },
+          })
+        : null;
+
     return NextResponse.json({
       success: true,
       data: {
         ...order,
         totalAmount: Number(order.totalAmount),
-        providerRefundPending: body.action === "refund",
+        providerRefundPending: Boolean(settledPayment),
       },
     });
   } catch (error) {
+    if (error instanceof EventPermissionError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }

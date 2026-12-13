@@ -6,10 +6,11 @@ import { requireEventPermission } from "@/lib/workspace/event-access";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
 import { rateLimit } from "@/lib/rate-limit";
 import type { UserRole } from "@prisma/client";
+import { parsePaginationFromUrl } from "@/lib/pagination";
 import {
   createTicketPromo,
   deleteTicketPromo,
-  listTicketPromos,
+  listTicketPromoPage,
 } from "@/lib/tickets/promo-storage";
 
 const createSchema = z.object({
@@ -35,7 +36,8 @@ export async function GET(req: Request) {
       session.user.role as UserRole,
       EventPermissionKey.MANAGE_TICKETS
     );
-    const promos = await listTicketPromos(eventId);
+    const { page } = parsePaginationFromUrl(req.url);
+    const promos = await listTicketPromoPage(eventId, page);
     return NextResponse.json({ success: true, data: promos });
   } catch (error) {
     return NextResponse.json(

@@ -46,21 +46,39 @@ function record(name: string, fn: () => Promise<void> | void) {
     });
 }
 
+function sqliteSchemaFromPrisma(): string {
+  const rawSql = execFileSync(
+    "npx",
+    ["prisma", "migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }
+  );
+  return rawSql.replace(
+    /DEFAULT (\{[^\n,]*\}|\[[^\n]*?\])(,?)$/gm,
+    (_match, literal: string, comma: string) => `DEFAULT '${literal.replace(/'/g, "''")}'${comma}`
+  );
+}
+
 function cloneAppliedSchema() {
-  const source = path.join(ROOT, "prisma", "dev.db");
+  const mode = process.env.CELEVENTIC_SQLITE_SCHEMA === "fresh" ? "fresh" : "applied";
   const fixture = path.join(ROOT, "scripts", "fixtures", "applied-sqlite-schema.sql");
-  // prisma db push cannot create a fresh SQLite file: JSONB DEFAULT {} is invalid
-  // SQLite. Clone the already-applied DDL only. No rows are copied.
-  const schema = fs.existsSync(source)
-    ? execFileSync("sqlite3", [source, ".schema"], { encoding: "utf8" })
-    : fs.existsSync(fixture)
-      ? fs.readFileSync(fixture, "utf8")
-      : "";
+  // Two isolated scenarios. "fresh" is the current Prisma schema. "applied" is the
+  // checked-in production-shaped DDL. Neither opens prisma/dev.db or prisma/production.db.
+  const schema =
+    mode === "fresh"
+      ? sqliteSchemaFromPrisma()
+      : fs.existsSync(fixture)
+        ? fs.readFileSync(fixture, "utf8")
+        : "";
   if (!schema.trim()) {
-    throw new Error("prisma/dev.db and scripts/fixtures/applied-sqlite-schema.sql are both missing");
+    throw new Error(
+      mode === "fresh"
+        ? "prisma migrate diff produced an empty SQLite schema"
+        : "scripts/fixtures/applied-sqlite-schema.sql is missing"
+    );
   }
+  console.log(`SQLite acceptance schema: ${mode}`);
   execFileSync("sqlite3", [dbPath], {
-    input: schema,
+    input: mode === "fresh" ? `PRAGMA foreign_keys=OFF;\n${schema}` : schema,
     stdio: ["pipe", "pipe", "pipe"],
   });
   execFileSync("sqlite3", [dbPath, "PRAGMA journal_mode=WAL;"], { stdio: ["ignore", "pipe", "pipe"] });
@@ -325,7 +343,7 @@ await record("8. Transaction rollback leaves inventory unchanged", async () => {
         buyerName: "Late",
         quantity: 1,
       }),
-    /Not enough tickets available/
+    /Not enough tickets available|Insufficient inventory/
   );
   const orders = await prisma.ticketOrder.count({ where: { ticketId: ticket.id } });
   assert.equal(orders, 0);

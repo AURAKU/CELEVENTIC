@@ -32,6 +32,15 @@ export interface TemplateBlock {
   variable?: string;
   visible?: boolean;
   zIndex?: number;
+  /** Optional drawing hints. Existing canvases keep the original look when these are absent. */
+  variant?: "stroke" | "fill" | "double" | "corners" | "circle" | "pill";
+  radius?: number;
+  opacity?: number;
+  borderWidth?: number;
+  /** Decorative motion. The canvas runs it only when the user allows motion. */
+  motion?: "glow";
+  /** Ticket studio locks admission placeholders and the QR payload. */
+  locked?: boolean;
 }
 
 export interface TemplateSchema {
@@ -45,6 +54,8 @@ export interface TemplateSchema {
   colorPalette?: Record<string, string>;
   fontPairing?: { heading: string; body: string; script?: string };
   variables?: string[];
+  /** Stable catalog version. Absent on invitation and Phase 1 starter tickets. */
+  templateVersion?: number;
 }
 
 export interface TemplateRenderContext {

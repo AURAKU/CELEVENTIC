@@ -5,7 +5,12 @@ import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { canAccessAdminPanel } from "@/lib/rbac";
+import {
+  clientIpFromAuthHeaders,
+  enforceCredentialsLoginLimit,
+} from "@/lib/auth/credentials-login-limit";
 import { verifyCredentials, toSafeLoginMessage, LoginFailureReason } from "@/lib/auth/login-diagnostics";
+import { localCallbackBase, sameOriginCallback } from "@/lib/auth/local-callback-origin";
 import { evaluateOAuthSignInPolicy } from "@/lib/auth/oauth-linking-policy";
 import { authLog } from "@/lib/auth/auth-logger";
 import {
@@ -61,9 +66,8 @@ const useSecureCookies = process.env.NEXTAUTH_URL?.startsWith("https://") === tr
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as NextAuthOptions["adapter"],
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
-  ...(process.env.AUTH_TRUST_HOST === "true" ||
-  process.env.NODE_ENV === "production" ||
-  process.env.VERCEL === "1"
+  // Production uses NEXTAUTH_URL. Host and X-Forwarded-Host are not trusted.
+  ...(process.env.NODE_ENV !== "production" && process.env.AUTH_TRUST_HOST === "true"
     ? ({ trustHost: true } as Partial<NextAuthOptions>)
     : {}),
   cookies: useSecureCookies
@@ -92,7 +96,18 @@ export const authOptions: NextAuthOptions = {
         identifier: { label: "Email or Phone", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
+        const decision = await enforceCredentialsLoginLimit({
+          ip: clientIpFromAuthHeaders(req?.headers),
+          identifier: credentials?.identifier ?? "",
+        });
+        if (!decision.ok) {
+          authLog("login_failure", {
+            reason: decision.failClosed ? "LOGIN_LIMITER_UNAVAILABLE" : "LOGIN_RATE_LIMITED",
+          });
+          throw new Error(decision.message);
+        }
+
         const result = await verifyCredentials(
           credentials?.identifier ?? "",
           credentials?.password ?? ""
@@ -112,6 +127,24 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    async redirect({ url, baseUrl }) {
+      let effective = baseUrl;
+      if (process.env.NODE_ENV !== "production") {
+        try {
+          const { headers } = await import("next/headers");
+          const h = await headers();
+          effective = localCallbackBase({
+            baseUrl,
+            host: h.get("x-forwarded-host") ?? h.get("host"),
+            protocol: h.get("x-forwarded-proto"),
+            nodeEnv: process.env.NODE_ENV ?? "development",
+          });
+        } catch {
+          effective = baseUrl;
+        }
+      }
+      return sameOriginCallback(url, effective);
+    },
     async signIn({ account, profile, user }) {
       if (!account || account.provider === "credentials") {
         return true;
@@ -226,7 +259,11 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
-export const getSession = cache(() => getServerSession(authOptions));
+export const getSession = cache(async () => {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+  return session;
+});
 
 export async function requireAuth() {
   const session = await getSession();

@@ -33,3 +33,17 @@ export function canTransferTicketOrder(status: string): boolean {
 export function refundReleasesInventory(status: string): boolean {
   return status === "PAID";
 }
+
+/** Paid and already-used orders may still be scanned per credential. Every other status is refused. */
+export function admissionBlockForOrderStatus(
+  status: string | null
+): { status: "refunded" | "cancelled" | "invalid"; feedback: string } | null {
+  if (!status || status === "PAID" || status === "USED") return null;
+  if (status === "REFUNDED") {
+    return { status: "refunded", feedback: "This ticket was refunded and cannot be used for entry." };
+  }
+  if (status === "CANCELLED") {
+    return { status: "cancelled", feedback: "This ticket was cancelled and cannot be used for entry." };
+  }
+  return { status: "invalid", feedback: "This ticket is not paid and cannot be used for entry." };
+}

@@ -93,6 +93,16 @@ export const HOW_CELEVENTIC_WORKS_STORYBOARD: GuideStoryboard = {
       captionEn: "Remember. Revisit in Memory Vault",
       captionFr: "Se souvenir. Revivez dans Memory Vault",
     },
+    {
+      id: "account",
+      title: "Account",
+      narration:
+        "CelePass, the shop, CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, and CeleRewards each have a guide. A guide says when payment, tracking, calling, or a palm match is not live.",
+      motionKey: "account",
+      durationMs: 4600,
+      captionEn: "Account. Open the product guides",
+      captionFr: "Compte. Ouvrez les guides produit",
+    },
   ],
 };
 

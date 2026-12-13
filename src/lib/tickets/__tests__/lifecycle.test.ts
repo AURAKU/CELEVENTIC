@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  admissionBlockForOrderStatus,
   canCancelTicketOrder,
   canRefundTicketOrder,
   canTransferTicketOrder,
@@ -28,6 +29,16 @@ test("used or already closed orders cannot move", () => {
     assert.equal(canRefundTicketOrder(status), false);
     assert.equal(canTransferTicketOrder(status), false);
   }
+});
+
+test("refunded, cancelled, and unpaid orders cannot be admitted", () => {
+  assert.equal(admissionBlockForOrderStatus("PAID"), null);
+  assert.equal(admissionBlockForOrderStatus("USED"), null);
+  assert.equal(admissionBlockForOrderStatus(null), null);
+  assert.equal(admissionBlockForOrderStatus("REFUNDED")?.status, "refunded");
+  assert.equal(admissionBlockForOrderStatus("CANCELLED")?.status, "cancelled");
+  assert.equal(admissionBlockForOrderStatus("PENDING")?.status, "invalid");
+  assert.equal(admissionBlockForOrderStatus("EXPIRED")?.status, "invalid");
 });
 
 test("pending reservations expire after the hold TTL", () => {

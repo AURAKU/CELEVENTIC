@@ -25,6 +25,8 @@ import {
   EcosystemStatusBadge,
   EcosystemTouchButton,
 } from "@/components/ecosystem/ecosystem-primitives";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
 
 interface SummaryData {
   environment: "SANDBOX";
@@ -121,9 +123,13 @@ export function CeleWalletClient({
   userId: string;
   userName: string;
 }) {
+  const { locale } = useLocale();
+  const product = CELEPAY_PRODUCT_NAME;
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryErrorCode, setSummaryErrorCode] = useState<string | null>(null);
+  const [serviceUnavailable, setServiceUnavailable] = useState(false);
   const [hideBalances, setHideBalances] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"overview" | "history" | "security">("overview");
@@ -180,20 +186,35 @@ export function CeleWalletClient({
   const loadSummary = useCallback(async () => {
     setLoadingSummary(true);
     setSummaryError(null);
+    setSummaryErrorCode(null);
+    setServiceUnavailable(false);
     try {
       const res = await fetch("/api/v2/celewallet/summary", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) {
-        setSummaryError(data?.error || "Unable to load CeleWallet summary");
+        const code = typeof data?.code === "string" ? data.code : null;
+        setSummaryErrorCode(code);
+        setSummaryError(
+          data?.error || celepayCopy("summaryError", locale, { product: CELEPAY_PRODUCT_NAME })
+        );
+        setServiceUnavailable(
+          res.status === 503 ||
+            code === "DATABASE_UNAVAILABLE" ||
+            /database|CELEWALLET_DATABASE_URL|unavailable/i.test(String(data?.error ?? ""))
+        );
+        setSummary(null);
       } else {
         setSummary(data.data);
+        setServiceUnavailable(false);
       }
     } catch {
-      setSummaryError("Network error while connecting to CeleWallet ledger.");
+      setSummaryError(celepayCopy("networkError", locale, { product: CELEPAY_PRODUCT_NAME }));
+      setServiceUnavailable(true);
+      setSummary(null);
     } finally {
       setLoadingSummary(false);
     }
-  }, []);
+  }, [locale]);
 
   const loadTransactions = useCallback(
     async (cursorParam?: string | null) => {
@@ -446,14 +467,14 @@ export function CeleWalletClient({
           <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           <div>
             <p className="text-sm font-semibold">
-              CeleWallet — SANDBOX MODE (No Real Money)
+              {celepayCopy("sandboxBannerTitle", locale, { product })}
             </p>
             <p className="text-xs opacity-90">
               Backed by Celeventic&apos;s isolated PostgreSQL 16 double-entry general ledger. Real-money deposits and withdrawals remain locked pending regulatory &amp; PSP licensing.
             </p>
           </div>
         </div>
-        <EcosystemStatusBadge tone="warning">SANDBOX ONLY</EcosystemStatusBadge>
+        <EcosystemStatusBadge tone="warning">Sandbox</EcosystemStatusBadge>
       </div>
 
       {bannerMessage && (
@@ -466,9 +487,54 @@ export function CeleWalletClient({
         </div>
       )}
 
-      {summaryError && (
+      {serviceUnavailable ? (
+        <section
+          aria-label={celepayCopy("serviceStatusLabel", locale, { product })}
+          className="space-y-4 rounded-3xl border border-amber-200 bg-amber-50/80 p-5 dark:border-amber-900/50 dark:bg-amber-950/30"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                Service status
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                {celepayCopy("unavailableTitle", locale, { product })}
+              </h2>
+              <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                Your financial ledger is hosted on a dedicated secure database. Balances and
+                transfers cannot be shown until that service is connected. No amounts are
+                invented while the wallet is offline.
+              </p>
+              {summaryErrorCode ? (
+                <p className="mt-2 font-mono text-[11px] text-slate-500">Ref: {summaryErrorCode}</p>
+              ) : null}
+            </div>
+            <EcosystemStatusBadge tone="gated">Live money locked</EcosystemStatusBadge>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 text-sm text-slate-700 dark:text-slate-300">
+            <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
+              Balance overview — waiting on ledger
+            </li>
+            <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
+              Send / receive — unavailable offline
+            </li>
+            <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
+              Transaction history — unavailable offline
+            </li>
+            <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
+              Regulatory live payments — remain locked
+            </li>
+          </ul>
+          <EcosystemTouchButton variant="secondary" onClick={() => void loadSummary()}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Check again
+          </EcosystemTouchButton>
+        </section>
+      ) : null}
+
+      {summaryError && !serviceUnavailable && (
         <EcosystemErrorState
-          title="CeleWallet ledger connection issue"
+          title={celepayCopy("loadErrorTitle", locale, { product })}
           message={summaryError}
           onRetry={() => void loadSummary()}
         />
@@ -482,14 +548,18 @@ export function CeleWalletClient({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-teal-200/90">
-              {userName} · Personal CeleWallet
+              {celepayCopy("personalWallet", locale, { name: userName, product })}
             </p>
             <p className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-              {loadingSummary || !summary
-                ? "…"
-                : formatMinor(summary.buckets.availableMinor, summary.currency, hideBalances)}
+              {serviceUnavailable
+                ? "Unavailable"
+                : loadingSummary || !summary
+                  ? "…"
+                  : formatMinor(summary.buckets.availableMinor, summary.currency, hideBalances)}
             </p>
-            <p className="mt-1 text-xs text-slate-300">Available Sandbox Balance</p>
+            <p className="mt-1 text-xs text-slate-300">
+              {serviceUnavailable ? "No balance displayed while offline" : "Available sandbox balance"}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -595,7 +665,7 @@ export function CeleWalletClient({
       {/* Navigation Tabs */}
       <div
         role="tablist"
-        aria-label="CeleWallet sections"
+        aria-label={celepayCopy("sectionsLabel", locale, { product })}
         className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900"
       >
         {(
@@ -634,7 +704,7 @@ export function CeleWalletClient({
                 <Lock className="h-4 w-4 text-slate-400" aria-hidden="true" />
               </div>
               <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                Gated until licensed PSP &amp; Bank of Ghana safeguarding approval (Phase 10.3+).
+                Available after licensed payment-partner and Bank of Ghana safeguarding approval.
               </p>
               <EcosystemTouchButton
                 variant="secondary"
@@ -642,7 +712,7 @@ export function CeleWalletClient({
                 fullWidth
                 className="mt-3"
               >
-                Gated — Phase 10.3+
+                Currently restricted
               </EcosystemTouchButton>
             </div>
 
@@ -654,7 +724,7 @@ export function CeleWalletClient({
                 <Lock className="h-4 w-4 text-slate-400" aria-hidden="true" />
               </div>
               <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                External bank &amp; Mobile Money payouts disabled in sandbox-only Phase 10.2.
+                {celepayCopy("payoutsGated", locale, { product })}
               </p>
               <EcosystemTouchButton
                 variant="secondary"
@@ -662,7 +732,7 @@ export function CeleWalletClient({
                 fullWidth
                 className="mt-3"
               >
-                Gated — Phase 10.3+
+                Currently restricted
               </EcosystemTouchButton>
             </div>
 
@@ -674,7 +744,7 @@ export function CeleWalletClient({
                 <EcosystemStatusBadge tone="success">GHS 0.00 FEE</EcosystemStatusBadge>
               </div>
               <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                Atomic CeleWallet-to-CeleWallet sandbox transfers with instant double-entry receipts.
+                {celepayCopy("internalTransfers", locale, { product })}
               </p>
               <EcosystemTouchButton
                 variant="primary"
@@ -704,7 +774,7 @@ export function CeleWalletClient({
             <div className="mt-3 space-y-2">
               {transactions.length === 0 ? (
                 <EcosystemEmptyState
-                  title="No CeleWallet transfers yet"
+                  title={celepayCopy("emptyTransfers", locale, { product })}
                   description="Add sandbox test funds or send an internal transfer to another Celeventic member."
                 />
               ) : (
@@ -894,7 +964,7 @@ export function CeleWalletClient({
                 Payment PIN &amp; Step-Up Authorization
               </h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Every outgoing CeleWallet transfer requires an explicit 4–6 digit Payment PIN verification bound to recipient, amount, and session.
+                {celepayCopy("pinDisclosure", locale, { product })}
               </p>
             </div>
             <EcosystemStatusBadge tone={summary?.pinStatus.hasPin ? "success" : "warning"}>
@@ -1063,7 +1133,9 @@ export function CeleWalletClient({
               <span className="font-medium">{formatMinor(amountMinor, "GHS")}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600 dark:text-slate-400">CeleWallet Internal Platform Fee</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                {celepayCopy("platformFee", locale, { product })}
+              </span>
               <span className="font-semibold text-emerald-700 dark:text-emerald-400">GHS 0.00</span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold dark:border-slate-800">
@@ -1109,7 +1181,7 @@ export function CeleWalletClient({
       <EcosystemBottomSheet
         open={receiveOpen}
         onClose={() => setReceiveOpen(false)}
-        title="Receive CeleWallet Funds (Sandbox)"
+        title={celepayCopy("receiveTitle", locale, { product })}
         description="Share your namespaced Receive QR payload or CeleID. Scanning never triggers an automatic debit."
       >
         <div className="space-y-4">
@@ -1158,7 +1230,7 @@ export function CeleWalletClient({
         open={receiptOpen}
         onClose={() => setReceiptOpen(false)}
         title="Authoritative Ledger Receipt"
-        description="Generated directly from the CeleWallet PostgreSQL 16 general ledger."
+        description={celepayCopy("receiptDescription", locale, { product })}
       >
         {loadingReceipt || !activeReceipt ? (
           <div className="space-y-2">

@@ -6,6 +6,7 @@ import { Camera, Images } from "lucide-react";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
 import { LiveAlbumExperience } from "@/components/memory/live-album-experience";
 import { trackInviteEvent } from "@/lib/analytics/invite-events";
+import { customerShareOrigin, pinOwnedCustomerUrl } from "@/lib/app-url";
 import { liveAlbumPaths } from "@/lib/memory/live-album";
 import { CELEVENTIC_OFFICIAL_LOGO } from "@/lib/qr/qr-constants";
 import {
@@ -52,13 +53,13 @@ export function AureliaMemoryAlbum({
   const [panel, setPanel] = useState<Panel>("idle");
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    setOrigin(customerShareOrigin(window.location.origin));
   }, []);
 
   const resolvedUpload = uploadUrl || live.lens;
   const qrTarget = origin
     ? resolvedUpload.startsWith("http")
-      ? resolvedUpload
+      ? pinOwnedCustomerUrl(resolvedUpload) ?? resolvedUpload
       : `${origin}${resolvedUpload.startsWith("/") ? resolvedUpload : `/${resolvedUpload}`}`
     : null;
   const qrSrc = staticPreview

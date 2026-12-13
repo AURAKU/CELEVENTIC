@@ -10,8 +10,8 @@
 # Never touches Spark & Drive. Never runs: prisma migrate reset, prisma db push
 # in the happy path, pm2 restart all, or force-push.
 #
-# Prefer scripts/deploy-production-sqlite.sh for full SQLite backup/rollback.
-# This script mirrors that safety model with ERR trap + .next/DB restore.
+# Prefer scripts/deploy-production-sqlite.sh for the same SQLite safety model.
+# This script mirrors that model: ERR trap restores .next only and leaves the live database in place.
 
 set -euo pipefail
 
@@ -39,8 +39,11 @@ die() { printf '[deploy-vps] ERROR: %s\n' "$*" >&2; exit 1; }
 
 restore_on_failure() {
   local code=$?
-  log "Failure detected (exit ${code})."
+  log "Failure detected (exit ${code}). Leaving the live database in place."
   rm -rf "${APP_DIR}/.next-new" 2>/dev/null || true
+  if [[ -f "${BACKUP_DIR}/production.db" ]]; then
+    log "Reference backup kept at ${BACKUP_DIR}/production.db. Not copied over ${DB_PATH}."
+  fi
 
   # If we already swapped in a build whose meta matches NEW_COMMIT, keep it.
   # Slow cold-start must not throw away a successful compile.
@@ -53,11 +56,7 @@ restore_on_failure() {
   fi
 
   if [[ "$keep_new" -eq 0 ]]; then
-    log "Rolling back DB/.next and restarting ${APP_NAME}..."
-    if [[ -f "${BACKUP_DIR}/production.db" ]]; then
-      cp -a "${BACKUP_DIR}/production.db" "${APP_DIR}/${DB_PATH}"
-      log "Restored SQLite from ${BACKUP_DIR}/production.db"
-    fi
+    log "Rolling back .next and restarting ${APP_NAME}..."
     if [[ -d "${BACKUP_DIR}/next-build" ]]; then
       rm -rf "${APP_DIR}/.next"
       cp -a "${BACKUP_DIR}/next-build" "${APP_DIR}/.next"

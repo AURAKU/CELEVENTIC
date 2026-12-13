@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { listWindow, parsePaginationInput } from "@/lib/pagination";
+import { vendorMediaService } from "@/services/vendor-os/vendor-media.service";
+import { marketplaceReviewService } from "@/services/marketplace/marketplace-review.service";
 import { slugify } from "@/lib/utils";
 import { seedVendorOs } from "@/services/vendor-os/vendor-os-seed.service";
 import type { Prisma } from "@prisma/client";
@@ -96,26 +99,115 @@ export class VendorProfileService {
     return this.getBySlug(slug);
   }
 
-  async getBySlug(slug: string) {
-    return prisma.vendor.findFirst({
+  async listActiveRateCards(vendorId: string, page?: number | string | null) {
+    const requested = parsePaginationInput({ page, limit: 8 }, { limit: 8, maxLimit: 8 });
+    const where = { vendorId, isActive: true };
+    const total = await prisma.vendorRateCard.count({ where });
+    const window = listWindow(requested.page, requested.limit, total);
+    const items = await prisma.vendorRateCard.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        serviceName: true,
+        priceMin: true,
+        priceMax: true,
+        currency: true,
+        description: true,
+      },
+    });
+    return { items, total, page: window.page, pages: window.pages, limit: window.limit };
+  }
+
+  async listActiveServices(vendorId: string, page?: number | string | null) {
+    const requested = parsePaginationInput({ page, limit: 8 }, { limit: 8, maxLimit: 8 });
+    const where = { vendorId, isActive: true };
+    const total = await prisma.vendorService.count({ where });
+    const window = listWindow(requested.page, requested.limit, total);
+    const items = await prisma.vendorService.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        priceFrom: true,
+        priceTo: true,
+        currency: true,
+      },
+    });
+    return { items, total, page: window.page, pages: window.pages, limit: window.limit };
+  }
+
+  async listPublishedEventReferences(vendorId: string, page?: number | string | null) {
+    const requested = parsePaginationInput({ page, limit: 8 }, { limit: 8, maxLimit: 8 });
+    const where = { vendorId, isPublished: true };
+    const total = await prisma.vendorEventReference.count({ where });
+    const window = listWindow(requested.page, requested.limit, total);
+    const items = await prisma.vendorEventReference.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      skip: window.skip,
+      take: window.limit,
+      select: {
+        id: true,
+        eventTitle: true,
+        eventType: true,
+        location: true,
+        eventYear: true,
+        roleProvided: true,
+        testimonial: true,
+      },
+    });
+    return { items, total, page: window.page, pages: window.pages, limit: window.limit };
+  }
+
+  async getBySlug(slug: string, mediaPage?: number | string | null) {
+    const vendor = await prisma.vendor.findFirst({
       where: { slug, isActive: true },
       include: {
         plan: true,
         socialLinks: { orderBy: { sortOrder: "asc" } },
-        media: { where: { status: "active" }, orderBy: { sortOrder: "asc" } },
-        rateCards: { where: { isActive: true }, orderBy: { sortOrder: "asc" } },
-        eventReferences: { where: { isPublished: true }, orderBy: { sortOrder: "asc" } },
         categoryAssignments: { include: { category: true } },
-        reviews: {
-          where: { status: "published" },
-          include: { user: { select: { name: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 20,
-        },
-        services: { where: { isActive: true } },
         _count: { select: { favorites: true, leads: true } },
       },
     });
+    if (!vendor) return null;
+    const [portfolio, reviews, rateCards, services, eventReferences] = await Promise.all([
+      vendorMediaService.listActiveMedia(vendor.id, { page: mediaPage }),
+      marketplaceReviewService.listReviews(vendor.id, 1, 10),
+      this.listActiveRateCards(vendor.id, 1),
+      this.listActiveServices(vendor.id, 1),
+      this.listPublishedEventReferences(vendor.id, 1),
+    ]);
+    return {
+      ...vendor,
+      services: services.items,
+      serviceTotal: services.total,
+      servicePage: services.page,
+      servicePages: services.pages,
+      eventReferences: eventReferences.items,
+      eventReferenceTotal: eventReferences.total,
+      eventReferencePage: eventReferences.page,
+      eventReferencePages: eventReferences.pages,
+      rateCards: rateCards.items,
+      rateCardTotal: rateCards.total,
+      rateCardPage: rateCards.page,
+      rateCardPages: rateCards.pages,
+      media: portfolio.items,
+      mediaTotal: portfolio.total,
+      mediaPage: portfolio.page,
+      mediaPages: portfolio.pages,
+      mediaLimit: portfolio.limit,
+      reviews: reviews.items,
+      reviewPage: reviews.page,
+      reviewPages: reviews.pages,
+      reviewListTotal: reviews.total,
+    };
   }
 
   async getByUserId(userId: string) {
@@ -124,7 +216,6 @@ export class VendorProfileService {
       include: {
         plan: true,
         socialLinks: true,
-        media: true,
         rateCards: true,
         categoryAssignments: { include: { category: true } },
       },

@@ -8,4 +8,6 @@ export * from "./identity";
 export * from "./api";
 export * from "./capabilities";
 export * from "./navigation";
+export * from "./celepalm";
+export * from "./messaging";
 export * from "./build-profiles";

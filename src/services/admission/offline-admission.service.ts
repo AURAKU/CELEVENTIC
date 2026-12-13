@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
 import {
@@ -6,10 +7,12 @@ import {
   operatorBypassesValidityWindow,
 } from "@/services/admission/guest-pass.service";
 import { applyPassAdmission } from "@/services/admission/admission.service";
+import { statusForClearedConflict } from "@/lib/admission/conflict-resolution";
 import { decideAdmission } from "@/lib/admission/pass-decision";
 import type { ResolvedAdmissionSettings } from "@/lib/admission/admission-settings";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
 import { admitVendorTeamPass } from "@/services/vendor-pass/vendor-team-pass.service";
+import { CONFLICT_REVIEW_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 
 /**
  * Offline admission: the downloadable gate package and its reconciliation.
@@ -600,6 +603,44 @@ async function recordOffline(
   });
 }
 
+/** One page of passes waiting for organiser review. Count first, then the window. */
+export async function listConflictPage(eventId: string, page = 1) {
+  const where = {
+    eventId,
+    status: { in: ["CONFLICT", "MANUAL_REVIEW"] },
+  } satisfies Prisma.GuestPassWhereInput;
+  const total = await prisma.guestPass.count({ where });
+  const window = listWindow(page, CONFLICT_REVIEW_LIMIT, total);
+  const items = await prisma.guestPass.findMany({
+    where,
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    skip: window.skip,
+    take: window.limit,
+    select: {
+      id: true,
+      code: true,
+      displayName: true,
+      partySize: true,
+      admittedCount: true,
+      status: true,
+      updatedAt: true,
+      offlineCheckins: {
+        where: { conflict: true },
+        orderBy: { checkedInAt: "desc" },
+        take: 5,
+        select: {
+          id: true,
+          checkedInAt: true,
+          admittedQuantity: true,
+          conflictReason: true,
+          usedManualCode: true,
+        },
+      },
+    },
+  });
+  return paginatedResult(items, total, window.page, window.limit);
+}
+
 /** Passes awaiting organiser review after an offline sync conflict. */
 export async function listConflicts(eventId: string) {
   return prisma.guestPass.findMany({
@@ -638,13 +679,15 @@ export async function resolveConflict(
 ) {
   const pass = await prisma.guestPass.findUnique({ where: { id: passId } });
   if (!pass) throw new Error("Pass not found");
-
-  const settings = await getEventAdmissionSettings(pass.eventId);
+  if (pass.status !== "CONFLICT" && pass.status !== "MANUAL_REVIEW") {
+    throw new Error("This pass is not waiting for review");
+  }
 
   if (resolution === "accept") {
     const remaining = Math.max(0, pass.partySize - pass.admittedCount);
     if (remaining > 0) {
-      await applyPassAdmission({
+      const settings = await getEventAdmissionSettings(pass.eventId);
+      const applied = await applyPassAdmission({
         passId,
         expectedRevision: pass.revision,
         admitQuantity: remaining,
@@ -654,20 +697,23 @@ export async function resolveConflict(
         offlineCreatedAt: null,
         portalUnlockPolicy: settings.portalUnlockPolicy,
       });
+      if (!applied) {
+        throw new Error("This pass changed while you were reviewing it. Reload and try again.");
+      }
+    } else {
+      await prisma.guestPass.update({
+        where: { id: passId },
+        data: { status: statusForClearedConflict(pass.admittedCount, pass.partySize) },
+      });
     }
+  } else {
+    await prisma.guestPass.update({
+      where: { id: passId },
+      data: { status: statusForClearedConflict(pass.admittedCount, pass.partySize) },
+    });
   }
 
-  const updated = await prisma.guestPass.update({
-    where: { id: passId },
-    data: {
-      status:
-        resolution === "accept"
-          ? pass.admittedCount + 1 >= pass.partySize
-            ? "ADMITTED"
-            : "PARTIALLY_ADMITTED"
-          : "ACTIVE",
-    },
-  });
+  const updated = await prisma.guestPass.findUniqueOrThrow({ where: { id: passId } });
 
   await createAuditLog({
     userId: actorUserId,

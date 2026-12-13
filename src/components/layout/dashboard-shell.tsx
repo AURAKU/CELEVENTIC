@@ -12,13 +12,15 @@ import { FirstRunTourHost } from "@/components/celeventic-guide/first-run-tour-h
 interface DashboardShellProps {
   children: React.ReactNode;
   adminBanner?: React.ReactNode;
+  /** UX-1C unified dock: Home · Discover · Scan · Messages · You */
+  unifiedNav?: boolean;
 }
 
 /**
  * Same drawer pattern on phone, tablet, laptop, and desktop:
  * page stays full width; menu slides over; closing leaves no left gap.
  */
-export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
+export function DashboardShell({ children, adminBanner, unifiedNav }: DashboardShellProps) {
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
 
@@ -41,6 +43,7 @@ export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
 
   function closeNav() {
     setNavOpen(false);
+    queueMicrotask(() => document.getElementById("dashboard-nav-toggle")?.focus());
   }
 
   function toggleNav() {
@@ -49,8 +52,33 @@ export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
 
   useEffect(() => {
     if (!navOpen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeNav();
+    const sidebar = document.getElementById("dashboard-sidebar");
+    const focusable = () =>
+      sidebar
+        ? [...sidebar.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")].filter(
+            (el) => !el.hasAttribute("disabled") && el.tabIndex !== -1
+          )
+        : [];
+    focusable()[0]?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeNav();
+        document.getElementById("dashboard-nav-toggle")?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !sidebar) return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -66,12 +94,23 @@ export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
     );
   }
 
+  const preserveCanvas =
+    pathname.startsWith("/dashboard/tickets") ||
+    pathname.startsWith("/dashboard/ticketing") ||
+    pathname.startsWith("/dashboard/design-studio") ||
+    pathname.startsWith("/dashboard/invitations") ||
+    pathname.startsWith("/dashboard/business-card") ||
+    pathname.includes("/studio");
+
   return (
-    <div className="relative flex min-h-app-viewport bg-mesh overflow-x-hidden">
+    <div
+      className="app-shell relative flex min-h-app-viewport overflow-x-hidden"
+      data-canvas={preserveCanvas ? "preserve" : "themed"}
+    >
       <TermsAcceptanceGate />
       {navOpen ? (
         <div
-          className="fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-sm md:hidden"
           onClick={closeNav}
           aria-hidden
         />
@@ -84,10 +123,10 @@ export function DashboardShell({ children, adminBanner }: DashboardShellProps) {
       <div className="flex min-h-app-viewport min-w-0 flex-1 flex-col">
         {adminBanner}
         <DashboardTopbar menuOpen={navOpen} onMenuClick={toggleNav} />
-        <main className="page-scaffold-host min-w-0 flex-1 overflow-x-hidden bg-dashboard grid-pattern p-3 pb-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.5rem))] sm:p-5 lg:p-6 lg:pb-8 xl:p-8">
+        <main className="page-scaffold-host min-w-0 flex-1 overflow-x-hidden bg-dashboard grid-pattern p-3 pb-[max(6.75rem,calc(env(safe-area-inset-bottom)+5.75rem))] sm:p-5 md:p-6 md:pb-8 xl:p-8">
           <div className="page-scaffold mx-auto w-full max-w-7xl">{children}</div>
         </main>
-        <MobileBottomNav />
+        <MobileBottomNav unifiedNav={unifiedNav} />
         <ContextualHelpTrigger />
         <Suspense fallback={null}>
           <FirstRunTourHost />

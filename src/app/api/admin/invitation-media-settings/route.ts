@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/require-admin";
 import {
   getInvitationMediaLimits,
   saveInvitationMediaLimits,
-} from "@/lib/invitation/media-limits";
+} from "@/lib/invitation/media-limits.server";
 
 export async function GET() {
   const session = await requireAdminSession();

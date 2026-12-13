@@ -6,9 +6,9 @@ import { QR_COMPOSITE_CACHE_VERSION, QR_DEFAULT_LOGO_SIZE } from "@/lib/qr/qr-co
 
 const CACHE_DIR = path.join(process.cwd(), ".cache", "qr");
 
-function cacheKey(token: string, size: number, centerHash: string, format: string, logoSize: QrLogoSizePreset) {
+export function buildQrCacheKey(token: string, targetUrl: string, size: number, centerHash: string, format: string, logoSize: QrLogoSizePreset) {
   return createHash("sha256")
-    .update(`${QR_COMPOSITE_CACHE_VERSION}:${token}:${size}:${centerHash}:${format}:${logoSize}`)
+    .update(JSON.stringify([QR_COMPOSITE_CACHE_VERSION, token, targetUrl, size, centerHash, format, logoSize]))
     .digest("hex");
 }
 
@@ -22,12 +22,13 @@ async function ensureDir() {
 
 export async function getCachedQrPng(
   token: string,
+  targetUrl: string,
   size: QrExportSize,
   centerImageUrl: string | null | undefined,
   logoSize: QrLogoSizePreset = QR_DEFAULT_LOGO_SIZE
 ): Promise<Buffer | null> {
   try {
-    const key = cacheKey(token, size, centerHash(centerImageUrl), "png", logoSize);
+    const key = buildQrCacheKey(token, targetUrl, size, centerHash(centerImageUrl), "png", logoSize);
     const file = path.join(CACHE_DIR, `${key}.png`);
     await access(file);
     return readFile(file);
@@ -38,6 +39,7 @@ export async function getCachedQrPng(
 
 export async function setCachedQrPng(
   token: string,
+  targetUrl: string,
   size: QrExportSize,
   centerImageUrl: string | null | undefined,
   buffer: Buffer,
@@ -45,7 +47,7 @@ export async function setCachedQrPng(
 ) {
   try {
     await ensureDir();
-    const key = cacheKey(token, size, centerHash(centerImageUrl), "png", logoSize);
+    const key = buildQrCacheKey(token, targetUrl, size, centerHash(centerImageUrl), "png", logoSize);
     await writeFile(path.join(CACHE_DIR, `${key}.png`), buffer);
   } catch {
     // cache is best-effort

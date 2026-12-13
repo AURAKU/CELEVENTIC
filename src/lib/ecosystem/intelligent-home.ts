@@ -112,6 +112,30 @@ export const INTELLIGENT_HOME_QUICK_ACTIONS: readonly HomeQuickActionItem[] = [
     category: "studio",
     defaultPinned: false,
   },
+  {
+    id: "memory",
+    label: "Memory Vault",
+    description: "Galleries, tributes and keepsakes",
+    href: "/dashboard/memory",
+    category: "core",
+    defaultPinned: false,
+  },
+  {
+    id: "rsvp-guests",
+    label: "RSVP & Guests",
+    description: "Guest lists and response tracking",
+    href: "/dashboard/guests?focus=rsvp",
+    category: "core",
+    defaultPinned: false,
+  },
+  {
+    id: "workspace",
+    label: "Event workspace",
+    description: "Professional organizer dashboard",
+    href: "/dashboard/workspace",
+    category: "core",
+    defaultPinned: false,
+  },
 ] as const;
 
 export function getTimeOfDayGreeting(hour24: number): string {

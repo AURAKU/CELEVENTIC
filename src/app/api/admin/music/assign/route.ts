@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession, isAdminRole } from "@/lib/auth";
 import { musicLibraryService } from "@/services/music/music-library.service";
+import { CataloguePublicationBlockedError } from "@/lib/invitation/publication-gate";
 
 const assignSchema = z.object({
   trackId: z.string().min(1),
@@ -28,10 +29,17 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = assignSchema.parse(await req.json());
-    const data = await musicLibraryService.assignTrack(body);
+    const raw = await req.json();
+    const body = assignSchema.parse(raw);
+    const data = await musicLibraryService.assignTrack({
+      ...body,
+      humanReviewConfirmed: raw?.humanReviewConfirmed === true,
+    });
     return NextResponse.json({ success: true, data });
   } catch (error) {
+    if (error instanceof CataloguePublicationBlockedError) {
+      return NextResponse.json({ error: "Publication blocked", blockers: error.blockers }, { status: 409 });
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }

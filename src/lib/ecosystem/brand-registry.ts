@@ -1,5 +1,7 @@
+import type { CeleventicIconId } from "@/lib/icons/registry";
 import type { EcosystemFeatureKey } from "./feature-flags";
 import type { ServiceDomain } from "./identity-contracts";
+import { CELEPOCKET_COPY, CELEPOCKET_PRODUCT_NAME } from "./celepocket-identity";
 
 export type EcosystemProductId =
   | "celeventic"
@@ -18,22 +20,7 @@ export type EcosystemProductId =
   | "marketplace"
   | "memory-vault";
 
-export type EcosystemIconId =
-  | "brand-logo"
-  | "identity-shield"
-  | "contact-card"
-  | "celeme-bubble"
-  | "wallet"
-  | "pay-qr"
-  | "find-radar"
-  | "ai-spark"
-  | "nfc-usb"
-  | "storefront"
-  | "reward-star"
-  | "digital-ticket"
-  | "studio-pen"
-  | "marketplace-bag"
-  | "memory-vault";
+export type EcosystemIconId = CeleventicIconId;
 
 export type ProductAvailabilityStage =
   | "ACTIVE"
@@ -78,7 +65,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     internalNamespace: "events",
     serviceDomain: "events",
     iconId: "brand-logo",
-    primaryRoute: "/dashboard",
+    primaryRoute: "/dashboard/workspace",
     featureFlag: null,
     availability: "ACTIVE",
     requiredPermissions: ["events:read"],
@@ -92,7 +79,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celeyou",
     displayName: "CeleYou",
     tagline: "Your digital identity.",
-    description: "Digital identity, smart NFC physical cards, QR profiles and professional networking.",
+    description: "Digital identity with NFC, QR, CelePalm, and CeleFind. CelePalm enrollment stays gated. A standard CeleFind card is not a live tracker.",
     internalNamespace: "digital-business-card",
     serviceDomain: "identity",
     iconId: "contact-card",
@@ -126,9 +113,9 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
   },
   {
     id: "celewallet",
-    displayName: "CeleWallet",
-    tagline: "Authoritative balance management.",
-    description: "Double-entry financial ledger, balances, statements, deposits, withdrawals and internal transfers.",
+    displayName: "CelePay wallet",
+    tagline: "The CelePay account.",
+    description: "CelePay's wallet: the existing double-entry ledger, balances, statements, and transfers. Not a separate financial product.",
     internalNamespace: "wallet",
     serviceDomain: "financial",
     iconId: "wallet",
@@ -146,11 +133,11 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celepay",
     displayName: "CelePay",
     tagline: "Pay your way.",
-    description: "Namespaced payment QRs, dynamic Pay Vendor codes, payment requests and merchant collections.",
+    description: "CelePay, including the CeleWallet account. Payment QRs, payment requests, and merchant collections stay gated.",
     internalNamespace: "celepay",
     serviceDomain: "financial",
     iconId: "pay-qr",
-    primaryRoute: "/dashboard/ecosystem#celepay",
+    primaryRoute: "/dashboard/celepay",
     featureFlag: "sandboxPaymentQr",
     availability: "SANDBOX_GATED",
     requiredPermissions: ["financial:pay:initiate"],
@@ -164,11 +151,11 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celefind",
     displayName: "CeleFind",
     tagline: "Find what matters.",
-    description: "Capability-aware physical card and smart accessory management, Lost Mode and privacy-safe recovery.",
+    description: "CeleYou device and accessory management: registration, lost mode, and recovery. Passive cards are not live trackers. Tracking hardware stays unverified until certified.",
     internalNamespace: "celefind",
     serviceDomain: "location",
     iconId: "find-radar",
-    primaryRoute: "/dashboard/ecosystem#celefind",
+    primaryRoute: "/dashboard/celefind",
     featureFlag: "celefindPreview",
     availability: "FOUNDATION",
     requiredPermissions: ["location:device:read"],
@@ -200,13 +187,13 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celebusiness",
     displayName: "CeleBusiness",
     tagline: "Merchant tools built to scale.",
-    description: "Business accounts, merchant QRs, digital invoices, branch staff permissions and reconciliation.",
+    description: "Merchant operations on the existing vendor portal: profile, portfolio, bookings, and quotes. Payroll and merchant payment collection stay gated.",
     internalNamespace: "vendor-os",
     serviceDomain: "commerce",
     iconId: "storefront",
-    primaryRoute: "/dashboard/vendor-portal",
+    primaryRoute: "/dashboard/celebusiness",
     featureFlag: "celeBusinessPreview",
-    availability: "PLANNED",
+    availability: "FOUNDATION",
     requiredPermissions: ["commerce:merchant:read"],
     tokens: {
       accentHex: "#B45309",
@@ -218,14 +205,14 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celerewards",
     displayName: "CeleRewards",
     isWorkingName: true,
-    tagline: "Value for everyday utility.",
-    description: "Loyalty programmes, rewards and transparent ecosystem incentives.",
+    tagline: "Points, not cash.",
+    description: "Non-cash points. Opening balance is zero. Redemption does not post to the CelePay wallet.",
     internalNamespace: "rewards",
     serviceDomain: "commerce",
     iconId: "reward-star",
-    primaryRoute: "/dashboard/ecosystem#celerewards",
+    primaryRoute: "/dashboard/celerewards",
     featureFlag: "celeRewardsPreview",
-    availability: "PLANNED",
+    availability: "FOUNDATION",
     requiredPermissions: ["commerce:rewards:read"],
     tokens: {
       accentHex: "#9A3412",
@@ -236,8 +223,8 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
   {
     id: "celepass",
     displayName: "CelePass",
-    tagline: "Tickets, passes and memberships.",
-    description: "Digital admission passes, event tickets and policy-controlled memberships.",
+    tagline: "Access credentials, not a second ticket.",
+    description: "CelePass reads the admission already stored on an owned ticket. It does not create another ticket or QR.",
     internalNamespace: "tickets",
     serviceDomain: "events",
     iconId: "digital-ticket",
@@ -271,16 +258,17 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
   },
   {
     id: "celeai",
-    displayName: "CeleAI",
-    isWorkingName: true,
-    tagline: "Ecosystem-wide intelligent orchestration.",
-    description: "Permission-aware AI orchestration and specialized agents across Celeventic (working name, separately gated).",
+    displayName: CELEPOCKET_PRODUCT_NAME,
+    isWorkingName: false,
+    tagline: CELEPOCKET_COPY.slogan.en,
+    description:
+      "CelePocket is the only intelligence product and includes former CeleAI. It is a personal system for everyday life, work, and business, and it does not require an event. Memory, tasks, and the local calendar are available. Conversation, live voice, and external actions are not enabled.",
     internalNamespace: "celeai",
     serviceDomain: "identity",
     iconId: "ai-spark",
-    primaryRoute: "/dashboard/ecosystem#celeai",
+    primaryRoute: "/dashboard/celepocket",
     featureFlag: "celeaiPreview",
-    availability: "PLANNED",
+    availability: "FOUNDATION",
     requiredPermissions: ["identity:profile:read"],
     tokens: {
       accentHex: "#0D9488",

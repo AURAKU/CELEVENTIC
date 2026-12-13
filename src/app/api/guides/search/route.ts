@@ -1,44 +1,42 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { listPublicGuides, seedCeleventicGuides } from "@/services/celeventic-guide/guide.service";
+import {
+  countUnseededPublicCatalogGuides,
+  listPublicGuides,
+  seedCeleventicGuides,
+} from "@/services/celeventic-guide/guide.service";
 import type { GuideRole } from "@/lib/celeventic-guide/types";
 
 export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const q = url.searchParams.get("q");
-  const role = url.searchParams.get("role") as GuideRole | null;
-  const category = url.searchParams.get("category");
-  const page = Math.max(1, Number(url.searchParams.get("page") || 1) || 1);
-  const pageSize = Math.min(48, Math.max(1, Number(url.searchParams.get("pageSize") || 12) || 12));
+  const searchParams = new URL(req.url).searchParams;
+  const q = searchParams.get("q");
+  const role = searchParams.get("role") as GuideRole | null;
+  const category = searchParams.get("category") || searchParams.get("topic");
+  const page = Number(searchParams.get("page") ?? 1);
   const session = await getServerSession(authOptions);
-
-  let guides = await listPublicGuides({
+  const listOpts = {
     q,
     role: role && role !== ("ALL" as GuideRole) ? role : null,
     category,
     viewerRole: session?.user?.role as string | undefined,
-  });
+    page,
+  };
 
-  if (guides.length === 0 && !q) {
-    await seedCeleventicGuides();
-    guides = await listPublicGuides({
-      q,
-      role: role && role !== ("ALL" as GuideRole) ? role : null,
-      category,
-      viewerRole: session?.user?.role as string | undefined,
-    });
+  let data = await listPublicGuides(listOpts);
+  if (data.total === 0 && !q?.trim() && !listOpts.role && !listOpts.category) {
+    const gap = await countUnseededPublicCatalogGuides().catch(() => 0);
+    if (gap > 0) {
+      await seedCeleventicGuides();
+      data = await listPublicGuides(listOpts);
+    }
   }
 
-  const total = guides.length;
-  const start = (page - 1) * pageSize;
-  const pageGuides = guides.slice(start, start + pageSize);
-
   return NextResponse.json({
-    guides: pageGuides,
-    total,
-    page,
-    pageSize,
-    pageCount: Math.max(1, Math.ceil(total / pageSize)),
+    page: data.page,
+    pages: data.pages,
+    total: data.total,
+    limit: data.limit,
+    items: data.items,
   });
 }

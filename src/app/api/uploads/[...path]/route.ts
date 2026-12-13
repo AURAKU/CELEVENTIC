@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { open, stat } from "fs/promises";
 import path from "path";
 import { resolveUploadPath, getUploadRoot } from "@/lib/uploads/file-storage";
+import { absoluteUploadRedirectOrigin } from "@/lib/app-url";
 import { parseRange } from "@/lib/uploads/range";
 import {
   buildTransformStreamRaceDiagnostics,
@@ -99,20 +100,16 @@ export async function GET(
   // Prefer static Nginx / Next public delivery whenever the file lives under public/uploads.
   // Redirect avoids buffering large videos through the Node app (and TransformStream bugs).
   if (uploadRootIsPublicFolder() && process.env.MEDIA_FORCE_API_PROXY !== "1") {
-    // Build a same-site absolute path using the public Host the browser sent.
-    // never trust req.url alone behind Nginx (it can be http://localhost:3001/...).
-    const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-    const host = forwardedHost || req.headers.get("host") || "";
-    const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-    const proto =
-      forwardedProto ||
-      (host && !host.includes("localhost") && !host.startsWith("127.") ? "https" : "http");
+    // Absolute Location only when the forwarded host is exactly https://www.celeventic.com.
+    // Any other host, including a forged X-Forwarded-Host, stays a relative redirect.
     const targetPath = `/uploads/${relative}`;
-    const hostname = host.split(":")[0] ?? "";
-    const isLoopback = /^(?:localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(hostname);
+    const origin = absoluteUploadRedirectOrigin({
+      host: req.headers.get("x-forwarded-host") ?? req.headers.get("host"),
+      protocol: req.headers.get("x-forwarded-proto"),
+    });
 
-    if (host && !isLoopback) {
-      return NextResponse.redirect(`${proto}://${host}${targetPath}`, 307);
+    if (origin) {
+      return NextResponse.redirect(`${origin}${targetPath}`, 307);
     }
 
     // Same-origin relative Location. Legal per RFC 7231 §7.1.2 and the only
