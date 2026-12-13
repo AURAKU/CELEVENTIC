@@ -10,7 +10,6 @@ import {
   LayoutTemplate,
   Mail,
   MapPin,
-  MessageCircle,
   Palette,
   Sparkle,
   QrCode,
@@ -25,6 +24,7 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
+import { CeleMeMarkIcon } from "@/components/landing/celeme-mark-icon";
 
 export type ServiceIntent = "host" | "guest" | "vendor" | "smartcard";
 export type ServiceGroup = "events" | "identity" | "discovery" | "creative" | "payments" | "later";
@@ -74,7 +74,7 @@ export const LANDING_DIRECTORY: LandingService[] = [
   { id: "admission", group: "events", nameKey: "dashboard.nav_qr", availability: "account", appHref: "/dashboard/qr-admission", intent: "host", icon: QrCode },
   { id: "discover", group: "events", nameKey: "landing.pill_discover", availability: "public", exploreHref: "/discover", appHref: "/dashboard/discover", intent: "guest", icon: Compass, home: false },
   { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-6 w-6" },
-  { id: "celeme", group: "identity", nameKey: "landing.eco_celeme", availability: "account", appHref: "/dashboard/messages", intent: "guest", icon: MessageCircle },
+  { id: "celeme", group: "identity", nameKey: "landing.eco_celeme", availability: "account", appHref: "/dashboard/messages", intent: "guest", icon: CeleMeMarkIcon, iconClassName: "h-6 w-6" },
   { id: "marketplace", group: "discovery", nameKey: "landing.pill_marketplace", availability: "public", exploreHref: "/marketplace", appHref: "/marketplace", intent: "guest", icon: Store },
   { id: "products", group: "discovery", nameKey: "landing.eco_products", availability: "public", exploreHref: "/shop", appHref: "/shop", intent: "guest", icon: ShoppingBag, home: false },
   { id: "vendors", group: "discovery", nameKey: "landing.eco_vendor_directory", availability: "public", exploreHref: "/marketplace?listing=vendors", appHref: "/marketplace?listing=vendors", intent: "guest", icon: Briefcase, home: false },
