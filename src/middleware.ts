@@ -1,6 +1,7 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import { canAccessAdminPanel } from "@/lib/rbac";
+import { incompleteOnboardingRedirectsToGettingStarted } from "@/lib/auth/first-run-dashboard-access";
 import { localRedirectBase } from "@/lib/auth/local-callback-origin";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import type { UserRole } from "@prisma/client";
@@ -88,26 +89,14 @@ export default withAuth(
       return NextResponse.redirect(redirectUrl(req, "/vendor/onboarding"));
     }
 
-    const firstRunAllowed =
-      path === "/dashboard" ||
-      path.startsWith("/dashboard/getting-started") ||
-      path.startsWith("/dashboard/help") ||
-      path.startsWith("/dashboard/events") ||
-      path.startsWith("/dashboard/settings") ||
-      path.startsWith("/dashboard/invitations") ||
-      path.startsWith("/dashboard/messages") ||
-      path.startsWith("/dashboard/guests") ||
-      path.startsWith("/dashboard/design-studio") ||
-      path.startsWith("/dashboard/business-card") ||
-      path.startsWith("/dashboard/qr-admission");
-
     const generalOnboardingIncomplete =
-      token &&
-      !token.onboardingCompletedAt &&
-      !isVendor &&
-      Boolean(token.accountType) &&
-      path.startsWith("/dashboard") &&
-      !firstRunAllowed;
+      Boolean(token) &&
+      incompleteOnboardingRedirectsToGettingStarted({
+        pathname: path,
+        onboardingCompletedAt: token?.onboardingCompletedAt,
+        isVendor,
+        accountType: typeof token?.accountType === "string" ? token.accountType : null,
+      });
 
     if (generalOnboardingIncomplete) {
       const dest = redirectUrl(req, "/dashboard/getting-started");
