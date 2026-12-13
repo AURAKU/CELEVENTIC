@@ -1,10 +1,13 @@
 import {
   Archive,
   Armchair,
+  BookMarked,
+  BookOpen,
   Briefcase,
   Building2,
   Compass,
   LayoutDashboard,
+  LayoutTemplate,
   Mail,
   MapPin,
   MessageCircle,
@@ -59,39 +62,71 @@ export const SERVICE_GROUPS: ReadonlyArray<{ id: ServiceGroup; titleKey: string 
  * Public directory. `public` opens without an account. `account` opens the
  * tool when signed in and the register gate otherwise. `soon` is visible and
  * not a live payment, wallet, or biometric flow.
+ * CelePalm and CeleWallet stay off this directory.
  */
 export const LANDING_DIRECTORY: LandingService[] = [
-  { id: "invitations", group: "events", nameKey: "landing.pill_invitations", availability: "public", exploreHref: "/invitations/catalogue", appHref: "/invitations/create/start", intent: "host", icon: Mail },
-  { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "account", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: Sparkle },
-  { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "public", exploreHref: "/discover", appHref: "/dashboard/tickets", intent: "host", icon: Ticket },
+  { id: "invitations", group: "events", nameKey: "landing.pill_invitations", availability: "public", exploreHref: "/invitations", appHref: "/dashboard/invitations", intent: "host", icon: Mail },
+  { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "public", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: Sparkle },
+  { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "public", exploreHref: "/tickets/guest", appHref: "/dashboard/tickets", intent: "host", icon: Ticket },
+  { id: "invitation-templates", group: "events", nameKey: "landing.eco_invitation_templates", availability: "public", exploreHref: "/invitations/catalogue", appHref: "/invitations/catalogue", intent: "host", icon: LayoutTemplate, home: false },
   { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users },
   { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair },
   { id: "admission", group: "events", nameKey: "dashboard.nav_qr", availability: "account", appHref: "/dashboard/qr-admission", intent: "host", icon: QrCode },
   { id: "discover", group: "events", nameKey: "landing.pill_discover", availability: "public", exploreHref: "/discover", appHref: "/dashboard/discover", intent: "guest", icon: Compass, home: false },
-  { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", detailKey: "landing.eco_celeyou_detail", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-6 w-6" },
+  { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-6 w-6" },
   { id: "celeme", group: "identity", nameKey: "landing.eco_celeme", availability: "account", appHref: "/dashboard/messages", intent: "guest", icon: MessageCircle },
-  { id: "marketplace", group: "discovery", nameKey: "landing.pill_marketplace", detailKey: "landing.eco_marketplace_detail", availability: "public", exploreHref: "/marketplace", appHref: "/marketplace", intent: "guest", icon: Store },
+  { id: "marketplace", group: "discovery", nameKey: "landing.pill_marketplace", availability: "public", exploreHref: "/marketplace", appHref: "/marketplace", intent: "guest", icon: Store },
   { id: "products", group: "discovery", nameKey: "landing.eco_products", availability: "public", exploreHref: "/shop", appHref: "/shop", intent: "guest", icon: ShoppingBag, home: false },
-  { id: "vendors", group: "discovery", nameKey: "landing.eco_vendors", availability: "public", exploreHref: "/marketplace?listing=vendors", appHref: "/marketplace?listing=vendors", intent: "guest", icon: Briefcase, home: false },
+  { id: "vendors", group: "discovery", nameKey: "landing.eco_vendor_directory", availability: "public", exploreHref: "/marketplace?listing=vendors", appHref: "/marketplace?listing=vendors", intent: "guest", icon: Briefcase, home: false },
   { id: "venues", group: "discovery", nameKey: "dashboard.nav_venues", availability: "public", exploreHref: "/marketplace?category=Venues", appHref: "/marketplace?category=Venues", intent: "guest", icon: MapPin, home: false },
+  { id: "guide", group: "discovery", nameKey: "landing.eco_guide", availability: "public", exploreHref: "/guide", appHref: "/guide", intent: "guest", icon: BookOpen, home: false },
   { id: "studio", group: "creative", nameKey: "dashboard.nav_design_studio", availability: "account", appHref: "/dashboard/design-studio", intent: "host", icon: Palette },
+  { id: "memorybook", group: "creative", nameKey: "landing.eco_memorybook", availability: "account", appHref: "/studio/memorybook", intent: "host", icon: BookMarked, home: false },
   { id: "memory", group: "creative", nameKey: "dashboard.nav_memory", availability: "account", appHref: "/dashboard/memory", intent: "host", icon: Archive },
   { id: "workspace", group: "creative", nameKey: "landing.eco_workspace", availability: "account", appHref: "/dashboard/workspace", intent: "host", icon: LayoutDashboard, home: false },
-  { id: "celepay", group: "payments", nameKey: "landing.eco_celepay", detailKey: "landing.eco_celepay_detail", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
+  { id: "celepay", group: "payments", nameKey: "landing.eco_celepay", detailKey: "landing.eco_celepay_not_live", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
   { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: Sparkles, home: false },
-  { id: "celefind", group: "later", nameKey: "landing.eco_celefind", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar, home: false },
+  { id: "celefind", group: "later", nameKey: "landing.eco_celefind", detailKey: "landing.eco_celefind_detail", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar, home: false },
   { id: "celebusiness", group: "later", nameKey: "landing.eco_celebusiness", availability: "account", appHref: "/dashboard/celebusiness", intent: "vendor", icon: Building2, home: false },
-  { id: "celerewards", group: "later", nameKey: "landing.eco_celerewards", availability: "account", appHref: "/dashboard/celerewards", intent: "guest", icon: Star, home: false },
+  { id: "celerewards", group: "later", nameKey: "landing.eco_celerewards", detailKey: "landing.eco_celerewards_detail", availability: "account", appHref: "/dashboard/celerewards", intent: "guest", icon: Star, home: false },
 ];
+
+/**
+ * Homepage app grid. Replaces the events-only group.
+ * Hidden directory rows (Discover, workspace) stay off the grid because another tile already opens them.
+ */
+export const APP_LAUNCHER_IDS = [
+  "celeyou",
+  "celeme",
+  "marketplace",
+  "tickets",
+  "invitation-templates",
+  "celepocket",
+  "celepay",
+  "invitations",
+  "events",
+  "rsvp",
+  "seating",
+  "admission",
+  "memorybook",
+  "guide",
+  "vendors",
+  "products",
+  "venues",
+  "memory",
+  "studio",
+  "celefind",
+  "celebusiness",
+  "celerewards",
+] as const;
 
 /** Services a guest can open without creating an account. */
 export const PUBLIC_SHORTCUTS = ["invitations", "tickets", "marketplace", "celeyou"] as const;
 
 export function serviceOpenHref(service: LandingService, signedIn: boolean): string | null {
   if (service.availability === "soon") return null;
-  if (service.availability === "public" && service.exploreHref) return service.exploreHref;
   if (signedIn && service.appHref) return service.appHref;
-  if (service.exploreHref && service.availability === "public") return service.exploreHref;
+  if (service.availability === "public" && service.exploreHref) return service.exploreHref;
   if (service.appHref && service.intent) {
     const params = new URLSearchParams({
       intent: service.intent,
