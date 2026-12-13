@@ -11,6 +11,7 @@ import {
   resolvePreviewGalleryUrls,
   resolveBackgroundMedia,
 } from "@/lib/invitation/studio-media-utils";
+import { resolveStudioPreviewEvent } from "@/lib/invitation/studio-preview-event";
 import { resolveEventTheme } from "@/lib/invitation/demo-gallery-assets";
 import { TemplatePreviewGlimpse } from "@/components/invitation/template-preview-glimpse";
 import { PreviewTapAffordance } from "@/components/invitation/preview-tap-affordance";
@@ -70,18 +71,10 @@ export function InvitationStudioPreview({
     [enrichedDesign, resolvedGallery]
   );
 
-  const sampleEvent: InvitationEventData = {
-    ...fallback.event,
-    ...event,
-    title: event.title ?? fallback.event.title,
-    hostName: event.hostName ?? fallback.event.hostName,
-    startDate: event.startDate ?? fallback.event.startDate,
-    startDateRaw: event.startDateRaw ?? fallback.event.startDateRaw,
-    venueName: event.venueName ?? fallback.event.venueName,
-    landmark: event.landmark ?? fallback.event.landmark,
-    description: event.description ?? fallback.event.description,
-    coverImageUrl: event.coverImageUrl ?? coverImage,
-  };
+  const sampleEvent = useMemo(
+    () => resolveStudioPreviewEvent(event, fallback.event, coverImage),
+    [event, fallback.event, coverImage]
+  );
 
   const musicSelection = useMemo(
     () =>
@@ -151,10 +144,7 @@ export function InvitationStudioPreview({
           message: message || null,
           uniqueLink: "preview",
         }}
-        event={{
-          ...sampleEvent,
-          startDateRaw: sampleEvent.startDateRaw ?? sampleEvent.startDate,
-        }}
+        event={sampleEvent}
         design={enrichedDesign}
         guestName="Guest Preview"
         fullScreen

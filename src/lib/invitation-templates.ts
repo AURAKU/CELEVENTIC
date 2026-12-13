@@ -905,7 +905,21 @@ export function coupleMonogramInitials(name1: string, name2?: string | null): st
 }
 
 export function formatInvitationDateParts(dateStr: string) {
-  const d = new Date(dateStr);
+  const raw = typeof dateStr === "string" ? dateStr.trim() : "";
+  // Studio shows "TBD" when the host has not chosen a day. Parsing that
+  // placeholder yields "Invalid Date" on every template that shares this helper.
+  if (!raw || /^t\.?b\.?d\.?$/i.test(raw) || Number.isNaN(new Date(raw).getTime())) {
+    return {
+      day: "TBD",
+      month: "",
+      monthShort: "",
+      year: "",
+      time: "",
+      weekday: "",
+      formatted: "TBD",
+    };
+  }
+  const d = new Date(raw);
   const zone = { timeZone: EVENT_TIME_ZONE } as const;
   return {
     day: Number(d.toLocaleString("en", { ...zone, day: "numeric" })),
