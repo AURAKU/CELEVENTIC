@@ -5,6 +5,10 @@ import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { canAccessAdminPanel } from "@/lib/rbac";
+import {
+  clientIpFromAuthHeaders,
+  enforceCredentialsLoginLimit,
+} from "@/lib/auth/credentials-login-limit";
 import { verifyCredentials, toSafeLoginMessage, LoginFailureReason } from "@/lib/auth/login-diagnostics";
 import { evaluateOAuthSignInPolicy } from "@/lib/auth/oauth-linking-policy";
 import { authLog } from "@/lib/auth/auth-logger";
@@ -91,7 +95,18 @@ export const authOptions: NextAuthOptions = {
         identifier: { label: "Email or Phone", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
+        const decision = await enforceCredentialsLoginLimit({
+          ip: clientIpFromAuthHeaders(req?.headers),
+          identifier: credentials?.identifier ?? "",
+        });
+        if (!decision.ok) {
+          authLog("login_failure", {
+            reason: decision.failClosed ? "LOGIN_LIMITER_UNAVAILABLE" : "LOGIN_RATE_LIMITED",
+          });
+          throw new Error(decision.message);
+        }
+
         const result = await verifyCredentials(
           credentials?.identifier ?? "",
           credentials?.password ?? ""
