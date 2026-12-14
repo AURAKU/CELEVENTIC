@@ -79,7 +79,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celeyou",
     displayName: "CeleYou",
     tagline: "Your digital identity.",
-    description: "Digital identity with NFC, QR, CelePalm, and CeleFind. CelePalm enrollment stays gated. A standard CeleFind card is not a live tracker.",
+    description: "Digital identity with NFC, QR, CelePalm, and CeleFind. Palm enrollment is not available on every account yet. A standard CeleFind card does not track your location.",
     internalNamespace: "digital-business-card",
     serviceDomain: "identity",
     iconId: "contact-card",
@@ -115,7 +115,8 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celewallet",
     displayName: "CelePay wallet",
     tagline: "The CelePay account.",
-    description: "CelePay's wallet: the existing double-entry ledger, balances, statements, and transfers. Not a separate financial product.",
+    description:
+      "Your CelePay balance and transfers. Practice mode does not use real money. Real deposits and withdrawals are not available yet.",
     internalNamespace: "wallet",
     serviceDomain: "financial",
     iconId: "wallet",
@@ -133,7 +134,8 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celepay",
     displayName: "CelePay",
     tagline: "Pay your way.",
-    description: "CelePay, including the CeleWallet account. Payment QRs, payment requests, and merchant collections stay gated.",
+    description:
+      "Pay and receive with CelePay. Practice payments do not move real money. Live collections are not available yet.",
     internalNamespace: "celepay",
     serviceDomain: "financial",
     iconId: "pay-qr",

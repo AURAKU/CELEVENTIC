@@ -28,9 +28,9 @@ export const CELEPOCKET_COPY = {
     zh: "尚未启用",
   },
   gatedBody: {
-    en: "{product} is gated personal intelligence. It is not a coming-soon placeholder. Enable the preview flag in a staging environment to configure identity, voice preference, language, personality, and privacy. No assistant activity is shown while the preview is off.",
-    fr: "{product} est une intelligence personnelle sous contrôle. Ce n'est pas un espace « bientôt disponible ». Activez l'indicateur d'aperçu dans un environnement de préproduction pour configurer l'identité, la préférence vocale, la langue, la personnalité et la confidentialité. Aucune activité d'assistant n'est affichée tant que l'aperçu est désactivé.",
-    zh: "{product} 是受控的个人智能。它不是「即将推出」占位。请在预发环境开启预览开关，以配置身份、语音偏好、语言、个性与隐私。预览关闭时不会显示任何助手活动。",
+    en: "{product} is not enabled on this account yet. You can open the page to see what will be available. Identity, voice preference, language, personality, and privacy can be set once the preview is turned on for your environment. No assistant activity runs while the preview is off.",
+    fr: "{product} n'est pas encore activé sur ce compte. Vous pouvez ouvrir la page pour voir ce qui sera disponible. L'identité, la préférence vocale, la langue, la personnalité et la confidentialité pourront être réglées lorsque l'aperçu sera activé pour votre environnement. Aucune activité d'assistant n'est exécutée tant que l'aperçu est désactivé.",
+    zh: "{product} 尚未在此账户启用。你可以打开页面查看将提供的功能。身份、语音偏好、语言、个性与隐私可在你的环境开启预览后设置。预览关闭时不会运行任何助手活动。",
   },
   availabilityEarlyAccess: {
     en: "Early access",
@@ -38,8 +38,8 @@ export const CELEPOCKET_COPY = {
     zh: "抢先体验",
   },
   availabilityGated: {
-    en: "Preview gated",
-    fr: "Aperçu restreint",
+    en: "Preview not enabled",
+    fr: "Aperçu non activé",
     zh: "预览未开启",
   },
   localReady: {

@@ -223,7 +223,7 @@ function mapProduct(
       availabilityLabel = "Early access";
     } else {
       availability = "restricted";
-      availabilityLabel = "Coming soon";
+      availabilityLabel = CELEPOCKET_COPY.availabilityGated.en;
     }
   }
 
@@ -322,7 +322,7 @@ export function buildAppLauncherItems(
     category: "identity",
     navigable: true,
     availability: flags.celepalmEnrollmentUi ? "foundation" : "restricted",
-    availabilityLabel: flags.celepalmEnrollmentUi ? "Preview" : "Restricted",
+    availabilityLabel: flags.celepalmEnrollmentUi ? "Preview" : "Not available yet",
   };
 
   const productsWithoutDuplicateTickets = products.filter((item) => item.href !== "/dashboard/tickets");
