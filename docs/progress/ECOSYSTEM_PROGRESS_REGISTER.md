@@ -5,12 +5,12 @@
 | Lineage | Commit / state | Notes |
 |---|---|---|
 | `feature/celepalm-rnd` (celeventic-dev worktree) | `e99350e1` | One commit ahead of `origin/feature/celepalm-rnd`; **not pushed** (GitHub SSH `Permission denied (publickey)`). |
-| `integration/post-hetzner-migration` (celeventic-integration) | Cherry-pick of `e99350e1` completing in this pass | Keeps integration-only surfaces (Scan API resolve, CelePay stage UI, i18n, CelePocket identity, full UX-1C launcher extras incl. ticketing / venues / CELEPOCKET). Staged launcher regression from cherry-pick reverted via HEAD+label patches. |
-| Production (celeventic-production) | `998b8415` | Unchanged this pass. |
+| `integration/post-hetzner-migration` (celeventic-integration) | tip after MemoryBook TS fix (see git HEAD) | Base `5236f2e6` wording + AccessPresentation import fix + publication test alignment + optional `.next/types` include. Integration Scan/CelePay/ticketing/CELEPOCKET preserved. |
+| Production (celeventic-production) | `998b8415` | Unchanged this pass. **`:3001` protected throughout.** |
 
-Not a release commit. **Production recommendation: NO-GO** until integration tests, build, and founder GitHub auth complete.
+Not a release commit. **Production recommendation: NO-GO** until GitHub sync of the exact RC, production-mode `:3000` acceptance on that commit, and founder review.
 
-Verified in prior feature pass and re-run on integration after reconciliation (unit tests; not a full browser journey unless noted):
+Verified in this final-build-recovery pass (targeted ≠ full-platform acceptance):
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -19,13 +19,19 @@ Verified in prior feature pass and re-run on integration after reconciliation (u
 | Customer CeleWallet errors omit operator readiness (PostgreSQL, Redis, Hostinger) | VERIFIED | `customer-messages.test.ts` |
 | Admin CeleWallet errors still include operator readiness | VERIFIED | same test, audience `operator` |
 | Live wallet flag still cannot turn on without the regulatory gate | VERIFIED | `ux1c-shell.test.ts` |
-| Targeted unit suite (`customer-messages`, `universal-search-and-scanner`, `ux1c-shell`) on integration after cherry-pick `60c533eb` | VERIFIED | 11/11 PASS (scanner copy guard aligned to `/api/scan/resolve` UI) |
-| Production `npm run build` on integration (build lock) | **FAILED** | Compiled OK; process **SIGKILL (137)** during lint/typecheck — host RAM pressure (~9 GiB used) |
-| SQLite migration rehearsal (`npm run migrations:test:sqlite`) on integration `60c533eb` | VERIFIED | All steps PASS; artifacts under `/tmp/celeventic-migrate-*` (disposable) |
-| Browser acceptance on `127.0.0.1:3000` | Partial | HTTP 307 to login for `/dashboard/ecosystem` (unauthenticated smoke only) |
+| Targeted QG unit suite (`customer-messages`, scanner, `ux1c-shell`, CelePocket identity, icon registry) | VERIFIED | **24/24 PASS** |
+| Icon registry | VERIFIED | **6/6 PASS** |
+| Localization (`locale-catalog`, `pick-localized`) | VERIFIED | **8/8 PASS** |
+| MemoryBook AccessPresentation TS2459 | **FIXED** | `stored-export.ts` imports type from `@/server/memorybook-export/types` (same boundary as `store.ts`); not re-exported from `access.ts` |
+| MemoryBook targeted suite (access, policy, publication, password, public reader) | VERIFIED | **27/27 PASS** after publication reader expectation includes `accessPassword` |
+| Full-project TypeScript (`tsc -p tsconfig.json --noEmit`) | VERIFIED | **exit 0** (NODE_OPTIONS heap 4096) |
+| Production `npm run build` | PARTIAL | Concurrent agent build produced `.next/BUILD_ID=4YiFZg0nCJN5EsfAtzs7N` for commit `5236f2e6`. Fresh build for post-fix tip **gated** by `check-memory-pressure.sh`: MemAvailable ~14 GiB OK, swap used ~2099 MiB (**~51 MiB over** 2048 cap). PSI memory avg10≈0. Integration `next dev` on `:3000` stopped gracefully; production `:3001` stayed **200**. |
+| SQLite migration rehearsal | VERIFIED | `npm run migrations:test:sqlite` PASS (disposable `/tmp/celeventic-migrate-*`) |
+| Browser acceptance on `127.0.0.1:3000` | Partial (dev-era) | Warm `/` **200**; logged-out dashboard → **307**. Production-mode `:3000` + signed-in full-platform acceptance **pending** rebuild of tip. |
 | Full critical journeys, live domain | NOT VERIFIED | Auth session + full browser journeys not run this pass |
+| GitHub push | BLOCKED | `Permission denied (publickey)` — founder auth required; Actions watch `integration/post-hetzner-migration` |
 
-Integration `next dev` on `127.0.0.1:3000` was restarted after it reached about 5.3 GiB RSS. It is capped with `--max-old-space-size=3072` and was about 0.5 GiB after restart. Production on `127.0.0.1:3001` was not restarted.
+**Swap remediation (founder approval required):** with ~14 GiB MemAvailable, idle CPU, and PSI≈0, the residual ~2.1 GiB swap is stale page-out from the earlier dual `next-dev` + `next build` peak. Safe reclaim (does **not** change swap size or disable `check-memory-pressure.sh`): after confirming `curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/` is 200, run `sudo swapoff -a && sudo swapon -a`, then `bash scripts/check-memory-pressure.sh` and `npm run build`.
 
 **Authoritative register** — derived from repository evidence on `feature/celeventic-unified-ecosystem`.  
 **Baseline verified:** claimed `7502302f` is an ancestor; working HEAD updated on each register commit (see git tip).  
