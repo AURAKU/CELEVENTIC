@@ -65,6 +65,45 @@ describe("local development auth callback origin", () => {
     );
   });
 
+  it("maps nginx→127.0.0.1 bind origin to www when forwarded host is canonical https", () => {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "https://localhost:3001",
+        host: "127.0.0.1:3001",
+        forwardedHost: "www.celeventic.com",
+        forwardedProto: "https",
+        nodeEnv: "production",
+      }),
+      "https://www.celeventic.com"
+    );
+  });
+
+  it("does not trust a non-canonical forwarded host when next origin is loopback", () => {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "https://localhost:3001",
+        host: "127.0.0.1:3001",
+        forwardedHost: "evil.example",
+        forwardedProto: "https",
+        nodeEnv: "production",
+      }),
+      "https://localhost:3001"
+    );
+  });
+
+  it("keeps loopback production smoke origin when no public forwarded host is present", () => {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "http://localhost:3000",
+        host: "127.0.0.1:3000",
+        forwardedHost: null,
+        forwardedProto: null,
+        nodeEnv: "production",
+      }),
+      "http://localhost:3000"
+    );
+  });
+
   it("allows a relative path and rejects a foreign origin", () => {
     assert.equal(
       sameOriginCallback("/vendor/onboarding", "http://127.0.0.1:3025"),

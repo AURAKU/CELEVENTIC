@@ -1,4 +1,4 @@
-import { isLocalHost } from "@/lib/app-url";
+import { CANONICAL_PUBLIC_HOST, CANONICAL_PUBLIC_ORIGIN, isLocalHost } from "@/lib/app-url";
 
 /**
  * In local development, NextAuth's canonical URL can name a different port
@@ -19,10 +19,23 @@ export function localCallbackBase(input: {
   return `${proto}://${host}`;
 }
 
+function hostnameOfOrigin(origin: string): string {
+  try {
+    return new URL(origin).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Next's middleware URL rewrites 127.0.0.1 to localhost. A session cookie set on
  * the host the browser opened is then omitted, and the gate bounces back to login.
- * Development keeps the request host when it is loopback. Production keeps Next's origin.
+ * Development keeps the request host when it is loopback.
+ *
+ * Production behind nginx binds Next to 127.0.0.1, so nextOrigin becomes
+ * https://localhost:<port>. Only the exact public Host (www.celeventic.com)
+ * with https X-Forwarded-Proto may replace that loopback origin — never an
+ * arbitrary forwarded host.
  */
 export function localRedirectBase(input: {
   nextOrigin: string;
@@ -31,7 +44,15 @@ export function localRedirectBase(input: {
   forwardedProto: string | null;
   nodeEnv: string;
 }): string {
-  if (input.nodeEnv === "production") return input.nextOrigin;
+  if (input.nodeEnv === "production") {
+    const nextHost = hostnameOfOrigin(input.nextOrigin);
+    const fwdHost = (input.forwardedHost || "").split(",")[0]?.trim().split(":")[0]?.toLowerCase();
+    const fwdProto = (input.forwardedProto || "").split(",")[0]?.trim().replace(/:$/, "");
+    if (nextHost && isLocalHost(nextHost) && fwdHost === CANONICAL_PUBLIC_HOST && fwdProto === "https") {
+      return CANONICAL_PUBLIC_ORIGIN;
+    }
+    return input.nextOrigin;
+  }
   const host = (input.host || input.forwardedHost || "").split(",")[0]?.trim();
   if (!host || !isLocalHost(host)) return input.nextOrigin;
   const proto = (input.forwardedProto?.split(",")[0]?.trim() || "http").replace(/:$/, "");

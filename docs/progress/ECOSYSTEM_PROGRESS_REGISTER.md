@@ -1,6 +1,19 @@
 # Celeventic Ecosystem Progress Register
 
-## Quality Guardian checkpoint — 14 Dec 2026
+## Post-release stabilization open — 14 Dec 2026 (NO DEPLOY DETECTED)
+
+| Lineage | Commit / state | Notes |
+|---|---|---|
+| Production `celeventic-production` + live `/api/health` | **`998b8415`** | systemd up since 06:59 UTC; buildId `GeUDPVA1srqOZmr7GsAjB`. **No founder-approved deploy this session.** |
+| Integration tip | moves with commits (auth redirect fix + QG register) | Still **ahead of origin**; GitHub fetch/push blocked (publickey). |
+| Integration `:3000` | `5236f2e6` build served | Acceptance agent owns port — do not kill. |
+| Permanent QG register | `docs/acceptance/QUALITY_GUARDIAN_POST_RELEASE.md` | Journeys / APIs / defects QG-PR-001…007 |
+
+**NO-GO for “post-release” framing.** Stabilize current production via evidence; ship corrections only integration → GitHub → build → controlled release.
+
+**P0 live defect:** `https://www.celeventic.com/dashboard` → `Location: https://localhost:3001/api/auth/signin`. Fixed on integration (`localRedirectBase` + middleware unauth gate); **not** applied to `:3001`.
+
+## Quality Guardian checkpoint — 14 Dec 2026 (earlier tip rebuild)
 
 | Lineage | Commit / state | Notes |
 |---|---|---|

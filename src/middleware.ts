@@ -30,12 +30,30 @@ function needsConsumerAccountIntent(
   return true;
 }
 
+function requiresSession(path: string): boolean {
+  return (
+    path.startsWith("/dashboard") ||
+    path.startsWith("/admin") ||
+    path.startsWith("/vendor/onboarding")
+  );
+}
+
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
     const path = req.nextUrl.pathname;
     const adminViewMode = req.cookies.get("admin_view_mode")?.value;
     const role = token?.role as UserRole | undefined;
+
+    // Handle the unauthenticated gate here so Location uses localRedirectBase
+    // (canonical www behind nginx→127.0.0.1). next-auth's default sign-in
+    // redirect builds https://localhost:<port>/api/auth/signin on this host.
+    if (requiresSession(path) && (!token || token.invalid)) {
+      const login = redirectUrl(req, "/auth/login");
+      const callback = `${path}${req.nextUrl.search || ""}`;
+      login.searchParams.set("callbackUrl", callback);
+      return NextResponse.redirect(login);
+    }
 
     if (path.startsWith("/auth") && token) {
       if (
@@ -116,18 +134,13 @@ export default withAuth(
     return NextResponse.next();
   },
   {
+    pages: {
+      signIn: "/auth/login",
+    },
     callbacks: {
-      authorized: ({ token, req }) => {
-        const path = req.nextUrl.pathname;
-        if (
-          path.startsWith("/dashboard") ||
-          path.startsWith("/admin") ||
-          path.startsWith("/vendor/onboarding")
-        ) {
-          return !!token && !token.invalid;
-        }
-        return true;
-      },
+      // Always enter the middleware body so unauthenticated redirects use
+      // redirectUrl/localRedirectBase instead of next-auth's localhost Location.
+      authorized: () => true,
     },
   }
 );
