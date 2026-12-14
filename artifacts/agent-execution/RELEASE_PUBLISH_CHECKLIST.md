@@ -1,6 +1,7 @@
-# Publish and verify release tip `e9af3102` (founder / unlocked agent)
+# Publish and verify release tip `5cf86ba1` (founder / unlocked agent)
 
-Status: **not published from this host** — SSH BatchMode → `Permission denied (publickey)` on deploy key (passphrase retained by design).
+Status: **`52b9f8e6` is on GitHub** (Release security CI **success**).  
+**`5cf86ba1` is local only** — one BatchMode push attempt failed (`Permission denied (publickey)`); do not spam retries.
 
 ## What must reach GitHub
 
@@ -8,16 +9,14 @@ Status: **not published from this host** — SSH BatchMode → `Permission denie
 |------|--------|
 | Branch | `release/production-origin-security` |
 | Security payload | `a1e5115191c540f8664ecda2897480accd060e43` |
-| **Published payload** | `a1e5115191c540f8664ecda2897480accd060e43` (on GitHub) |
-| **Required tip for CI + no-downgrade** | `52b9f8e63d9b7d95abc0f35336eefca5a4d85a14` |
+| Lockfile + Release security CI tip | `52b9f8e63d9b7d95abc0f35336eefca5a4d85a14` (**on GitHub**, CI green) |
+| **Required tip for general CI accept-sqlite** | **`5cf86ba1bb7de129980a2fcba04342fe91e172b3`** |
 | Worktree | `/home/celeadmin/apps/celeventic-security-origin` |
-| Local vs origin | **ahead 3** at last check |
+| Local vs origin | **ahead 1** (`5cf86ba1`) |
 
-Commits after published `a1e51151` on that branch:
+Commits after `52b9f8e6`:
 
-1. `15223881` — CI on `release/production-origin-security` + `release-security-ci.yml` + `workflow_dispatch`
-2. `e9af3102` — typecheck-safe `app-url` tests (origin-pin)
-3. `52b9f8e6` — lockfile `next@15.5.29` + `next-auth@4.24.15` (match running production; avoid downgrade)
+1. `5cf86ba1` — `isolated-sqlite` helper + CI `file:ci.db` provision + `CELEVENTIC_SQLITE_SCHEMA=fresh` for accept-sqlite
 
 ## Founder push (passphrase allowed — not BatchMode)
 
@@ -29,32 +28,29 @@ git push origin release/production-origin-security
 git ls-remote origin refs/heads/release/production-origin-security
 ```
 
-Expected remote tip: `52b9f8e63d9b7d95abc0f35336eefca5a4d85a14`.
+Expected remote tip: `5cf86ba1bb7de129980a2fcba04342fe91e172b3`.
 
-## Independent CI verification (not integration CI #122)
+## Independent CI verification
 
-After push, GitHub must run **Release security CI** (`.github/workflows/release-security-ci.yml`) on `e9af3102`.
+### Already green on `52b9f8e6`
 
-Manual trigger if needed: GitHub → Actions → **Release security CI** → **Run workflow** → branch `release/production-origin-security`.
+- [x] **Release security CI** run [49293333083](https://github.com/AURAKU/CELEVENTIC/actions/runs/49293333083) — success (typecheck, auth, rate-limit, integrity, **build**)
 
-Checklist:
+### After push of `5cf86ba1`
 
-- [ ] Workflow run head SHA = `e9af3102`
-- [ ] Job `security-release` conclusion = success
-- [ ] Steps include: `typecheck`, `test:auth`, `test:app-url`, `rate-limit-fail-closed`, `test:integrity`, `build`
+- [ ] General **CI** head SHA = `5cf86ba1`
+- [ ] `Provision disposable prisma/ci.db` step runs
+- [ ] `test:accept-sqlite` with `CELEVENTIC_SQLITE_SCHEMA=fresh` → **12/12**
+- [ ] `build` step success
 
-Unauthenticated API from this server may hit rate limits; use GitHub UI or authenticated `gh` as founder.
+## Local substitute already recorded
 
-## Local substitute when push/CI unavailable
-
-See `artifacts/agent-execution/security-rc-smoke-20261214/SUMMARY.txt` and any `release-security-ci-local-*` summary under `/tmp/` on the Hetzner host (logs not committed).
-
-## Integration branch artifacts (separate)
-
-Gate docs live on `integration/post-hetzner-migration` at `561b8c6d` (may also need push after `ssh-add`).
+- `CELEVENTIC_SQLITE_SCHEMA=fresh npm run test:accept-sqlite` → **12/12 PASS** on security worktree  
+- Live HTTP `/`, `/auth/login`, `/auth/forgot-password` → 200  
+- Prod DB RO: `celeYouPrimaryCardId` present; live file untouched
 
 ## Still no-GO until
 
-1. Remote tip = `e9af3102` and Release security CI green  
+1. Remote tip = `5cf86ba1` and general CI green  
 2. Founder approves Redis drop-in (`REDIS_SYSTEMD_DROPIN_PREPARED.md`)  
 3. Founder approves systemd deploy of **this tip only** (zero migrations)
