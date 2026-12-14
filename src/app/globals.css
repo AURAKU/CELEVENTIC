@@ -91,7 +91,10 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --shell-canvas: #0b1220;
-    --shell-canvas-image: none;
+    --shell-canvas-image:
+      radial-gradient(ellipse 90% 58% at 8% -8%, rgba(11, 138, 131, 0.18), transparent 58%),
+      radial-gradient(ellipse 70% 48% at 100% 0%, rgba(15, 168, 160, 0.08), transparent 52%),
+      radial-gradient(ellipse 62% 42% at 100% 108%, rgba(212, 166, 58, 0.07), transparent 55%);
     --shell-surface: rgba(15, 23, 42, 0.92);
     --shell-surface-solid: #111827;
     --shell-muted: #1e293b;
@@ -212,7 +215,8 @@
   }
 
   .bg-gradient-cta {
-    background: linear-gradient(135deg, #097068 0%, #0b8a83 45%, #0fa8a0 100%);
+    /* Stops stay in the teal range and dark enough for solid white type. */
+    background: linear-gradient(135deg, #064842 0%, #075a54 52%, #097068 100%);
   }
 
   .bg-mesh {
@@ -1366,12 +1370,19 @@ button.onboarding-intent-tile .onboarding-intent-tile__body {
   }
 }
 
-/* Light UI: muted copy must stay readable. Dark mode uses the shell tokens. */
+/*
+ * Readable ink.
+ * Light cards stay light when the shell is dark, so they must not inherit
+ * --shell-text (#f8fafc). Muted slate utilities on those surfaces are pinned
+ * to slate-700. Dark gradients, navy panels, and surfaces that flip with
+ * dark: keep light type. White text below full opacity is made solid so it
+ * still reads on the lightest stop of a dark gradient.
+ */
 @media (prefers-color-scheme: light) {
   .bg-mesh p.text-slate-400,
   .bg-dashboard p.text-slate-400,
   .page-scaffold .text-slate-400:not(svg):not(button) {
-    color: #475569;
+    color: #334155;
   }
 
   .bg-mesh .text-slate-500,
@@ -1382,8 +1393,108 @@ button.onboarding-intent-tile .onboarding-intent-tile__body {
   .bg-dashboard .text-muted-foreground,
   .page-scaffold .text-muted-foreground,
   .celecard-studio .text-muted-foreground {
-    color: #3f3a36;
+    color: #334155;
   }
+}
+
+:is(
+  .bg-white,
+  .bg-white\/95,
+  .bg-white\/90,
+  .bg-white\/80,
+  .bg-white\/70,
+  .bg-white\/60,
+  .bg-slate-50,
+  .bg-ivory,
+  .card-premium,
+  .bg-mesh
+) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #334155;
+}
+
+:is(
+  .sidebar-gradient,
+  .bg-gradient-hero,
+  .bg-gradient-brand,
+  .bg-gradient-cta,
+  .glass-dark,
+  .bg-slate-900,
+  .bg-slate-950,
+  .bg-slate-800,
+  .from-slate-900,
+  .from-slate-950
+) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #e2e8f0;
+}
+
+/* Public pages sit on ivory even when the OS theme is dark. */
+body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #334155;
+}
+
+body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(
+  .sidebar-gradient,
+  .bg-gradient-hero,
+  .bg-gradient-brand,
+  .bg-gradient-cta,
+  .glass-dark,
+  .bg-slate-900,
+  .bg-slate-950,
+  .from-slate-900
+) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #e2e8f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bg-dashboard :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+    color: #cbd5e1;
+  }
+
+  .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+    color: #334155;
+  }
+
+  .bg-dashboard :is(
+    .dark\:bg-slate-950,
+    .dark\:bg-slate-900,
+    .dark\:bg-slate-800,
+    .dark\:to-slate-950,
+    .dark\:via-slate-950,
+    .dark\:from-slate-950,
+    .from-slate-900,
+    .from-slate-950,
+    .sidebar-gradient,
+    .bg-gradient-hero,
+    .bg-gradient-brand,
+    .bg-gradient-cta,
+    .glass-dark
+  ) :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-muted-foreground):not(svg) {
+    color: #e2e8f0;
+  }
+}
+
+:is(.sidebar-gradient, .bg-gradient-hero, .bg-gradient-brand, .bg-gradient-cta)
+  :is(
+    .text-white\/40,
+    .text-white\/50,
+    .text-white\/60,
+    .text-white\/70,
+    .text-white\/75,
+    .text-white\/80,
+    .text-white\/85,
+    .text-white\/90
+  ):not(svg) {
+  color: #f8fafc;
 }
 
 /* Dark invitation / cinematic gold must read as gold, not mud */

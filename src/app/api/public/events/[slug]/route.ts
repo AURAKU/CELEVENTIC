@@ -6,6 +6,7 @@ import {
   readCommercialPolicy,
   salesPagePath,
 } from "@/lib/tickets/commercial-campaign";
+import { isEffectivelyPublic } from "@/lib/discovery/billboard-visibility";
 
 export async function GET(
   _req: Request,
@@ -27,11 +28,12 @@ export async function GET(
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
+  const listedPublicly = isEffectivelyPublic(event);
   const visibleTickets = event.tickets.filter((ticket) => {
     const policy = readCommercialPolicy(ticket.eligibilityJson);
     return publicSalesAccess({
       eventStatus: event.status,
-      isPublic: event.isPublic,
+      isPublic: listedPublicly,
       visibility: policy.visibility,
     }) !== "hidden";
   });
@@ -39,14 +41,14 @@ export async function GET(
     const policy = readCommercialPolicy(ticket.eligibilityJson);
     return publicSalesAccess({
       eventStatus: event.status,
-      isPublic: event.isPublic,
+      isPublic: listedPublicly,
       visibility: policy.visibility,
     }) === "listed";
   })
     ? "listed"
     : visibleTickets.length > 0
       ? "unlisted"
-      : publicSalesAccess({ eventStatus: event.status, isPublic: event.isPublic, visibility: null });
+      : publicSalesAccess({ eventStatus: event.status, isPublic: listedPublicly, visibility: null });
 
   if (pageAccess === "hidden") {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });

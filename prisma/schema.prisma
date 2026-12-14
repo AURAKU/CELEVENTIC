@@ -294,6 +294,12 @@ enum EventStatus {
   CANCELLED
 }
 
+/// Super-admin decision for the public billboard. Null follows the organizer's isPublic choice.
+enum PublicBillboardOverride {
+  FORCE_PUBLIC
+  FORCE_PRIVATE
+}
+
 enum PricingType {
   FREE
   PAID
@@ -334,7 +340,10 @@ model Event {
   country              String?     @default("GH")
   latitude             Decimal?
   longitude            Decimal?
+  /// Organizer opted in to the public billboard. publicBillboardOverride wins when set.
   isPublic             Boolean     @default(false)
+  /// Null follows the organizer. FORCE_PUBLIC lists the event. FORCE_PRIVATE hides it.
+  publicBillboardOverride PublicBillboardOverride?
   isFeatured           Boolean     @default(false)
   status               EventStatus @default(DRAFT)
   organizerId          String
@@ -420,6 +429,7 @@ model Event {
   @@index([status])
   @@index([eventType])
   @@index([isPublic, isFeatured])
+  @@index([publicBillboardOverride])
   @@index([city, country])
   @@index([defaultMusicTrackId])
   @@map("events")

@@ -7,6 +7,7 @@ import {
   publicSalesAccess,
   readCommercialPolicy,
 } from "@/lib/tickets/commercial-campaign";
+import { isEffectivelyPublic } from "@/lib/discovery/billboard-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -22,17 +23,18 @@ export async function GET(
   });
   if (!event) return new NextResponse(null, { status: 404 });
 
+  const listedPublicly = isEffectivelyPublic(event);
   const visible = event.tickets.some((ticket) => {
     const policy = readCommercialPolicy(ticket.eligibilityJson);
     return publicSalesAccess({
       eventStatus: event.status,
-      isPublic: event.isPublic,
+      isPublic: listedPublicly,
       visibility: policy.visibility,
     }) !== "hidden";
   });
   const legacy = publicSalesAccess({
     eventStatus: event.status,
-    isPublic: event.isPublic,
+    isPublic: listedPublicly,
     visibility: null,
   });
   if (!visible && legacy === "hidden") return new NextResponse(null, { status: 404 });

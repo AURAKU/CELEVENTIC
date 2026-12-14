@@ -14,7 +14,6 @@ import {
   Receipt,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import {
@@ -457,26 +456,6 @@ export function CeleWalletClient({
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      {/* Explicit Sandbox Environment Banner */}
-      <div
-        role="region"
-        aria-label="Sandbox financial status"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/95 px-4 py-3 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
-      >
-        <div className="flex items-start gap-2.5">
-          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-semibold">
-              {celepayCopy("sandboxBannerTitle", locale, { product })}
-            </p>
-            <p className="text-xs opacity-90">
-              Backed by Celeventic&apos;s isolated PostgreSQL 16 double-entry general ledger. Real-money deposits and withdrawals remain locked pending regulatory &amp; PSP licensing.
-            </p>
-          </div>
-        </div>
-        <EcosystemStatusBadge tone="warning">Sandbox</EcosystemStatusBadge>
-      </div>
-
       {bannerMessage && (
         <div
           role="status"

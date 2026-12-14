@@ -31,7 +31,7 @@ export function ConsumerHomeClient({
           <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white sm:text-2xl">
             Hi, {summary.firstName || "there"}
           </h1>
-          <p className="text-[11px] text-slate-500">Your services · scan · messages · wallet</p>
+          <p className="text-[11px] text-slate-700 dark:text-slate-200">Your services · scan · messages · wallet</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -59,7 +59,7 @@ export function ConsumerHomeClient({
 
       <IntelligentHomeDock summary={summary} featureFlags={featureFlags} />
 
-      <p className="pb-2 text-center text-[11px] text-slate-500">
+      <p className="pb-2 text-center text-[11px] text-slate-700 dark:text-slate-200">
         Professional EventOS tools remain at{" "}
         <Link href="/dashboard/workspace" className="font-semibold text-[#0B8A83] hover:underline">
           Event workspace

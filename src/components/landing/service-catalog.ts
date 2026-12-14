@@ -96,11 +96,11 @@ export const LANDING_DIRECTORY: LandingService[] = [
  * Door tools and restricted products stay under All services.
  */
 export const HOME_PRIMARY_IDS = [
+  "celeyou",
   "invitations",
   "events",
   "studio",
   "tickets",
-  "celeyou",
   "celepay",
   "marketplace",
   "celepocket",

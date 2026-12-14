@@ -73,7 +73,7 @@ export function AppLauncherGrid({
         const heading = label && label !== group.labelKey ? label : french ? group.fr : group.en;
         return (
           <div key={group.id} className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">
               {heading}
             </h3>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEventWorkspace, setActiveEventId } from "@/hooks/use-event-workspace";
 import { EventInfoEditor } from "@/components/events/event-info-editor";
+import { Switch } from "@/components/ui/switch";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard, Heart, Mail, Users, Armchair, Clock, Store, Gift, QrCode, Image, Sparkles,
@@ -36,6 +37,9 @@ interface EventOverviewClientProps {
   dressCode?: string | null;
   expectedGuests?: number | null;
   rsvpDeadline?: string | null;
+  city?: string | null;
+  isPublic?: boolean;
+  publicBillboardOverride?: string | null;
   children?: React.ReactNode;
 }
 
@@ -55,6 +59,9 @@ export function EventOverviewClient({
   dressCode,
   expectedGuests,
   rsvpDeadline,
+  city,
+  isPublic = false,
+  publicBillboardOverride = null,
   children,
 }: EventOverviewClientProps) {
   const { workspace, loading } = useEventWorkspace(eventId);
@@ -143,6 +150,11 @@ export function EventOverviewClient({
                 <p className="text-slate-600 pt-1 border-t border-slate-100 whitespace-pre-wrap">{description}</p>
               )}
             </div>
+            <BillboardAnnounceControl
+              eventId={eventId}
+              initialPublic={isPublic}
+              override={publicBillboardOverride}
+            />
             <EventInfoEditor
               eventId={eventId}
               initial={{
@@ -157,12 +169,70 @@ export function EventOverviewClient({
                 expectedGuests,
                 startDate,
                 endDate,
+                rsvpDeadline,
+                city,
               }}
             />
           </CardContent>
         </Card>
         {children}
       </div>
+    </div>
+  );
+}
+
+function BillboardAnnounceControl({
+  eventId,
+  initialPublic,
+  override,
+}: {
+  eventId: string;
+  initialPublic: boolean;
+  override?: string | null;
+}) {
+  const [announced, setAnnounced] = useState(initialPublic);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggle(next: boolean) {
+    setAnnounced(next);
+    setSaving(true);
+    setError("");
+    const res = await fetch(`/api/events/${eventId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isPublic: next }),
+    });
+    setSaving(false);
+    if (!res.ok) {
+      setAnnounced(!next);
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not update the billboard choice");
+    }
+  }
+
+  const adminNote =
+    override === "FORCE_PRIVATE"
+      ? "A platform admin is keeping this off the public billboard. That decision wins over this switch."
+      : override === "FORCE_PUBLIC"
+        ? "A platform admin has forced this onto the public billboard. That decision wins over this switch."
+        : "After you publish, guests can find this celebration on the public board. A platform admin can still force it public or keep it private, and that decision wins.";
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-slate-900">Announce on the public billboard</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">{adminNote}</p>
+        </div>
+        <Switch
+          checked={announced}
+          disabled={saving}
+          onCheckedChange={(next) => void toggle(next)}
+          aria-label="Announce on the public billboard"
+        />
+      </div>
+      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

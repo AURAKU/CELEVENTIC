@@ -99,8 +99,8 @@ export function HomeNotificationsPanel() {
             const inner = (
               <>
                 <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{n.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">{n.message}</p>
-                <p className="mt-1 text-[10px] text-slate-400">{new Date(n.createdAt).toLocaleString()}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-slate-700 dark:text-slate-200">{n.message}</p>
+                <p className="mt-1 text-[10px] text-slate-700 dark:text-slate-200">{new Date(n.createdAt).toLocaleString()}</p>
               </>
             );
             return (

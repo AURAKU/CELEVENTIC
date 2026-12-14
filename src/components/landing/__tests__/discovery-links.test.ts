@@ -39,7 +39,7 @@ describe("Homepage launcher order", () => {
   it("keeps frequent services on the first screen and restricted services behind All services", () => {
     assert.deepEqual(
       [...HOME_PRIMARY_IDS],
-      ["invitations", "events", "studio", "tickets", "celeyou", "celepay", "marketplace", "celepocket"]
+      ["celeyou", "invitations", "events", "studio", "tickets", "celepay", "marketplace", "celepocket"]
     );
     assert.deepEqual(
       [...HOME_MORE_IDS],

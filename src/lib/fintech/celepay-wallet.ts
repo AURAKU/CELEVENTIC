@@ -169,11 +169,6 @@ export const CELEPAY_COPY = {
     fr: "Ouvrir le scan",
     zh: "打开扫描",
   },
-  sandboxBannerTitle: {
-    en: "{product} wallet — sandbox (no real money)",
-    fr: "Portefeuille {product} — bac à sable (aucun argent réel)",
-    zh: "{product} 钱包 — 沙盒（无真实资金）",
-  },
   serviceStatusLabel: {
     en: "{product} wallet status",
     fr: "État du portefeuille {product}",

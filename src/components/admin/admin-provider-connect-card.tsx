@@ -124,19 +124,19 @@ export function AdminProviderConnectCard({
     (!requirePublicKey || Boolean(row?.publicKey || publicKey.trim()));
 
   return (
-    <Card className="border-teal-200/80 bg-gradient-to-br from-teal-50/50 to-white dark:from-teal-950/20 dark:to-slate-950">
+    <Card className="border-teal-200/80 bg-gradient-to-br from-teal-50/50 to-white dark:from-teal-950/20 dark:to-slate-950 dark:text-slate-100">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex flex-wrap items-center gap-2">
+        <CardTitle className="text-base flex flex-wrap items-center gap-2 dark:text-slate-100">
           <KeyRound className="h-4 w-4 text-[#0B8A83]" />
           {title}
           {ready ? <Badge variant="success">Connected</Badge> : <Badge variant="outline">Not ready</Badge>}
           {row?.hasEnvFallback ? <Badge variant="secondary">Env fallback</Badge> : null}
         </CardTitle>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{description}</p>
+        <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>
       </CardHeader>
       <CardContent className="space-y-3">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-700 dark:text-slate-300">Loading…</p>
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -182,13 +182,13 @@ export function AdminProviderConnectCard({
               </Button>
             </div>
             {row?.webhookPath ? (
-              <p className="text-xs text-slate-500 flex items-start gap-1.5">
+              <p className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-1.5">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
                 Webhook path: <code className="text-[11px]">{row.webhookPath}</code>
                 {origin ? ` → ${origin}${row.webhookPath}` : ""}
               </p>
             ) : null}
-            {docsHint ? <p className="text-xs text-slate-500">{docsHint}</p> : null}
+            {docsHint ? <p className="text-xs text-slate-700 dark:text-slate-300">{docsHint}</p> : null}
             {message ? <p className="text-sm text-teal-800 dark:text-teal-300">{message}</p> : null}
             {error ? <p className="text-sm text-red-700">{error}</p> : null}
           </>

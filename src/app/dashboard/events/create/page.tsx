@@ -16,6 +16,7 @@ import { isBlankFormDraft, useFormDraft } from "@/hooks/use-form-draft";
 import { EVENT_TYPES } from "@/lib/constants";
 import { coupleNamesLegacyAlias, resolveCoupleName } from "@/lib/blueprints";
 import { ArrowLeft, ArrowRight, Check, Heart, Flower2, Cake, Presentation, Music, Tent, Building2, Church, GraduationCap, PartyPopper, Sparkles, Rocket } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import Link from "next/link";
 
 const INITIAL_FORM = {
@@ -27,7 +28,9 @@ const INITIAL_FORM = {
   startDate: "",
   endDate: "",
   venueName: "",
+  city: "",
   landmark: "",
+  announceOnBillboard: false,
   mapsLink: "",
   contactPhone: "",
   dressCode: "",
@@ -112,6 +115,8 @@ export default function CreateEventPage() {
         ...INITIAL_FORM,
         ...rest,
         hostName,
+        announceOnBillboard: rest.announceOnBillboard === true,
+        city: typeof rest.city === "string" ? rest.city : "",
         ...(queryType ? { eventType: queryType } : {}),
       });
       if (typeof savedStep === "number" && savedStep >= 0 && savedStep < STEPS.length) {
@@ -142,7 +147,7 @@ export default function CreateEventPage() {
     setForm((prev) => (prev.eventType ? prev : { ...prev, eventType: fromQuery }));
   }, [searchParams]);
 
-  function update(field: string, value: string) {
+  function update(field: Exclude<keyof CreateEventForm, "announceOnBillboard">, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
@@ -195,7 +200,9 @@ export default function CreateEventPage() {
       startDate: form.startDate,
       endDate: form.endDate || undefined,
       venueName: form.venueName || undefined,
+      city: form.city.trim() || undefined,
       landmark: form.landmark || undefined,
+      isPublic: form.announceOnBillboard,
       mapsLink: form.mapsLink || undefined,
       contactPhone: form.contactPhone || undefined,
       dressCode: form.dressCode || undefined,
@@ -331,6 +338,22 @@ export default function CreateEventPage() {
               <div className="space-y-2">
                 <Label>Description</Label>
                 <Textarea value={form.description} onChange={(e) => update("description", e.target.value)} rows={3} />
+                <p className="text-xs text-slate-500">This is the short line guests read on the public billboard.</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">Announce on the public billboard</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      After you publish, guests can find this celebration. A platform admin can force it public or keep it private, and that decision wins.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={form.announceOnBillboard}
+                    onCheckedChange={(next) => setForm((prev) => ({ ...prev, announceOnBillboard: next }))}
+                    aria-label="Announce on the public billboard"
+                  />
+                </div>
               </div>
             </>
           )}
@@ -350,6 +373,10 @@ export default function CreateEventPage() {
               <div className="space-y-2">
                 <Label>Venue Name</Label>
                 <Input value={form.venueName} onChange={(e) => update("venueName", e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>City</Label>
+                <Input value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Accra" />
               </div>
               <div className="space-y-2">
                 <Label>Expected Guests</Label>
@@ -398,6 +425,8 @@ export default function CreateEventPage() {
                 [hostLabel]: form.hostName,
                 "Start Date": form.startDate,
                 Venue: form.venueName || "TBD",
+                City: form.city || "TBD",
+                Billboard: form.announceOnBillboard ? "Announced" : "Private",
                 Package: packages.find((p) => p.id === form.packageId)?.name ?? "Starter (free)",
               }).map(([key, val]) => (
                 <div key={key} className="flex justify-between py-2 border-b">
