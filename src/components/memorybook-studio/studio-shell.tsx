@@ -53,14 +53,23 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
   const shown = editor.view === "spread" && spread ? spread.pages : selected ? [selected] : [];
 
   if (editor.phase === "loading") {
-    return <p className="p-8 text-sm text-slate-600">{copy("studio.loading")}</p>;
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#efeae2] px-6 text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0B8A83]">Celeventic · MemoryBook</p>
+        <p className="mt-3 text-sm text-slate-600">{copy("studio.loading")}</p>
+      </div>
+    );
   }
   if (editor.phase === "missing" || !doc) {
     return (
-      <div className="mx-auto max-w-lg p-8">
-        <h1 className="text-2xl">{copy("studio.missing")}</h1>
-        <p className="mt-2 text-sm text-slate-600">{copy("studio.missingBody")}</p>
-        <Link href="/studio/memorybook" className="mt-4 inline-flex min-h-10 items-center text-sm underline">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#efeae2] px-6 text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0B8A83]">Celeventic · MemoryBook</p>
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-900">{copy("studio.missing")}</h1>
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600">{copy("studio.missingBody")}</p>
+        <Link
+          href="/studio/memorybook"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#0B8A83] px-4 text-sm font-semibold text-white hover:bg-[#097068]"
+        >
           {copy("studio.back")}
         </Link>
       </div>
@@ -104,7 +113,7 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
           <ToolbarButton label={copy("studio.publish")} onClick={() => void editor.publishNow()}>
             {editor.publishing ? copy("studio.publishing") : copy("studio.publish")}
           </ToolbarButton>
-          <a className="inline-flex min-h-10 items-center px-2 text-sm underline" href={`/memorybook/${doc.publicId}`}>
+          <a className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#0B6E68] underline-offset-2 hover:underline" href={`/memorybook/${doc.publicId}`}>
             {copy("studio.openGuest")}
           </a>
         </header>
@@ -332,7 +341,7 @@ function ToolbarButton({
   onClick: () => void;
 }) {
   return (
-    <button type="button" aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick} className="min-h-10 border border-slate-300 bg-white px-2 text-xs disabled:opacity-40">
+    <button type="button" aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick} className="inline-flex min-h-11 items-center border border-slate-300 bg-white px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]/35 disabled:opacity-40">
       {children}
     </button>
   );

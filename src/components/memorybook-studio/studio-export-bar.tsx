@@ -28,8 +28,12 @@ export function StudioExportBar({
 
   if (draft || !publicId || publicId.startsWith("draft-")) {
     return (
-      <section className="border-b border-slate-200 bg-[#f7f4ef] px-3 py-2 text-xs text-slate-600" aria-label={copy("studio.export")}>
-        {copy("studio.exportNeedsPublish")}
+      <section
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 bg-[#f7f4ef] px-3 py-2"
+        aria-label={copy("studio.export")}
+      >
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">Celeventic</p>
+        <p className="text-xs text-slate-600">{copy("studio.exportNeedsPublish")}</p>
       </section>
     );
   }
@@ -54,10 +58,10 @@ export function StudioExportBar({
 
   return (
     <section className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2" aria-label={copy("studio.export")}>
-      <h2 className="text-xs uppercase tracking-[0.14em] text-slate-500">{copy("studio.export")}</h2>
+      <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">{copy("studio.export")}</h2>
       <button
         type="button"
-        className="min-h-10 border border-slate-300 bg-white px-3 text-xs disabled:opacity-60"
+        className="inline-flex min-h-11 items-center rounded-xl bg-[#0B8A83] px-3 text-xs font-semibold text-white hover:bg-[#097068] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]/40 disabled:opacity-60"
         disabled={busy !== null}
         onClick={() => void run("DIGITAL")}
       >
@@ -65,7 +69,7 @@ export function StudioExportBar({
       </button>
       <button
         type="button"
-        className="min-h-10 border border-slate-300 bg-white px-3 text-xs disabled:opacity-60"
+        className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:border-[#0B8A83]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]/35 disabled:opacity-60"
         disabled={busy !== null}
         onClick={() => void run("PRINT")}
       >
