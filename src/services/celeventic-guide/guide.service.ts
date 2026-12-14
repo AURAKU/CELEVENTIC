@@ -120,11 +120,13 @@ function listCatalogPublicGuides(opts?: {
   if (opts?.role) rows = rows.filter((g) => g.role === opts.role);
   if (opts?.category) rows = rows.filter((g) => g.category === opts.category);
 
-  const preferred = opts?.role ?? roleFromUserRole(opts?.viewerRole ?? null);
+  const preferred: GuideRole | null =
+    parsePublicGuideRole(opts?.role == null ? null : String(opts.role)) ??
+    roleFromUserRole(opts?.viewerRole ?? null);
 
   if (opts?.q?.trim()) {
     const hits = searchGuides(opts.q, {
-      role: (preferred as GuideRole | null | undefined) ?? null,
+      role: preferred,
       catalog: rows,
     });
     const bySlug = new Map(rows.map((r) => [r.slug, r]));
