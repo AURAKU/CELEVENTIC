@@ -195,7 +195,6 @@ describe("customer ticket retrieval", { concurrency: 1 }, () => {
     assert.equal(missing.status, 404);
     const missingBody = (await missing.json()) as { data?: { items?: unknown[] } };
     assert.equal(missingBody.data, undefined);
-    assert.equal(Array.isArray(missingBody.data?.items) ? missingBody.data.items.length : 0, 0);
 
     const stored = await db.qrCode.findMany({
       where: { id: { in: rows.map((row) => row.qrCodeId) } },
