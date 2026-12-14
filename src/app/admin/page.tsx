@@ -39,11 +39,8 @@ export default async function AdminDashboardPage() {
     <div className="space-y-8">
       <div className="relative overflow-hidden rounded-2xl sidebar-gradient p-6 sm:p-8 text-white shadow-[0_12px_40px_rgba(15,23,42,0.4)] border border-white/10">
         <div className="relative">
-          <div className="flex items-center gap-2 mb-2">
-            <Shield className="h-4 w-4 text-gold-400" />
-            <span className="text-sm font-medium text-white">Invitation Business Administration</span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">Admin Command Center</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]">Celeventic</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">Admin Command Center</h1>
           <p className="mt-1 text-white">Welcome, {session?.user?.name}. Control orders, templates, commerce, and content, no code required.</p>
         </div>
       </div>
