@@ -193,7 +193,9 @@ export function OfflineGatePack({
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
             Caches guest entry passes, vendor access cards and their 4/6-digit gate codes on this
-            device, so scanning keeps working with no signal.
+            device, so scanning keeps working with no signal. Admissions saved here are judged
+            again when this device reconnects, using the event&apos;s repeat-scan setting
+            (Block, Warn, or Allow).
           </p>
 
           <div className="mt-2 flex flex-wrap gap-1.5">
