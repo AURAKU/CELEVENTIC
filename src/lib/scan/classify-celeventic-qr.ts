@@ -498,7 +498,13 @@ function recognized(kind: ScanKind, href: string): ScanResolution {
     );
   }
   if (href.startsWith("/dashboard/qr-admission")) {
-    return opened(kind, href, "Recognized as admission. Opening the door scanner for an event you can scan.");
+    return opened(
+      kind,
+      href,
+      kind === "ticket"
+        ? "Recognized as a ticket. Opening the door scanner for an event you can scan."
+        : "Recognized as admission. Opening the door scanner for an event you can scan."
+    );
   }
   if (href.startsWith("/dashboard/events/")) {
     return opened(kind, href, "Recognized as an event on your account.");
