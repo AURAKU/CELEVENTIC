@@ -92,30 +92,28 @@ export const LANDING_DIRECTORY: LandingService[] = [
 ];
 
 /**
- * First screen, in the order a guest or host actually uses Celeventic:
- * invitation, event, design, passes, the door, identity, marketplace, memories.
- * Sub-tools stay in the directory and open from these products.
+ * First screen: the service apps people open for a celebration.
+ * Door tools and restricted products stay under All services.
  */
 export const HOME_PRIMARY_IDS = [
   "invitations",
   "events",
   "studio",
   "tickets",
-  "admission",
   "celeyou",
+  "celepay",
   "marketplace",
   "memory",
 ] as const;
 
 /**
- * Distinct products that are used less often, or that stay restricted.
- * Not a second copy of invitations, marketplace, CeleYou, or Memory Vault.
+ * Supporting tools and restricted products. Not a second copy of the apps above.
  */
 export const HOME_MORE_IDS = [
-  "celeme",
-  "guide",
-  "celepay",
+  "admission",
   "celebusiness",
+  "guide",
+  "celeme",
   "celepocket",
   "celerewards",
 ] as const;

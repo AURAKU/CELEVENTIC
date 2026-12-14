@@ -39,16 +39,17 @@ describe("Homepage launcher order", () => {
   it("keeps frequent services on the first screen and restricted services behind All services", () => {
     assert.deepEqual(
       [...HOME_PRIMARY_IDS],
-      ["invitations", "events", "studio", "tickets", "admission", "celeyou", "marketplace", "memory"]
+      ["invitations", "events", "studio", "tickets", "celeyou", "celepay", "marketplace", "memory"]
     );
     assert.deepEqual(
       [...HOME_MORE_IDS],
-      ["celeme", "guide", "celepay", "celebusiness", "celepocket", "celerewards"]
+      ["admission", "celebusiness", "guide", "celeme", "celepocket", "celerewards"]
     );
     for (const duplicate of ["invitation-templates", "rsvp", "seating", "vendors", "products", "venues", "memorybook", "celefind"]) {
       assert.equal((APP_LAUNCHER_IDS as readonly string[]).includes(duplicate), false);
     }
-    assert.equal(HOME_MORE_IDS.includes("celepay"), true);
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celepay"), true);
+    assert.equal(HOME_MORE_IDS.includes("celeme"), true);
     assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("studio"), true);
     assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celewallet"), false);
     assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celepalm"), false);
