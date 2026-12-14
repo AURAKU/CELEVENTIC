@@ -10,7 +10,8 @@ Consolidated readiness: `artifacts/agent-execution/RELEASE_READINESS_REPORT.md`
 |------|--------|
 | Integration CI baseline (do not deploy whole branch) | `7eca5527c14eebdc33fb60edcb11218f442ed14c` — CI #122 success |
 | Live production | `998b84157e110792693b12e3f72f402127d695ec` |
-| **Proposed release candidate** | `a1e5115191c540f8664ecda2897480accd060e43` on `release/production-origin-security` |
+| **Security payload** | `a1e5115191c540f8664ecda2897480accd060e43` |
+| **Proposed deploy tip (local)** | `e9af3102703a93b3aebf197f913b31ad49ff5bec` on `release/production-origin-security` (CI workflows + typecheck fix; push blocked) |
 
 ## Exact commits in the security slice (`998b8415..a1e51151`)
 
@@ -31,6 +32,10 @@ Companion security commits that stay on the integration branch until a later app
 - `npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts` — 8 passed (integration and RC trees)
 - Without Redis, production mode fail-closes password sign-in (intentional)
 - Isolated DB rehearsal 2026-12-14: 17 migrations on disposable copy; customer/QR/CeleYou/financial counts unchanged; live DB untouched
+
+## Database
+
+This security-only RC has **zero** prisma schema/migration diffs vs live production. Do **not** apply the 17 integration migrations.
 
 ## Required configuration before deploy
 

@@ -1,6 +1,6 @@
 {
   "manifest": "agent-execution",
-  "updatedAt": "2026-12-14T11:35:00Z",
+  "updatedAt": "2026-12-14T11:37:38Z",
   "workspace": "/home/celeadmin/apps/celeventic-integration",
   "repository": {
     "branch": "integration/post-hetzner-migration",
@@ -183,9 +183,10 @@
   "nextMilestone": {
     "id": "REL-001",
     "title": "First production-compatible security and stability release",
-    "status": "IN_PROGRESS",
+    "status": "AWAITING_FOUNDER_APPROVAL",
     "path": "RC a1e51151 on release/production-origin-security. Configure Redis on live unit, publish RC, isolated smoke, founder-approved systemd deploy. Do not deploy integration/post-hetzner-migration. Do not migrate live DB in this release.",
-    "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md"
+    "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+    "notes": " Gate 2026-12-14: NO-GO. RC tip e9af3102 local; a1e51151 payload; zero migrations; Redis drop-in prepared; release CI unpushed; smoke+typecheck evidence on disk."
   },
   "nextUnblockedProductMilestone": {
     "area": "invitations",
@@ -497,7 +498,7 @@
     {
       "id": "REL-001",
       "title": "Narrow first production release on top of the live app",
-      "status": "IN_PROGRESS",
+      "status": "AWAITING_FOUNDER_APPROVAL",
       "acceptanceCriteria": "A founder-approved release contains only a reviewed patch on production commit 998b84157e110792693b12e3f72f402127d695ec. Redis is configured before the credentials login limit is included. The live process is not replaced with integration/post-hetzner-migration, and the live database is not migrated in that release.",
       "path": "Do not deploy the integration branch. Live app stays 998b841. First production slice, when the founder later approves, is Redis configured for the live process, then only the login-limit commit, and only after typecheck is green. Schema rehearsal is a later founder approval.",
       "blocker": "Redis not on live unit; RC a1e51151 local-only pending GitHub auth; founder approval required.",
@@ -507,7 +508,8 @@
         "rcCommit": "a1e5115191c540f8664ecda2897480accd060e43",
         "ciBaseline": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
         "dbRehearsal": "isolated copy 20261214T112659Z \u2014 counts preserved; not applied to live"
-      }
+      },
+      "notes": " Gate 2026-12-14: NO-GO. RC tip e9af3102 local; a1e51151 payload; zero migrations; Redis drop-in prepared; release CI unpushed; smoke+typecheck evidence on disk."
     },
     {
       "id": "PERF-UNBOUNDED-COLLECTIONS",
@@ -893,5 +895,12 @@
       "status": "CLOSED",
       "regenerate": false
     }
-  ]
+  ],
+  "releaseGate": {
+    "recommendation": "NO-GO",
+    "appSecurityCommit": "a1e5115191c540f8664ecda2897480accd060e43",
+    "proposedDeployTip": "e9af3102703a93b3aebf197f913b31ad49ff5bec",
+    "dbMigrationsRequired": 0,
+    "report": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md"
+  }
 }
