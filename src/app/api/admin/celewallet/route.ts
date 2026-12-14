@@ -195,7 +195,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    return celeWalletErrorResponse(error);
+    return celeWalletErrorResponse(error, "operator");
   }
 }
 
@@ -273,6 +273,6 @@ export async function POST(req: NextRequest) {
       }
     }
   } catch (error) {
-    return celeWalletErrorResponse(error);
+    return celeWalletErrorResponse(error, "operator");
   }
 }

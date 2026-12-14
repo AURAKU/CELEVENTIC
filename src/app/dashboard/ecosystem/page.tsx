@@ -4,8 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { ECOSYSTEM_PRODUCTS } from "@/lib/ecosystem/brand-registry";
 import { getEcosystemFeatureSnapshot } from "@/lib/ecosystem/feature-flags";
 import { DEFAULT_PRIVACY_CONSENT_PREFERENCES } from "@/lib/ecosystem/identity-contracts";
-import { buildPassiveNtag213Manifest } from "@/lib/ecosystem/device-capabilities";
-import { QR_NAMESPACE_POLICIES } from "@/lib/ecosystem/qr-namespaces";
 import { loadIntelligentHomeSummary } from "@/lib/ecosystem/load-intelligent-home";
 import { EcosystemHubClient } from "./ecosystem-hub-client";
 
@@ -55,8 +53,6 @@ export default async function EcosystemHubPage() {
       }
     : DEFAULT_PRIVACY_CONSENT_PREFERENCES;
 
-  const passiveCardManifest = buildPassiveNtag213Manifest("CELEYOU_CARD", true);
-
   return (
     <EcosystemHubClient
       user={{
@@ -69,8 +65,6 @@ export default async function EcosystemHubPage() {
       products={ECOSYSTEM_PRODUCTS}
       featureFlags={featureSnapshot}
       initialPrivacy={initialPrivacy}
-      qrPolicies={Object.values(QR_NAMESPACE_POLICIES)}
-      passiveCardManifest={passiveCardManifest}
     />
   );
 }

@@ -20,7 +20,7 @@ const updatePrivacySchema = z.object({
 export async function GET() {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Please sign in again to continue." }, { status: 401 });
   }
 
   const setting = await prisma.userEcosystemPrivacySetting.findUnique({
@@ -51,25 +51,28 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Please sign in again to continue." }, { status: 401 });
   }
 
   const rl = await rateLimit(`ecosystem-privacy:${session.user.id}`, 30, 60);
   if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return NextResponse.json(
+      { error: "You’ve made several requests. Please wait a moment and try again." },
+      { status: 429 }
+    );
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return NextResponse.json({ error: "Please check the information you’ve entered." }, { status: 400 });
   }
 
   const parsed = updatePrivacySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten().fieldErrors },
+      { error: "Please check the information you’ve entered." },
       { status: 400 }
     );
   }

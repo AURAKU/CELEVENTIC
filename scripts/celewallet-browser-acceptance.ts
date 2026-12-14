@@ -252,7 +252,7 @@ async function main() {
     await page.locator("form").filter({ has: authPin }).evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
-    await page.waitForSelector("text=Authoritative Ledger Receipt", { timeout: 20_000 });
+    await page.waitForSelector("text=Payment receipt", { timeout: 20_000 });
     await page.waitForSelector("text=GHS 12.50", { timeout: 10_000 });
 
     // Screenshot 3: Mobile Authoritative Ledger Receipt

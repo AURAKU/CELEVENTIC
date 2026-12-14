@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { celeWalletErrorResponse } from "@/lib/celewallet/http-errors";
+import {
+  CUSTOMER_SIGN_IN_AGAIN,
+  CUSTOMER_TRY_LATER,
+  CUSTOMER_WAIT_A_MOMENT,
+} from "@/lib/celewallet/customer-messages";
 import { resolveWalletRecipient } from "@/services/celewallet/recipient-resolver.service";
 
 export const dynamic = "force-dynamic";
@@ -9,14 +14,14 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
 
   // Anti-enumeration rate limit
   const rl = await rateLimitHighRisk(`celewallet:recipient:${session.user.id}`, 25, 60);
   if (!rl.success) {
     return NextResponse.json(
-      { error: rl.failClosed ? "Lookup service temporarily unavailable" : "Too many recipient lookups. Slow down." },
+      { error: rl.failClosed ? CUSTOMER_TRY_LATER : CUSTOMER_WAIT_A_MOMENT },
       { status: rl.failClosed ? 503 : 429 }
     );
   }

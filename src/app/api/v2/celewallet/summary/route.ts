@@ -5,6 +5,12 @@ import { getSession } from "@/lib/auth";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { celeWalletErrorResponse } from "@/lib/celewallet/http-errors";
+import {
+  CUSTOMER_SIGN_IN_AGAIN,
+  CUSTOMER_TRY_LATER,
+  CUSTOMER_WAIT_A_MOMENT,
+  customerRequestProblem,
+} from "@/lib/celewallet/customer-messages";
 import { toBigIntMinor } from "@/lib/celewallet/pg-pool";
 import {
   creditSandboxWallet,
@@ -18,7 +24,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
 
   const currency = (new URL(req.url).searchParams.get("currency") || "GHS").trim().toUpperCase();
@@ -65,12 +71,12 @@ const sandboxTopUpSchema = z.object({
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
 
   if (process.env.NODE_ENV === "production" && !isEcosystemFeatureEnabled("sandboxWallet")) {
     return NextResponse.json(
-      { error: "Sandbox funding is disabled in this environment." },
+      { error: "Practice money isn’t available right now." },
       { status: 403 }
     );
   }
@@ -78,7 +84,7 @@ export async function POST(req: NextRequest) {
   const rl = await rateLimitHighRisk(`celewallet:sandbox-topup:${session.user.id}`, 10, 300);
   if (!rl.success) {
     return NextResponse.json(
-      { error: rl.failClosed ? "Financial limiter unavailable" : "Too many sandbox top-up requests" },
+      { error: rl.failClosed ? CUSTOMER_TRY_LATER : CUSTOMER_WAIT_A_MOMENT },
       { status: rl.failClosed ? 503 : 429 }
     );
   }
@@ -86,7 +92,7 @@ export async function POST(req: NextRequest) {
   const parsed = sandboxTopUpSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.errors[0]?.message || "Invalid top-up amount" },
+      { error: customerRequestProblem(parsed.error.errors[0]?.message) },
       { status: 400 }
     );
   }

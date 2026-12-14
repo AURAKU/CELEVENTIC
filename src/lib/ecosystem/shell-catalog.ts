@@ -83,7 +83,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou-nfc",
     title: "NFC & accessories",
-    description: "Physical cards and encoding status",
+    description: "Cards you can tap or scan",
     webPath: "/dashboard/business-card/nfc",
   },
   {

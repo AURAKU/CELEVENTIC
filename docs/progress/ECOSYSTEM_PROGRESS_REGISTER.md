@@ -1,5 +1,28 @@
 # Celeventic Ecosystem Progress Register
 
+## Quality Guardian checkpoint — 14 Dec 2026
+
+| Lineage | Commit / state | Notes |
+|---|---|---|
+| `feature/celepalm-rnd` (celeventic-dev worktree) | `e99350e1` | One commit ahead of `origin/feature/celepalm-rnd`; **not pushed** (GitHub SSH `Permission denied (publickey)`). |
+| `integration/post-hetzner-migration` (celeventic-integration) | Cherry-pick of `e99350e1` completing in this pass | Keeps integration-only surfaces (Scan API resolve, CelePay stage UI, i18n, CelePocket identity, full UX-1C launcher extras incl. ticketing / venues / CELEPOCKET). Staged launcher regression from cherry-pick reverted via HEAD+label patches. |
+| Production (celeventic-production) | `998b8415` | Unchanged this pass. |
+
+Not a release commit. **Production recommendation: NO-GO** until integration tests, build, and founder GitHub auth complete.
+
+Verified in prior feature pass and re-run on integration after reconciliation (unit tests; not a full browser journey unless noted):
+
+| Item | Status | Evidence |
+|---|---|---|
+| Universal scan routing still refuses automatic payment, ownership change, and untrusted opens | VERIFIED | `universal-search-and-scanner.test.ts` |
+| Customer scan, profile hub, CelePay, and CeleWallet copy no longer leads with infrastructure language | IMPLEMENTED | Source + same test’s copy guard |
+| Customer CeleWallet errors omit operator readiness (PostgreSQL, Redis, Hostinger) | VERIFIED | `customer-messages.test.ts` |
+| Admin CeleWallet errors still include operator readiness | VERIFIED | same test, audience `operator` |
+| Live wallet flag still cannot turn on without the regulatory gate | VERIFIED | `ux1c-shell.test.ts` |
+| Full critical journeys, production build, migration rehearsal, live domain | NOT VERIFIED | Not run this pass |
+
+Integration `next dev` on `127.0.0.1:3000` was restarted after it reached about 5.3 GiB RSS. It is capped with `--max-old-space-size=3072` and was about 0.5 GiB after restart. Production on `127.0.0.1:3001` was not restarted.
+
 **Authoritative register** — derived from repository evidence on `feature/celeventic-unified-ecosystem`.  
 **Baseline verified:** claimed `7502302f` is an ancestor; working HEAD updated on each register commit (see git tip).  
 **Legend:** Implemented ≠ Tested ≠ Accepted ≠ Deployed.

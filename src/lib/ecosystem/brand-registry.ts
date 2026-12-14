@@ -97,7 +97,7 @@ export const ECOSYSTEM_PRODUCTS: readonly EcosystemProductDescriptor[] = [
     id: "celeme",
     displayName: "CeleMe",
     tagline: "Stay connected.",
-    description: "Unified messaging, contacts, voice/video communication and in-chat payment cards.",
+    description: "Messages and conversations with the people you choose.",
     internalNamespace: "celeconnect",
     serviceDomain: "messaging",
     iconId: "celeme-bubble",

@@ -15,9 +15,9 @@
     "not dead"
   ],
   "scripts": {
-    "dev": "next dev",
-    "dev:3000": "next dev -p 3000",
-    "dev:turbo": "next dev --turbopack",
+    "dev": "node --max-old-space-size=3072 ./node_modules/next/dist/bin/next dev",
+    "dev:3000": "node --max-old-space-size=3072 ./node_modules/next/dist/bin/next dev -p 3000",
+    "dev:turbo": "node --max-old-space-size=3072 ./node_modules/next/dist/bin/next dev --turbopack",
     "build": "bash scripts/with-next-build-lock.sh -- next build",
     "build:clean": "bash scripts/with-next-build-lock.sh -- bash scripts/next-build-clean.sh",
     "start": "next start",

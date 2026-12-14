@@ -14,6 +14,7 @@ import {
   Receipt,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   Wallet,
 } from "lucide-react";
 import {
@@ -127,7 +128,6 @@ export function CeleWalletClient({
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
-  const [summaryErrorCode, setSummaryErrorCode] = useState<string | null>(null);
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
   const [hideBalances, setHideBalances] = useState(false);
 
@@ -185,14 +185,12 @@ export function CeleWalletClient({
   const loadSummary = useCallback(async () => {
     setLoadingSummary(true);
     setSummaryError(null);
-    setSummaryErrorCode(null);
     setServiceUnavailable(false);
     try {
       const res = await fetch("/api/v2/celewallet/summary", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) {
         const code = typeof data?.code === "string" ? data.code : null;
-        setSummaryErrorCode(code);
         setSummaryError(
           data?.error || celepayCopy("summaryError", locale, { product: CELEPAY_PRODUCT_NAME })
         );
@@ -396,7 +394,7 @@ export function CeleWalletClient({
         setBannerMessage("Added GHS 50.00 SANDBOX test funds to Available balance (no real money).");
         await Promise.all([loadSummary(), loadTransactions(null)]);
       } else {
-        setSummaryError(data?.error || "Test funding failed.");
+        setSummaryError(data?.error || "We couldn’t add practice money. Please try again.");
       }
     } finally {
       setFundingSandbox(false);
@@ -456,6 +454,26 @@ export function CeleWalletClient({
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      {/* Explicit Sandbox Environment Banner */}
+      <div
+        role="region"
+        aria-label="Practice wallet status"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/95 px-4 py-3 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+      >
+        <div className="flex items-start gap-2.5">
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold">
+              Practice wallet — not real money
+            </p>
+            <p className="text-xs opacity-90">
+              You can try a balance here. Deposits and withdrawals of real money are not available yet.
+            </p>
+          </div>
+        </div>
+        <EcosystemStatusBadge tone="warning">Practice</EcosystemStatusBadge>
+      </div>
+
       {bannerMessage && (
         <div
           role="status"
@@ -480,28 +498,23 @@ export function CeleWalletClient({
                 {celepayCopy("unavailableTitle", locale, { product })}
               </h2>
               <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-                Your financial ledger is hosted on a dedicated secure database. Balances and
-                transfers cannot be shown until that service is connected. No amounts are
-                invented while the wallet is offline.
+                Balances can’t be shown until your wallet is available again. Nothing is filled in while it’s offline.
               </p>
-              {summaryErrorCode ? (
-                <p className="mt-2 font-mono text-[11px] text-slate-500">Ref: {summaryErrorCode}</p>
-              ) : null}
             </div>
-            <EcosystemStatusBadge tone="gated">Live money locked</EcosystemStatusBadge>
+            <EcosystemStatusBadge tone="gated">Real money not available</EcosystemStatusBadge>
           </div>
           <ul className="grid gap-2 sm:grid-cols-2 text-sm text-slate-700 dark:text-slate-300">
             <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
-              Balance overview — waiting on ledger
+              Balance — unavailable right now
             </li>
             <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
-              Send / receive — unavailable offline
+              Send and receive — unavailable right now
             </li>
             <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
-              Transaction history — unavailable offline
+              History — unavailable right now
             </li>
             <li className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 dark:border-amber-900/40 dark:bg-slate-950/40">
-              Regulatory live payments — remain locked
+              Real-money payments — not available
             </li>
           </ul>
           <EcosystemTouchButton variant="secondary" onClick={() => void loadSummary()}>
@@ -537,7 +550,7 @@ export function CeleWalletClient({
                   : formatMinor(summary.buckets.availableMinor, summary.currency, hideBalances)}
             </p>
             <p className="mt-1 text-xs text-slate-300">
-              {serviceUnavailable ? "No balance displayed while offline" : "Available balance"}
+              {serviceUnavailable ? "No balance while your wallet is offline" : "Available practice balance"}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -626,7 +639,7 @@ export function CeleWalletClient({
               className="bg-amber-400/20 text-amber-100 border-amber-300/30 hover:bg-amber-400/30 dark:bg-amber-400/20 dark:text-amber-100"
             >
               <Wallet className="h-4 w-4" aria-hidden="true" />
-              +GHS 50 test funds
+              Add GHS 50 practice money
             </EcosystemTouchButton>
           )}
 
@@ -836,7 +849,7 @@ export function CeleWalletClient({
                 aria-label="Filter by status"
                 className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               >
-                <option value="">All Statuses</option>
+                <option value="">All statuses</option>
                 <option value="COMPLETED">Completed</option>
                 <option value="REVERSED">Reversed</option>
                 <option value="FAILED">Failed</option>
@@ -848,9 +861,9 @@ export function CeleWalletClient({
                 aria-label="Filter by transaction type"
                 className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               >
-                <option value="">All Types</option>
-                <option value="INTERNAL_TRANSFER">Internal Transfer</option>
-                <option value="SANDBOX_TOPUP">Test credit</option>
+                <option value="">All types</option>
+                <option value="INTERNAL_TRANSFER">Sent or received</option>
+                <option value="SANDBOX_TOPUP">Practice money</option>
               </select>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -1021,15 +1034,15 @@ export function CeleWalletClient({
       <EcosystemBottomSheet
         open={sendOpen}
         onClose={() => setSendOpen(false)}
-        title="Send Money"
-        description="Verify recipient identity, inspect full cost disclosure, and authorize with Payment PIN."
+        title="Send money"
+        description="Practice wallet only. No real money moves, and there’s no fee. Confirm who you’re paying, then enter your PIN."
       >
         <form onSubmit={(e) => void handleExecuteTransfer(e)} className="space-y-4">
           {sendError && <EcosystemErrorState title="Cannot complete transfer" message={sendError} />}
 
           <div>
             <label htmlFor={recipientFieldId} className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Recipient (@username, CeleID, phone, or Receive QR)
+              Recipient (username, phone, or receive code)
             </label>
             <div className="flex gap-2">
               <input
@@ -1118,7 +1131,7 @@ export function CeleWalletClient({
               <span className="font-semibold text-emerald-700 dark:text-emerald-400">GHS 0.00</span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold dark:border-slate-800">
-              <span>Total debit</span>
+              <span>Total</span>
               <span>{formatMinor(amountMinor, "GHS")}</span>
             </div>
           </div>
@@ -1160,8 +1173,8 @@ export function CeleWalletClient({
       <EcosystemBottomSheet
         open={receiveOpen}
         onClose={() => setReceiveOpen(false)}
-        title={celepayCopy("receiveTitle", locale, { product })}
-        description="Share your namespaced Receive QR payload or CeleID. Scanning never triggers an automatic debit."
+        title="Receive money"
+        description="Share this code so someone can send you practice money. Scanning it never takes money from you."
       >
         <div className="space-y-4">
           <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center dark:border-slate-800 dark:bg-slate-950">
@@ -1169,7 +1182,7 @@ export function CeleWalletClient({
               <QrCode className="h-10 w-10" aria-hidden="true" />
             </div>
             <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Personal Receive QR Payload
+              Your receive code
             </p>
             <code className="mt-1 break-all rounded-lg bg-white px-2.5 py-1.5 text-xs text-slate-700 border border-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700">
               {summary?.receiveQrPayload || `cele://v1/pay-receive/${userId}`}
@@ -1179,13 +1192,13 @@ export function CeleWalletClient({
                 variant="secondary"
                 onClick={() =>
                   void copyValue(
-                    "Receive QR payload",
+                    "Receive code",
                     summary?.receiveQrPayload || `cele://v1/pay-receive/${userId}`
                   )
                 }
               >
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy QR Payload
+                Copy code
               </EcosystemTouchButton>
               <EcosystemTouchButton
                 variant="secondary"
@@ -1208,8 +1221,8 @@ export function CeleWalletClient({
       <EcosystemBottomSheet
         open={receiptOpen}
         onClose={() => setReceiptOpen(false)}
-        title="Authoritative Ledger Receipt"
-        description={celepayCopy("receiptDescription", locale, { product })}
+        title="Payment receipt"
+        description="This matches the payment recorded in your wallet."
       >
         {loadingReceipt || !activeReceipt ? (
           <div className="space-y-2">
@@ -1223,7 +1236,9 @@ export function CeleWalletClient({
                 <Receipt className="h-5 w-5 text-[#0B8A83]" aria-hidden="true" />
                 <div>
                   <p className="font-semibold">{activeReceipt.reference}</p>
-                  <p className="text-xs text-slate-500">{activeReceipt.environment} LEDGER</p>
+                  <p className="text-xs text-slate-500">
+                    {activeReceipt.environment === "SANDBOX" ? "Practice payment" : "Payment"}
+                  </p>
                 </div>
               </div>
               <EcosystemStatusBadge
@@ -1237,31 +1252,27 @@ export function CeleWalletClient({
               <div className="flex justify-between py-2">
                 <dt className="text-slate-500">Direction</dt>
                 <dd className="font-medium">
-                  {activeReceipt.senderUserId === userId ? "OUTBOUND" : "INBOUND"}
+                  {activeReceipt.senderUserId === userId ? "You sent" : "You received"}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Principal Amount</dt>
+                <dt className="text-slate-500">Amount</dt>
                 <dd className="font-semibold">
                   {formatMinor(activeReceipt.principalMinor, activeReceipt.currency)}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Platform Transfer Fee</dt>
+                <dt className="text-slate-500">Fee</dt>
                 <dd className="font-medium text-emerald-700 dark:text-emerald-400">
                   {formatMinor(activeReceipt.platformFeeMinor, activeReceipt.currency)}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Counterparty</dt>
+                <dt className="text-slate-500">With</dt>
                 <dd className="font-medium">{activeReceipt.recipientDisplayName || "Celeventic"}</dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Journal Entry ID</dt>
-                <dd className="font-mono text-xs">{activeReceipt.journalEntryId || "Pending"}</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Timestamp</dt>
+                <dt className="text-slate-500">When</dt>
                 <dd className="text-xs">{new Date(activeReceipt.createdAt).toLocaleString()}</dd>
               </div>
               {activeReceipt.note && (

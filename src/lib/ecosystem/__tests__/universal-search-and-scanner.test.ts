@@ -78,4 +78,29 @@ test("Phase 10.1E: Universal Scanner routes supported Celeventic QR codes safely
   const xss = resolveSafeQrNavigationTarget("javascript:alert(1)");
   assert.equal(xss.status, "UNTRUSTED_OR_UNKNOWN");
   assert.equal(xss.destinationHref, null);
+
+  const customerCopy = [profile, payReceive, dynamicPay, recovery, phish, xss]
+    .flatMap((item) => [item.label, item.summary, item.safetyNote])
+    .join("\n");
+  assert.doesNotMatch(customerCopy, /payload|namespace|Phase \d|Gated|PostgreSQL|sandbox/i);
+  assert.match(payReceive.summary, /will not take money/);
+  assert.equal(payReceive.autoExecuteAllowed, false);
+
+  const scannerSource = fs.readFileSync(
+    path.join(process.cwd(), "src/components/ecosystem/universal-scanner-client.tsx"),
+    "utf8"
+  );
+  assert.match(scannerSource, /\/api\/scan\/resolve/);
+  assert.match(scannerSource, /QrCameraScanner/);
+  assert.match(scannerSource, />\s*Scan\s*<\/h1>/);
+  assert.doesNotMatch(
+    scannerSource,
+    /Safe Classification Mode|Classify Safely|QR Payload|payload namespace/i
+  );
+
+  const hubSource = fs.readFileSync(
+    path.join(process.cwd(), "src/app/dashboard/ecosystem/ecosystem-hub-client.tsx"),
+    "utf8"
+  );
+  assert.doesNotMatch(hubSource, /Realtime SSE|Outbox Replay|QR Namespace|Phase 1 Security|NTAG213/);
 });

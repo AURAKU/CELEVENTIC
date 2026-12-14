@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { CeleWalletError } from "@/lib/celewallet/pg-pool";
+import { customerWalletMessage } from "@/lib/celewallet/customer-messages";
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { CELEPAY_PRODUCT_NAME, celepayApiProduct, celepayCopy } from "@/lib/fintech/celepay-wallet";
 
@@ -33,16 +34,22 @@ export function buildCeleWalletInfraReadiness() {
   };
 }
 
-export function celeWalletErrorResponse(error: unknown) {
-  const readiness = buildCeleWalletInfraReadiness();
+export function celeWalletErrorResponse(
+  error: unknown,
+  audience: "customer" | "operator" = "customer"
+) {
+  const readiness = audience === "operator" ? buildCeleWalletInfraReadiness() : undefined;
   if (error instanceof CeleWalletError) {
     return NextResponse.json(
       {
         success: false,
-        error: error.message,
+        error:
+          audience === "operator"
+            ? error.message
+            : customerWalletMessage(error.code, error.message),
         code: error.code,
-        readiness,
-        ...(error.details ? { details: error.details } : {}),
+        ...(readiness ? { readiness } : {}),
+        ...(audience === "operator" && error.details ? { details: error.details } : {}),
       },
       { status: error.httpStatus }
     );
@@ -50,14 +57,18 @@ export function celeWalletErrorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "Financial operation failed";
   const isConnError =
     /ECONNREFUSED|Can't reach database server|CELEWALLET_DATABASE_URL/i.test(message);
+  const code = isConnError ? "DATABASE_UNAVAILABLE" : "INTERNAL_ERROR";
   return NextResponse.json(
     {
       success: false,
-      error: isConnError
-        ? celepayCopy("ledgerUnavailable", "en", { product: CELEPAY_PRODUCT_NAME })
-        : "Unable to process financial request safely.",
-      code: isConnError ? "DATABASE_UNAVAILABLE" : "INTERNAL_ERROR",
-      readiness,
+      error:
+        audience === "operator"
+          ? isConnError
+            ? celepayCopy("ledgerUnavailable", "en", { product: CELEPAY_PRODUCT_NAME })
+            : "Unable to process financial request safely."
+          : customerWalletMessage(code, message),
+      code,
+      ...(readiness ? { readiness } : {}),
     },
     { status: isConnError ? 503 : 500 }
   );
