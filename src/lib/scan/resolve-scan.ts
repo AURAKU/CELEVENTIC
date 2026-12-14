@@ -82,6 +82,16 @@ async function siteIsPublic(slug: string): Promise<{ open: boolean; eventId: str
 
 type KnownCredential = { kind: "admission" | "guest"; eventId: string };
 
+/** Optional seams for unit tests. Production callers omit this. */
+export type ResolveScanAuthDeps = {
+  canOpenEvent?: (eventId: string, actor: { id: string; role: UserRole }) => Promise<boolean>;
+  canScanEvent?: (eventId: string, actor: { id: string; role: UserRole }) => Promise<boolean>;
+  knownCredential?: (token: string) => Promise<KnownCredential | null>;
+  salesPageIsPublic?: (slug: string) => Promise<{ open: boolean; eventId: string | null }>;
+  siteIsPublic?: (slug: string) => Promise<{ open: boolean; eventId: string | null }>;
+  canAccessAdminPanel?: (role: UserRole) => boolean;
+};
+
 /**
  * Door destination only for an admission credential, never an invitation.
  * Selects ids only, so a miss cannot leak a guest or event name.
@@ -128,8 +138,16 @@ async function knownCredential(token: string): Promise<KnownCredential | null> {
 
 export async function resolveCeleventicScan(
   raw: string,
-  actor: { id: string; role: UserRole }
+  actor: { id: string; role: UserRole },
+  deps: ResolveScanAuthDeps = {}
 ): Promise<ScanResolution> {
+  const openEvent = deps.canOpenEvent ?? canOpenEvent;
+  const scanEvent = deps.canScanEvent ?? canScanEvent;
+  const lookupCredential = deps.knownCredential ?? knownCredential;
+  const salesPublic = deps.salesPageIsPublic ?? salesPageIsPublic;
+  const sitePublic = deps.siteIsPublic ?? siteIsPublic;
+  const adminOk = deps.canAccessAdminPanel ?? canAccessAdminPanel;
+
   const input = classifyCeleventicQr(raw);
   const grants: ScanGrants = {
     allowAdmin: false,
@@ -141,34 +159,34 @@ export async function resolveCeleventicScan(
   };
 
   if (input.requiresGrant === "admin") {
-    grants.allowAdmin = canAccessAdminPanel(actor.role);
+    grants.allowAdmin = adminOk(actor.role);
   }
 
   if (input.requiresGrant === "event" && input.eventId) {
-    grants.allowEvent = await canOpenEvent(input.eventId, actor);
+    grants.allowEvent = await openEvent(input.eventId, actor);
   }
 
   if (input.requiresGrant === "event_visibility" && input.eventSlug && input.eventSurface) {
     const visibility =
       input.eventSurface === "site"
-        ? await siteIsPublic(input.eventSlug)
-        : await salesPageIsPublic(input.eventSlug);
+        ? await sitePublic(input.eventSlug)
+        : await salesPublic(input.eventSlug);
     grants.eventIsPublic = visibility.open;
-    if (!visibility.open && visibility.eventId && (await canOpenEvent(visibility.eventId, actor))) {
+    if (!visibility.open && visibility.eventId && (await openEvent(visibility.eventId, actor))) {
       grants.allowEvent = true;
       grants.organizerHref = `/dashboard/events/${visibility.eventId}`;
     }
   }
 
   if (input.requiresGrant === "gate_only" && input.eventId) {
-    if (await canScanEvent(input.eventId, actor)) {
+    if (await scanEvent(input.eventId, actor)) {
       grants.allowGate = true;
       grants.gateHref = `/dashboard/qr-admission?eventId=${input.eventId}`;
     }
   }
 
   if (input.gateToken && input.requiresGrant === "none") {
-    const record = await knownCredential(input.gateToken);
+    const record = await lookupCredential(input.gateToken);
     if (!record) {
       return {
         outcome: "refused",
@@ -178,7 +196,7 @@ export async function resolveCeleventicScan(
         href: null,
       };
     }
-    if (record.kind === "admission" && (await canScanEvent(record.eventId, actor))) {
+    if (record.kind === "admission" && (await scanEvent(record.eventId, actor))) {
       grants.allowGate = true;
       grants.gateHref = `/dashboard/qr-admission?eventId=${record.eventId}`;
     }
