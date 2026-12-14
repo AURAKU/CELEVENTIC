@@ -10,8 +10,11 @@ import {
   type AccessPresentation,
 } from "@/server/memorybook-export/access";
 import { MemoryBookExportError } from "@/server/memorybook-export/errors";
+import { renderMemoryBookPdf } from "@/server/memorybook-export/pdf";
+import { snapshotFromPublishedDocument } from "@/server/memorybook-export/published-document";
 import { memoryBookExports } from "@/server/memorybook-export/store";
 import type { ExportProfileName } from "@/server/memorybook-export/types";
+import { readPublishedSnapshot } from "./document";
 import { readAccessPolicy } from "./policy";
 
 const EXPORT_DIR = path.join(process.cwd(), "var", "memorybook-exports");
@@ -67,6 +70,54 @@ export async function persistReadyExport(jobId: string): Promise<boolean> {
     throw error;
   }
   return true;
+}
+
+/**
+ * Render a QUEUED database export into the same PDF file the download route reads.
+ * The download token hash already on the row is left unchanged.
+ */
+export async function renderQueuedExport(jobId: string): Promise<void> {
+  const job = await prisma.memoryBookExportJob.findUnique({
+    where: { id: jobId },
+    include: { book: true },
+  });
+  if (!job) throw new MemoryBookExportError("NOT_FOUND", "Export job was not found.", 404);
+  if (job.status === "READY") return;
+  if (job.status !== "QUEUED") {
+    throw new MemoryBookExportError("EXPORT_NOT_READY", "This export is not ready to download.", 409);
+  }
+  const revision = await prisma.memoryBookRevision.findFirst({
+    where: { id: job.revisionId, bookId: job.bookId, immutable: true },
+  });
+  if (!revision) throw new MemoryBookExportError("INVALID_SNAPSHOT", "Published snapshot is missing.", 422);
+  await prisma.memoryBookExportJob.update({
+    where: { id: job.id },
+    data: { status: "RUNNING", progress: 10, attempt: job.attempt + 1, failure: null },
+  });
+  try {
+    const published = readPublishedSnapshot(revision.snapshotJson);
+    const snapshot = snapshotFromPublishedDocument(published, { revisionId: revision.id });
+    const rendered = await renderMemoryBookPdf(snapshot, {
+      profile: job.profile,
+      orientation: job.orientation === "LANDSCAPE" ? "landscape" : "portrait",
+    });
+    await mkdir(EXPORT_DIR, { recursive: true });
+    await writeFile(exportPath(job.id), rendered.bytes);
+    await prisma.memoryBookExportJob.update({
+      where: { id: job.id },
+      data: { status: "READY", progress: 100, failure: null },
+    });
+  } catch (error) {
+    await rm(exportPath(job.id), { force: true }).catch(() => undefined);
+    await prisma.memoryBookExportJob.update({
+      where: { id: job.id },
+      data: {
+        status: "FAILED",
+        failure: error instanceof Error ? error.message.slice(0, 400) : "Export failed",
+      },
+    });
+    throw error;
+  }
 }
 
 export async function readStoredExport(input: {

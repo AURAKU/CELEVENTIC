@@ -23,6 +23,7 @@ import {
 } from "./contract";
 import { addChapter, addPage, duplicatePage, parseDocument, readHistory, readPublishedSnapshot, reorderDocument, resolveDimensions, starterDocument, starterPageTypes, normalizeReadingExperience } from "./document";
 import { MemoryBookExportError } from "@/server/memorybook-export/errors";
+import { renderQueuedExport } from "@/server/memorybook/stored-export";
 import { snapshotFromPublishedDocument } from "@/server/memorybook-export/published-document";
 import { memoryBookExports } from "@/server/memorybook-export/store";
 import { assertFuneralEventType } from "./eligibility";
@@ -743,7 +744,7 @@ export const memoryBookService = {
     publicId: string,
     viewer: MemoryBookViewer,
     input: { profile: MemoryBookExportProfile; orientation?: MemoryBookFormat; revisionId?: string }
-  ): Promise<{ jobId: string; downloadToken: string; revisionId: string; status: "QUEUED" }> {
+  ): Promise<{ jobId: string; downloadToken: string; revisionId: string; status: "READY" }> {
     const decision = await memoryBookService.checkAccess(publicId, viewer, "download");
     if (!decision.allowed) {
       throw new MemoryBookError(decision.reason, {
@@ -778,7 +779,8 @@ export const memoryBookService = {
         downloadTokenHash,
       },
     });
-    return { jobId: job.id, downloadToken, revisionId: revision.id, status: "QUEUED" };
+    await renderQueuedExport(job.id);
+    return { jobId: job.id, downloadToken, revisionId: revision.id, status: "READY" };
   },
 
   /**
