@@ -122,11 +122,14 @@ export async function ensureTicketPromosImported(eventId: string) {
   await importLegacyTicketPromos(eventId);
 }
 
+/** Full-list helper for internal callers. Prefer listTicketPromoPage for UI. */
 export async function listTicketPromos(eventId: string) {
   await ensureTicketPromosImported(eventId);
   const rows = await prisma.ticketPromo.findMany({
     where: { eventId },
     orderBy: { createdAt: "desc" },
+    // Safety bound. Organizer UI uses listTicketPromoPage.
+    take: 500,
   });
   return rows.map(toRecord);
 }

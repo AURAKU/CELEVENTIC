@@ -43,6 +43,7 @@ export function UniversalScannerClient() {
     try {
       const response = await fetch("/api/scan/resolve", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ payload: value }),
       });

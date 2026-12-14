@@ -53,6 +53,12 @@ describe("promo code list", () => {
     assert.match(ensureFn, /prisma\.ticketPromo\.count/);
     assert.match(ensureFn, /importLegacyTicketPromos/);
 
+    const fullList = source.slice(
+      source.indexOf("export async function listTicketPromos"),
+      source.indexOf("export async function listTicketPromoPage")
+    );
+    assert.match(fullList, /take:\s*500/);
+
     const service = readFileSync(new URL("../ticket.service.ts", import.meta.url), "utf8");
     const purchase = service.slice(
       service.indexOf("private async purchaseTicketOnce"),
