@@ -39,7 +39,7 @@ export function UniversalScannerClient() {
     // Remount the scanner so startCamera re-runs without a full page reload.
     setCameraOn(false);
     setScannerKey((key) => key + 1);
-    queuePromise.resolve().then(() => setCameraOn(true));
+    Promise.resolve().then(() => setCameraOn(true));
   }
 
   async function resolve(raw: string) {
