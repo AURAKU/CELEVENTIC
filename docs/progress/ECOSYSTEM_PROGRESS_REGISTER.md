@@ -19,7 +19,11 @@ Verified in prior feature pass and re-run on integration after reconciliation (u
 | Customer CeleWallet errors omit operator readiness (PostgreSQL, Redis, Hostinger) | VERIFIED | `customer-messages.test.ts` |
 | Admin CeleWallet errors still include operator readiness | VERIFIED | same test, audience `operator` |
 | Live wallet flag still cannot turn on without the regulatory gate | VERIFIED | `ux1c-shell.test.ts` |
-| Full critical journeys, production build, migration rehearsal, live domain | NOT VERIFIED | Not run this pass |
+| Targeted unit suite (`customer-messages`, `universal-search-and-scanner`, `ux1c-shell`) on integration after cherry-pick `60c533eb` | VERIFIED | 11/11 PASS (scanner copy guard aligned to `/api/scan/resolve` UI) |
+| Production `npm run build` on integration (build lock) | **FAILED** | Compiled OK; process **SIGKILL (137)** during lint/typecheck — host RAM pressure (~9 GiB used) |
+| SQLite migration rehearsal (`scripts/test-sqlite-migrations.ts`) | Pending this pass | Script present; run when memory headroom ≥ scripts/check-memory-pressure thresholds |
+| Browser acceptance on `127.0.0.1:3000` | Partial | HTTP 307 to login for `/dashboard/ecosystem` (unauthenticated smoke only) |
+| Full critical journeys, live domain | NOT VERIFIED | Auth session + full browser journeys not run this pass |
 
 Integration `next dev` on `127.0.0.1:3000` was restarted after it reached about 5.3 GiB RSS. It is capped with `--max-old-space-size=3072` and was about 0.5 GiB after restart. Production on `127.0.0.1:3001` was not restarted.
 
