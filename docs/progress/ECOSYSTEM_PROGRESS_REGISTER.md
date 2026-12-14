@@ -21,7 +21,7 @@ Verified in prior feature pass and re-run on integration after reconciliation (u
 | Live wallet flag still cannot turn on without the regulatory gate | VERIFIED | `ux1c-shell.test.ts` |
 | Targeted unit suite (`customer-messages`, `universal-search-and-scanner`, `ux1c-shell`) on integration after cherry-pick `60c533eb` | VERIFIED | 11/11 PASS (scanner copy guard aligned to `/api/scan/resolve` UI) |
 | Production `npm run build` on integration (build lock) | **FAILED** | Compiled OK; process **SIGKILL (137)** during lint/typecheck — host RAM pressure (~9 GiB used) |
-| SQLite migration rehearsal (`scripts/test-sqlite-migrations.ts`) | Pending this pass | Script present; run when memory headroom ≥ scripts/check-memory-pressure thresholds |
+| SQLite migration rehearsal (`npm run migrations:test:sqlite`) on integration `60c533eb` | VERIFIED | All steps PASS; artifacts under `/tmp/celeventic-migrate-*` (disposable) |
 | Browser acceptance on `127.0.0.1:3000` | Partial | HTTP 307 to login for `/dashboard/ecosystem` (unauthenticated smoke only) |
 | Full critical journeys, live domain | NOT VERIFIED | Auth session + full browser journeys not run this pass |
 
