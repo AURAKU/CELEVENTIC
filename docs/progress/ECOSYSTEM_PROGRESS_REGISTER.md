@@ -5,7 +5,7 @@
 | Lineage | Commit / state | Notes |
 |---|---|---|
 | `feature/celepalm-rnd` (celeventic-dev worktree) | `e99350e1` | One commit ahead of `origin/feature/celepalm-rnd`; **not pushed** (GitHub SSH `Permission denied (publickey)`). |
-| `integration/post-hetzner-migration` (celeventic-integration) | tip after MemoryBook TS fix (see git HEAD) | Base `5236f2e6` wording + AccessPresentation import fix + publication test alignment + optional `.next/types` include. Integration Scan/CelePay/ticketing/CELEPOCKET preserved. |
+| `integration/post-hetzner-migration` (celeventic-integration) | **`8339789e`** (52 ahead of origin) | `2a5a1be1` MemoryBook AccessPresentation fix → `9d354bc5` `.next/types` include → `8339789e` register. Scan/CelePay/ticketing/CELEPOCKET preserved. |
 | Production (celeventic-production) | `998b8415` | Unchanged this pass. **`:3001` protected throughout.** |
 
 Not a release commit. **Production recommendation: NO-GO** until GitHub sync of the exact RC, production-mode `:3000` acceptance on that commit, and founder review.
@@ -25,11 +25,13 @@ Verified in this final-build-recovery pass (targeted ≠ full-platform acceptanc
 | MemoryBook AccessPresentation TS2459 | **FIXED** | `stored-export.ts` imports type from `@/server/memorybook-export/types` (same boundary as `store.ts`); not re-exported from `access.ts` |
 | MemoryBook targeted suite (access, policy, publication, password, public reader) | VERIFIED | **27/27 PASS** after publication reader expectation includes `accessPassword` |
 | Full-project TypeScript (`tsc -p tsconfig.json --noEmit`) | VERIFIED | **exit 0** (NODE_OPTIONS heap 4096) |
-| Production `npm run build` | PARTIAL | Concurrent agent build produced `.next/BUILD_ID=4YiFZg0nCJN5EsfAtzs7N` for commit `5236f2e6`. Fresh build for post-fix tip **gated** by `check-memory-pressure.sh`: MemAvailable ~14 GiB OK, swap used ~2099 MiB (**~51 MiB over** 2048 cap). PSI memory avg10≈0. Integration `next dev` on `:3000` stopped gracefully; production `:3001` stayed **200**. |
+| Production `npm run build` | PARTIAL | `.next` for **`5236f2e6`** (`BUILD_ID=4YiFZg0nCJN5EsfAtzs7N`) exists. Tip **`8339789e` rebuild gated**: MemAvailable ~13–14 GiB OK; swap used ~2090 MiB (**~42 MiB over** 2048). PSI avg10≈0. `next lint` **PASS**. Prisma validate + generate **PASS**. |
 | SQLite migration rehearsal | VERIFIED | `npm run migrations:test:sqlite` PASS (disposable `/tmp/celeventic-migrate-*`) |
-| Browser acceptance on `127.0.0.1:3000` | Partial (dev-era) | Warm `/` **200**; logged-out dashboard → **307**. Production-mode `:3000` + signed-in full-platform acceptance **pending** rebuild of tip. |
-| Full critical journeys, live domain | NOT VERIFIED | Auth session + full browser journeys not run this pass |
-| GitHub push | BLOCKED | `Permission denied (publickey)` — founder auth required; Actions watch `integration/post-hetzner-migration` |
+| Production-mode `next start` on `127.0.0.1:3000` | PARTIAL | Serving build **`5236f2e6`** (not tip `8339789e`). `/` **200**, `/auth/login` **200**, `/api/health` **200** with production env, dashboard routes **307** → sign-in. `:3001` production **200** throughout. |
+| Auth + fingerprint unit tests | VERIFIED | Auth **40/40**; build-fingerprint **4/4** |
+| QG + i18n + icons re-run on tip | VERIFIED | **32/32 PASS** |
+| Full critical journeys / signed-in browser | NOT VERIFIED | No synthetic runtime admin pass file on host this pass |
+| GitHub push | BLOCKED | Existing key `~/.ssh/id_ed25519_github_celeventic` (`SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE`) → `Permission denied (publickey)`. Actions watch `integration/post-hetzner-migration`. |
 
 **Swap remediation (founder approval required):** with ~14 GiB MemAvailable, idle CPU, and PSI≈0, the residual ~2.1 GiB swap is stale page-out from the earlier dual `next-dev` + `next build` peak. Safe reclaim (does **not** change swap size or disable `check-memory-pressure.sh`): after confirming `curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/` is 200, run `sudo swapoff -a && sudo swapon -a`, then `bash scripts/check-memory-pressure.sh` and `npm run build`.
 
