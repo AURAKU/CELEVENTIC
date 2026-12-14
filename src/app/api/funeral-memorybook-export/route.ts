@@ -7,6 +7,7 @@ import {
   presentedFrom,
   presentedFromHeaders,
   profileFrom,
+  publishedExportMirror,
   readJsonObject,
 } from "@/server/memorybook-export/route-access";
 
@@ -16,7 +17,7 @@ export const runtime = "nodejs";
 export async function GET(req: Request) {
   try {
     const publicId = new URL(req.url).searchParams.get("publicId") ?? "";
-    const published = memoryBookExports.getPublished(publicId);
+    const published = await publishedExportMirror(publicId);
     if (!published) {
       return NextResponse.json({ error: "NOT_FOUND", message: "MemoryBook was not found." }, { status: 404 });
     }
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   try {
     const body = await readJsonObject(req);
     const publicId = typeof body.publicId === "string" ? body.publicId : "";
-    const published = memoryBookExports.getPublished(publicId);
+    const published = await publishedExportMirror(publicId);
     if (!published) {
       return NextResponse.json({ error: "NOT_FOUND", message: "MemoryBook was not found." }, { status: 404 });
     }

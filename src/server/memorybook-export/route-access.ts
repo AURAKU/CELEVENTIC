@@ -2,7 +2,19 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { MemoryBookExportError } from "./errors";
-import type { AccessPresentation, ExportProfileName, PageOrientation } from "./types";
+import { memoryBookExports } from "./store";
+import type { AccessPresentation, ExportProfileName, MemoryBookRecord, MemoryBookSnapshot, PageOrientation } from "./types";
+
+/** In-process mirror, or the published revision restored from the database after a restart. */
+export async function publishedExportMirror(
+  publicId: string
+): Promise<{ book: MemoryBookRecord; snapshot: MemoryBookSnapshot } | null> {
+  const existing = memoryBookExports.getPublished(publicId);
+  if (existing) return existing;
+  const { memoryBookService } = await import("@/server/memorybook/service");
+  await memoryBookService.rehydrateExportMirror(publicId);
+  return memoryBookExports.getPublished(publicId);
+}
 
 export async function organizerAuthorized(organizerId: string | null | undefined): Promise<boolean> {
   if (!organizerId) return false;

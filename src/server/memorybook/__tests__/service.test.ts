@@ -314,6 +314,15 @@ describe("memory book service", () => {
     });
     const published = await memoryBookService.getForViewer(created.publicId, {});
     assert.equal(published.media[0]?.caption, "Portrait");
+    const { memoryBookExports } = await import("../../memorybook-export/store");
+    assert.ok(memoryBookExports.getPublished(created.publicId));
+    memoryBookExports.forget(created.publicId);
+    assert.equal(memoryBookExports.getPublished(created.publicId), null);
+    assert.equal(await memoryBookService.rehydrateExportMirror(created.publicId), true);
+    assert.equal(
+      memoryBookExports.getPublished(created.publicId)?.book.publishedRevisionId,
+      published.publishedRevisionId
+    );
     const exported = await memoryBookService.enqueueExport(created.publicId, {}, { profile: "PRINT", orientation: "PORTRAIT" });
     const job = await prisma.memoryBookExportJob.findUniqueOrThrow({ where: { id: exported.jobId } });
     assert.equal(job.status, "QUEUED");

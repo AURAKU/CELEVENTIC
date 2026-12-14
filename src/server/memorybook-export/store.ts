@@ -106,6 +106,14 @@ export class MemoryBookExportStore {
     };
   }
 
+  /**
+   * Drop the in-process mirror for one book. Published rows in the database stay.
+   * Used after a process restart is simulated, and only the database can restore the mirror.
+   */
+  forget(publicId: string): void {
+    this.books.delete(publicId.trim());
+  }
+
   /** Snapshot frozen onto the export job. Later drafts and later publishes do not replace it. */
   getJobSnapshot(jobId: string): MemoryBookSnapshot {
     return sealPublishedSnapshot(this.requireJob(jobId).snapshot);

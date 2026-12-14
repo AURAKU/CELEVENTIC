@@ -22,6 +22,7 @@ import {
   isMemoryBookFormat,
 } from "./contract";
 import { addChapter, addPage, duplicatePage, parseDocument, readHistory, readPublishedSnapshot, reorderDocument, resolveDimensions, starterDocument, starterPageTypes, normalizeReadingExperience } from "./document";
+import { MemoryBookExportError } from "@/server/memorybook-export/errors";
 import { snapshotFromPublishedDocument } from "@/server/memorybook-export/published-document";
 import { memoryBookExports } from "@/server/memorybook-export/store";
 import { assertFuneralEventType } from "./eligibility";
@@ -778,6 +779,43 @@ export const memoryBookService = {
       },
     });
     return { jobId: job.id, downloadToken, revisionId: revision.id, status: "QUEUED" };
+  },
+
+  /**
+   * Rebuild the in-process export mirror from the published revision.
+   * A preview restart drops that mirror; the published snapshot stays on the revision row.
+   * Returns false when there is no published funeral book to restore.
+   */
+  async rehydrateExportMirror(publicId: string): Promise<boolean> {
+    if (!publicId.trim()) return false;
+    if (memoryBookExports.getPublished(publicId)) return true;
+    const book = await prisma.memoryBook.findUnique({ where: { publicId } });
+    if (!book?.publishedRevisionId) return false;
+    const event = await prisma.event.findUnique({
+      where: { id: book.eventId },
+      select: { id: true, organizerId: true, eventType: true },
+    });
+    if (!event) return false;
+    const revision = await prisma.memoryBookRevision.findFirst({
+      where: { id: book.publishedRevisionId, bookId: book.id, immutable: true },
+    });
+    if (!revision) return false;
+    const snapshot = readPublishedSnapshot(revision.snapshotJson);
+    try {
+      registerExportMirror({
+        bookId: book.id,
+        eventId: event.id,
+        eventType: event.eventType,
+        organizerId: event.organizerId,
+        revisionId: revision.id,
+        snapshot,
+        accessMode: exportMirrorMode(readAccessPolicy(book.accessPolicyJson)),
+      });
+    } catch (error) {
+      if (error instanceof MemoryBookExportError && error.code === "NOT_FUNERAL") return false;
+      throw error;
+    }
+    return memoryBookExports.getPublished(publicId) != null;
   },
 
   async listRevisions(
