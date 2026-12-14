@@ -9,7 +9,7 @@
  *
  * Default (no seed flag): prints the role matrix only — safe.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 const ROLES = [
   { key: "customer_a", email: "accept.customer.a@celeventic.test", label: "Customer A" },
@@ -43,14 +43,9 @@ async function main() {
   try {
     for (const r of ROLES) {
       const password = randomBytes(12).toString("base64url");
-      // Prefer existing auth hashing if present; otherwise store a non-login marker.
-      let passwordHash: string;
-      try {
-        const bcrypt = await import("bcryptjs");
-        passwordHash = await bcrypt.hash(password, 10);
-      } catch {
-        passwordHash = createHash("sha256").update(password).digest("hex");
-      }
+      // Use the same hasher as runtime login (bcryptjs, app rounds).
+      const { hashPassword } = await import("../src/lib/auth/password");
+      const passwordHash = await hashPassword(password);
       const user = await prisma.user.upsert({
         where: { email: r.email },
         create: {
@@ -58,8 +53,19 @@ async function main() {
           name: r.label,
           passwordHash,
           role: r.key === "admin" ? "ADMIN" : "ORGANIZER",
+          status: "ACTIVE",
+          isVerified: true,
+          emailVerified: new Date(),
         },
-        update: { name: r.label },
+        // Re-seed must rotate the lab password so acceptance can sign in when
+        // prior SEED lines were not retained. Never point DATABASE_URL at prod.
+        update: {
+          name: r.label,
+          passwordHash,
+          status: "ACTIVE",
+          isVerified: true,
+          emailVerified: new Date(),
+        },
       });
       console.log(`SEED ${r.key} id=${user.id} email=${r.email} password=${password}`);
     }

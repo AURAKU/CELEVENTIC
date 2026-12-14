@@ -1,9 +1,20 @@
 import { CANONICAL_PUBLIC_HOST, CANONICAL_PUBLIC_ORIGIN, isLocalHost } from "@/lib/app-url";
 
 /**
- * In local development, NextAuth's canonical URL can name a different port
- * than the SSH-forwarded server the browser is actually using.
- * Production keeps the configured base. A non-local host is never trusted.
+ * True when the configured NextAuth / app origin is loopback.
+ * Used so a production-mode lab preview (next start + NEXTAUTH_URL=localhost:3000)
+ * can still honor an SSH-forwarded Host such as localhost:3030.
+ * Public production (www.celeventic.com) never matches.
+ */
+export function isLocalConfiguredOrigin(originOrUrl: string): boolean {
+  return isLocalHost(hostnameOfOrigin(originOrUrl));
+}
+
+/**
+ * In local development — and in production-mode previews whose configured
+ * baseUrl is itself loopback — NextAuth's canonical URL can name a different
+ * port than the SSH-forwarded host the browser is using (e.g. :3000 vs :3030).
+ * Public production keeps the configured base. A non-local Host is never trusted.
  */
 export function localCallbackBase(input: {
   baseUrl: string;
@@ -11,7 +22,9 @@ export function localCallbackBase(input: {
   protocol: string | null;
   nodeEnv: string;
 }): string {
-  if (input.nodeEnv === "production") return input.baseUrl;
+  if (input.nodeEnv === "production" && !isLocalConfiguredOrigin(input.baseUrl)) {
+    return input.baseUrl;
+  }
   const host = input.host?.split(",")[0]?.trim();
   if (!host || !isLocalHost(host)) return input.baseUrl;
   const proto = (input.protocol?.split(",")[0]?.trim() || "http").replace(/:$/, "");
@@ -50,6 +63,16 @@ export function localRedirectBase(input: {
     const fwdProto = (input.forwardedProto || "").split(",")[0]?.trim().replace(/:$/, "");
     if (nextHost && isLocalHost(nextHost) && fwdHost === CANONICAL_PUBLIC_HOST && fwdProto === "https") {
       return CANONICAL_PUBLIC_ORIGIN;
+    }
+    // Production-mode lab preview bound to loopback: keep the browser's
+    // SSH-forwarded Host (localhost:3030) so cookies and redirects stay on-port.
+    // Never trust a non-local Host against a public nextOrigin.
+    if (isLocalConfiguredOrigin(input.nextOrigin)) {
+      const host = (input.host || input.forwardedHost || "").split(",")[0]?.trim();
+      if (host && isLocalHost(host)) {
+        const proto = (input.forwardedProto?.split(",")[0]?.trim() || "http").replace(/:$/, "");
+        if (proto === "http" || proto === "https") return `${proto}://${host}`;
+      }
     }
     return input.nextOrigin;
   }

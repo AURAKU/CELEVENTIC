@@ -1,8 +1,8 @@
 # Quality Guardian — Post-Release Stabilization Register
 
 **Opened:** 2026-12-14T22:48:00Z  
-**Last checked:** 2026-12-14T22:55:00Z  
-**Framing:** **NO DEPLOY DETECTED** — production was **not** updated in this session. This register tracks stabilization against **whatever is actually running**, plus isolated reproduction on integration.
+**Last checked:** 2026-12-14T23:11:30Z  
+**Framing:** **NO DEPLOY DETECTED** — production was **not** updated. Do **not** treat this as post-release QA of the new RC. Track current production (`998b8415`) health + integration tip readiness separately.
 
 ## Deploy ground truth
 
@@ -11,13 +11,27 @@
 | Production worktree `celeventic-production` | `998b84157e110792693b12e3f72f402127d695ec` | `git rev-parse HEAD` |
 | Production `/api/health` (`127.0.0.1:3001`) | `998b8415…` / buildId `GeUDPVA1srqOZmr7GsAjB` / builtAt `2026-12-09T15:10:24Z` | HTTP 200 JSON |
 | Public `https://www.celeventic.com/api/health` | same `998b8415…` | HTTP 200 JSON |
-| Integration tip `integration/post-hetzner-migration` | see `git rev-parse HEAD` (was `92babb13` at open; moves with commits) | local tip; **53+ ahead of origin** |
-| Integration `:3000` acceptance server | `5236f2e6…` (production-mode build, not tip) | `/api/health`; owned by acceptance work — do not kill |
+| Integration tip `integration/post-hetzner-migration` | **`eaea246f`** (auth redirect fix; descendant of `92babb13`) | local tip; **54 ahead of origin** (push still blocked for agent BatchMode) |
+| Integration `:3000` acceptance server | **`eaea246f`** / buildId `QeKhD44oJxSmfOPWWYAhd` / builtAt `2026-12-14T23:10:58Z` (clean `npm run build` + `next start`) | `/api/health` 2026-12-14T23:11Z — **supersedes** contaminated artifact `eNnKgWe3F7mclljcr2A1u` |
 | Last-known `origin/release/production-origin-security` | `5cf86ba1` (local remote-tracking; fetch blocked) | GitHub SSH `Permission denied (publickey)` |
 | Last-known `origin/main` | `fcef9138` | local remote-tracking only |
 
 **Match verdict:** production ≠ integration tip (prod is ancestor; **355** commits behind tip at open).  
-**Post-release framing:** **NO-GO** — treat as *pre-release / current-production stabilization*, not post-deploy QA of a new RC.
+**Post-release framing:** **NO-GO** for *production release* (still `998b8415`). **GO** for *integration `:3000` tip acceptance artifact* after 2026-12-14 clean rebuild (see contamination recovery below).
+
+### Integration `:3000` contamination recovery (2026-12-14T23:06–23:11Z)
+
+| Check | Pre-rebuild (contaminated) | Post-rebuild (clean) |
+|---|---|---|
+| `git HEAD` | `eaea246f22ce238a323861cb83ff170a23fbc292` | same |
+| `.next/celeventic-build-meta.json` `commit` | matched HEAD | matched HEAD |
+| `.next/BUILD_ID` / health `buildId` | `eNnKgWe3F7mclljcr2A1u` | `QeKhD44oJxSmfOPWWYAhd` |
+| `meta.builtAt` | `2026-12-14T22:53:42Z` | `2026-12-14T23:10:58Z` |
+| Compiled middleware tip markers | **Absent** — scan of `.next/**/*.js`: 0× `localRedirectBase`, 0× `https://www.celeventic.com` in `server/src/middleware.js` | **Present** — `middleware.js` contains `/auth/login`, `/dashboard`, `https://www.celeventic.com` |
+| Unauth `/dashboard` (canonical proxy headers) | not verified on stale bundle | `307` → `https://www.celeventic.com/auth/login?callbackUrl=%2Fdashboard` |
+| Unauth `/dashboard` (raw loopback) | — | `307` → `http://localhost:3000/auth/login?callbackUrl=%2Fdashboard` (expected for direct `:3000`) |
+| Build action | — | Stopped `:3000` only; `npm run build` (~252s) under `with-next-build-lock`; memory gate passed without `swapoff` |
+| `:3001` prod | untouched | `prod3001=200` before/after |
 
 **Production mutation this session:** none (read-only inspect of `:3001` / live domain / systemd / worktree).
 

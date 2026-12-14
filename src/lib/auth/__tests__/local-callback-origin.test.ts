@@ -27,6 +27,18 @@ describe("local development auth callback origin", () => {
     );
   });
 
+  it("honors SSH-forwarded localhost:3030 when production-mode base is local :3000", () => {
+    assert.equal(
+      localCallbackBase({
+        baseUrl: "http://localhost:3000",
+        host: "localhost:3030",
+        protocol: "http",
+        nodeEnv: "production",
+      }),
+      "http://localhost:3030"
+    );
+  });
+
   it("does not trust a non-local host header", () => {
     assert.equal(
       localCallbackBase({
@@ -79,6 +91,7 @@ describe("local development auth callback origin", () => {
   });
 
   it("does not trust a non-canonical forwarded host when next origin is loopback", () => {
+    // Spoofed X-Forwarded-Host is ignored; the real local Host wins for lab preview.
     assert.equal(
       localRedirectBase({
         nextOrigin: "https://localhost:3001",
@@ -87,7 +100,7 @@ describe("local development auth callback origin", () => {
         forwardedProto: "https",
         nodeEnv: "production",
       }),
-      "https://localhost:3001"
+      "https://127.0.0.1:3001"
     );
   });
 
@@ -100,7 +113,20 @@ describe("local development auth callback origin", () => {
         forwardedProto: null,
         nodeEnv: "production",
       }),
-      "http://localhost:3000"
+      "http://127.0.0.1:3000"
+    );
+  });
+
+  it("maps production-mode lab preview to SSH-forwarded localhost:3030", () => {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "http://localhost:3000",
+        host: "localhost:3030",
+        forwardedHost: null,
+        forwardedProto: "http",
+        nodeEnv: "production",
+      }),
+      "http://localhost:3030"
     );
   });
 

@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Fixed cookie sheet must not cover the homepage launcher icons. */
+html.cookie-consent-open body {
+  padding-bottom: var(--cookie-consent-pad, 7.5rem);
+}
+
+
 /*
  * Never scan agent worktrees / vendored binaries. Tailwind’s class detector
  * picked up `abi:\0` inside Electron binaries under `.claude/worktrees`, which

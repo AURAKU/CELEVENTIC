@@ -114,3 +114,7 @@ public/uploads/**
 
 # Rendered MemoryBook PDFs for the durable export download. Not source.
 /var/memorybook-exports/
+
+# Founder acceptance credentials must never be committed
+artifacts/acceptance-lab-credentials.txt
+**/acceptance-lab-credentials.txt
