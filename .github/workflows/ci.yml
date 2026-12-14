@@ -10,7 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      DATABASE_URL: "file:./prisma/ci.db"
+      # Schema-relative sqlite path (resolves to prisma/ci.db; not file:./prisma/ci.db).
+      DATABASE_URL: "file:ci.db"
       NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
       NEXTAUTH_URL: "http://localhost:3000"
       NODE_OPTIONS: --max-old-space-size=6144
@@ -27,9 +28,6 @@ jobs:
       - run: npm run lint
       - run: npm run test:gifts
       - run: npm run test:integrity
-        env:
-          # Shared unit tests use prisma/ci.db; isolated ticket suites provision /tmp/*.db per process.
-          DATABASE_URL: "file:./prisma/ci.db"
       - run: npm run test:app-url
       - run: npm run test:admission
       - run: npm run test:accept-sqlite

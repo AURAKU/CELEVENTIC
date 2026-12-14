@@ -1,6 +1,6 @@
 /**
- * Publication bypasses against an isolated copy of the development database.
- * The live preview database is not this process's DATABASE_URL.
+ * Catalogue publication bypass checks on a disposable sqlite database.
+ * Creates its own reviewer user; does not depend on dev.db seed rows.
  */
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
@@ -15,12 +15,14 @@ import { invitationAdminService } from "@/services/admin/invitation-admin.servic
 const stamp = Date.now().toString(36);
 const draftSlug = `bypass-draft-${stamp}`;
 const copiedSlugPrefix = `${draftSlug}-copy`;
+const reviewerEmail = `bypass-reviewer-${stamp}@example.test`;
 
 describe("catalogue publication bypasses", () => {
   after(async () => {
     await prisma.invitationCatalogTemplate.deleteMany({
       where: { slug: { startsWith: draftSlug } },
     });
+    await prisma.user.deleteMany({ where: { email: reviewerEmail } });
     await prisma.$disconnect();
   });
 
@@ -91,8 +93,10 @@ describe("catalogue publication bypasses", () => {
       isActive: false,
     });
     assert.equal(draft.isActive, false);
-    const reviewer = await prisma.user.findFirst({ select: { id: true } });
-    assert.ok(reviewer);
+    const reviewer = await prisma.user.create({
+      data: { name: `Bypass reviewer ${stamp}`, email: reviewerEmail },
+      select: { id: true },
+    });
     const copy = await invitationAdminService.duplicateCatalogTemplate(draft.id, reviewer.id);
     assert.equal(copy.isActive, false);
     assert.equal(copy.slug.startsWith(copiedSlugPrefix), true);
