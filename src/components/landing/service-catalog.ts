@@ -103,7 +103,7 @@ export const HOME_PRIMARY_IDS = [
   "celeyou",
   "celepay",
   "marketplace",
-  "memory",
+  "celepocket",
 ] as const;
 
 /**
@@ -114,7 +114,7 @@ export const HOME_MORE_IDS = [
   "celebusiness",
   "guide",
   "celeme",
-  "celepocket",
+  "memory",
   "celerewards",
 ] as const;
 
