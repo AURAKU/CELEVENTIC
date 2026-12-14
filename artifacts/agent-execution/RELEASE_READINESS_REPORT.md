@@ -3,8 +3,9 @@
 **Status: STOPPED AT PRODUCTION APPROVAL GATE — NOT DEPLOYED**  
 **Final recommendation: NO-GO** (await founder push of CI fix + general CI green + deploy approval)
 
-Updated: 2026-12-14T13:17Z  
-Production remains untouched.
+Updated: 2026-12-14T15:12Z  
+Production remains untouched.  
+Re-verified this pass: accept-sqlite **12/12** on `5cf86ba1`; live `users.celeYouPrimaryCardId` present; live DB mtime/size unchanged; Release security CI **success** / general CI **failure** still on published `52b9f8e6`; BatchMode push of `5cf86ba1` denied once more (no spam).
 
 ---
 
