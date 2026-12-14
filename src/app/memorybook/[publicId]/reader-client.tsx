@@ -101,7 +101,7 @@ export function ReaderClient({ publicId }: { publicId: string }) {
   }
   return (
     <div className="h-full">
-      <MemorybookReader doc={doc} publicId={publicId} playback />
+      <MemorybookReader doc={doc} publicId={publicId} playback accessPassword={attempt || undefined} />
     </div>
   );
 }

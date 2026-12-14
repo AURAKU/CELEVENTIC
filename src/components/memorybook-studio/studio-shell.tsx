@@ -6,6 +6,7 @@ import { FittedBook } from "@/components/memorybook-reader/page-surface";
 import { MemorybookReader } from "@/components/memorybook-reader/memorybook-reader";
 import { useMemorybookCopy } from "@/components/memorybook-reader/use-memorybook-copy";
 import { Inspector } from "@/components/memorybook-studio/inspector";
+import { StudioExportBar } from "@/components/memorybook-studio/studio-export-bar";
 import { ThumbnailRail } from "@/components/memorybook-studio/thumbnail-rail";
 import { useMemorybookEditor } from "@/components/memorybook-studio/use-editor";
 import { AudioProvider } from "@/components/memorybook-reader/audio-session";
@@ -146,6 +147,11 @@ export function StudioShell({ bookId, eventId }: { bookId: string; eventId: stri
             </p>
           ) : null}
         </div>
+        <StudioExportBar
+          publicId={doc.publicId}
+          draft={doc.id.startsWith("draft-") || doc.publicId.startsWith("draft-")}
+          password={password}
+        />
         {editor.contributions.length ? (
           <section className="max-h-36 space-y-2 overflow-auto border-b border-slate-200 bg-[#f7f4ef] px-3 py-2" aria-label={copy("studio.tributes")}>
             <h2 className="text-xs uppercase tracking-[0.14em] text-slate-500">{copy("studio.tributes")}</h2>
