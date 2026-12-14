@@ -8,6 +8,9 @@ import { verifyEventAccess } from "@/lib/event-access";
 /** Prefer Guest Entry Pass offline packs. This legacy route stays until clients stop calling it. */
 const LEGACY_OFFLINE_HEADERS = {
   Deprecation: "true",
+  /** Soft retirement signal. Prefer `/api/admission/offline` before a hard 410. */
+  Sunset: "Sat, 14 Mar 2026 00:00:00 GMT",
+  Link: '</api/admission/offline>; rel="successor-version"',
   "X-Celeventic-Prefer": "guest-entry-pass",
 } as const;
 

@@ -21,6 +21,7 @@ export class OfflineQrService {
   }
 
   async syncEventData(eventId: string) {
+    const OFFLINE_SYNC_CAP = 5000;
     const guests = await prisma.guest.findMany({
       where: { eventId },
       select: {
@@ -35,7 +36,7 @@ export class OfflineQrService {
         },
       },
       // Hard safety cap. Offline packages are per-event; extreme lists stay bounded.
-      take: 5000,
+      take: OFFLINE_SYNC_CAP,
       orderBy: { createdAt: "asc" },
     });
 
@@ -63,7 +64,7 @@ export class OfflineQrService {
     const ticketQrs = await prisma.qrCode.findMany({
       where: { eventId, type: QR_TYPES.TICKET, isRevoked: false },
       include: { ticket: { select: { id: true, name: true, status: true } } },
-      take: 5000,
+      take: OFFLINE_SYNC_CAP,
       orderBy: { createdAt: "asc" },
     });
 
@@ -82,6 +83,8 @@ export class OfflineQrService {
       tokenScheme: "sha256" as const,
       guests: guestRows,
       tickets,
+      /** True when either list hit the hard safety cap and may be incomplete. */
+      truncated: guests.length >= OFFLINE_SYNC_CAP || ticketQrs.length >= OFFLINE_SYNC_CAP,
       checksum: generateToken(16),
     };
   }
