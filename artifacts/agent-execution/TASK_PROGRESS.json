@@ -1,6 +1,6 @@
 {
   "manifest": "agent-execution",
-  "updatedAt": "2026-12-14T11:37:38Z",
+  "updatedAt": "2026-12-14T11:43:30Z",
   "workspace": "/home/celeadmin/apps/celeventic-integration",
   "repository": {
     "branch": "integration/post-hetzner-migration",
@@ -151,13 +151,12 @@
     "result": "17 migrations applied on disposable copy; critical row counts unchanged; MemoryBook still absent"
   },
   "latestReport": {
-    "at": "2026-12-14T11:35:00Z",
-    "newWorkSincePreviousReport": "Transition to first security release prep. CI #122 green at 7eca5527. Isolated DB rehearsal on production copy. Cherry-picked login limiter onto release/production-origin-security as a1e51151. Wrote RELEASE_READINESS_REPORT.md. Stopped at approval gate.",
+    "at": "2026-12-14T11:43:30Z",
+    "newWorkSincePreviousReport": "Retried RC push (publickey). Confirmed GitHub remote at a1e51151 via REST; e9af3102 absent; release-security-ci.yml not on remote; zero Actions runs on release branch. Added GITHUB_RELEASE_VERIFICATION.md. Skipped duplicate HTTP smoke and limiter tests.",
     "filesCreatedOrModified": [
+      "artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md",
       "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
-      "artifacts/agent-execution/FIRST_SECURITY_RELEASE.md",
-      "artifacts/agent-execution/TASK_PROGRESS.json",
-      "artifacts/agent-execution/db-rehearsal-20261214T112659Z/"
+      "artifacts/agent-execution/TASK_PROGRESS.json"
     ],
     "testsExecuted": [
       "npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts (8 pass on integration and RC)"
@@ -168,13 +167,16 @@
     "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
     "recommendation": "NO-GO until Redis on live unit, RC published, and founder deploy approval",
     "push": {
-      "command": "git push origin HEAD (from celeventic-security-origin worktree)",
-      "result": "failed_once_publickey",
-      "sha": "a1e5115191c540f8664ecda2897480accd060e43"
+      "command": "GIT_SSH_COMMAND='ssh -o BatchMode=yes' git push -u origin release/production-origin-security (celeventic-security-origin)",
+      "result": "failed_publickey",
+      "localTip": "e9af3102703a93b3aebf197f913b31ad49ff5bec",
+      "githubApiBranchTip": "a1e5115191c540f8664ecda2897480accd060e43",
+      "githubVerification": "artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md"
     },
     "blockers": [
       "REDIS_URL not configured on celeventic.service",
-      "RC a1e51151 not on GitHub from this host (SSH publickey)",
+      "RC tip e9af3102 not on GitHub (2 commits unpushed; SSH BatchMode publickey)",
+      "release-security-ci.yml not on remote; zero Actions runs on release branch",
       "Isolated RC browser/startup deferred by swap memory gate",
       "Founder deploy approval required"
     ],

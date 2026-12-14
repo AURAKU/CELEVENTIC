@@ -3,7 +3,7 @@
 **Status: STOPPED AT PRODUCTION APPROVAL GATE — NOT DEPLOYED**  
 **Final recommendation: NO-GO** (clearable blockers below)
 
-Prepared / updated: 2026-12-14T11:40Z  
+Prepared / updated: 2026-12-14T11:43Z  
 Verified CI baseline (integration only): `7eca5527c14eebdc33fb60edcb11218f442ed14c` (CI #122 — **not** a substitute for release CI)  
 Live production commit: `998b84157e110792693b12e3f72f402127d695ec`  
 **App security content commit:** `a1e5115191c540f8664ecda2897480accd060e43`  
@@ -28,7 +28,7 @@ Range `998b8415..e9af3102`:
 4. `15223881` — CI triggers on `release/production-origin-security` + `workflow_dispatch` + `release-security-ci.yml`  
 5. `e9af3102` — typecheck-safe NODE_ENV restore in origin-pin tests  
 
-**Publish status:** Last successful local tracking had `origin/release/production-origin-security` = `a1e51151` (0/0). Re-fetch / push of `e9af3102` failed once (`Permission denied (publickey)`). **GitHub Actions has not run on the release tip from this host.** Founder must unlock agent SSH (passphrase kept) or push `e9af3102` manually, then confirm Release security CI green.
+**Publish status:** Unauthenticated GitHub API (2026-12-14T11:43Z) confirms remote `release/production-origin-security` = **`a1e51151`**; local RC worktree = **`e9af3102`** (ahead 2). `release-security-ci.yml` returns **404** on that ref; only `.github/workflows/ci.yml` is registered; Actions `total_count` **0** for this branch. Push from RC worktree retried: `Permission denied (publickey)` (BatchMode). `gh` not installed on host. Independent verification steps: `artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md`. **Release security CI has not run** until `e9af3102` is pushed.
 
 **Explicit non-goals:** no full `integration/post-hetzner-migration` deploy; **no** live DB migration for this slice; no live tickets / CelePay / CeleWallet / CelePalm.
 
