@@ -175,7 +175,7 @@ describe("cancelled sandbox settlement", { concurrency: 1 }, () => {
       select: { status: true, quantity: true },
     });
     assert.equal(cancelledOrder.status, "CANCELLED");
-    assert.equal(cancelledOrder.status === "PAID", false);
+    assert.notEqual(String(cancelledOrder.status), "PAID");
     const payment = await db.payment.findUniqueOrThrow({
       where: { reference: started.reference },
       select: { status: true },

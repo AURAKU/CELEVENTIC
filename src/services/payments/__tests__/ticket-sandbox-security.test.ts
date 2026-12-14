@@ -184,14 +184,7 @@ describe("sandbox checkout security", { concurrency: 1 }, () => {
       assert.equal(response.status, 403);
       assert.match(body.error, /not enabled/);
 
-      const methods = await GET(
-        new Request("http://127.0.0.1/api/payments/methods?sandbox=1&CELEVENTIC_PAYMENT_ENV=sandbox", {
-          headers: {
-            "x-celeventic-payment-env": "sandbox",
-            cookie: "CELEVENTIC_PAYMENT_ENV=sandbox",
-          },
-        })
-      );
+      const methods = await GET();
       const methodsBody = await methods.json();
       assert.equal(methodsBody.data.sandboxTicketCheckout, false);
 
@@ -222,14 +215,14 @@ describe("sandbox checkout security", { concurrency: 1 }, () => {
       const body = await response.json();
       assert.equal(response.status, 403);
       assert.match(body.error, /production database/);
-      const methods = await GET(new Request("http://127.0.0.1/api/payments/methods"));
+      const methods = await GET();
       const methodsBody = await methods.json();
       assert.equal(methodsBody.data.sandboxTicketCheckout, false);
     });
 
     assert.equal(process.env.DATABASE_URL?.includes("/tmp/ticket-sandbox-security.db"), true);
     assert.equal(await client.payment.count(), paymentsBefore);
-    const enabled = await GET(new Request("http://127.0.0.1/api/payments/methods"));
+    const enabled = await GET();
     const enabledBody = await enabled.json();
     assert.equal(enabledBody.data.sandboxTicketCheckout, true);
   });

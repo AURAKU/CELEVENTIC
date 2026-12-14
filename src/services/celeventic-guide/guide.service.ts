@@ -123,7 +123,10 @@ function listCatalogPublicGuides(opts?: {
   const preferred = opts?.role ?? roleFromUserRole(opts?.viewerRole ?? null);
 
   if (opts?.q?.trim()) {
-    const hits = searchGuides(opts.q, { role: preferred, catalog: rows });
+    const hits = searchGuides(opts.q, {
+      role: (preferred as GuideRole | null | undefined) ?? null,
+      catalog: rows,
+    });
     const bySlug = new Map(rows.map((r) => [r.slug, r]));
     return hits.map((h) => bySlug.get(h.slug)).filter(Boolean).map((g) => publicCardFromCatalog(g!));
   }

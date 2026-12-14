@@ -153,11 +153,19 @@ export default function StudioPage() {
 
   const previewEvent = useMemo(() => {
     if (!order) {
-      return {
-        title: "Your Event",
+      return studioOrderPreviewEvent({
         hostName: "Host",
-        startDate: "TBD",
-      };
+        eventTitle: "Your Event",
+        eventDate: null,
+        eventTime: null,
+        story: null,
+        venueName: null,
+        landmark: null,
+        mapsLink: null,
+        contactPhone: null,
+        dressCode: null,
+        deceasedName: null,
+      });
     }
     return studioOrderPreviewEvent({
       eventTitle: (order.eventTitle as string | null) ?? null,
