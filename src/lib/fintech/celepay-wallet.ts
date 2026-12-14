@@ -125,14 +125,14 @@ export const CELEPAY_COPY = {
     zh: "{product} 钱包",
   },
   dashboardIntro: {
-    en: "{product} is the financial product. This page is its wallet: balances and transfers use the existing ledger. Live collections stay closed until regulatory clearance. This screen does not invent a balance.",
-    fr: "{product} est le produit financier. Cette page est son portefeuille : les soldes et les virements utilisent le grand livre existant. Les encaissements réels restent fermés jusqu'à l'autorisation réglementaire. Cet écran n'invente aucun solde.",
-    zh: "{product} 是金融产品。本页是它的钱包：余额与转账使用现有分类账。在获得监管许可之前，真实收款保持关闭。此页面不会编造余额。",
+    en: "{product} keeps your Celeventic balance and member transfers in one place. External deposits, withdrawals, and live collections stay locked until Celeventic turns them on for your account.",
+    fr: "{product} regroupe votre solde Celeventic et les virements entre membres. Les dépôts externes, les retraits et les encaissements réels restent verrouillés jusqu'à ce que Celeventic les active pour votre compte.",
+    zh: "{product} 将您的 Celeventic 余额与成员转账集中在一处。在 Celeventic 为您的账户开通之前，外部充值、提现与真实收款保持锁定。",
   },
   sandboxQrStatus: {
-    en: "Sandbox payment QR: {state}",
-    fr: "QR de paiement bac à sable : {state}",
-    zh: "沙盒收款码：{state}",
+    en: "Payment QR: {state}",
+    fr: "QR de paiement : {state}",
+    zh: "收款码：{state}",
   },
   liveCollectionsStatus: {
     en: "Live {product} collections: {state}",
@@ -150,9 +150,9 @@ export const CELEPAY_COPY = {
     zh: "已开启（仅限命名空间二维码）",
   },
   failClosed: {
-    en: "fail-closed",
-    fr: "fermé par défaut",
-    zh: "故障关闭",
+    en: "locked",
+    fr: "verrouillé",
+    zh: "已锁定",
   },
   liveUnexpected: {
     en: "on — investigate",
@@ -160,9 +160,9 @@ export const CELEPAY_COPY = {
     zh: "已开启 — 需核查",
   },
   phaseNote: {
-    en: "Phase 10.3 collections stay gated. This page does not move real money.",
-    fr: "Les encaissements de la phase 10.3 restent sous contrôle. Cette page ne déplace pas d'argent réel.",
-    zh: "第 10.3 阶段收款保持受限。本页不会划转真实资金。",
+    en: "Deposits, withdrawals, and live collections stay locked on this account.",
+    fr: "Les dépôts, retraits et encaissements réels restent verrouillés sur ce compte.",
+    zh: "此账户的充值、提现与真实收款保持锁定。",
   },
   openScan: {
     en: "Open Scan",
@@ -200,14 +200,14 @@ export const CELEPAY_COPY = {
     zh: "连接 {product} 钱包分类账时出现网络错误。",
   },
   payoutsGated: {
-    en: "External bank and Mobile Money payouts stay off while the {product} wallet runs in sandbox.",
-    fr: "Les virements vers une banque ou le Mobile Money restent désactivés tant que le portefeuille {product} est en bac à sable.",
-    zh: "在 {product} 钱包处于沙盒时，外部银行与移动支付出款保持关闭。",
+    en: "External bank and Mobile Money payouts stay locked until {product} withdrawals are enabled for your account.",
+    fr: "Les virements vers une banque ou le Mobile Money restent verrouillés jusqu'à l'activation des retraits {product} pour votre compte.",
+    zh: "在您的账户开通 {product} 提现之前，外部银行与移动支付出款保持锁定。",
   },
   internalTransfers: {
-    en: "Sandbox transfers inside the {product} wallet, posted as one double-entry journal with a receipt.",
-    fr: "Virements bac à sable dans le portefeuille {product}, inscrits en une écriture en partie double avec reçu.",
-    zh: "{product} 钱包内的沙盒转账，以一笔复式分录入账并出具收据。",
+    en: "Member transfers inside {product}, recorded as one double-entry journal with a receipt.",
+    fr: "Virements entre membres dans {product}, inscrits en une écriture en partie double avec reçu.",
+    zh: "{product} 内的成员转账，以一笔复式分录入账并出具收据。",
   },
   emptyTransfers: {
     en: "No {product} wallet transfers yet",
@@ -225,9 +225,9 @@ export const CELEPAY_COPY = {
     zh: "{product} 钱包平台费",
   },
   receiveTitle: {
-    en: "Receive {product} wallet funds (sandbox)",
-    fr: "Recevoir des fonds du portefeuille {product} (bac à sable)",
-    zh: "接收 {product} 钱包资金（沙盒）",
+    en: "Receive {product} wallet funds",
+    fr: "Recevoir des fonds du portefeuille {product}",
+    zh: "接收 {product} 钱包资金",
   },
   receiptDescription: {
     en: "Generated from the existing {product} wallet ledger. This screen does not create a second balance.",

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
-import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { CelePayDraftsPanel } from "@/components/celepay/celepay-drafts-panel";
 import { CeleWalletClient } from "@/components/celewallet/celewallet-client";
 import {
@@ -37,8 +36,6 @@ export default async function CelePayPage({
 
   const { locale } = await getSafeServerI18nState();
   const product = CELEPAY_PRODUCT_NAME;
-  const sandboxQr = isEcosystemFeatureEnabled("sandboxPaymentQr");
-  const livePay = isEcosystemFeatureEnabled("liveMerchantCollections");
   const { page: requestedPage } = await searchParams;
   const listed = await listCelePayIntents(session.user.id, createPrismaCelePayIntentRepository(), {
     page: requestedPage,
@@ -65,20 +62,7 @@ export default async function CelePayPage({
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {celepayCopy("dashboardIntro", locale, { product })}
         </p>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
-          <li>
-            {celepayCopy("sandboxQrStatus", locale, {
-              state: sandboxQr ? celepayCopy("sandboxQrOn", locale) : celepayCopy("flagOff", locale),
-            })}
-          </li>
-          <li>
-            {celepayCopy("liveCollectionsStatus", locale, {
-              product,
-              state: livePay ? celepayCopy("liveUnexpected", locale) : celepayCopy("failClosed", locale),
-            })}
-          </li>
-          <li>{celepayCopy("phaseNote", locale)}</li>
-        </ul>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{celepayCopy("phaseNote", locale)}</p>
         <div className="pt-3">
           <Link
             href="/dashboard/scan"

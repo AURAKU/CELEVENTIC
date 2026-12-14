@@ -396,7 +396,7 @@ export function CeleWalletClient({
         setBannerMessage("Added GHS 50.00 SANDBOX test funds to Available balance (no real money).");
         await Promise.all([loadSummary(), loadTransactions(null)]);
       } else {
-        setSummaryError(data?.error || "Sandbox funding failed.");
+        setSummaryError(data?.error || "Test funding failed.");
       }
     } finally {
       setFundingSandbox(false);
@@ -537,7 +537,7 @@ export function CeleWalletClient({
                   : formatMinor(summary.buckets.availableMinor, summary.currency, hideBalances)}
             </p>
             <p className="mt-1 text-xs text-slate-300">
-              {serviceUnavailable ? "No balance displayed while offline" : "Available sandbox balance"}
+              {serviceUnavailable ? "No balance displayed while offline" : "Available balance"}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -626,7 +626,7 @@ export function CeleWalletClient({
               className="bg-amber-400/20 text-amber-100 border-amber-300/30 hover:bg-amber-400/30 dark:bg-amber-400/20 dark:text-amber-100"
             >
               <Wallet className="h-4 w-4" aria-hidden="true" />
-              +GHS 50 Sandbox
+              +GHS 50 test funds
             </EcosystemTouchButton>
           )}
 
@@ -754,7 +754,7 @@ export function CeleWalletClient({
               {transactions.length === 0 ? (
                 <EcosystemEmptyState
                   title={celepayCopy("emptyTransfers", locale, { product })}
-                  description="Add sandbox test funds or send an internal transfer to another Celeventic member."
+                  description="Send an internal transfer to another Celeventic member when transfers are available on your account."
                 />
               ) : (
                 transactions.slice(0, 5).map((tx) => (
@@ -850,7 +850,7 @@ export function CeleWalletClient({
               >
                 <option value="">All Types</option>
                 <option value="INTERNAL_TRANSFER">Internal Transfer</option>
-                <option value="SANDBOX_TOPUP">Sandbox Credit</option>
+                <option value="SANDBOX_TOPUP">Test credit</option>
               </select>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -879,7 +879,7 @@ export function CeleWalletClient({
           ) : transactions.length === 0 ? (
             <EcosystemEmptyState
               title="No matching transactions"
-              description="Try clearing filters or send a sandbox transfer."
+              description="Try clearing filters or send a member transfer."
             />
           ) : (
             <div className="space-y-2">
@@ -1021,7 +1021,7 @@ export function CeleWalletClient({
       <EcosystemBottomSheet
         open={sendOpen}
         onClose={() => setSendOpen(false)}
-        title="Send Money (Sandbox · Zero Fee)"
+        title="Send Money"
         description="Verify recipient identity, inspect full cost disclosure, and authorize with Payment PIN."
       >
         <form onSubmit={(e) => void handleExecuteTransfer(e)} className="space-y-4">
@@ -1118,7 +1118,7 @@ export function CeleWalletClient({
               <span className="font-semibold text-emerald-700 dark:text-emerald-400">GHS 0.00</span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold dark:border-slate-800">
-              <span>Total Debit (Sandbox)</span>
+              <span>Total debit</span>
               <span>{formatMinor(amountMinor, "GHS")}</span>
             </div>
           </div>
@@ -1254,7 +1254,7 @@ export function CeleWalletClient({
               </div>
               <div className="flex justify-between py-2">
                 <dt className="text-slate-500">Counterparty</dt>
-                <dd className="font-medium">{activeReceipt.recipientDisplayName || "Sandbox Treasury"}</dd>
+                <dd className="font-medium">{activeReceipt.recipientDisplayName || "Celeventic"}</dd>
               </div>
               <div className="flex justify-between py-2">
                 <dt className="text-slate-500">Journal Entry ID</dt>

@@ -7,7 +7,7 @@
  * - Mobile (375x812 & 320x568) and Desktop (1280x800) layout integrity (zero horizontal overflow)
  * - Touch target sizing (>= 44px on primary controls)
  * - Core Web Vitals / DOMContentLoaded & FCP/LCP timings
- * - Full interactive sandbox flow: set PIN -> +GHS 50 Sandbox -> resolve recipient -> Send Money -> Authoritative Receipt
+ * - Full interactive sandbox flow: set PIN -> +GHS 50 test funds -> resolve recipient -> Send Money -> Authoritative Receipt
  * - Admin Financial Command Centre (/admin/celewallet) rendering & 100% balanced ledger telemetry
  * - Saves screenshots to docs/acceptance-evidence/phase10_2/
  */
@@ -186,7 +186,7 @@ async function main() {
     }
 
     // Add GHS 50 sandbox top-up (idempotent — skip wait if already funded)
-    const topUpBtn = page.getByRole("button", { name: /\+GHS 50 Sandbox/i });
+    const topUpBtn = page.getByRole("button", { name: /\+GHS 50 test funds/i });
     if (await topUpBtn.isVisible().catch(() => false)) {
       const topUpRespPromise = page.waitForResponse(
         (r) => r.url().includes("/api/v2/celewallet/summary") && r.request().method() === "POST",
