@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, QrCode, ShieldAlert } from "lucide-react";
+import { CheckCircle2, QrCode, RotateCcw, ShieldAlert } from "lucide-react";
 import { QrCameraScanner } from "@/components/qr/qr-camera-scanner";
 import { canUseCamera } from "@/lib/qr/device-utils";
 import {
   parseScanResolveResponse,
   type ScanClientResult,
 } from "@/lib/scan/parse-scan-resolve-response";
+
+const CAMERA_SECURE_NOTE =
+  "The camera needs a secure connection. Paste a Celeventic link below.";
 
 export function UniversalScannerClient() {
   const router = useRouter();
@@ -18,12 +21,26 @@ export function UniversalScannerClient() {
   const [busy, setBusy] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraNote, setCameraNote] = useState<string | null>(null);
+  const [scannerKey, setScannerKey] = useState(0);
   const lastOpened = useRef<string | null>(null);
 
   useEffect(() => {
     if (canUseCamera()) setCameraOn(true);
-    else setCameraNote("The camera needs a secure connection. Paste a Celeventic link below.");
+    else setCameraNote(CAMERA_SECURE_NOTE);
   }, []);
+
+  function retryCamera() {
+    setCameraNote(null);
+    if (!canUseCamera()) {
+      setCameraOn(false);
+      setCameraNote(CAMERA_SECURE_NOTE);
+      return;
+    }
+    // Remount the scanner so startCamera re-runs without a full page reload.
+    setCameraOn(false);
+    setScannerKey((key) => key + 1);
+    queuePromise.resolve().then(() => setCameraOn(true));
+  }
 
   async function resolve(raw: string) {
     const value = raw.trim();
@@ -74,6 +91,7 @@ export function UniversalScannerClient() {
 
         {cameraOn ? (
           <QrCameraScanner
+            key={scannerKey}
             active
             showScreenScanToggle={false}
             viewfinderId="dashboard-scan-viewfinder"
@@ -82,9 +100,18 @@ export function UniversalScannerClient() {
           />
         ) : null}
         {cameraNote ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300" role="status">
-            {cameraNote}
-          </p>
+          <div className="flex flex-wrap items-center gap-3" role="status">
+            <p className="min-w-0 flex-1 text-sm text-slate-600 dark:text-slate-300">{cameraNote}</p>
+            <button
+              type="button"
+              data-scan-camera-retry
+              onClick={retryCamera}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]/40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-900"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
+          </div>
         ) : null}
 
         <form
