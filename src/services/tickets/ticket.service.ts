@@ -5,7 +5,7 @@ import { decimalToMinorUnits, minorToDecimalString } from "@/lib/gifts/money";
 import {
   applyPromoDiscountMinor,
   incrementPromoUse,
-  listTicketPromos,
+  ensureTicketPromosImported,
   validateTicketPromo,
 } from "@/lib/tickets/promo-storage";
 import {
@@ -565,7 +565,7 @@ export class TicketService {
         where: { id: input.ticketId },
         select: { eventId: true },
       });
-      if (ticketMeta) await listTicketPromos(ticketMeta.eventId);
+      if (ticketMeta) await ensureTicketPromosImported(ticketMeta.eventId);
     }
     return prisma.$transaction(async (tx) => {
       const ticket = await tx.ticket.findUnique({
