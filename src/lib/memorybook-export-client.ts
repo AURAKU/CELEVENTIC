@@ -18,12 +18,29 @@ export type MemoryBookPdfResult =
   | { ok: true; blob: Blob; filename: string; jobId: string; profile: MemoryBookExportProfile }
   | { ok: false; message: string; code?: string };
 
+type ExportApiErrorBody = {
+  error?: unknown;
+  message?: unknown;
+  failure?: unknown;
+};
+
 function accessHeaders(access?: MemoryBookExportAccess): Record<string, string> {
   const headers: Record<string, string> = {};
   if (access?.password?.trim()) headers["x-memorybook-password"] = access.password.trim();
   if (access?.familyCode?.trim()) headers["x-memorybook-family-code"] = access.familyCode.trim();
   if (access?.admissionCredential?.trim()) headers["x-memorybook-admission"] = access.admissionCredential.trim();
   return headers;
+}
+
+/** Prefer the API's human message (or job failure) over a generic studio/reader fallback. */
+function failureFromPayload(
+  payload: ExportApiErrorBody | null,
+  fallback: string
+): { message: string; code?: string } {
+  const code = typeof payload?.error === "string" ? payload.error : undefined;
+  const fromMessage = typeof payload?.message === "string" ? payload.message.trim() : "";
+  const fromFailure = typeof payload?.failure === "string" ? payload.failure.trim() : "";
+  return { message: fromMessage || fromFailure || fallback, code };
 }
 
 /**
@@ -63,16 +80,17 @@ export async function downloadMemoryBookPdf(input: {
   }
 
   const payload = (await created.json().catch(() => null)) as
-    | { id?: unknown; downloadToken?: unknown; status?: unknown; error?: unknown; message?: unknown }
+    | (ExportApiErrorBody & { id?: unknown; downloadToken?: unknown; status?: unknown })
     | null;
   if (!created.ok || !payload || typeof payload.id !== "string" || typeof payload.downloadToken !== "string") {
-    const code = typeof payload?.error === "string" ? payload.error : undefined;
-    const message =
-      typeof payload?.message === "string"
-        ? payload.message
-        : created.status === 409
-          ? "Publish a MemoryBook revision before exporting."
-          : "PDF export failed.";
+    const { message, code } = failureFromPayload(
+      payload,
+      created.status === 409
+        ? "Publish a MemoryBook revision before exporting."
+        : created.status === 404
+          ? "MemoryBook was not found."
+          : "PDF export failed."
+    );
     return { ok: false, message, code };
   }
 
@@ -90,7 +108,16 @@ export async function downloadMemoryBookPdf(input: {
   }
 
   if (!file.ok) {
-    return { ok: false, message: "The PDF could not be downloaded.", code: String(file.status) };
+    const downloadError = (await file.json().catch(() => null)) as ExportApiErrorBody | null;
+    const { message, code } = failureFromPayload(
+      downloadError,
+      file.status === 401
+        ? "Download token is missing or invalid."
+        : file.status === 409
+          ? "This export is not ready to download."
+          : "The PDF could not be downloaded."
+    );
+    return { ok: false, message, code: code ?? String(file.status) };
   }
 
   const blob = await file.blob();
