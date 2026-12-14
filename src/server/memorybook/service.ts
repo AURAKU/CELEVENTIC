@@ -131,6 +131,19 @@ function exportMirrorMode(policy: ReturnType<typeof readAccessPolicy>): "PUBLIC"
   return "FAMILY";
 }
 
+/** Carry the publication password verifier onto the export mirror (same scrypt encoding). */
+function exportMirrorAccess(policy: ReturnType<typeof readAccessPolicy>): {
+  mode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION";
+  secretHash?: string;
+} {
+  const mode = exportMirrorMode(policy);
+  const secretHash =
+    typeof policy.passwordHash === "string" && policy.passwordHash.startsWith("scrypt$")
+      ? policy.passwordHash
+      : undefined;
+  return secretHash ? { mode, secretHash } : { mode };
+}
+
 function registerExportMirror(input: {
   bookId: string;
   eventId: string;
@@ -138,7 +151,7 @@ function registerExportMirror(input: {
   organizerId: string;
   revisionId: string;
   snapshot: MemoryBookPublishedSnapshot;
-  accessMode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION";
+  access: { mode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION"; secretHash?: string };
 }) {
   const pdf = snapshotFromPublishedDocument(input.snapshot, { revisionId: input.revisionId });
   memoryBookExports.publish(
@@ -150,7 +163,7 @@ function registerExportMirror(input: {
       title: input.snapshot.document.title,
       publicId: input.snapshot.publicId,
       publishedRevisionId: input.revisionId,
-      accessPolicyJson: { mode: input.accessMode },
+      accessPolicyJson: input.access,
       format: input.snapshot.document.format,
       widthMm: input.snapshot.document.widthMm,
       heightMm: input.snapshot.document.heightMm,
@@ -626,7 +639,7 @@ export const memoryBookService = {
         data: { accessPolicyJson: jsonValue(policy) },
       });
       if (memoryBookExports.getPublished(publicId)) {
-        memoryBookExports.updateAccess(publicId, { mode: exportMirrorMode(policy) });
+        memoryBookExports.updateAccess(publicId, exportMirrorAccess(policy));
       }
       return draftView(await loadBook(publicId));
     }
@@ -734,7 +747,7 @@ export const memoryBookService = {
         organizerId: event.organizerId,
         revisionId: revision.id,
         snapshot,
-        accessMode: exportMirrorMode(readAccessPolicy(current.accessPolicyJson)),
+        access: exportMirrorAccess(readAccessPolicy(current.accessPolicyJson)),
       });
     });
     return memoryBookService.getForViewer(publicId, viewer, { view: "published" });
@@ -811,7 +824,7 @@ export const memoryBookService = {
         organizerId: event.organizerId,
         revisionId: revision.id,
         snapshot,
-        accessMode: exportMirrorMode(readAccessPolicy(book.accessPolicyJson)),
+        access: exportMirrorAccess(readAccessPolicy(book.accessPolicyJson)),
       });
     } catch (error) {
       if (error instanceof MemoryBookExportError && error.code === "NOT_FUNERAL") return false;
