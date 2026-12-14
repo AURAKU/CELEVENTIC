@@ -258,12 +258,22 @@
     animation: scan-glow 10s ease-in-out infinite reverse;
   }
 
+  .celepay-rise {
+    animation: scan-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .celepay-rise-delay {
+    animation: scan-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .scan-rise,
     .scan-rise-delay,
     .scan-rise-late,
     .scan-glow,
-    .scan-glow-slow {
+    .scan-glow-slow,
+    .celepay-rise,
+    .celepay-rise-delay {
       animation: none;
     }
   }

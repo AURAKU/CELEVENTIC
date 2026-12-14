@@ -122,8 +122,14 @@ export function Features() {
   }
 
   return (
-    <section id="services" className="scroll-mt-24 bg-[#f4f0e8] pb-8 pt-5 sm:pt-7">
+    <section id="services" className="scroll-mt-24 bg-mesh pb-8 pt-5 sm:pt-7">
       <div className="mx-auto max-w-3xl px-4 sm:max-w-5xl sm:px-6">
+        <div className="mb-4 text-center sm:mb-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0f172a] sm:text-4xl">
+            {t("landing.svc_title")}
+          </h1>
+        </div>
         <label className="block">
           <span className="sr-only">{t("landing.home_search_label")}</span>
           <input
@@ -131,7 +137,7 @@ export function Features() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("landing.home_search_placeholder")}
-            className="h-12 w-full rounded-full border border-[#e4d5bf] bg-white px-5 text-base text-[#1c1612] shadow-[0_8px_24px_rgba(48,32,12,0.06)] outline-none placeholder:text-[#8a7b6a] focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
+            className="h-12 w-full rounded-full border border-[#d7e6e4] bg-white/90 px-5 text-base text-[#1c1612] shadow-[0_8px_24px_rgba(11,138,131,0.08)] outline-none placeholder:text-[#6b7c79] focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
           />
         </label>
 
@@ -150,8 +156,7 @@ export function Features() {
           </div>
         ) : null}
 
-        <h2 className="sr-only">{t("landing.svc_title")}</h2>
-        <ul className="mt-5 grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-8">
+        <ul className="mt-5 grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-8" aria-label={t("landing.svc_title")}>
           {shownPrimary.map((item) => (
             <li key={item.id} id={`service-${item.id}`}>
               <AppTile item={item} signedIn={signedIn} t={t} onOpen={remember} />
