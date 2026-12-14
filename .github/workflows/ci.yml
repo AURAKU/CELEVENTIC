@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npx prisma validate
       - run: npx prisma generate
+      - name: Provision disposable prisma/ci.db
+        run: npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db'); console.log(c.databaseUrl);"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:gifts
