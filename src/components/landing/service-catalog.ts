@@ -67,7 +67,7 @@ export const SERVICE_GROUPS: ReadonlyArray<{ id: ServiceGroup; titleKey: string 
 export const LANDING_DIRECTORY: LandingService[] = [
   { id: "invitations", group: "events", nameKey: "landing.pill_invitations", availability: "public", exploreHref: "/invitations", appHref: "/dashboard/invitations", intent: "host", icon: Mail },
   { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "public", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: Sparkle },
-  { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "public", exploreHref: "/tickets/guest", appHref: "/dashboard/tickets", intent: "host", icon: Ticket },
+  { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "account", appHref: "/dashboard/ticketing/studio", intent: "host", icon: Ticket },
   { id: "invitation-templates", group: "events", nameKey: "landing.eco_invitation_templates", availability: "public", exploreHref: "/invitations/catalogue", appHref: "/invitations/catalogue", intent: "host", icon: LayoutTemplate, home: false },
   { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users, home: false },
   { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair, home: false },
@@ -122,7 +122,7 @@ export const HOME_MORE_IDS = [
 export const APP_LAUNCHER_IDS = [...HOME_PRIMARY_IDS, ...HOME_MORE_IDS] as const;
 
 /** Services a guest can open without creating an account. */
-export const PUBLIC_SHORTCUTS = ["invitations", "tickets", "marketplace", "celeyou"] as const;
+export const PUBLIC_SHORTCUTS = ["invitations", "marketplace", "celeyou", "events"] as const;
 
 export function serviceOpenHref(service: LandingService, signedIn: boolean): string | null {
   if (service.availability === "soon") return null;

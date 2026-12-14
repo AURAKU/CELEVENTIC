@@ -28,7 +28,7 @@ export function HomeFeaturedView({ events }: { events: PublicDiscoverEvent[] }) 
           </div>
         ) : null}
 
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-5 grid gap-3">
           <li>
             <Link
               href="/invitations/catalogue"
@@ -36,15 +36,6 @@ export function HomeFeaturedView({ events }: { events: PublicDiscoverEvent[] }) 
             >
               <span className="text-base font-semibold">{t("landing.home_templates_title")}</span>
               <span className="mt-1 text-sm text-[#f6efe2]/80">{t("landing.home_templates_note")}</span>
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/marketplace"
-              className="flex min-h-16 flex-col justify-center rounded-2xl border border-[#e4d5bf]/25 bg-white/5 px-4 py-3 transition-colors motion-reduce:transition-none hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8c27a]"
-            >
-              <span className="text-base font-semibold">{t("landing.home_market_title")}</span>
-              <span className="mt-1 text-sm text-[#f6efe2]/80">{t("landing.home_market_note")}</span>
             </Link>
           </li>
         </ul>

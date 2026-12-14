@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { HeaderShell } from "@/components/layout/header-shell";
-import { Footer } from "@/components/layout/footer";
 import { Hero } from "@/components/landing/hero";
 import { Features } from "@/components/landing/features";
 import { HomeDock } from "@/components/landing/home-dock";
@@ -32,7 +31,6 @@ export default async function HomePage() {
           </Suspense>
           <HomeCta />
         </main>
-        <Footer />
       </div>
       <HomeDock />
     </>
