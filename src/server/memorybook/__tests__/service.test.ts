@@ -323,6 +323,20 @@ describe("memory book service", () => {
       memoryBookExports.getPublished(created.publicId)?.book.publishedRevisionId,
       published.publishedRevisionId
     );
+    const { persistReadyExport, readStoredExport } = await import("../stored-export");
+    const ran = await memoryBookExports.queueAndRun({
+      publicId: created.publicId,
+      profile: "DIGITAL",
+      actor: { organizerAuthorized: true },
+    });
+    assert.equal(ran.status, "READY");
+    assert.equal(typeof ran.downloadToken, "string");
+    assert.equal(await persistReadyExport(ran.id), true);
+    memoryBookExports.forgetJob(ran.id);
+    const stored = await readStoredExport({ jobId: ran.id, token: ran.downloadToken ?? null });
+    assert.ok(stored);
+    assert.equal(String.fromCharCode(...stored.bytes.subarray(0, 5)), "%PDF-");
+    await assert.rejects(() => readStoredExport({ jobId: ran.id, token: "not-the-token" }), /token/i);
     const exported = await memoryBookService.enqueueExport(created.publicId, {}, { profile: "PRINT", orientation: "PORTRAIT" });
     const job = await prisma.memoryBookExportJob.findUniqueOrThrow({ where: { id: exported.jobId } });
     assert.equal(job.status, "QUEUED");

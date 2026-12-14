@@ -111,3 +111,6 @@ public/uploads/**
 
 # Local CelePalm consent ledger (user id, policy version, timestamps only).
 /.data/
+
+# Rendered MemoryBook PDFs for the durable export download. Not source.
+/var/memorybook-exports/
