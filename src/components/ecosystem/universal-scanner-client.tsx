@@ -6,25 +6,15 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, QrCode, ShieldAlert } from "lucide-react";
 import { QrCameraScanner } from "@/components/qr/qr-camera-scanner";
 import { canUseCamera } from "@/lib/qr/device-utils";
-
-type ScanOutcome = "open" | "denied" | "refused";
-
-interface ScanResult {
-  outcome: ScanOutcome;
-  kind?: string;
-  label?: string;
-  message: string;
-  href: string | null;
-}
-
-function safeAppHref(href: unknown): string | null {
-  return typeof href === "string" && href.startsWith("/") && !href.startsWith("//") ? href : null;
-}
+import {
+  parseScanResolveResponse,
+  type ScanClientResult,
+} from "@/lib/scan/parse-scan-resolve-response";
 
 export function UniversalScannerClient() {
   const router = useRouter();
   const [payload, setPayload] = useState("");
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const [result, setResult] = useState<ScanClientResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraNote, setCameraNote] = useState<string | null>(null);
@@ -47,19 +37,11 @@ export function UniversalScannerClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ payload: value }),
       });
-      const data = (await response.json()) as ScanResult;
-      const href = data.outcome === "open" ? safeAppHref(data.href) : null;
-      const next: ScanResult = {
-        outcome: data.outcome === "open" || data.outcome === "denied" ? data.outcome : "refused",
-        kind: data.kind,
-        label: data.label,
-        message: data.message || "This code could not be checked. Nothing was opened.",
-        href,
-      };
+      const next = parseScanResolveResponse(await response.json());
       setResult(next);
-      if (next.outcome === "open" && href && lastOpened.current !== href) {
-        lastOpened.current = href;
-        router.push(href);
+      if (next.outcome === "open" && next.href && lastOpened.current !== next.href) {
+        lastOpened.current = next.href;
+        router.push(next.href);
       }
     } catch {
       setResult({
