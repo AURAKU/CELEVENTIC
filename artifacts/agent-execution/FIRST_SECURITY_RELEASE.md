@@ -2,13 +2,21 @@
 
 Status: PREPARED — awaiting founder approval. Do not deploy.
 
-## Exact commit for the security slice
+Consolidated readiness: `artifacts/agent-execution/RELEASE_READINESS_REPORT.md`
 
-Use the already-verified credentials login limiter only:
+## Verified reference baselines
 
-- Commit: `bf9afa2d75b855b529a181444159f0228328a527`
-- Subject: Throttle credentials sign-in before the password check so production cannot accept unlimited guesses when the shared limiter is down.
-- Parent baseline for live: production `998b84157e110792693b12e3f72f402127d695ec`
+| Role | Commit |
+|------|--------|
+| Integration CI baseline (do not deploy whole branch) | `7eca5527c14eebdc33fb60edcb11218f442ed14c` — CI #122 success |
+| Live production | `998b84157e110792693b12e3f72f402127d695ec` |
+| **Proposed release candidate** | `a1e5115191c540f8664ecda2897480accd060e43` on `release/production-origin-security` |
+
+## Exact commits in the security slice (`998b8415..a1e51151`)
+
+1. `1053d367` — pin customer URLs to the canonical production origin  
+2. `287352c2` — pin Prisma to the version production is running  
+3. `a1e51151` — Throttle credentials sign-in before the password check (`bf9afa2d` cherry-picked onto the release branch)
 
 Do not ship the whole `integration/post-hetzner-migration` branch onto production.
 
@@ -20,21 +28,24 @@ Companion security commits that stay on the integration branch until a later app
 
 ## Acceptance evidence already on record
 
-- `npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts` — 8 passed
+- `npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts` — 8 passed (integration and RC trees)
 - Without Redis, production mode fail-closes password sign-in (intentional)
+- Isolated DB rehearsal 2026-12-14: 17 migrations on disposable copy; customer/QR/CeleYou/financial counts unchanged; live DB untouched
 
 ## Required configuration before deploy
 
 1. Set `REDIS_URL` on `celeventic.service` (for example `redis://127.0.0.1:6379`).
 2. Confirm Redis answers PING and the app process can connect.
-3. Green integrity CI / typecheck on the exact release tree that includes `bf9afa2d`.
+3. Green integrity CI / typecheck on the exact release tree that includes `a1e51151`.
 4. systemd deploy procedure (below), not pm2 scripts.
+5. Publish `a1e51151` to GitHub (currently local; one push attempt failed publickey).
 
 ## Backup before any restart
 
 ```bash
 sudo systemctl status celeventic.service
-# copy the production app tree and SQLite file to a dated backup path owned by celeadmin
+# SQLite .backup of production.db to a dated path owned by celeadmin
+# copy the production app tree
 # do not print DATABASE_URL
 ```
 
@@ -44,4 +55,4 @@ Restore the previous unit and build of `998b84157e110792693b12e3f72f402127d695ec
 
 ## Explicit exclusions
 
-Schema migrations, MemoryBook tables, homepage launcher, studio commits, live tickets, CelePay/CeleWallet flags.
+Schema migrations on the live file, MemoryBook tables, homepage launcher, studio commits, live tickets, CelePay/CeleWallet flags.

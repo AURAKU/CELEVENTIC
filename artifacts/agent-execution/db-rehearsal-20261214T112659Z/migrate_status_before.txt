@@ -1,0 +1,27 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "production-copy.db" at "file:/tmp/celeventic-db-rehearsal-20261214T112659Z/production-copy.db"
+
+56 migrations found in prisma/migrations
+Following migrations have not yet been applied:
+20261205160000_celeme_safety_blocks_reports
+20261205183000_celeme_message_attachments
+20261205190000_cm1_celeme_and_celepocket
+20261205200000_cp2_memory_cp3_tasks
+20261205210000_cp3_task_reminders
+20261205220000_com1_tix1_foundations
+20261205230000_celeme_thread_read_states
+20261205240000_com2_catalog_tix2_venues
+20261205250000_cp4_local_calendar
+20261205260000_com3_saved_products
+20261210180000_celerewards_points
+20261210200000_celefind_recovery_marks
+20261210210000_celepay_payment_intents
+20261210213000_celepocket_preferences_autonomy
+20261210220000_celefind_devices
+20261211012000_commerce_unpaid_orders
+20261211020000_commerce_sandbox_checkout
+
+To apply migrations in development run prisma migrate dev.
+To apply migrations in production run prisma migrate deploy.
