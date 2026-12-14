@@ -7,13 +7,12 @@ import { prisma } from "@/lib/prisma";
 import {
   assertMemoryBookAccess,
   downloadTokenMatches,
-  type AccessPresentation,
 } from "@/server/memorybook-export/access";
 import { MemoryBookExportError } from "@/server/memorybook-export/errors";
 import { renderMemoryBookPdf } from "@/server/memorybook-export/pdf";
 import { snapshotFromPublishedDocument } from "@/server/memorybook-export/published-document";
 import { memoryBookExports } from "@/server/memorybook-export/store";
-import type { ExportProfileName } from "@/server/memorybook-export/types";
+import type { AccessPresentation, ExportProfileName } from "@/server/memorybook-export/types";
 import { readPublishedSnapshot } from "./document";
 import { readAccessPolicy } from "./policy";
 
