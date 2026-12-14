@@ -77,11 +77,12 @@ export function EventOverviewClient({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
+          <div className="mt-2 flex items-center gap-2">
             <Badge variant="outline">{workspace?.eventType?.replace(/_/g, " ") ?? eventType.replace(/_/g, " ")}</Badge>
             <Badge variant={status === "PUBLISHED" || status === "LIVE" ? "success" : status === "DRAFT" ? "warning" : "outline"}>{status}</Badge>
           </div>
-          <h1 className="text-2xl font-bold">{title}</h1>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">{title}</h1>
           <p className="text-slate-500 mt-1">
             {hostLabel}: {hostName}
           </p>

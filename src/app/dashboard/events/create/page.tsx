@@ -241,8 +241,9 @@ export default function CreateEventPage() {
           <Link href="/dashboard/events"><ArrowLeft className="h-4 w-4" /></Link>
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Create Event</h1>
-          <p className="text-slate-600 text-sm">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-900">Create Event</h1>
+          <p className="mt-1 text-sm text-slate-600">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>
         </div>
       </div>
 
