@@ -106,6 +106,8 @@ Evidence: `artifacts/agent-execution/security-rc-smoke-20261214/SUMMARY.txt`
 
 Heavy-verification alternative while swap-gated: release-branch GitHub workflow (`release-security-ci.yml`) once `e9af3102` is pushed — not integration CI #122.
 
+**Local release-CI substitute (2026-12-14, tree `e9af3102`):** `lint`, `test:integrity`, `test:gifts`, `rate-limit-fail-closed` — all exit 0; plus prior `typecheck`, `test:auth`, `test:app-url`, login-limit 8/8. Log: `security-rc-smoke-20261214/release-ci-local-substitute.txt`. Publish steps: `RELEASE_PUBLISH_CHECKLIST.md`.
+
 ### Redis (isolated; **not** applied to systemd)
 
 See `artifacts/agent-execution/REDIS_SYSTEMD_DROPIN_PREPARED.md`.
