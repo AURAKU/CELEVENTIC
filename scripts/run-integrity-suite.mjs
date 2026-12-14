@@ -103,8 +103,8 @@ async function main() {
   const { ensureCiSqliteDatabase } = await import(
     pathToFileURL(path.join(root, "src/lib/testing/isolated-sqlite.ts")).href
   );
-  const ci = ensureCiSqliteDatabase("prisma/ci.db");
-  console.log(`[integrity] shared DATABASE_URL -> ${ci.databaseUrl}`);
+  const ci = ensureCiSqliteDatabase("prisma/ci.db", { recreate: false });
+  console.log(`[integrity] shared DATABASE_URL -> ${ci.databaseUrl} (${ci.dbPath})`);
 
   const sharedFiles = [
     ...SHARED_GLOBS.flatMap((g) => expandGlob(g)),

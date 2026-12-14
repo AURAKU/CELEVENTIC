@@ -153,8 +153,32 @@ export function ensureIsolatedSqliteEnv(options: {
   return { dbPath, databaseUrl, markPath: dbPath };
 }
 
-/** Ensure the shared CI sqlite file exists with schema (not for customer data). */
-export function ensureCiSqliteDatabase(ciRelative = "prisma/ci.db"): IsolatedSqliteProvision {
+/**
+ * Schema-relative URL for prisma/ci.db.
+ * Prisma resolves file: paths relative to the schema directory — use file:ci.db,
+ * never file:./prisma/ci.db (that becomes prisma/prisma/ci.db).
+ */
+export function schemaRelativeCiDatabaseUrl(ciRelative = "prisma/ci.db"): string {
+  const normalized = ciRelative.replace(/\\/g, "/");
+  if (normalized === "prisma/ci.db" || normalized.endsWith("/prisma/ci.db")) {
+    return "file:ci.db";
+  }
+  const base = path.basename(normalized);
+  if (base === "ci.db") {
+    return "file:ci.db";
+  }
+  return `file:${path.resolve(process.cwd(), ciRelative)}`;
+}
+
+/**
+ * Ensure the shared CI sqlite file exists with the current Prisma schema
+ * (not for customer data). Prefer schema-relative file:ci.db so admission /
+ * integrity match the CI workflow DATABASE_URL.
+ */
+export function ensureCiSqliteDatabase(
+  ciRelative = "prisma/ci.db",
+  options?: { recreate?: boolean }
+): IsolatedSqliteProvision {
   const dbPath = path.resolve(process.cwd(), ciRelative);
   if (
     dbPath.includes("production.db") ||
@@ -164,10 +188,26 @@ export function ensureCiSqliteDatabase(ciRelative = "prisma/ci.db"): IsolatedSql
     throw new Error(`Refusing to treat protected path as ci.db: ${dbPath}`);
   }
   mkdirSync(path.dirname(dbPath), { recursive: true });
-  if (!existsSync(dbPath)) {
+  const recreate = options?.recreate === true;
+  if (recreate) {
+    for (const file of sqliteSidecars(dbPath)) {
+      rmSync(file, { force: true });
+    }
+  }
+  if (recreate || !existsSync(dbPath)) {
     applySchemaFromPrisma(dbPath);
   }
-  const databaseUrl = `file:${dbPath}`;
+  const databaseUrl = schemaRelativeCiDatabaseUrl(ciRelative);
   process.env.DATABASE_URL = databaseUrl;
   return { dbPath, databaseUrl, markPath: dbPath };
+}
+
+/**
+ * Apply the current Prisma schema onto an already-asserted disposable path
+ * without changing DATABASE_URL. Used by accept-sqlite fresh mode so it does
+ * not reimplement migrate-diff + JSON default quoting.
+ */
+export function applyFreshPrismaSchemaToSqlite(dbPath: string): void {
+  const resolved = assertDisposableSqlitePath(dbPath);
+  applySchemaFromPrisma(resolved);
 }

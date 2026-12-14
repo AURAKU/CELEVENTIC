@@ -3,10 +3,9 @@
  * Isolated SQLite acceptance for the engine Celeventic actually ships.
  *
  * Production deploy scripts use prisma/production.db (SQLite). This harness
- * never opens prisma/dev.db or prisma/production.db. It pushes the current
- * schema onto a disposable file under os.tmpdir() and exercises ticket
- * inventory, ledger posting, promo CAS, refunds, reservation expiry, and a
- * service-level event lifecycle.
+ * never opens prisma/dev.db or prisma/production.db. Fresh mode reuses
+ * src/lib/testing/isolated-sqlite.ts; applied mode loads the checked-in
+ * production-shaped fixture onto a disposable file under os.tmpdir().
  *
  * PostgreSQL is not the Prisma provider. Do not treat this as Postgres proof.
  */
@@ -16,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyFreshPrismaSchemaToSqlite } from "../src/lib/testing/isolated-sqlite";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -46,41 +46,26 @@ function record(name: string, fn: () => Promise<void> | void) {
     });
 }
 
-function sqliteSchemaFromPrisma(): string {
-  const rawSql = execFileSync(
-    "npx",
-    ["prisma", "migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
-    { cwd: ROOT, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }
-  );
-  return rawSql.replace(
-    /DEFAULT (\{[^\n,]*\}|\[[^\n]*?\])(,?)$/gm,
-    (_match, literal: string, comma: string) => `DEFAULT '${literal.replace(/'/g, "''")}'${comma}`
-  );
-}
-
-function cloneAppliedSchema() {
+function prepareDisposableSchema() {
   const mode = process.env.CELEVENTIC_SQLITE_SCHEMA === "fresh" ? "fresh" : "applied";
-  const fixture = path.join(ROOT, "scripts", "fixtures", "applied-sqlite-schema.sql");
-  // Two isolated scenarios. "fresh" is the current Prisma schema. "applied" is the
-  // checked-in production-shaped DDL. Neither opens prisma/dev.db or prisma/production.db.
-  const schema =
-    mode === "fresh"
-      ? sqliteSchemaFromPrisma()
-      : fs.existsSync(fixture)
-        ? fs.readFileSync(fixture, "utf8")
-        : "";
-  if (!schema.trim()) {
-    throw new Error(
-      mode === "fresh"
-        ? "prisma migrate diff produced an empty SQLite schema"
-        : "scripts/fixtures/applied-sqlite-schema.sql is missing"
-    );
-  }
   console.log(`SQLite acceptance schema: ${mode}`);
-  execFileSync("sqlite3", [dbPath], {
-    input: mode === "fresh" ? `PRAGMA foreign_keys=OFF;\n${schema}` : schema,
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+  if (mode === "fresh") {
+    // Current Prisma client columns (e.g. celeYouPrimaryCardId) via shared helper.
+    applyFreshPrismaSchemaToSqlite(dbPath);
+  } else {
+    const fixture = path.join(ROOT, "scripts", "fixtures", "applied-sqlite-schema.sql");
+    if (!fs.existsSync(fixture)) {
+      throw new Error("scripts/fixtures/applied-sqlite-schema.sql is missing");
+    }
+    const schema = fs.readFileSync(fixture, "utf8");
+    if (!schema.trim()) {
+      throw new Error("scripts/fixtures/applied-sqlite-schema.sql is empty");
+    }
+    execFileSync("sqlite3", [dbPath], {
+      input: schema,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  }
   execFileSync("sqlite3", [dbPath, "PRAGMA journal_mode=WAL;"], { stdio: ["ignore", "pipe", "pipe"] });
   execFileSync("sqlite3", [dbPath, "PRAGMA busy_timeout=30000;"], { stdio: ["ignore", "pipe", "pipe"] });
   execFileSync("sqlite3", [dbPath, "PRAGMA foreign_keys = ON;"], { stdio: ["ignore", "pipe", "pipe"] });
@@ -124,15 +109,15 @@ async function settledConfirm(
 
 async function main() {
 console.log(`Isolated SQLite acceptance db: ${dbPath}`);
-console.log("Cloning applied SQLite DDL onto an empty disposable file...");
+console.log("Preparing disposable SQLite schema...");
 try {
-  cloneAppliedSchema();
+  prepareDisposableSchema();
 } catch (error) {
   const stderr =
     error && typeof error === "object" && "stderr" in error
       ? String((error as { stderr?: Buffer | string }).stderr)
       : "";
-  console.error("BLOCKED: could not clone applied SQLite schema.");
+  console.error("BLOCKED: could not prepare disposable SQLite schema.");
   console.error(stderr.slice(0, 2000) || (error instanceof Error ? error.message : String(error)));
   process.exit(2);
 }
