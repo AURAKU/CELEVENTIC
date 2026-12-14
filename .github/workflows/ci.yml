@@ -25,7 +25,9 @@ jobs:
       - run: npx prisma validate
       - run: npx prisma generate
       - name: Provision disposable prisma/ci.db
-        run: npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db', { recreate: true }); if (c.databaseUrl !== 'file:ci.db') throw new Error('expected schema-relative file:ci.db, got ' + c.databaseUrl); console.log(c.databaseUrl, '->', c.dbPath);"
+        # Block scalar: plain run: lines break on ": " inside `{ recreate: true }`.
+        run: |
+          npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db', { recreate: true }); if (c.databaseUrl !== 'file:ci.db') throw new Error('expected schema-relative file:ci.db, got ' + c.databaseUrl); console.log(c.databaseUrl, '->', c.dbPath);"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:gifts
