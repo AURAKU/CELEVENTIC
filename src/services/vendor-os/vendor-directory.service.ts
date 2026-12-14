@@ -48,6 +48,22 @@ export class VendorDirectoryService {
       });
     }
 
+    // Availability must narrow the query before count/skip/take so page totals stay honest.
+    if (filters.availableDate) {
+      const day = availableDayBounds(filters.availableDate);
+      if (day) {
+        const unavailable = await prisma.vendorAvailability.findMany({
+          where: {
+            date: { gte: day.start, lte: day.end },
+            status: { in: ["FULLY_BOOKED", "UNAVAILABLE", "VACATION"] },
+          },
+          select: { vendorId: true },
+        });
+        const blocked = [...new Set(unavailable.map((row) => row.vendorId))];
+        if (blocked.length) and.push({ id: { notIn: blocked } });
+      }
+    }
+
     const where: Prisma.VendorWhereInput = {
       isActive: true,
       status: "ACTIVE",
@@ -67,7 +83,7 @@ export class VendorDirectoryService {
 
     const total = await prisma.vendor.count({ where });
     const window = listWindow(filters.page ?? 1, directoryPageLimit(filters.limit), total);
-    const vendors = await prisma.vendor.findMany({
+    const items = await prisma.vendor.findMany({
       where,
       include: {
         rateCards: { where: { isActive: true }, take: 1 },
@@ -79,20 +95,6 @@ export class VendorDirectoryService {
       skip: window.skip,
       take: window.limit,
     });
-
-    let items = vendors;
-    if (filters.availableDate) {
-      const date = new Date(filters.availableDate);
-      const unavailable = await prisma.vendorAvailability.findMany({
-        where: {
-          date: { gte: new Date(date.setHours(0, 0, 0, 0)), lte: new Date(date.setHours(23, 59, 59, 999)) },
-          status: { in: ["FULLY_BOOKED", "UNAVAILABLE", "VACATION"] },
-        },
-        select: { vendorId: true },
-      });
-      const blocked = new Set(unavailable.map((u) => u.vendorId));
-      items = vendors.filter((v) => !blocked.has(v.id));
-    }
 
     return paginatedResult(items, total, window.page, window.limit);
   }
@@ -132,4 +134,17 @@ export function categoryMatch(category: string): Prisma.VendorWhereInput {
       },
     ],
   };
+}
+
+/** Inclusive UTC day window for an availability date string. Invalid input returns null. */
+export function availableDayBounds(raw: string): { start: Date; end: Date } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const start = new Date(parsed);
+  start.setUTCHours(0, 0, 0, 0);
+  const end = new Date(parsed);
+  end.setUTCHours(23, 59, 59, 999);
+  return { start, end };
 }

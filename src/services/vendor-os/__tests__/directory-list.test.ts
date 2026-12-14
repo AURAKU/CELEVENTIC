@@ -33,10 +33,14 @@ describe("public marketplace vendor directory", () => {
   it("counts active vendors before choosing the directory page", () => {
     const source = readFileSync(new URL("../vendor-directory.service.ts", import.meta.url), "utf8");
     const search = source.slice(source.indexOf("async search"), source.indexOf("async getCategories"));
+    const availabilityAt = search.indexOf("vendorAvailability.findMany");
     const countAt = search.indexOf("prisma.vendor.count");
     const windowAt = search.indexOf("listWindow(filters.page ?? 1, directoryPageLimit(filters.limit), total)");
     const queryAt = search.indexOf("prisma.vendor.findMany");
     assert.ok(countAt >= 0 && windowAt > countAt && queryAt > windowAt);
+    assert.ok(availabilityAt >= 0 && availabilityAt < countAt, "availableDate must narrow the query before count");
+    assert.match(search, /id: \{ notIn: blocked \}/);
+    assert.equal(search.includes("vendors.filter"), false);
     assert.match(source, /const DIRECTORY_PAGE_SIZE = PUBLIC_GRID_LIMIT \* 2/);
     assert.match(source, /const DIRECTORY_LIMIT_CAP = 48/);
     assert.match(search, /skip: window\.skip/);
@@ -54,6 +58,16 @@ describe("public marketplace vendor directory", () => {
 
     const categories = source.slice(source.indexOf("async getCategories"));
     assert.equal(categories.includes("listWindow"), false);
+  });
+
+  it("builds an inclusive UTC day window for availableDate and rejects invalid input", async () => {
+    const { availableDayBounds } = await import("../vendor-directory.service");
+    const day = availableDayBounds("2026-12-20");
+    assert.ok(day);
+    assert.equal(day.start.toISOString(), "2026-12-20T00:00:00.000Z");
+    assert.equal(day.end.toISOString(), "2026-12-20T23:59:59.999Z");
+    assert.equal(availableDayBounds(""), null);
+    assert.equal(availableDayBounds("not-a-date"), null);
   });
 
   it("returns one clamped page and keeps an empty page distinct from an empty directory", () => {
