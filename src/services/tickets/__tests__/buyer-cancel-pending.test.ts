@@ -1,19 +1,22 @@
+import "@/lib/testing/isolated-sqlite/marks/ticket-cancel";
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ticketService } from "@/services/tickets/ticket.service";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
+
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/ticket-cancel.db");
 
 const stamp = randomUUID();
 const organizerId = `ticket-org-${stamp}`;
 const buyerId = `ticket-buyer-${stamp}`;
 const strangerId = `ticket-stranger-${stamp}`;
-const isolated = (process.env.DATABASE_URL ?? "").includes("/tmp/ticket-cancel.db");
 
 describe(
   "buyer cancellation of an unpaid ticket reservation",
-  { skip: isolated ? false : "requires the isolated ticket-cancel database copy" },
+  { concurrency: 1 },
   () => {
     let eventId = "";
     let ticketId = "";

@@ -5,20 +5,19 @@
  * DATABASE_URL=file:/tmp/ticket-http.db \
  *   npx tsx --test src/services/tickets/__tests__/complimentary-refund.test.ts
  */
+import "@/lib/testing/isolated-sqlite/marks/ticket-http";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, describe, it } from "node:test";
 import { PrismaClient } from "@prisma/client";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
 
 process.env.CELEVENTIC_APP_ENV = "production";
 process.env.NEXT_PUBLIC_APP_URL = "https://www.celeventic.com";
 process.env.NEXTAUTH_URL = "https://www.celeventic.com";
 process.env.CELEVENTIC_PAYMENT_ENV = "sandbox";
 
-const DATABASE_URL = process.env.DATABASE_URL ?? "";
-if (!DATABASE_URL.includes("/tmp/ticket-http.db")) {
-  throw new Error("Refusing to run outside /tmp/ticket-http.db");
-}
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/ticket-http.db");
 
 const prisma = new PrismaClient();
 const run = crypto.randomBytes(4).toString("hex");

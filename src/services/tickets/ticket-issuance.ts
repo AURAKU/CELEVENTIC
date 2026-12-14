@@ -331,8 +331,14 @@ export async function assertUnusedIssuedCredentials(
   const log = await latestIssuedLog(tx, eventId, orderId);
   const ids = readCredentialIds(log?.details ?? null).map((row) => row.qrCodeId);
   if (ids.length === 0) return [];
+  // Gate check-in writes result VALID without the qr_portal: prefix.
+  // Portal resolveScan also logs VALID for URL routing; that is not admission.
   const admitted = await tx.qrScan.findFirst({
-    where: { qrCodeId: { in: ids }, result: "VALID" },
+    where: {
+      qrCodeId: { in: ids },
+      result: "VALID",
+      NOT: { gate: { startsWith: "qr_portal:" } },
+    },
     select: { id: true },
   });
   if (admitted) throw new Error("This ticket has already been admitted");

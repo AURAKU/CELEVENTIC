@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20.20.2"
+          node-version: "24.23.0"
           cache: npm
       - run: npm ci
       - run: npx prisma validate
@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       - run: npm run test:gifts
       - run: npm run test:integrity
+        env:
+          # Shared unit tests use prisma/ci.db; isolated ticket suites provision /tmp/*.db per process.
+          DATABASE_URL: "file:./prisma/ci.db"
       - run: npm run test:app-url
       - run: npm run test:admission
       - run: npm run test:accept-sqlite

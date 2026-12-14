@@ -6,17 +6,16 @@
  * DATABASE_URL=file:/tmp/ticket-hold-expiry.db \
  *   npx tsx --test --test-concurrency=1 src/services/tickets/__tests__/ticket-hold-expiry.test.ts
  */
+import "@/lib/testing/isolated-sqlite/marks/ticket-hold-expiry";
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { ticketReservationTtlMs } from "@/lib/tickets/lifecycle";
 import { ticketService } from "@/services/tickets/ticket.service";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
 
-const DATABASE_URL = process.env.DATABASE_URL ?? "";
-if (!DATABASE_URL.includes("/tmp/ticket-hold-expiry.db")) {
-  throw new Error("Refusing to run outside /tmp/ticket-hold-expiry.db");
-}
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/ticket-hold-expiry.db");
 
 const stamp = randomUUID();
 const organizerId = `hold-org-${stamp}`;
