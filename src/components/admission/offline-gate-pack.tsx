@@ -68,7 +68,9 @@ export function OfflineGatePack({
       const next = await downloadGatePack(eventId);
       const counts = packCounts(next);
       setMessage(
-        `Gate pack ready · ${counts.passes} guest passes (${counts.guests} people) · ${counts.vendorCards} vendor access cards · ${counts.codes} gate codes`
+        `Gate pack ready · ${counts.passes} guest passes (${counts.guests} people) · ${counts.vendorCards} vendor access cards · ${counts.codes} gate codes${
+          next.truncated ? " · pack may be incomplete (pass cap reached)" : ""
+        }`
       );
       await refresh();
     } catch (err) {
@@ -213,6 +215,11 @@ export function OfflineGatePack({
                 <Badge variant={stale ? "warning" : "outline"} className="text-[11px]">
                   {stale ? `Stale · cached ${age} min ago` : `Cached ${age} min ago`}
                 </Badge>
+                {pkg.truncated && (
+                  <Badge variant="warning" className="text-[11px]">
+                    Pack may be incomplete
+                  </Badge>
+                )}
               </>
             ) : (
               <Badge variant="warning" className="text-[11px]">
@@ -225,6 +232,13 @@ export function OfflineGatePack({
               </Badge>
             )}
           </div>
+
+          {pkg?.truncated && (
+            <p className="mt-2 text-xs text-amber-800">
+              This pack hit the offline pass limit, so some guest passes may be missing. Refresh
+              after trimming the guest list, or contact support for events above the cap.
+            </p>
+          )}
 
           {missingPasses > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
