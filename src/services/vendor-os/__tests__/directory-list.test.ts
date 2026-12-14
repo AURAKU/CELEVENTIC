@@ -118,6 +118,7 @@ describe("public marketplace vendor directory", () => {
     assert.match(payload, /pages: data\.pages/);
     assert.match(payload, /total: data\.total/);
     assert.match(payload, /limit: data\.limit/);
+    assert.match(payload, /hasMore: data\.hasMore/);
     assert.match(payload, /items: data\.items\.map/);
     assert.match(payload, /toPublicVendorCard/);
     assert.equal(payload.includes("...data"), false);
