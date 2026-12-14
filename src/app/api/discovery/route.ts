@@ -8,7 +8,10 @@ const EVENT_TYPE_VALUES = new Set<string>(EVENT_TYPES.map((item) => item.value))
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
-  const { page, limit } = parsePaginationFromUrl(req.url, { limit: PUBLIC_GRID_LIMIT });
+  const { page, limit } = parsePaginationFromUrl(req.url, {
+    limit: PUBLIC_GRID_LIMIT,
+    maxLimit: PUBLIC_GRID_LIMIT,
+  });
   const type = params.get("type") ?? "";
   const whenParam = params.get("when");
   const when: BillboardWhen | undefined =
