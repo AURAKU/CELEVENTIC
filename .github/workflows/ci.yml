@@ -11,7 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      DATABASE_URL: "file:./prisma/ci.db"
+      # Schema-relative sqlite path (resolves to prisma/ci.db; not file:./prisma/ci.db).
+      DATABASE_URL: "file:ci.db"
       NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
       NEXTAUTH_URL: "http://localhost:3000"
       NODE_OPTIONS: --max-old-space-size=6144
@@ -24,6 +25,10 @@ jobs:
       - run: npm ci
       - run: npx prisma validate
       - run: npx prisma generate
+      - name: Provision disposable prisma/ci.db
+        # Block scalar: plain run: lines break on ": " inside `{ recreate: true }`.
+        run: |
+          npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db', { recreate: true }); if (c.databaseUrl !== 'file:ci.db') throw new Error('expected schema-relative file:ci.db, got ' + c.databaseUrl); console.log(c.databaseUrl, '->', c.dbPath);"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:app-url
@@ -31,6 +36,9 @@ jobs:
       - run: npm run test:integrity
       - run: npm run test:admission
       - run: npm run test:accept-sqlite
+        env:
+          # Current release Prisma client columns (e.g. celeYouPrimaryCardId). Applied-fixture mode is a separate production-shape probe.
+          CELEVENTIC_SQLITE_SCHEMA: fresh
       - run: npm run build
         env:
           NEXT_DIST_DIR: .next-verify
