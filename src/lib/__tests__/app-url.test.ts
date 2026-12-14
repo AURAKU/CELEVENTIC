@@ -148,19 +148,20 @@ describe("outbound customer URLs", () => {
     );
     assert.equal(pinOwnedCustomerUrl("https://celeventic.com/invite/abc?guest=1"), "https://www.celeventic.com/invite/abc?guest=1");
     assert.equal(pinOwnedCustomerUrl("https://media.celeventic.com/a.png"), "https://media.celeventic.com/a.png");
-    const previous = process.env.NODE_ENV;
+    const env = process.env as { NODE_ENV?: string };
+    const previous = env.NODE_ENV;
     const restore = () => {
-      if (previous === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = previous;
+      if (previous === undefined) delete env.NODE_ENV;
+      else env.NODE_ENV = previous;
     };
-    process.env.NODE_ENV = "production";
+    env.NODE_ENV = "production";
     try {
       assert.equal(customerShareOrigin("https://celeventic.com"), "https://www.celeventic.com");
       assert.equal(customerShareOrigin("http://10.0.0.8:3000"), "https://www.celeventic.com");
     } finally {
       restore();
     }
-    process.env.NODE_ENV = "development";
+    env.NODE_ENV = "development";
     try {
       assert.equal(customerShareOrigin("http://localhost:3025"), "http://localhost:3025");
       assert.equal(customerShareOrigin("https://evil.example"), "http://localhost:3000");
