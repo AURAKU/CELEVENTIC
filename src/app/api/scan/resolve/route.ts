@@ -6,17 +6,26 @@ import type { UserRole } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
+/** Stable contract marker for web and future native clients. Body shape stays additive. */
+const SCAN_API_HEADERS = {
+  "X-Celeventic-Api": "1",
+  "Cache-Control": "private, no-store",
+} as const;
+
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ outcome: "denied", message: "Sign in to scan.", href: null }, { status: 401 });
+    return NextResponse.json(
+      { outcome: "denied", message: "Sign in to scan.", href: null },
+      { status: 401, headers: SCAN_API_HEADERS }
+    );
   }
 
   const limit = await rateLimit(`scan-resolve:${session.user.id}`, 40, 60);
   if (!limit.success) {
     return NextResponse.json(
       { outcome: "refused", message: "Too many scans. Wait a moment and try again.", href: null },
-      { status: 429 }
+      { status: 429, headers: SCAN_API_HEADERS }
     );
   }
 
@@ -33,20 +42,26 @@ export async function POST(req: Request) {
       id: session.user.id,
       role: session.user.role as UserRole,
     });
-    return NextResponse.json({
-      outcome: result.outcome,
-      kind: result.kind,
-      label: result.label,
-      message: result.message,
-      href: result.href,
-    });
+    return NextResponse.json(
+      {
+        outcome: result.outcome,
+        kind: result.kind,
+        label: result.label,
+        message: result.message,
+        href: result.href,
+      },
+      { headers: SCAN_API_HEADERS }
+    );
   } catch {
-    return NextResponse.json({
-      outcome: "refused",
-      kind: "unknown",
-      label: "Unknown code",
-      message: "This code could not be checked. Nothing was opened.",
-      href: null,
-    });
+    return NextResponse.json(
+      {
+        outcome: "refused",
+        kind: "unknown",
+        label: "Unknown code",
+        message: "This code could not be checked. Nothing was opened.",
+        href: null,
+      },
+      { headers: SCAN_API_HEADERS }
+    );
   }
 }
