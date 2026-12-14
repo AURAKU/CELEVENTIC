@@ -48,7 +48,7 @@ const FONTS = ["Inter", "Oswald", "Playfair Display", "Cinzel", "Cormorant Garam
 const SAMPLE = syntheticTicketContext();
 const VERSION_PAGE_SIZE = 5;
 const controlButton =
-  "rounded-full border border-white/15 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
+  "inline-flex min-h-11 items-center rounded-full border border-white/15 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
 type DraftSummary = {
   id: string;
@@ -397,16 +397,16 @@ export function TicketStudioEditor() {
       <header className="border-b border-white/10 px-4 py-4 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-amber-200">Ticket design studio</p>
-            <h1 className="font-serif text-2xl text-white">Advanced Ticketing Studio</h1>
-            <p className="max-w-2xl text-sm text-slate-400">Design the ticket. Admission, price, inventory, and ownership stay outside this canvas.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]/90">Celeventic · Ticket design</p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white">Ticket Design Studio</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/65">Design the ticket. Admission, price, inventory, and ownership stay outside this canvas.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={controlButton} onClick={() => stepHistory("undo")} disabled={history.past.length === 0}>Undo</button>
             <button type="button" className={controlButton} onClick={() => stepHistory("redo")} disabled={history.future.length === 0}>Redo</button>
             <button type="button" className={controlButton} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? "Back to editor" : "Preview"}</button>
             <button type="button" className={controlButton} onClick={duplicateDesign}>Duplicate design</button>
-            <button type="button" className="rounded-full bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
+            <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-amber-300 px-4 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
           </div>
         </div>
         <p className="mt-3 text-sm text-emerald-200" aria-live="polite">{status}</p>

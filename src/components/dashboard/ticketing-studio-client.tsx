@@ -455,8 +455,9 @@ export function TicketingStudioClient() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-950 dark:text-white">{t("ecosystem.tickets_title")}</h1>
-          <p className="page-subtitle text-slate-700 dark:text-slate-200">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white">{t("ecosystem.tickets_title")}</h1>
+          <p className="page-subtitle mt-2 text-slate-700 dark:text-slate-200">
             {t("ecosystem.tickets_intro")}
           </p>
         </div>
