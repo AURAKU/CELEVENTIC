@@ -69,8 +69,8 @@ export const LANDING_DIRECTORY: LandingService[] = [
   { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "public", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: Sparkle },
   { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "public", exploreHref: "/tickets/guest", appHref: "/dashboard/tickets", intent: "host", icon: Ticket },
   { id: "invitation-templates", group: "events", nameKey: "landing.eco_invitation_templates", availability: "public", exploreHref: "/invitations/catalogue", appHref: "/invitations/catalogue", intent: "host", icon: LayoutTemplate, home: false },
-  { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users },
-  { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair },
+  { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users, home: false },
+  { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair, home: false },
   { id: "admission", group: "events", nameKey: "dashboard.nav_qr", availability: "account", appHref: "/dashboard/qr-admission", intent: "host", icon: QrCode },
   { id: "discover", group: "events", nameKey: "landing.pill_discover", availability: "public", exploreHref: "/discover", appHref: "/dashboard/discover", intent: "guest", icon: Compass, home: false },
   { id: "celeyou", group: "identity", nameKey: "landing.pill_cards", availability: "public", exploreHref: "/digital-cards", appHref: "/dashboard/business-card", intent: "smartcard", icon: CeleYouMarkIcon, iconClassName: "h-6 w-6" },
@@ -92,39 +92,32 @@ export const LANDING_DIRECTORY: LandingService[] = [
 ];
 
 /**
- * First-screen launcher. Frequently used public and account services.
- * Add a new id here without changing the homepage layout.
+ * First screen, in the order a guest or host actually uses Celeventic:
+ * invitation, event, design, passes, the door, identity, marketplace, memories.
+ * Sub-tools stay in the directory and open from these products.
  */
 export const HOME_PRIMARY_IDS = [
-  "celeyou",
-  "celeme",
   "invitations",
+  "events",
+  "studio",
   "tickets",
+  "admission",
+  "celeyou",
   "marketplace",
-  "invitation-templates",
-  "celepocket",
-  "guide",
+  "memory",
 ] as const;
 
 /**
- * Secondary launcher. Opened from All services so the first screen stays sparse.
- * Restricted services stay here with their existing honesty labels.
+ * Distinct products that are used less often, or that stay restricted.
+ * Not a second copy of invitations, marketplace, CeleYou, or Memory Vault.
  */
 export const HOME_MORE_IDS = [
+  "celeme",
+  "guide",
   "celepay",
-  "memorybook",
-  "studio",
-  "celefind",
   "celebusiness",
+  "celepocket",
   "celerewards",
-  "events",
-  "rsvp",
-  "seating",
-  "admission",
-  "vendors",
-  "products",
-  "venues",
-  "memory",
 ] as const;
 
 /** Full homepage directory. Primary first, then All services. */
