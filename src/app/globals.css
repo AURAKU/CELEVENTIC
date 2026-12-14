@@ -214,6 +214,60 @@
       linear-gradient(160deg, #020617 0%, #0f172a 45%, #075a54 100%);
   }
 
+  /* Universal Scan page motion — camera-led composition */
+  @keyframes scan-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes scan-glow {
+    0%,
+    100% {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.9;
+      transform: scale(1.06);
+    }
+  }
+
+  .scan-rise {
+    animation: scan-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .scan-rise-delay {
+    animation: scan-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  }
+
+  .scan-rise-late {
+    animation: scan-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+
+  .scan-glow {
+    animation: scan-glow 8s ease-in-out infinite;
+  }
+
+  .scan-glow-slow {
+    animation: scan-glow 10s ease-in-out infinite reverse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scan-rise,
+    .scan-rise-delay,
+    .scan-rise-late,
+    .scan-glow,
+    .scan-glow-slow {
+      animation: none;
+    }
+  }
+
   .bg-gradient-cta {
     /* Stops stay in the teal range and dark enough for solid white type. */
     background: linear-gradient(135deg, #064842 0%, #075a54 52%, #097068 100%);

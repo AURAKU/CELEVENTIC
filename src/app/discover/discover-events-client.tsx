@@ -199,15 +199,8 @@ export function DiscoverEventsClient() {
     }`;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#0B8A83]">{t("discover.open_public")}</p>
-        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-[#0f172a] md:text-5xl">
-          {t("discover.events_join")}
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600 lg:text-lg">{t("discover.events_join_body")}</p>
-      </header>
-
+    <div className="mx-auto max-w-7xl space-y-10 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pb-16 lg:pt-6">
+      {/* First viewport: one billboard composition — brand + live event, no extra marketing stack */}
       <section
         aria-label={t("discover.now_announcing")}
         className="overflow-hidden rounded-[1.75rem] bg-gradient-hero text-white shadow-[0_24px_60px_rgba(15,23,42,0.18)]"
@@ -216,6 +209,21 @@ export function DiscoverEventsClient() {
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
       >
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3 sm:px-8">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E8C27A]/95">
+              Celeventic · {t("discover.open_public")}
+            </p>
+            <h1 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
+              {t("discover.events_join")}
+            </h1>
+          </div>
+          {announced > 0 ? (
+            <p className="shrink-0 text-xs font-semibold text-white/65">
+              {announced} {announced === 1 ? t("discover.event_one") : t("discover.event_many")}
+            </p>
+          ) : null}
+        </div>
         <div className={styles.ticker} aria-hidden="true">
           <div className={reduced ? styles.trackStill : styles.track}>
             <span>{ticker}</span>

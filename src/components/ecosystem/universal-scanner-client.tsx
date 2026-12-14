@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, QrCode, RotateCcw, ShieldAlert } from "lucide-react";
+import { CheckCircle2, RotateCcw, ShieldAlert } from "lucide-react";
 import { QrCameraScanner } from "@/components/qr/qr-camera-scanner";
 import { canUseCamera } from "@/lib/qr/device-utils";
 import {
@@ -75,38 +75,64 @@ export function UniversalScannerClient() {
   const opened = result?.outcome === "open" && result.href;
 
   return (
-    <main className="mx-auto max-w-lg space-y-5 px-4 pb-28 pt-5 sm:px-6">
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-[#0B8A83] dark:bg-teal-950/60 dark:text-[#2DD4BF]">
-            <QrCode className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">Scan</h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              Point the camera at a Celeventic code, or paste the link. Scan opens only what this account is allowed to open.
-            </p>
-          </div>
-        </div>
+    <main className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_-10%,#1a6f6a_0%,#0b1f2a_42%,#071018_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="scan-glow pointer-events-none absolute -left-24 top-24 -z-10 h-64 w-64 rounded-full bg-[#0B8A83]/25 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="scan-glow-slow pointer-events-none absolute -right-16 bottom-32 -z-10 h-72 w-72 rounded-full bg-[#E8C27A]/12 blur-3xl"
+      />
 
-        {cameraOn ? (
-          <QrCameraScanner
-            key={scannerKey}
-            active
-            showScreenScanToggle={false}
-            viewfinderId="dashboard-scan-viewfinder"
-            onScan={(text) => void resolve(text)}
-            onError={(message) => setCameraNote(message)}
-          />
-        ) : null}
+      <div className="mx-auto flex max-w-lg flex-col gap-6 px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
+        <header className="scan-rise space-y-2 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]/90">
+            Celeventic
+          </p>
+          <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">Scan</h1>
+          <p className="mx-auto max-w-sm text-sm leading-relaxed text-white/70">
+            Point the camera at a Celeventic code, or paste the link. Opens only what this account may open.
+          </p>
+        </header>
+
+        <section
+          aria-label="Camera viewfinder"
+          className="scan-rise-delay overflow-hidden rounded-[1.5rem] border border-white/15 bg-black/35 shadow-[0_28px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm"
+        >
+          {cameraOn ? (
+            <QrCameraScanner
+              key={scannerKey}
+              active
+              showScreenScanToggle={false}
+              viewfinderId="dashboard-scan-viewfinder"
+              onScan={(text) => void resolve(text)}
+              onError={(message) => setCameraNote(message)}
+            />
+          ) : (
+            <div className="flex min-h-[220px] items-center justify-center px-6 py-16 text-center">
+              <p className="max-w-xs text-sm text-white/65">
+                Camera is off. Use Retry when ready, or paste a Celeventic link below.
+              </p>
+            </div>
+          )}
+        </section>
+
         {cameraNote ? (
-          <div className="flex flex-wrap items-center gap-3" role="status">
-            <p className="min-w-0 flex-1 text-sm text-slate-600 dark:text-slate-300">{cameraNote}</p>
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3"
+            role="status"
+          >
+            <p className="min-w-0 flex-1 text-sm text-white/75">{cameraNote}</p>
             <button
               type="button"
               data-scan-camera-retry
               onClick={retryCamera}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]/40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-900"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C27A]/50"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Retry
@@ -119,9 +145,9 @@ export function UniversalScannerClient() {
             event.preventDefault();
             void resolve(payload);
           }}
-          className="space-y-3"
+          className="scan-rise-late space-y-3"
         >
-          <label htmlFor="scan-payload" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+          <label htmlFor="scan-payload" className="block text-sm font-medium text-white/80">
             Celeventic link or code
           </label>
           <input
@@ -133,7 +159,7 @@ export function UniversalScannerClient() {
             spellCheck={false}
             onChange={(event) => setPayload(event.target.value)}
             placeholder="Paste a Celeventic link or code"
-            className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#0B8A83] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B8A83]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="min-h-[48px] w-full rounded-xl border border-white/15 bg-white/10 px-4 text-sm text-white placeholder:text-white/40 focus:border-[#0B8A83] focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-[#0B8A83]/35"
           />
           <button
             type="submit"
@@ -150,30 +176,29 @@ export function UniversalScannerClient() {
             aria-live="polite"
             data-scan-outcome={result.outcome}
             data-scan-kind={result.kind ?? ""}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
+            className="space-y-3 border-t border-white/15 pt-5"
           >
             <div className="flex items-center gap-2">
               {opened ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
               ) : (
-                <ShieldAlert className="h-5 w-5 text-rose-600" aria-hidden="true" />
+                <ShieldAlert className="h-5 w-5 text-rose-300" aria-hidden="true" />
               )}
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                {result.label || "Scan"}
-              </span>
+              <span className="text-sm font-semibold text-white">{result.label || "Scan"}</span>
             </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300">{result.message}</p>
+            <p className="text-sm text-white/75">{result.message}</p>
             {opened ? (
               <Link
                 href={result.href!}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#0B8A83] px-4 text-sm font-semibold text-white hover:bg-[#097068]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-[#0f172a] hover:bg-[#f6efe2]"
               >
                 Open {result.label}
               </Link>
             ) : null}
           </div>
         ) : null}
-      </section>
+      </div>
+
     </main>
   );
 }
