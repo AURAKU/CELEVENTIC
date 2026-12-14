@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, QrCode, ShieldAlert } from "lucide-react";
 import { QrCameraScanner } from "@/components/qr/qr-camera-scanner";
 import { canUseCamera } from "@/lib/qr/device-utils";
@@ -16,12 +17,18 @@ interface ScanResult {
   href: string | null;
 }
 
+function safeAppHref(href: unknown): string | null {
+  return typeof href === "string" && href.startsWith("/") && !href.startsWith("//") ? href : null;
+}
+
 export function UniversalScannerClient() {
+  const router = useRouter();
   const [payload, setPayload] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraNote, setCameraNote] = useState<string | null>(null);
+  const lastOpened = useRef<string | null>(null);
 
   useEffect(() => {
     if (canUseCamera()) setCameraOn(true);
@@ -40,13 +47,19 @@ export function UniversalScannerClient() {
         body: JSON.stringify({ payload: value }),
       });
       const data = (await response.json()) as ScanResult;
-      setResult({
+      const href = data.outcome === "open" ? safeAppHref(data.href) : null;
+      const next: ScanResult = {
         outcome: data.outcome === "open" || data.outcome === "denied" ? data.outcome : "refused",
         kind: data.kind,
         label: data.label,
         message: data.message || "This code could not be checked. Nothing was opened.",
-        href: data.outcome === "open" && typeof data.href === "string" && data.href.startsWith("/") ? data.href : null,
-      });
+        href,
+      };
+      setResult(next);
+      if (next.outcome === "open" && href && lastOpened.current !== href) {
+        lastOpened.current = href;
+        router.push(href);
+      }
     } catch {
       setResult({
         outcome: "refused",
