@@ -1,205 +1,172 @@
 # CELEVENTIC — First security & stability release readiness
 
 **Status: STOPPED AT PRODUCTION APPROVAL GATE — NOT DEPLOYED**  
-**Final recommendation: NO-GO** (clearable blockers below)
+**Final recommendation: NO-GO**
 
-Prepared / updated: 2026-12-14T11:43Z  
-Verified CI baseline (integration only): `7eca5527c14eebdc33fb60edcb11218f442ed14c` (CI #122 — **not** a substitute for release CI)  
-Live production commit: `998b84157e110792693b12e3f72f402127d695ec`  
-**App security content commit:** `a1e5115191c540f8664ecda2897480accd060e43`  
-**Proposed deploy tip (local release branch):** `e9af3102703a93b3aebf197f913b31ad49ff5bec` = `a1e51151` + release CI workflows + typecheck fix for origin-pin tests
+Updated: 2026-12-14T12:25Z  
+Production remains untouched.
 
 ---
 
-## 1. Exact release candidate
+## 1. Exact release candidates
 
-| Role | SHA | Notes |
+| Role | SHA | Where |
 |------|-----|--------|
-| Live production | `998b8415` | systemd `celeventic.service` @ `/home/celeadmin/apps/celeventic-production` |
-| Integration baseline (do **not** deploy) | `7eca5527` | CI #122 reference only |
-| Security payload | **`a1e51151`** | origin pin + Prisma pin + credentials login throttle |
-| Local verified tip | **`e9af3102`** | + `.github/workflows` so release branch CI can fire; + `app-url` test NODE_ENV typing for typecheck |
+| Live production | `998b84157e110792693b12e3f72f402127d695ec` | `/home/celeadmin/apps/celeventic-production` |
+| **Published GitHub RC** (confirmed API) | **`a1e5115191c540f8664ecda2897480accd060e43`** | `origin/release/production-origin-security` |
+| Readiness report published | `dbcbb259b6f55c06448ba761c90fd4270f58be50` | integration branch |
+| **Local tip required for CI + no-downgrade** | **`52b9f8e63d9b7d95abc0f35336eefca5a4d85a14`** | security worktree **ahead 3** (not on GitHub; SSH BatchMode still denied) |
 
-Range `998b8415..e9af3102`:
+### Published RC range (`998b8415..a1e51151`) — independent GitHub review matches
 
-1. `1053d367` — pin customer URLs to canonical production origin  
-2. `287352c2` — pin Prisma to production’s version  
-3. `a1e51151` — throttle credentials sign-in (fail-closed without Redis)  
-4. `15223881` — CI triggers on `release/production-origin-security` + `workflow_dispatch` + `release-security-ci.yml`  
-5. `e9af3102` — typecheck-safe NODE_ENV restore in origin-pin tests  
+1. `1053d367` — canonical production origin pin  
+2. `287352c2` — Prisma pin to production version  
+3. `a1e51151` — credentials login throttle (fail-closed without Redis)
 
-**Publish status:** Unauthenticated GitHub API (2026-12-14T11:43Z) confirms remote `release/production-origin-security` = **`a1e51151`**; local RC worktree = **`e9af3102`** (ahead 2). `release-security-ci.yml` returns **404** on that ref; only `.github/workflows/ci.yml` is registered; Actions `total_count` **0** for this branch. Push from RC worktree retried: `Permission denied (publickey)` (BatchMode). `gh` not installed on host. Independent verification steps: `artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md`. **Release security CI has not run** until `e9af3102` is pushed.
+- **37 files** changed; **`prisma/` diff empty** → **zero migrations** for this limited release  
+- **0** workflow runs on `release/production-origin-security` (branch not in `on.push` at `a1e51151`)
 
-**Explicit non-goals:** no full `integration/post-hetzner-migration` deploy; **no** live DB migration for this slice; no live tickets / CelePay / CeleWallet / CelePalm.
+### Local commits after published RC (must be pushed to enable CI / avoid dep downgrade)
 
----
-
-## 2. Changes and customer-facing benefits
-
-| Change | Customer benefit |
-|--------|------------------|
-| Credentials login rate limit (5/id/hour, 10/IP/hour) | Stops unlimited password guessing |
-| Fail-closed when Redis is down | Limiter cannot be bypassed by killing Redis |
-| Generic limit / unavailable messages | No account-existence leak |
-| Canonical production origin pin | Safer password-reset / payment / share URLs |
-| Prisma version pin | Client matches running production engine |
+4. `15223881` — `release-security-ci.yml` + `ci.yml` triggers on release branch + `workflow_dispatch`  
+5. `e9af3102` — typecheck-safe `app-url` NODE_ENV restore  
+6. `52b9f8e6` — **lockfile `next@15.5.29` + `next-auth@4.24.15`** matching **running** production
 
 ---
 
-## 3. Database migrations required for **this** security release?
+## 2. Dependency downgrade finding (blocking for `npm ci` of published RC alone)
 
-### **None.**
+| Package | Running production lock | Git `a1e51151` / `998b8415` lock |
+|---------|-------------------------|----------------------------------|
+| `next` | **15.5.29** | 15.5.19 → **DOWNGRADE** |
+| `next-auth` | **4.24.15** | 4.24.14 → **DOWNGRADE** |
+| `prisma` / `@prisma/client` | 6.19.3 | 6.19.3 SAME |
+| `react` / `react-dom` | 19.2.7 | 19.2.7 SAME |
+| `ioredis` / `bcryptjs` | match | match |
 
-| Check | Result |
-|-------|--------|
-| `git diff 998b8415..a1e51151 -- prisma/` | **empty** |
-| `schema.prisma` RC vs production tree | **identical** |
-| `prisma/migrations` RC vs production tree | **identical** (40 entries) |
+`package.json` ranges stay `^15.3.3` / `^4.24.11` (same as production).  
+**Do not `npm ci` from published `a1e51151` without `52b9f8e6` (or an equivalent lockfile preserve).**  
+Local tip `52b9f8e6` restores production resolved versions.
 
-**Do not apply the 17 integration migrations for a security-only release.** Those belong to later product slices.
+---
 
-### Existing isolated rehearsal evidence (not re-run)
+## 3. Database migrations
 
-Path: `artifacts/agent-execution/db-rehearsal-20261214T112659Z/`  
-Context: disposable `.backup` under integration schema (56 migrations) — **forward-compat only**.
+**None** for this security release. No new evidence to the contrary. Do not apply the 17 integration migrations. Prior isolated rehearsal remains forward-compat only (not re-run).
 
-| Item | Result |
+Live `production.db`: mtime/size unchanged this pass (`2026-12-14 08:19:43`, 19591168 bytes). Disposable isolate copy created under `/tmp/celeventic-rc-isolate-20261214T1220Z/` only.
+
+---
+
+## 4. Non-deployment CI for the release branch
+
+| Item | Status |
 |------|--------|
-| `quick_check` / `integrity_check` | `ok` / `ok` |
-| FK before/after | empty |
-| 17 migrate deploy on copy | succeeded |
-| Row counts (users, payments, wallets, guest_passes, qr_codes, celeyou_*, etc.) | **unchanged** |
-| MemoryBook tables after those 17 | **still absent** (no migration file — expected; **not a security-RC blocker**) |
-| Live `production.db` | **not written** |
+| Workflows on disk (local tip) | `.github/workflows/release-security-ci.yml` + `ci.yml` includes `release/production-origin-security` + `workflow_dispatch` |
+| On published `a1e51151` | **Missing** — Actions total **0** |
+| Push of `52b9f8e6` | **Blocked** — `Permission denied (publickey)` |
+| Local substitute on tip | `lint`, `test:integrity`, `test:gifts`, `rate-limit-fail-closed`, `typecheck`, `test:auth`, `test:app-url`, login-limit 8/8 — previously recorded / reconfirmed where applicable |
 
-Schema discrepancy resolution for **this** gate: MemoryBook absence is an integration-forward finding, not a mismatch between production and the security RC. Security RC schema matches live production.
+**Founder:** push `52b9f8e6` then confirm **Release security CI** green (see `RELEASE_PUBLISH_CHECKLIST.md`).
 
 ---
 
-## 4. Security and browser / HTTP verification
+## 5. Redis preparation (not applied)
 
-### Release-tree (local, RC worktree)
-
-| Check | Result |
-|-------|--------|
-| `credentials-login-limit.test.ts` | **8/8 pass** |
-| `rate-limit-fail-closed.test.ts` | **2/2 pass** |
-| `npm run test:auth` | **29/29 pass** |
-| `npm run test:app-url` | **18/18 pass** |
-| `npm run typecheck` (after `e9af3102`) | **pass** |
-| Isolated Redis limiter | `REDIS_URL=redis://127.0.0.1:6379` → `rateLimitHighRisk` **backend=redis**; `enforceCredentialsLoginLimit` **ok** |
-| Full Next production build of RC | **not run** — host swap gate (~2592 MiB used > 2048 MiB) |
-| Playwright browser acceptance | **not run** — same gate; alternative below |
-
-### Live production HTTP smoke (read-only / reject-only; codes only — no tokens in git)
-
-Evidence: `artifacts/agent-execution/security-rc-smoke-20261214/SUMMARY.txt`
-
-| Journey | Result |
-|---------|--------|
-| `/`, `/auth/login`, `/auth/forgot-password` | **200** |
-| Password-reset POST `{}` | **400** validation (no enumeration probe beyond empty body) |
-| Existing invitations `/invite/{uniqueLink}` ×5 | **200** |
-| Existing QR `/verify/{token}` ×3 | **200** |
-| CeleYou `/u/{username}` and `/card/{username}` ×3 | **200** |
-| Webhook POST `/api/payments/webhook?provider=PAYSTACK\|FLUTTERWAVE\|HUBTEL` bad body | **401 Invalid signature** |
-
-Heavy-verification alternative while swap-gated: release-branch GitHub workflow (`release-security-ci.yml`) once `e9af3102` is pushed — not integration CI #122.
-
-**Local release-CI substitute (2026-12-14, tree `e9af3102`):** `lint`, `test:integrity`, `test:gifts`, `rate-limit-fail-closed` — all exit 0; plus prior `typecheck`, `test:auth`, `test:app-url`, login-limit 8/8. Log: `security-rc-smoke-20261214/release-ci-local-substitute.txt`. Publish steps: `RELEASE_PUBLISH_CHECKLIST.md`.
-
-### Redis (isolated; **not** applied to systemd)
-
-See `artifacts/agent-execution/REDIS_SYSTEMD_DROPIN_PREPARED.md`.
+Document: `REDIS_SYSTEMD_DROPIN_PREPARED.md`
 
 | Check | Result |
 |-------|--------|
-| PING | PONG on `127.0.0.1:6379` |
-| Version / persistence | 7.4.12; AOF on; RDB last save ok |
-| Host binding | published **127.0.0.1 only** |
+| PING | PONG @ `127.0.0.1:6379` |
+| Host publish | localhost only |
+| Persistence | AOF on; RDB last save ok |
 | Memory policy | `maxmemory=0` / `noeviction` — recommend bound before long-term reliance |
-| `REDIS_URL` on `celeventic.service` | **absent** (blocker for limiter deploy) |
-| Drop-in prepared | `/etc/systemd/system/celeventic.service.d/redis.conf` **text only — not installed** |
+| Unit `REDIS_URL` | **absent** |
+| Drop-in | Prepared text only — **not installed**, no `daemon-reload` |
 
 ---
 
-## 5. Backup and rollback (exact)
+## 6. Systemd release directory
 
-**Before any approved restart:**
+Document: `SYSTEMD_RELEASE_DIRECTORY.md`
 
-1. `sudo systemctl status celeventic.service`  
-2. SQLite Online Backup of live DB → dated path owned by `celeadmin` (do not print `DATABASE_URL`)  
-3. Copy `/home/celeadmin/apps/celeventic-production` tree (or blue/green sibling) retaining `998b8415` build + meta  
-4. Record current unit Environment **names** and drop-in state  
+| Asset | Requirement |
+|-------|-------------|
+| DB | Keep absolute `file:/home/celeadmin/apps/celeventic-production/prisma/production.db` in cutover `.env` |
+| Uploads | Symlink/bind `public/uploads` → production uploads dir |
+| Env | Copy production `.env` (secrets not in unit Environment=); add Redis via drop-in or `.env` after approval |
+| Rollback | Snapshot tree/`998b8415` build before cutover |
+| Migrate | **No** `prisma migrate deploy` for this slice |
 
-**Deploy artifact:** git commit **`e9af3102`** (or `a1e51151` if founder explicitly accepts tip-without-CI-commits; prefer tip).
-
-**Environment:** existing production env files + **approved** `REDIS_URL=redis://127.0.0.1:6379` drop-in. No Hostinger/pm2 scripts.
-
-**Health checks after approved restart:**
-
-1. `systemctl is-active celeventic.service`  
-2. `https://www.celeventic.com/` and `/auth/login` → 200  
-3. One real password sign-in (founder)  
-4. Controlled over-limit login → generic limit / unavailable message  
-5. Spot-check one invitation, one `/verify/…`, one CeleYou `/u/…`  
-6. Webhook POST without signature → 401  
-
-**Rollback triggers:** service won’t stay active; login fail-closed for all users; HTML 5xx on home/login; unexpected 401/redirect loops on existing invite/QR/CeleYou links.
-
-**Rollback steps:** restore previous WorkingDirectory / build of `998b8415`; `daemon-reload` if drop-in must be removed; restart only with approval. **Do not** auto-restore an older DB over live. If limiter binary remains without Redis, sign-in fail-closes — rollback build or keep Redis.
+Isolate env for acceptance uses **copy** DB only (`production-copy.db`) — prepared; **no** Next build/start this pass (host swap gate: ~2586 MiB used > 2048 MiB max; gate not loosened).
 
 ---
 
-## 6. Remaining genuine blockers
+## 7. Browser / startup acceptance
 
-1. **`REDIS_URL` not on live unit** — drop-in prepared; not installed; no restart.  
-2. **Release tip `e9af3102` not on GitHub from this host** — SSH BatchMode denied (passphrase-protected key; no agent). Release-specific CI therefore **has not run** on GitHub.  
-3. **RC full `next build` / Playwright** blocked by swap gate; substitute evidence is HTTP smoke + unit/typecheck + pending release CI.  
-4. **Founder approval** — no live deploy, migration, Redis activation, or restart without it.
-
----
-
-## 7. Exact proposed deployment procedure (systemd / Hetzner)
-
-Do **not** run `scripts/deploy-vps.sh` or `scripts/deploy-production-sqlite.sh`.
-
-After founder approval only:
-
-1. Push / confirm GitHub `release/production-origin-security` at **`e9af3102`**; wait for **Release security CI** green (or accept documented local typecheck/auth evidence).  
-2. Install Redis drop-in (`REDIS_SYSTEMD_DROPIN_PREPARED.md`); `daemon-reload`.  
-3. Backup DB + app tree (section 5).  
-4. Prepare sibling directory: checkout **`e9af3102`**, `npm ci`, `npx prisma generate`, **`no migrate deploy`**.  
-5. `npm run build` with existing production env (do not print secrets).  
-6. Point `WorkingDirectory` at prepared tree if blue/green.  
-7. `systemctl restart celeventic.service`.  
-8. Run health checks (section 5). Keep live financial flags closed.
+| Check | Result |
+|-------|--------|
+| Full Next build of exact tip | **Not run** — memory-pressure gate REFUSE (swap) |
+| Isolated `next start` | Env + DB copy ready under `/tmp/celeventic-rc-isolate-20261214T1220Z/`; start deferred pending build/CI |
+| Live GET smoke | `/`, `/auth/login`, `/auth/forgot-password` → **200** |
+| Prior smoke | Invites/QR/CeleYou 200; webhook 401 (earlier evidence) |
+| Practical alternative | GitHub **Release security CI** `build` step once `52b9f8e6` is pushed |
 
 ---
 
-## 8. Go / no-go
+## 8. Customer-facing benefits (payload `a1e51151`)
 
-### **NO-GO for production deploy right now**
-
-Clearest remaining gaps: Redis not wired to the unit; release tip + release CI not published/verified on GitHub from this agent; founder has not approved restart.
-
-### **GO path (same day once blockers clear)**
-
-1. Founder unlocks scoped GitHub push (ssh-agent or manual) for `e9af3102` — **keep key passphrase**.  
-2. Confirm Release security CI green on that tip.  
-3. Founder approves Redis drop-in + deploy of **`e9af3102` only** (zero DB migrations).  
-4. Execute section 7; stop again if any health check fails and roll back.
-
-Then progressive product releases (Invitations/Studio → Ticketing → CeleYou/NFC → MemoryBook → Marketplace/CeleBusiness → advanced) as **separate** approved slices — never the full integration branch.
+Login rate limit (5/id, 10/IP per hour); fail-closed without Redis; generic messages; canonical origin pin; Prisma version pin.
 
 ---
 
-## Production boundary confirmation
+## 9. Backup / rollback (approved deploy only)
+
+1. Snapshot production tree → rollback path.  
+2. SQLite `.backup` of live DB.  
+3. Prepare sibling tree at **approved tip** (`52b9f8e6` preferred); `npm ci`; `prisma generate`; **no migrate**; preserve absolute DB URL + uploads symlink; build.  
+4. Install Redis drop-in; `daemon-reload`; restart **only with approval**.  
+5. Health: home/login 200; one real sign-in; rate-limit probe; invite/QR/CeleYou spot-check.  
+6. Rollback: restore `998b8415` WorkingDirectory/build; restart with approval.
+
+---
+
+## 10. Remaining blockers → NO-GO
+
+1. **`52b9f8e6` not on GitHub** — CI enablement + lockfile no-downgrade not published (SSH).  
+2. **Release security CI** has never run on the release branch.  
+3. **Exact-tip Next build / isolated startup** not completed (swap gate); CI build is the approved substitute once pushed.  
+4. **`REDIS_URL` not on live unit** — drop-in ready, not applied.  
+5. **Founder deploy approval** required.
+
+---
+
+## 11. Go / no-go
+
+### **NO-GO for production deploy**
+
+Published `a1e51151` is the correct **security payload**, but:
+
+- deploying it with a clean `npm ci` from that commit’s lockfile **downgrades** running `next` / `next-auth`;  
+- release-branch CI is **not** enabled on the published tip;  
+- Redis is not wired; isolated startup of the exact tip is unfinished.
+
+### **GO path**
+
+1. Push local tip **`52b9f8e6`** on `release/production-origin-security`.  
+2. Confirm **Release security CI** green on that SHA.  
+3. Approve Redis drop-in + systemd cutover of **`52b9f8e6` only** (zero migrations; preserve absolute DB path + uploads; rollback snapshot of `998b8415`).  
+
+**Verified candidate to approve for deploy (once pushed + CI green):** `52b9f8e63d9b7d95abc0f35336eefca5a4d85a14`  
+**Published payload (incomplete for safe `npm ci` alone):** `a1e5115191c540f8664ecda2897480accd060e43`
+
+---
+
+## Production boundary
 
 | Action | This pass |
 |--------|-----------|
-| Live DB migration | **Not applied** (and **not required** for this RC) |
-| Redis drop-in / daemon-reload / restart | **Not performed** |
-| Production restart | **Not performed** |
-| Full integration branch deploy | **Not proposed** |
-| Live money / CelePalm activation | **Closed** |
+| Live DB migration | Not applied |
+| Redis drop-in / restart | Not performed |
+| Production WorkingDirectory change | Not performed |
+| Full integration branch deploy | Not proposed |

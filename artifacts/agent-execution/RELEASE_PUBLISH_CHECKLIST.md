@@ -8,14 +8,16 @@ Status: **not published from this host** — SSH BatchMode → `Permission denie
 |------|--------|
 | Branch | `release/production-origin-security` |
 | Security payload | `a1e5115191c540f8664ecda2897480accd060e43` |
-| **Required tip** | `e9af3102703a93b3aebf197f913b31ad49ff5bec` |
+| **Published payload** | `a1e5115191c540f8664ecda2897480accd060e43` (on GitHub) |
+| **Required tip for CI + no-downgrade** | `52b9f8e63d9b7d95abc0f35336eefca5a4d85a14` |
 | Worktree | `/home/celeadmin/apps/celeventic-security-origin` |
-| Local vs origin | **ahead 2** (`15223881`, `e9af3102`) at last check |
+| Local vs origin | **ahead 3** at last check |
 
-Commits after `a1e51151` on that branch:
+Commits after published `a1e51151` on that branch:
 
 1. `15223881` — CI on `release/production-origin-security` + `release-security-ci.yml` + `workflow_dispatch`
 2. `e9af3102` — typecheck-safe `app-url` tests (origin-pin)
+3. `52b9f8e6` — lockfile `next@15.5.29` + `next-auth@4.24.15` (match running production; avoid downgrade)
 
 ## Founder push (passphrase allowed — not BatchMode)
 
@@ -27,7 +29,7 @@ git push origin release/production-origin-security
 git ls-remote origin refs/heads/release/production-origin-security
 ```
 
-Expected remote tip: `e9af3102703a93b3aebf197f913b31ad49ff5bec`.
+Expected remote tip: `52b9f8e63d9b7d95abc0f35336eefca5a4d85a14`.
 
 ## Independent CI verification (not integration CI #122)
 
