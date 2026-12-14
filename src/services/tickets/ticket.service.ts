@@ -278,22 +278,23 @@ export class TicketService {
     });
   }
 
-  async getEventOrders(eventId: string, page = 1, limit = 20) {
+  async getEventOrders(eventId: string, page = 1, limit = ADMIN_TABLE_LIMIT) {
+    // Defense in depth: API already clamps via parsePaginationFromUrl, but
+    // direct callers must not be able to request an unbounded Prisma take.
+    const safeLimit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit) || ADMIN_TABLE_LIMIT));
     const where = { eventId };
-    const skip = (page - 1) * limit;
-    const [items, total] = await Promise.all([
-      prisma.ticketOrder.findMany({
-        where,
-        include: {
-          ticket: { select: { id: true, name: true, type: true } },
-          payments: { select: { id: true, status: true, amount: true, provider: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.ticketOrder.count({ where }),
-    ]);
+    const total = await prisma.ticketOrder.count({ where });
+    const window = listWindow(page, safeLimit, total);
+    const items = await prisma.ticketOrder.findMany({
+      where,
+      include: {
+        ticket: { select: { id: true, name: true, type: true } },
+        payments: { select: { id: true, status: true, amount: true, provider: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: window.skip,
+      take: window.limit,
+    });
     const progress = await admissionProgressForOrders(
       eventId,
       items.map((order) => order.id)
@@ -304,8 +305,8 @@ export class TicketService {
         admission: progress.get(order.id) ?? null,
       })),
       total,
-      page,
-      limit
+      window.page,
+      window.limit
     );
   }
 
