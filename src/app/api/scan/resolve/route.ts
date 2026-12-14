@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json(
-      { outcome: "denied", message: "Sign in to scan.", href: null },
+      { api: 1, outcome: "denied", message: "Sign in to scan.", href: null },
       { status: 401, headers: SCAN_API_HEADERS }
     );
   }
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const limit = await rateLimit(`scan-resolve:${session.user.id}`, 40, 60);
   if (!limit.success) {
     return NextResponse.json(
-      { outcome: "refused", message: "Too many scans. Wait a moment and try again.", href: null },
+      { api: 1, outcome: "refused", message: "Too many scans. Wait a moment and try again.", href: null },
       { status: 429, headers: SCAN_API_HEADERS }
     );
   }
@@ -44,6 +44,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(
       {
+        api: 1,
         outcome: result.outcome,
         kind: result.kind,
         label: result.label,
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json(
       {
+        api: 1,
         outcome: "refused",
         kind: "unknown",
         label: "Unknown code",
