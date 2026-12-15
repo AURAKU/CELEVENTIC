@@ -1,0 +1,85 @@
+{
+  "base": "http://127.0.0.1:3017",
+  "template": "live-neon-pulse",
+  "email": "organizer@celeventic.com",
+  "generatedAt": "2026-12-15T23:32:05.495Z",
+  "steps": [
+    {
+      "step": "catalogue",
+      "status": "pass"
+    },
+    {
+      "step": "select-template",
+      "status": "pass",
+      "template": "live-neon-pulse"
+    },
+    {
+      "step": "demo-qr-visible",
+      "status": "pass",
+      "demoPayload": true,
+      "qrAttr": "demo"
+    },
+    {
+      "step": "authenticate",
+      "status": "pass",
+      "email": "organizer@celeventic.com",
+      "url": "http://127.0.0.1:3017/dashboard/ticketing/studio?template=live-neon-pulse&format=portrait"
+    },
+    {
+      "step": "studio-open",
+      "status": "pass",
+      "url": "http://127.0.0.1:3017/dashboard/ticketing/studio?template=live-neon-pulse&format=portrait"
+    },
+    {
+      "step": "customize-title",
+      "status": "pass",
+      "customTitle": "A01 Studio mxpc5tr7"
+    },
+    {
+      "step": "customize-color",
+      "status": "pass"
+    },
+    {
+      "step": "preview-as-guest",
+      "status": "pass",
+      "guestHasDemo": true
+    },
+    {
+      "step": "save",
+      "status": "pass"
+    },
+    {
+      "step": "refresh-restore",
+      "status": "pass",
+      "url": "http://127.0.0.1:3017/dashboard/ticketing/studio?template=live-neon-pulse&format=portrait"
+    },
+    {
+      "step": "preview-again",
+      "status": "pass"
+    },
+    {
+      "step": "admit-probe",
+      "endpoint": "http://127.0.0.1:3017/api/tickets/admit",
+      "statusCode": 405,
+      "body": ""
+    },
+    {
+      "step": "admit-probe",
+      "endpoint": "http://127.0.0.1:3017/api/v1/tickets/admit",
+      "statusCode": 404,
+      "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><link rel=\"stylesheet\" href=\"/_"
+    },
+    {
+      "step": "admit-probe",
+      "endpoint": "http://127.0.0.1:3017/api/qr/scan",
+      "statusCode": 404,
+      "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><link rel=\"stylesheet\" href=\"/_"
+    },
+    {
+      "step": "preview-credentials-not-admission",
+      "status": "pass",
+      "note": "demo payloads probed; see admit-probe rows"
+    }
+  ],
+  "passed": true
+}

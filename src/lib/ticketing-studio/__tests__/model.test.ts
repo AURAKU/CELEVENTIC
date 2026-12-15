@@ -171,6 +171,7 @@ describe("ticket studio model", () => {
     assert.throws(() => readTicketDesignDocument(withoutQr), /protected preview QR/);
     assert.equal(isTicketDesignPreviewPayload(TICKET_QR_PREVIEW_PAYLOAD), true);
     assert.equal(isTicketDesignPreviewPayload(`  ${TICKET_QR_PREVIEW_PAYLOAD} `), true);
+    assert.equal(isTicketDesignPreviewPayload("STUDIO-GUEST-PREVIEW-NOT-VALID"), true);
     assert.equal(isTicketDesignPreviewPayload("legacyPlatformToken_123456"), false);
   });
 

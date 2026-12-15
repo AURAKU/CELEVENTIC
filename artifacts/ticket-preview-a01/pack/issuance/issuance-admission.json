@@ -1,0 +1,54 @@
+{
+  "base": "http://127.0.0.1:3017",
+  "generatedAt": "2026-12-15T23:30:05.830Z",
+  "livePayments": false,
+  "results": [
+    {
+      "step": "isolated-ticket-journey",
+      "status": "pass",
+      "exitCode": 0,
+      "stdoutTail": "npm warn Unknown env config \"devdir\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n▶ isolated ticket journey\n  ✔ reserves a paid ticket, admits after sandbox confirm, and refunds without a provider (767.653654ms)\n  ✔ refuses a stranger cancellation and keeps the organizer summary (41.001385ms)\n✔ isolated ticket journey (940.30323ms)\nℹ tests 2\nℹ suites 1\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 6415.286577\n",
+      "stderrTail": ""
+    },
+    {
+      "step": "preview-payload-scan",
+      "status": 404,
+      "payload": "celeventic-ticket-design-preview",
+      "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><link rel=\"stylesheet\" href=\"/_next/static/css/app/layout.css?v=1797377385006\" data-precede"
+    },
+    {
+      "step": "preview-payload-scan",
+      "status": 404,
+      "payload": "STUDIO-GUEST-PREVIEW-NOT-VALID",
+      "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><link rel=\"stylesheet\" href=\"/_next/static/css/app/layout.css?v=1797377385912\" data-precede"
+    },
+    {
+      "step": "unauthorized-access",
+      "status": 200,
+      "url": "http://127.0.0.1:3017/tickets/guest",
+      "note": "guest form is public; credentials still required to retrieve"
+    },
+    {
+      "step": "unauthorized-access",
+      "status": 307,
+      "url": "http://127.0.0.1:3017/tickets/my"
+    },
+    {
+      "step": "unauthorized-access",
+      "status": 307,
+      "url": "http://127.0.0.1:3017/tickets/orders/not-a-real-order"
+    },
+    {
+      "step": "unauthorized-access",
+      "status": 405,
+      "url": "http://127.0.0.1:3017/api/tickets/orders/not-a-real-order"
+    },
+    {
+      "step": "provider-sandbox-payments",
+      "status": "blocked",
+      "available": [],
+      "note": "Provider credentials unavailable; isolated confirmPurchase stands in for webhook"
+    }
+  ],
+  "passed": false
+}

@@ -716,8 +716,10 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     isNew: true,
     steps: steps(
       ["Open the catalogue", "Tickets opens the Ticket Template Catalogue first — not a management dashboard."],
-      ["Preview then customize", "Preview the real ticket design, then Use this template to enter Ticket Studio."],
-      ["Configure and admit", "Set classes and capacity in Manage campaigns. Guests buy on the sales page; staff scan QR admission."]
+      ["Preview the guest experience", "Open a public template preview to see admission-first QR, artwork, fullscreen, and front/back presentation. Demonstration credentials cannot admit."],
+      ["Customize in Studio", "Use this template to enter Ticket Studio. Change artwork, typography, colors, and layout, then open Preview as Guest."],
+      ["Save and restore", "Save the design, refresh, and confirm the guest preview still matches your edits."],
+      ["Issue and admit", "Guests retrieve issued tickets from My Tickets or guest retrieve. Staff scan the real admission QR — never a Studio preview code."]
     ),
   },
   {
