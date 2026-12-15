@@ -118,3 +118,6 @@ public/uploads/**
 # Founder acceptance credentials must never be committed
 artifacts/acceptance-lab-credentials.txt
 **/acceptance-lab-credentials.txt
+
+# Isolated tip candidate builds (never serve until validated)
+.next-candidate*/
