@@ -3,8 +3,9 @@
 **Date:** 15 December 2026  
 **Branch:** `integration/post-hetzner-migration`  
 **Base HEAD:** `2003682b91d5f2defb1aa8f8f1def4216bda939b`  
-**Scoped checkpoint:** `3d1309404cae548c63f1a3bf6b04629c25106640` (template-first preview / guest shell / designed PDF)  
-**Follow-up WIP:** Guide/i18n/admission-preview hardening + evidence pack (commit pending unless requested)  
+**Scoped checkpoints:**  
+- `3d1309404cae548c63f1a3bf6b04629c25106640` — template-first preview / guest shell / designed PDF  
+- `631f7b110f919f9a71d6b78be24989bdedb10840` — evidence manifests, Guide guest-preview steps, Studio guest serial rejection  
 **Workspace:** `/home/celeadmin/apps/celeventic-integration`  
 
 **Integration preview (preferred):** `http://127.0.0.1:3000` (`NEXT_DIST_DIR=.next-ticket-preview-a01`, `next dev`)  
@@ -155,6 +156,6 @@ Production `next build` into `.next-a01-promote` was **OOM-killed** repeatedly (
 ## 9. Exact identity
 
 - Base: `2003682b91d5f2defb1aa8f8f1def4216bda939b`  
-- Checkpoint: `3d1309404cae548c63f1a3bf6b04629c25106640`  
+- Checkpoints: `3d130940` · `631f7b11`  
 - Preview dist: `.next-ticket-preview-a01`  
 - Evidence pack: `artifacts/ticket-preview-a01/A01-CREATIVE-REVIEW-PACK.zip`  
