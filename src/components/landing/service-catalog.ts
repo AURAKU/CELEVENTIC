@@ -5,17 +5,16 @@ import {
   BookOpen,
   Briefcase,
   Building2,
+  CalendarDays,
   Compass,
   LayoutDashboard,
   LayoutTemplate,
   Mail,
   MapPin,
   Palette,
-  Sparkle,
   QrCode,
   Radar,
   ShoppingBag,
-  Sparkles,
   Star,
   Store,
   Ticket,
@@ -25,6 +24,7 @@ import {
 import type { ComponentType } from "react";
 import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
 import { CeleMeMarkIcon } from "@/components/landing/celeme-mark-icon";
+import { CelePocketMarkIcon } from "@/components/landing/celepocket-mark-icon";
 
 export type ServiceIntent = "host" | "guest" | "vendor" | "smartcard";
 export type ServiceGroup = "events" | "identity" | "discovery" | "creative" | "payments" | "later";
@@ -66,8 +66,17 @@ export const SERVICE_GROUPS: ReadonlyArray<{ id: ServiceGroup; titleKey: string 
  */
 export const LANDING_DIRECTORY: LandingService[] = [
   { id: "invitations", group: "events", nameKey: "landing.pill_invitations", availability: "public", exploreHref: "/invitations", appHref: "/dashboard/invitations", intent: "host", icon: Mail },
-  { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "public", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: Sparkle },
-  { id: "tickets", group: "events", nameKey: "landing.pill_tickets", availability: "account", appHref: "/dashboard/ticketing/studio", intent: "host", icon: Ticket },
+  { id: "events", group: "events", nameKey: "dashboard.nav_events", availability: "public", exploreHref: "/discover", appHref: "/dashboard/events", intent: "host", icon: CalendarDays },
+  {
+    id: "tickets",
+    group: "events",
+    nameKey: "landing.pill_tickets",
+    availability: "public",
+    exploreHref: "/tickets/catalogue",
+    appHref: "/dashboard/tickets",
+    intent: "host",
+    icon: Ticket,
+  },
   { id: "invitation-templates", group: "events", nameKey: "landing.eco_invitation_templates", availability: "public", exploreHref: "/invitations/catalogue", appHref: "/invitations/catalogue", intent: "host", icon: LayoutTemplate, home: false },
   { id: "rsvp", group: "events", nameKey: "dashboard.nav_rsvp", availability: "account", appHref: "/dashboard/guests?focus=rsvp", intent: "host", icon: Users, home: false },
   { id: "seating", group: "events", nameKey: "dashboard.nav_seating", availability: "account", appHref: "/dashboard/seating", intent: "host", icon: Armchair, home: false },
@@ -85,7 +94,7 @@ export const LANDING_DIRECTORY: LandingService[] = [
   { id: "memory", group: "creative", nameKey: "dashboard.nav_memory", availability: "account", appHref: "/dashboard/memory", intent: "host", icon: Archive },
   { id: "workspace", group: "creative", nameKey: "landing.eco_workspace", availability: "account", appHref: "/dashboard/workspace", intent: "host", icon: LayoutDashboard, home: false },
   { id: "celepay", group: "payments", nameKey: "landing.eco_celepay", detailKey: "landing.eco_celepay_not_live", availability: "account", appHref: "/dashboard/celepay", intent: "guest", icon: Wallet },
-  { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: Sparkles, home: false },
+  { id: "celepocket", group: "later", nameKey: "landing.eco_celepocket", availability: "account", appHref: "/dashboard/celepocket", intent: "guest", icon: CelePocketMarkIcon, iconClassName: "h-6 w-6", home: false },
   { id: "celefind", group: "later", nameKey: "landing.eco_celefind", detailKey: "landing.eco_celefind_detail", availability: "account", appHref: "/dashboard/celefind", intent: "guest", icon: Radar, home: false },
   { id: "celebusiness", group: "later", nameKey: "landing.eco_celebusiness", availability: "account", appHref: "/dashboard/celebusiness", intent: "vendor", icon: Building2, home: false },
   { id: "celerewards", group: "later", nameKey: "landing.eco_celerewards", detailKey: "landing.eco_celerewards_detail", availability: "account", appHref: "/dashboard/celerewards", intent: "guest", icon: Star, home: false },

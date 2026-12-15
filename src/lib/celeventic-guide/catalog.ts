@@ -704,19 +704,20 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
   {
     slug: "tickets-overview",
     title: "Tickets Overview",
-    summary: "How ticketed entry works alongside QR admission on Celeventic.",
+    summary: "Start from the ticket template catalogue, customize in Studio, then sell and admit with QR.",
     role: "ORGANIZER",
     category: "TICKETS",
     status: "PUBLISHED",
     sortOrder: 40,
-    synonyms: ["sell tickets", "ticket types", "paid entry"],
-    relatedSlugs: ["qr-admission-organizer", "payments-overview"],
+    synonyms: ["sell tickets", "ticket types", "paid entry", "ticket catalogue", "ticket templates"],
+    relatedSlugs: ["tickets-organizer", "qr-admission-organizer", "payments-overview"],
+    contextRoutes: ["/tickets/catalogue", "/dashboard/tickets"],
     posterUrl: "/guides/posters/how-celeventic-works.svg",
     isNew: true,
     steps: steps(
-      ["Choose ticketed or invite-only", "Match the mode to your event."],
-      ["Configure ticket types", "Set capacity and pricing when enabled."],
-      ["Admit with QR", "Tickets still resolve to scannable admission."]
+      ["Open the catalogue", "Tickets opens the Ticket Template Catalogue first — not a management dashboard."],
+      ["Preview then customize", "Preview the real ticket design, then Use this template to enter Ticket Studio."],
+      ["Configure and admit", "Set classes and capacity in Manage campaigns. Guests buy on the sales page; staff scan QR admission."]
     ),
   },
   {

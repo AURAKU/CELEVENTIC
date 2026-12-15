@@ -17,6 +17,7 @@ export default async function AdminDashboardPage() {
   const quickLinks = [
     { href: "/admin/invitation-orders", label: "Invitation Orders", icon: Mail, desc: "Assign designers, update production" },
     { href: "/admin/invitation-templates", label: "Catalog Templates", icon: Palette, desc: "Create, feature, enable templates" },
+    { href: "/admin/ticket-templates", label: "Ticket Templates", icon: Palette, desc: "Premium ticket catalogue inventory and review" },
     { href: "/admin/commerce", label: "Packages & Add-ons", icon: Package, desc: "Pricing, currencies, exchange rates" },
     { href: "/admin/music", label: "Music Library", icon: Music, desc: "Invitation audio tracks for organizers" },
     { href: "/admin/vendors", label: "Vendor Marketplace", icon: Store, desc: "Approve, verify, and manage global vendors" },

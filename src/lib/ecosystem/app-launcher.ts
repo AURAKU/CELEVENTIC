@@ -56,7 +56,7 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
   {
     id: "ticketing",
     label: "Ticketing",
-    purpose: "Admissions, sales, and CelePass on the existing tickets route",
+    purpose: "Ticket template catalogue first — then Studio, campaigns, and CelePass admissions",
     href: "/dashboard/tickets",
     iconId: "ticketing-ticket",
     accentHex: "#1E3A8A",
@@ -315,14 +315,16 @@ export function buildAppLauncherItems(
   const celepalm: AppLauncherItem = {
     id: "celepalm",
     label: "CelePalm",
-    purpose: "Consent and enrollment status. Biometric templates are not stored here.",
+    purpose:
+      "CeleYou premium channel. Guests scan a palm to open your public page — same destination as Smart QR and NFC. Matching stays gated until the scanner is configured.",
     href: "/dashboard/celeid/celepalm",
     iconId: "celepalm",
     accentHex: "#0F766E",
     category: "identity",
     navigable: true,
-    availability: flags.celepalmEnrollmentUi ? "foundation" : "restricted",
-    availabilityLabel: flags.celepalmEnrollmentUi ? "Preview" : "Not available yet",
+    // Product hub is always open (pay / bind / consent). Enrollment camera remains flag-gated inside the page.
+    availability: "foundation",
+    availabilityLabel: flags.celepalmEnrollmentUi ? "Add-on · enroll preview" : "Premium add-on",
   };
 
   const productsWithoutDuplicateTickets = products.filter((item) => item.href !== "/dashboard/tickets");

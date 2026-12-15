@@ -1,5 +1,24 @@
-import { TicketingStudioClient } from "@/components/dashboard/ticketing-studio-client";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { TicketCatalogueClient } from "@/components/ticketing-studio/ticket-catalogue-client";
 
-export default function TicketsPage() {
-  return <TicketingStudioClient />;
+export const dynamic = "force-dynamic";
+
+/**
+ * Primary Ticketing destination: template catalogue (design-first),
+ * matching the Invitation Catalogue discovery pattern.
+ * Organizer sales management lives at /dashboard/tickets/manage.
+ */
+export default async function TicketsCataloguePage() {
+  const session = await getSession();
+  if (!session?.user?.id) {
+    redirect("/auth/login?callbackUrl=/dashboard/tickets");
+  }
+
+  return (
+    <Suspense fallback={<p className="text-sm text-slate-500">Loading ticket templates…</p>}>
+      <TicketCatalogueClient />
+    </Suspense>
+  );
 }

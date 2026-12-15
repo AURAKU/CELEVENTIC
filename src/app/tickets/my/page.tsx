@@ -55,12 +55,12 @@ export default async function MyTicketsPage({
 
   return (
     <div className="mx-auto min-h-screen max-w-lg px-4 pb-20 pt-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-700">
-        CeleTickets · TIX-4
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0B8A83]">
+        Celeventic · My Tickets
       </p>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Tickets</h1>
       <p className="text-sm text-slate-600">
-        Orders and credentials from authoritative records. Presentation cannot change admission.
+        Open a ticket for admission-first QR access. Presentation cannot change admission eligibility.
       </p>
 
       <form className="mt-4 flex gap-2">
@@ -68,11 +68,11 @@ export default async function MyTicketsPage({
           name="q"
           defaultValue={q}
           placeholder="Search tickets or events"
-          className="min-h-[44px] flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
         />
         <button
           type="submit"
-          className="min-h-[44px] rounded-md bg-violet-700 px-4 text-sm font-semibold text-white"
+          className="min-h-[44px] rounded-xl bg-[#0B8A83] px-4 text-sm font-semibold text-white hover:bg-[#0a7a74]"
         >
           Search
         </button>
@@ -99,7 +99,7 @@ export default async function MyTicketsPage({
         Page {page} · {total} total ·{" "}
         {page * pageSize < total ? (
           <Link
-            className="font-semibold text-violet-700"
+            className="font-semibold text-[#0B8A83]"
             href={`/tickets/my?page=${page + 1}&q=${encodeURIComponent(q)}`}
           >
             Next
