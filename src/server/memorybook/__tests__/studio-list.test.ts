@@ -17,7 +17,7 @@ const root = path.resolve(".");
 
 type Prisma = (typeof import("../../../lib/prisma"))["prisma"];
 type Service = (typeof import("../service"))["memoryBookService"];
-type ListHandler = (typeof import("../../../app/api/funeral-memorybook/route"))["eventMemoryBookList"];
+type ListHandler = (typeof import("../../../app/api/funeral-memorybook/event-list"))["eventMemoryBookList"];
 type ErrorResponse = (typeof import("../../../app/api/funeral-memorybook/respond"))["memoryBookErrorResponse"];
 type PublicBook = (typeof import("../public-reader"))["toPublicReaderBook"];
 
@@ -38,7 +38,7 @@ async function load() {
   assert.equal(process.env.DATABASE_URL?.includes("production.db"), false);
   assert.equal(process.env.DATABASE_URL?.includes("prisma/dev.db"), false);
   if (!prisma) {
-    ({ eventMemoryBookList } = await import("../../../app/api/funeral-memorybook/route"));
+    ({ eventMemoryBookList } = await import("../../../app/api/funeral-memorybook/event-list"));
     ({ memoryBookErrorResponse } = await import("../../../app/api/funeral-memorybook/respond"));
     ({ memoryBookService, toPublicReaderBook } = await import("../index"));
     ({ prisma } = await import("../../../lib/prisma"));

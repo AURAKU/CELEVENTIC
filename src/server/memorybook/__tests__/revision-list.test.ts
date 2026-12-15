@@ -18,8 +18,8 @@ const root = path.resolve(".");
 
 type Prisma = (typeof import("../../../lib/prisma"))["prisma"];
 type Service = (typeof import("../service"))["memoryBookService"];
-type RevisionList = (typeof import("../../../app/api/funeral-memorybook/revisions/route"))["memoryBookRevisionList"];
-type RevisionRestore = (typeof import("../../../app/api/funeral-memorybook/revisions/route"))["memoryBookRevisionRestore"];
+type RevisionList = (typeof import("../../../app/api/funeral-memorybook/revisions/revision-handlers"))["memoryBookRevisionList"];
+type RevisionRestore = (typeof import("../../../app/api/funeral-memorybook/revisions/revision-handlers"))["memoryBookRevisionRestore"];
 type ErrorResponse = (typeof import("../../../app/api/funeral-memorybook/respond"))["memoryBookErrorResponse"];
 type PublicBook = (typeof import("../public-reader"))["toPublicReaderBook"];
 type Document = import("../contract").MemoryBookDocument;
@@ -42,7 +42,7 @@ async function load() {
   assert.equal(process.env.DATABASE_URL?.includes("production.db"), false);
   assert.equal(process.env.DATABASE_URL?.includes("prisma/dev.db"), false);
   if (!prisma) {
-    ({ memoryBookRevisionList, memoryBookRevisionRestore } = await import("../../../app/api/funeral-memorybook/revisions/route"));
+    ({ memoryBookRevisionList, memoryBookRevisionRestore } = await import("../../../app/api/funeral-memorybook/revisions/revision-handlers"));
     ({ memoryBookErrorResponse } = await import("../../../app/api/funeral-memorybook/respond"));
     ({ memoryBookService, toPublicReaderBook } = await import("../index"));
     ({ prisma } = await import("../../../lib/prisma"));
