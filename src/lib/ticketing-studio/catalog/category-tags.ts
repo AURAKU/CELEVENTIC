@@ -48,6 +48,7 @@ const TAGS_BY_PRIMARY: Partial<Record<string, string[]>> = {
 };
 
 const TAGS_BY_COLLECTION: Partial<Record<string, string[]>> = {
+  // Atelier templates rely on their own primary categories — no broad collection tag fan-out.
   elite: ["Luxury", "Fashion"],
   live: ["Concert", "Nightlife"],
   arena: ["Sports", "General admission"],

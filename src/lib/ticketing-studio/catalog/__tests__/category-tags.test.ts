@@ -10,7 +10,7 @@ import {
 
 test("published templates expose multi-category tags without duplicating records", () => {
   const templates = listPremiumTemplates().filter((t) => t.publication === "published");
-  assert.equal(templates.length, 70);
+  assert.equal(templates.length, 82);
   const elite = templates.find((t) => t.id === "elite-ivory-salon");
   assert.ok(elite);
   const tags = templateCategoryTags(elite!);

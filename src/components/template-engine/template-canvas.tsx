@@ -162,6 +162,10 @@ export function TemplateCanvas({
         };
 
         if (block.type === "text") {
+          const align = block.align ?? "left";
+          const rotate = block.rotate ? `rotate(${block.rotate}deg)` : "";
+          const translate =
+            align === "right" ? "translateX(-100%)" : align === "center" ? "translateX(-50%)" : "";
           return (
             <div
               key={block.id}
@@ -170,15 +174,21 @@ export function TemplateCanvas({
               onClick={() => interactive && onSelectBlock?.(block.id)}
               style={{
                 ...baseStyle,
-                transform: block.align === "right" ? "translateX(-100%)" : block.align === "center" || !block.align ? "translateX(-50%)" : undefined,
+                transform: [translate, rotate].filter(Boolean).join(" ") || undefined,
+                transformOrigin: align === "center" ? "center top" : align === "right" ? "right top" : "left top",
                 fontFamily: block.font,
                 fontSize: (block.fontSize ?? 24) * scale,
+                fontWeight: block.fontWeight ?? (block.key === "title" || block.key === "display" || block.key === "display2" ? 700 : 500),
+                letterSpacing: block.letterSpacing,
                 color: block.color ?? "#fff",
-                textAlign: block.align ?? "center",
+                textAlign: align,
                 whiteSpace: block.width ? "normal" : "nowrap",
                 width: block.width ? block.width * scale : undefined,
                 maxWidth: block.width ? block.width * scale : canvas.width * scale * 0.9,
-                lineHeight: 1.15,
+                lineHeight: block.lineHeight ?? 1.12,
+                textShadow: block.key === "title" || block.key === "display" || block.key === "display2"
+                  ? "0 1px 0 rgba(0,0,0,0.18)"
+                  : undefined,
               }}
             >
               {text}
@@ -203,6 +213,7 @@ export function TemplateCanvas({
                   alt="Protected ticket design preview QR. This code cannot admit anyone."
                   data-ticket-qr="preview"
                   draggable={false}
+                  decoding="async"
                   style={{ width: size, height: size, display: "block", background: "#ffffff", objectFit: "contain" }}
                 />
               ) : (
@@ -253,6 +264,13 @@ export function TemplateCanvas({
 
         if (block.type === "pattern_overlay") {
           const shaped = block.variant === "circle" || block.variant === "pill";
+          const diagonal = block.variant === "diagonal";
+          const layers: string[] = [];
+          if (block.background) layers.push(block.background);
+          else if (block.variant === "gradient" && block.color) {
+            layers.push(`linear-gradient(145deg, ${block.color}, transparent)`);
+          }
+          if (block.texture) layers.push(`url(${block.texture})`);
           return (
             <div
               key={block.id}
@@ -263,10 +281,20 @@ export function TemplateCanvas({
                 ...baseStyle,
                 width: (block.width ?? 100) * scale,
                 height: (block.height ?? 100) * scale,
-                background: block.color ?? "#FBBF24",
+                backgroundColor: layers.length ? undefined : (block.color ?? "#FBBF24"),
+                backgroundImage: layers.length ? layers.join(",") : undefined,
+                backgroundSize: block.texture ? "auto, cover" : undefined,
                 borderRadius: shaped ? 9999 : (block.radius ?? 0) * scale,
                 opacity: block.opacity ?? 0.95,
+                transform: [
+                  block.rotate ? `rotate(${block.rotate}deg)` : "",
+                  diagonal ? "skewY(-8deg)" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined,
+                transformOrigin: "center center",
                 pointerEvents: interactive ? "auto" : "none",
+                boxShadow: block.key === "plate" ? "0 2px 8px rgba(0,0,0,0.18)" : undefined,
               }}
             >
               {resizeHandle(block)}
@@ -336,17 +364,44 @@ export function TemplateCanvas({
           const w = (block.width ?? 120) * scale;
           const h = (block.height ?? 120) * scale;
           const src = block.content;
+          const circular = block.variant === "circle";
+          const radius = circular ? 9999 : block.radius != null ? block.radius * scale : block.type === "logo" ? 4 : 2;
           return (
             <div
               key={block.id}
               {...blockA11y(block, isSelected)}
               onPointerDown={(e) => { onSelectBlock?.(block.id); handlePointerDown(e, block); }}
-              style={{ ...baseStyle, width: w, height: h }}
+              style={{
+                ...baseStyle,
+                width: w,
+                height: h,
+                borderRadius: radius,
+                overflow: "hidden",
+                transform: block.rotate ? `rotate(${block.rotate}deg)` : undefined,
+                boxShadow: circular ? "0 8px 24px rgba(0,0,0,0.28)" : undefined,
+              }}
             >
               {src ? (
-                <img src={src} alt={block.key} className="w-full h-full object-contain rounded" />
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={src}
+                  alt={block.key}
+                  referrerPolicy="no-referrer"
+                  crossOrigin="anonymous"
+                  decoding="async"
+                  loading="eager"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: block.type === "logo" ? "contain" : "cover",
+                    display: "block",
+                  }}
+                />
               ) : (
-                <div className="w-full h-full bg-slate-200 border border-slate-300 rounded flex items-center justify-center text-slate-500" style={{ fontSize: Math.max(10, 12 * scale) }}>
+                <div
+                  className="flex h-full w-full items-center justify-center border border-dashed border-white/25 bg-white/5 text-white/45"
+                  style={{ fontSize: Math.max(9, 11 * scale), letterSpacing: "0.08em", textTransform: "uppercase" }}
+                >
                   {block.type === "logo" ? emptyLogoLabel : emptyImageLabel}
                 </div>
               )}

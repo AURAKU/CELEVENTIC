@@ -92,6 +92,7 @@ export const TICKET_PRESENTATION_STYLES: Record<TicketPresentationStyleId, Ticke
 
 /** Default style proposals by collection — reviewable, not a silent global rollout. */
 export const COLLECTION_PRESENTATION_DEFAULTS: Record<string, TicketPresentationStyleId> = {
+  atelier: "cinematic",
   elite: "luxury",
   live: "cinematic",
   arena: "sporting",
