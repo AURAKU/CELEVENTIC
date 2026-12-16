@@ -124,7 +124,7 @@ export function TicketCatalogueClient({
     setPrefs(writeTemplatePrefs(window.localStorage, next, allowedIds));
   }
 
-  function useTemplate(id: string) {
+  function openStudioWithTemplate(id: string) {
     persist(rememberTemplate(prefs, id));
     const studio = `/dashboard/ticketing/studio?template=${encodeURIComponent(id)}&format=${encodeURIComponent(format)}`;
     if (isPublic) {
@@ -358,7 +358,7 @@ export function TicketCatalogueClient({
                     <button
                       type="button"
                       className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0B8A83] px-3 text-sm font-semibold text-white hover:bg-[#0a7a74]"
-                      onClick={() => useTemplate(template.id)}
+                      onClick={() => openStudioWithTemplate(template.id)}
                     >
                       {t("ticketing.cat_use") || "Use this template"}
                     </button>

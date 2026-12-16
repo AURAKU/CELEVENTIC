@@ -10,7 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginationBar } from "@/components/ui/pagination";
-import { IssuedTicketPass } from "@/components/ticketing-studio/issued-ticket-pass";
+import {
+  IssuedTicketPass,
+  type IssuedTicketPassProps,
+} from "@/components/ticketing-studio/issued-ticket-pass";
 
 type CredentialRow = { serial: string; dataUrl?: string; admitted?: boolean };
 type TicketPresentation = {
@@ -25,6 +28,7 @@ type TicketPresentation = {
   organizerName?: string;
   organizerPhone?: string | null;
   coverImageUrl?: string | null;
+  design?: IssuedTicketPassProps["design"];
 };
 
 export default function GuestTicketRetrievePage() {
@@ -172,6 +176,7 @@ export default function GuestTicketRetrievePage() {
                         coverImageUrl={presentation.coverImageUrl}
                         orderId={presentation.orderId}
                         indexLabel={`Ticket ${(page - 1) * ISSUED_CREDENTIAL_LIMIT + index + 1} of ${total}`}
+                        design={presentation.design}
                       />
                     </li>
                   ))}

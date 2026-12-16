@@ -358,12 +358,15 @@ export function TicketGuestExperience({
           <div
             id={artworkDomId}
             key={replayKey}
+            data-ticket-artwork-export=""
+            data-reveal-phase={revealPhase}
             className={cn(
               "origin-top transition-all duration-700 ease-out",
+              // Prefer transform-only reveal so export crops never capture opacity-0 frames.
               revealPhase === "playing" &&
                 !prefersReducedMotion &&
-                "translate-y-3 scale-[1.02] opacity-0",
-              revealPhase === "done" && "translate-y-0 scale-100 opacity-100"
+                "translate-y-3 scale-[1.02]",
+              revealPhase === "done" && "translate-y-0 scale-100"
             )}
           >
             {hasDesign ? (

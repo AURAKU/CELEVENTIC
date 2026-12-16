@@ -138,6 +138,10 @@ async function mintCredentialRows(
   order: { id: string; eventId: string; ticketId: string; quantity: number },
   replaced: boolean
 ) {
+  const { lookupActiveDesignStamp, withDesignStamp } = await import(
+    "@/services/tickets/order-design-binding"
+  );
+  const designStamp = await lookupActiveDesignStamp(tx, order.eventId, order.ticketId);
   const minted: Array<{ qrCodeId: string; serial: string }> = [];
   for (let index = 0; index < order.quantity; index += 1) {
     const qrCode = await tx.qrCode.create({
@@ -155,7 +159,7 @@ async function mintCredentialRows(
         action: CREDENTIAL_ACTION,
         entity: "QrCode",
         entityId: qrCode.id,
-        details: { orderId: order.id },
+        details: withDesignStamp({ orderId: order.id }, designStamp),
       },
     });
   }
@@ -165,7 +169,10 @@ async function mintCredentialRows(
       action: ISSUED_ACTION,
       entity: "TicketOrder",
       entityId: order.id,
-      details: { credentials: minted, ...(replaced ? { replaced: true } : {}) },
+      details: withDesignStamp(
+        { credentials: minted, ...(replaced ? { replaced: true } : {}) },
+        designStamp
+      ),
     },
   });
   return minted;

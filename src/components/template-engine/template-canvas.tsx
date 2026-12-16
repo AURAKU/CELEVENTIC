@@ -135,6 +135,9 @@ export function TemplateCanvas({
 
   return (
     <div
+      data-ticket-canvas=""
+      data-ticket-canvas-width={canvas.width}
+      data-ticket-canvas-height={canvas.height}
       className="relative mx-auto shadow-2xl overflow-hidden rounded-lg"
       style={{
         width: canvas.width * scale,
@@ -142,6 +145,7 @@ export function TemplateCanvas({
         background: canvas.background,
         backgroundImage: canvas.backgroundImage ? `url(${canvas.backgroundImage})` : undefined,
         backgroundSize: "cover",
+        backgroundPosition: "center",
         touchAction: interactive ? "none" : undefined,
       }}
     >

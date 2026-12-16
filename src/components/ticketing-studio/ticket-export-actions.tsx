@@ -37,12 +37,38 @@ export function TicketExportActions({
   const [error, setError] = useState<string | null>(null);
 
   async function capturePng(): Promise<string> {
-    const node = document.getElementById(targetId);
-    if (!node) throw new Error("Ticket artwork not found");
+    const root = document.getElementById(targetId);
+    if (!root) throw new Error("Ticket artwork not found");
+    // Prefer the actual TemplateCanvas face over padded chrome around it.
+    const node =
+      (root.querySelector("[data-ticket-canvas]") as HTMLElement | null) ?? root;
+    node.scrollIntoView({ block: "center", inline: "nearest" });
+    const images = Array.from(node.querySelectorAll("img"));
+    await Promise.all(
+      images.map(
+        (img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((resolve) => {
+                img.addEventListener("load", () => resolve(), { once: true });
+                img.addEventListener("error", () => resolve(), { once: true });
+              })
+      )
+    );
+    // Let reveal / layout settle without relying on opacity-0 capture.
+    await new Promise((r) => window.setTimeout(r, 120));
+    const bg =
+      getComputedStyle(node).backgroundColor ||
+      getComputedStyle(root).backgroundColor ||
+      "#0f172a";
     return toPng(node, {
       cacheBust: true,
       pixelRatio: 2,
-      backgroundColor: "#0f172a",
+      backgroundColor: bg === "rgba(0, 0, 0, 0)" || bg === "transparent" ? "#0f172a" : bg,
+      style: {
+        transform: "none",
+        opacity: "1",
+      },
     });
   }
 

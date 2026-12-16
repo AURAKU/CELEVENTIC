@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CancelPendingOrderButton } from "./cancel-pending-order-button";
 import { loadOrderCredentials } from "@/services/tickets/ticket-issuance";
+import { loadStampedOrderDesign } from "@/services/tickets/order-design-binding";
 import { IssuedTicketPass } from "@/components/ticketing-studio/issued-ticket-pass";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,16 @@ export default async function TicketOrderExperiencePage({
   });
   if (!order) notFound();
   const credentials = await loadOrderCredentials(order.eventId, order.id);
+  const design = await loadStampedOrderDesign(order.eventId, order.id, order.ticket.id);
+  const designProp = design
+    ? {
+        revisionId: design.revisionId,
+        templateKind: design.templateKind,
+        format: design.format,
+        canvas: design.canvas,
+        blocks: design.blocks,
+      }
+    : null;
   const payment = await prisma.payment.findFirst({
     where: { ticketOrderId: order.id },
     orderBy: { createdAt: "desc" },
@@ -96,6 +107,7 @@ export default async function TicketOrderExperiencePage({
               coverImageUrl={order.event.coverImageUrl}
               orderId={order.id}
               indexLabel={`Ticket ${index + 1} of ${credentials.length}`}
+              design={designProp}
             />
           ))
         ) : (

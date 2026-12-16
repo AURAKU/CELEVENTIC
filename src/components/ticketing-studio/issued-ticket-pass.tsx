@@ -2,6 +2,8 @@
 
 import { TicketGuestExperience } from "@/components/ticketing-studio/ticket-guest-experience";
 import { ticketShareText } from "@/lib/tickets/delivery";
+import type { TicketFormat } from "@/lib/ticketing-studio/model";
+import type { TemplateBlock, TemplateCanvas as CanvasSpec } from "@/types/template-engine";
 
 export type IssuedTicketPassProps = {
   serial: string;
@@ -19,6 +21,15 @@ export type IssuedTicketPassProps = {
   coverImageUrl?: string | null;
   orderId?: string;
   indexLabel?: string;
+  /** Frozen published revision presentation (optional — legacy orders omit this). */
+  design?: {
+    revisionId: string;
+    templateKind: string;
+    format: TicketFormat;
+    canvas: CanvasSpec;
+    blocks: TemplateBlock[];
+    collectionId?: string;
+  } | null;
 };
 
 /** Guest-facing issued ticket pass — admission-first, same presentation shell as previews. */
@@ -31,13 +42,18 @@ export function IssuedTicketPass(props: IssuedTicketPassProps) {
   const timeLabel = starts
     ? starts.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
     : undefined;
+  const design = props.design ?? null;
 
   return (
     <TicketGuestExperience
       mode="issued"
       title={title}
       description={props.indexLabel}
-      format="portrait"
+      format={design?.format ?? "portrait"}
+      canvas={design?.canvas}
+      blocks={design?.blocks}
+      templateId={design?.templateKind ?? design?.revisionId}
+      collectionId={design?.collectionId}
       qrImageUrl={props.dataUrl}
       serial={props.serial}
       orderStatus={props.status}
@@ -87,6 +103,7 @@ export function IssuedTicketPass(props: IssuedTicketPassProps) {
               {props.organizerName}
               {props.organizerPhone ? ` · ${props.organizerPhone}` : ""}
               {props.orderId ? ` · Order ${props.orderId}` : ""}
+              {design?.revisionId ? ` · Design ${design.revisionId.slice(0, 8)}` : ""}
             </p>
           ) : null}
         </>

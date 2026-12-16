@@ -85,7 +85,9 @@ export function listDiscoverableCategories(templates: PremiumTemplate[]): string
     if (template.publication !== "published") continue;
     for (const tag of templateCategoryTags(template)) set.add(tag);
   }
-  return TICKET_DISCOVERY_CATEGORIES.filter((c) => set.has(c)).concat(
-    [...set].filter((c) => !(TICKET_DISCOVERY_CATEGORIES as readonly string[]).includes(c)).sort()
-  );
+  const known = TICKET_DISCOVERY_CATEGORIES.filter((c) => set.has(c));
+  const extra = [...set]
+    .filter((c) => !(TICKET_DISCOVERY_CATEGORIES as readonly string[]).includes(c))
+    .sort();
+  return [...known, ...extra];
 }
