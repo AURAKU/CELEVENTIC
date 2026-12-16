@@ -4,6 +4,8 @@
 **Catalogue-wide publication:** **blocked**  
 **Production (`:3001`):** untouched  
 **Live payments / destructive migrations:** not performed  
+**Git checkpoint:** `87fcafe343624e97f1275d80bd8dcfd698a71aeb`  
+**Build identity:** `audhE2iniLkyrJUs4KNfp` (`.next-creative-promote` on `:3000`)  
 
 ## Root causes fixed (rendering only)
 
