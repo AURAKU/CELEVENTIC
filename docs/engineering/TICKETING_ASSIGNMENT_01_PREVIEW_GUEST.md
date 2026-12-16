@@ -139,7 +139,7 @@ Full table: `pack/PREVIEW_LINKS.md` (update host to `:3000` when reading older c
 |---|---|
 | Start checkpoint | `17a01000` |
 | Prior checkpoints | `3d130940` · `631f7b11` · `17a01000` |
-| This pass | Commit after doc/code staging (see `git log -1`) |
+| This pass | `0d2196f9eabdeb555370d337821789b02908f1e7` |
 | Remote sync | Branch **ahead of** `origin/integration/post-hetzner-migration` — **not pushed** (no deploy) |
 
 Unrelated CelePalm/settings WIP remains unstaged where possible.
