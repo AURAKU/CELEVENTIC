@@ -51,7 +51,11 @@ if ss -ltnp 2>/dev/null | grep -q ':3001'; then
   printf '[controlled-build] production :3001 remains up (untouched)\n'
 fi
 
-bash "$ROOT/scripts/with-next-build-lock.sh" -- npm run build
+# Do NOT wrap `npm run build` in with-next-build-lock.sh here.
+# package.json "build" already acquires that exclusive flock; nesting
+# flock -n on the same lock file fails immediately (non-reentrant).
+bash "$ROOT/scripts/check-memory-pressure.sh"
+npm run build
 
 printf '[controlled-build] BUILD_ID='
 cat "$DIST/BUILD_ID" 2>/dev/null || printf 'missing\n'
