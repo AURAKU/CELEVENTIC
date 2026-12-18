@@ -15,13 +15,17 @@ A01–A03 reports were **not** restarted. This document addresses CORRECTION 01�
 
 | Item | Value |
 |------|-------|
-| HEAD | `01bf58921b957310dffb144add4a19d2d6384498` (B1 closure `216ba23a`; tip aligns return card) |
-| Ahead of origin (cached) | 13 (fresh fetch **BLOCKED** — GitHub SSH) |
-| BUILD_ID (last working / serving `:3000`) | `audhE2iniLkyrJUs4KNfp` |
-| New promote BUILD_ID | **BLOCKED** — controlled builds exit **137** OOM under residual swap (logs `controlled-build-20261218T144922Z.log`, `…145218Z.log`) |
-| `tsc` (src-only + fixed typecheck) | **exit 0** / **0 errors** |
-| `eslint` (`npm run lint`) | **exit 0** (warnings only; evidence `a04-corrective/eslint-full.log`) |
-| Admit HTTP (negatives on `:3000`) | GET **405**; unauth POST **401**; sandbox empty POST **400**; `:3001` health **200** (`http-admission-smoke-takeover.txt`) |
+| HEAD | re-verify with `git rev-parse HEAD` (B1 closure `216ba23a`; acceptance preserve `68da0954`; nested-flock fix `ee67308b`; tip may include return-card stamps) |
+| Ahead of origin (cached) | 14 (fresh fetch **BLOCKED** — GitHub SSH) |
+| BUILD_ID (last working / serving `:3000`) | `audhE2iniLkyrJUs4KNfp` (creative promote) / takeover also served `je9djNHTy7CCdxEHKfR0Q` (`.next-a01-promote`) |
+| New promote BUILD_ID | **BLOCKED** — controlled builds exit **137** OOM under residual swap; undocumented `CELEVENTIC_SKIP_MEMORY_CHECK` refused; founder-authorized skip not approved this window |
+| `tsc` (full-tree after `prisma generate`) | **exit 0** / **0 errors** (historical 123 MemoryBook drift cleared) |
+| `eslint` (`npm run lint` / `next lint`) | **exit 0** (warnings only; evidence `a04-corrective/eslint-full.log`) |
+| Admit HTTP (negatives on `:3000`) | unauth POST **401**; `:3001` health **200** (`http-admission-smoke*.txt`) |
+| Invitation published guest journey | **9/9 pass** on `/tmp/invite-journey.db` (open→RSVP→seat→admit→upload→thanks + forged RSVP reject) |
+| Isolated ticket journey | **2/2 pass** (`isolated-ticket-journey.test.ts`) |
+| Admission unit positives/negatives | individual / wrong-event / refunded / revoked / unauthorized / second-gate **VERIFIED**; offline partial **12/12**; offline package bounds **2/2** |
+| Browser (Playwright + chrome-libs) | **PARTIAL** — corrective 8/8 on `:3010`; supplementary public/auth-boundary 6/6 on `:3000` (`a04-closure/browser-smoke.json`); organizer lab + physical camera **BLOCKED** |
 | Closure MD | `docs/engineering/CELEVENTIC-ASSIGNMENT-04-CLOSURE.md` |
 | ZIP | `artifacts/weekly-acceptance/ASSIGNMENT-04-ENGINEERING-CLOSURE.zip` |
 
@@ -227,3 +231,30 @@ No redesign. Browser/candidate work used existing creative promote binary; icon/
 ---
 
 *End of Assignment 04 corrective closure.*
+
+---
+
+## a04-closure supplementary verification (serialized takeover lane)
+
+Additional independently achieved work during the same Assignment 04 window (does not restart A01–A03):
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Acceptance docs + controlled script first commit | **VERIFIED** | commit `68da0954` |
+| Nested flock refuse root-cause + fix | **VERIFIED** | commit `ee67308b` (later hardened further in B1 rewrite) |
+| Full-tree `tsc --noEmit` after `npx prisma generate` | **VERIFIED** 0 errors | `/tmp/a04-tsc.log` / regenerate at 14:35Z |
+| Outgoing secret scan (9–14 commits) | **VERIFIED** CLEAN | `a04-closure/outgoing-secret-scan.txt` |
+| GitHub SSH diagnosis | **BLOCKED** | key offered+accepted then Permission denied; unencrypted key; no agent; founder cmds in `a04-closure/github-ssh-founder-commands.txt` |
+| Sandbox checkout | **VERIFIED** 6/6 cases; process may hang on Prisma open handles | `a04-closure/rerun-ticket-sandbox-checkout.log` |
+| Published invitation guest journey | **VERIFIED** 9/9 | `a04-closure/invite-published-guest-journey-rerun.log` |
+| Browser public + auth boundary on `:3000` | **PARTIAL** | `a04-closure/browser-smoke.json` + `browser-shots/` (needs `LD_LIBRARY_PATH=artifacts/ticket-preview-a01/.chrome-libs`) |
+| HEAD candidate promote build | **BLOCKED** | swap used ~2.6 GiB > 2048; OOM 137 / SIGKILL on prior attempt; production `:3001` untouched |
+
+### Payment readiness (names only)
+
+`CELEVENTIC_PAYMENT_ENV`, `CELEVENTIC_ALLOW_LIVE_PAYMENTS`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`, `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` — see `a04-closure/payment-env-names.txt`. Integration keys EMPTY/MISSING. Keep live payments disabled. Internal simulated settlement **VERIFIED**; real provider sandbox **BLOCKED**.
+
+### Creative protection
+
+No redesign. Atelier corrective work preserved. No unapproved template publishes in this lane.
+
