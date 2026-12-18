@@ -1102,7 +1102,21 @@ test("29. Financial account deletion protection blocks hard delete when CeleWall
 
 // 30. Real PostgreSQL 16 pg_dump backup & populated restore verification
 test("30. Real PostgreSQL 16 pg_dump & populated restore preserves exact balances and passes reconciliation", async () => {
-  const pgBin = "/opt/homebrew/opt/postgresql@16/bin";
+  const pgBinCandidates = [
+    process.env.PG16_BIN,
+    "/usr/lib/postgresql/16/bin",
+    "/opt/homebrew/opt/postgresql@16/bin",
+    `${process.cwd()}/.data/pg16-root/usr/lib/postgresql/16/bin`,
+  ].filter((value): value is string => Boolean(value));
+  const pgBin = pgBinCandidates.find((dir) => {
+    try {
+      execFileSync(`${dir}/pg_dump`, ["--version"], { stdio: "pipe" });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  assert.ok(pgBin, "PostgreSQL 16 client binaries are required for dump/restore acceptance");
   const dumpFile = `/tmp/celewallet_verify_${RUN}.dump`;
   const restoreDb = `celewallet_restore_verify_${RUN}`;
 

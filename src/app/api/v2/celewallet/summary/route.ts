@@ -40,7 +40,8 @@ export async function GET(req: NextRequest) {
         product: celepayApiProduct(),
         environment: "SANDBOX",
         liveFinancialEnabled: isEcosystemFeatureEnabled("liveWallet"),
-        sandboxTopUpAllowed: process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ECOSYSTEM_SANDBOX_WALLET === "true",
+        sandboxTopUpAllowed:
+          process.env.NODE_ENV !== "production" || isEcosystemFeatureEnabled("sandboxWallet"),
         currency: buckets.currency,
         buckets: {
           availableMinor: buckets.availableMinor.toString(),

@@ -119,9 +119,12 @@ function formatMinor(minorStr: string | number, currency = "GHS", hidden = false
 export function CeleWalletClient({
   userId,
   userName,
+  initialAction,
 }: {
   userId: string;
   userName: string;
+  /** Deep-link from /dashboard/celepay?action=send|receive */
+  initialAction?: string | null;
 }) {
   const { locale } = useLocale();
   const product = CELEPAY_PRODUCT_NAME;
@@ -267,6 +270,14 @@ export function CeleWalletClient({
     );
     setSendOpen(true);
   }
+
+  useEffect(() => {
+    const action = (initialAction ?? "").trim().toLowerCase();
+    if (action === "receive") setReceiveOpen(true);
+    if (action === "send") openSendModal();
+    // Deep-link once on mount from the CelePay dashboard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAction]);
 
   async function handleResolveRecipient() {
     setSendError(null);
@@ -463,11 +474,9 @@ export function CeleWalletClient({
         <div className="flex items-start gap-2.5">
           <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           <div>
-            <p className="text-sm font-semibold">
-              Practice wallet — not real money
-            </p>
+            <p className="text-sm font-semibold">Practice balance</p>
             <p className="text-xs opacity-90">
-              You can try a balance here. Deposits and withdrawals of real money are not available yet.
+              Try send and receive here. Bank deposits and withdrawals open when your account is approved.
             </p>
           </div>
         </div>
@@ -691,12 +700,12 @@ export function CeleWalletClient({
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  MoMo / Bank Deposit
+                  {celepayCopy("depositsGated", locale)}
                 </span>
                 <Lock className="h-4 w-4 text-slate-400" aria-hidden="true" />
               </div>
               <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                Available after licensed payment-partner and Bank of Ghana safeguarding approval.
+                Opens when your account is approved for deposits.
               </p>
               <EcosystemTouchButton
                 variant="secondary"
@@ -704,14 +713,14 @@ export function CeleWalletClient({
                 fullWidth
                 className="mt-3"
               >
-                Currently restricted
+                {celepayCopy("gatedUnavailable", locale)}
               </EcosystemTouchButton>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Withdraw Funds
+                  {celepayCopy("withdrawalsGated", locale)}
                 </span>
                 <Lock className="h-4 w-4 text-slate-400" aria-hidden="true" />
               </div>
@@ -724,7 +733,7 @@ export function CeleWalletClient({
                 fullWidth
                 className="mt-3"
               >
-                Currently restricted
+                {celepayCopy("gatedUnavailable", locale)}
               </EcosystemTouchButton>
             </div>
 
