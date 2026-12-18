@@ -221,6 +221,9 @@ model User {
   celePayIntentsOwned        CelePayPaymentIntent[] @relation("CelePayIntentOwner")
   celePayIntentsReceived     CelePayPaymentIntent[] @relation("CelePayIntentRecipient")
   celeFindDevices            CeleFindDevice[]
+  webAuthnCredentials        WebAuthnCredential[]
+  securityAuditEvents        SecurityAuditEvent[]
+  trustedDevices             TrustedDevice[]
 
   @@index([role])
   @@index([status])
@@ -8938,6 +8941,7 @@ model CelePalmEnrollment {
   @@map("celepalm_enrollments")
 }
 
+
 model CelePalmCredentialRef {
   id            String    @id @default(cuid())
   userId        String
@@ -9199,5 +9203,96 @@ model MemoryBookExportJob {
   @@index([revisionId])
   @@index([downloadTokenHash])
   @@map("memory_book_export_jobs")
+}
+
+// ─── Unified authorization (Assignment 09) ──────────────────────
+
+model WebAuthnCredential {
+  id           String    @id
+  userId       String
+  publicKey    Bytes
+  counter      Int       @default(0)
+  deviceType   String
+  backedUp     Boolean   @default(false)
+  transports   Json?
+  nickname     String    @default("Passkey")
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  revokedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("webauthn_credentials")
+}
+
+model WebAuthnChallenge {
+  id          String    @id @default(cuid())
+  userId      String?
+  challenge   String    @unique
+  purpose     String
+  rpId        String
+  origin      String
+  bindingHash String?
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("webauthn_challenges")
+}
+
+model PasskeyLoginTicket {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@map("passkey_login_tickets")
+}
+
+model SecurityAuditEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  kind      String
+  detail    String
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([kind, createdAt])
+  @@map("security_audit_events")
+}
+
+model TrustedDevice {
+  id           String    @id @default(cuid())
+  userId       String
+  label        String
+  fingerprint  String
+  lastSeenAt   DateTime  @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, revokedAt])
+  @@map("trusted_devices")
+}
+
+model AuthorizationPolicyRecord {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  valueJson String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@map("authorization_policies")
 }
 

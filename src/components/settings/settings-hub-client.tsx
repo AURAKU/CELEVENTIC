@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { SettingsTabs, type SettingsTab } from "@/components/settings/settings-tabs";
 import { TwoFactorSettings } from "@/components/settings/two-factor-settings";
+import { SecurityCentre } from "@/components/settings/security-centre";
 import { DashboardPageShell } from "@/components/dashboard/dashboard-page-shell";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -967,6 +968,7 @@ function SecuritySection() {
   return (
     <div className="space-y-4">
       <TwoFactorSettings />
+      <SecurityCentre />
       <Card className="border-slate-200/80">
         <CardHeader>
           <CardTitle className="text-base">Sessions & access</CardTitle>

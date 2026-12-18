@@ -292,7 +292,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/welcome.svg",
     steps: steps(
       ["Open Privacy Center", "Review consents and data preferences."],
-      ["Secure your account", "Enable available security options in Settings."],
+      ["Secure your account", "Open Settings, then Security. Enable two-factor authentication, add a passkey when the browser supports it, manage your Payment PIN in CelePay, review CelePalm consent, and sign out of all sessions if needed. Signing in does not authorize a payment. A public QR code or NFC tap does not authorize a payment."],
       ["Respect guests", "Only share what your guests agreed to."]
     ),
   },

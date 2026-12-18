@@ -27,6 +27,7 @@ import {
 } from "@/components/ecosystem/ecosystem-primitives";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
+import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
 
 interface SummaryData {
   environment: "SANDBOX";
@@ -126,7 +127,7 @@ export function CeleWalletClient({
   /** Deep-link from /dashboard/celepay?action=send|receive */
   initialAction?: string | null;
 }) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const product = CELEPAY_PRODUCT_NAME;
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
@@ -155,6 +156,7 @@ export function CeleWalletClient({
   const [amountInput, setAmountInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
   const [pinInput, setPinInput] = useState("");
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendIdempotencyKey, setSendIdempotencyKey] = useState<string>("");
@@ -251,6 +253,10 @@ export function CeleWalletClient({
   useEffect(() => {
     void loadSummary();
   }, [loadSummary]);
+
+  useEffect(() => {
+    setPasskeyAvailable(browserSupportsWebAuthn());
+  }, []);
 
   useEffect(() => {
     void loadTransactions(null);
@@ -365,6 +371,81 @@ export function CeleWalletClient({
       await openReceipt(txData.data.transactionId);
     } catch {
       setSendError("Network timeout during transfer. Check history before retrying.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handlePasskeyTransfer() {
+    setSendError(null);
+    if (!resolvedRecipient) {
+      setSendError("Verify recipient identity before sending.");
+      return;
+    }
+    if (amountMinor <= 0) {
+      setSendError("Enter a valid transfer amount.");
+      return;
+    }
+    setSending(true);
+    try {
+      const optionsRes = await fetch("/api/v2/celewallet/authorize/passkey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "options",
+          recipientUserId: resolvedRecipient.immutableUserId,
+          amountMinor,
+          currency: summary?.currency || "GHS",
+        }),
+      });
+      const optionsBody = await optionsRes.json();
+      if (!optionsRes.ok) {
+        setSendError(optionsBody?.error || t("security.passkey_unavailable"));
+        return;
+      }
+      const assertion = await startAuthentication({ optionsJSON: optionsBody.data.options });
+      const verifyRes = await fetch("/api/v2/celewallet/authorize/passkey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          recipientUserId: resolvedRecipient.immutableUserId,
+          amountMinor,
+          currency: summary?.currency || "GHS",
+          response: assertion,
+          expectedChallenge: optionsBody.data.options.challenge,
+        }),
+      });
+      const verifyBody = await verifyRes.json();
+      if (!verifyRes.ok) {
+        setSendError(verifyBody?.error || t("security.passkey_unavailable"));
+        return;
+      }
+      const txRes = await fetch("/api/v2/celewallet/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipientUserId: resolvedRecipient.immutableUserId,
+          amountMinor,
+          currency: summary?.currency || "GHS",
+          idempotencyKey: sendIdempotencyKey,
+          authorizationToken: verifyBody.data.authorizationToken,
+          note: noteInput.trim() || null,
+        }),
+      });
+      const txData = await txRes.json();
+      if (!txRes.ok) {
+        setSendError(txData?.error || "Transfer failed.");
+        return;
+      }
+      setSendOpen(false);
+      setBannerMessage(
+        `Transfer completed: ${formatMinor(txData.data.principalMinor, txData.data.currency)} sent to ${resolvedRecipient.displayName} (Fee: GHS 0.00).`
+      );
+      await Promise.all([loadSummary(), loadTransactions(null)]);
+      await openReceipt(txData.data.transactionId);
+    } catch {
+      setSendError(t("security.passkey_unavailable"));
     } finally {
       setSending(false);
     }
@@ -1175,6 +1256,18 @@ export function CeleWalletClient({
           >
             Confirm &amp; Send {amountMinor > 0 ? formatMinor(amountMinor, "GHS") : ""}
           </EcosystemTouchButton>
+          {passkeyAvailable ? (
+            <EcosystemTouchButton
+              type="button"
+              variant="secondary"
+              fullWidth
+              loading={sending}
+              disabled={!resolvedRecipient || amountMinor <= 0}
+              onClick={() => void handlePasskeyTransfer()}
+            >
+              {t("security.authorize_passkey")}
+            </EcosystemTouchButton>
+          ) : null}
         </form>
       </EcosystemBottomSheet>
 

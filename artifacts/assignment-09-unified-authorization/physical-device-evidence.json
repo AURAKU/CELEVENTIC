@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-12-18T20:05:34Z",
+  "hostUsb": [
+    "Linux Foundation root hubs",
+    "Adomax QEMU Tablet"
+  ],
+  "iphone": "not available",
+  "android": "not available",
+  "macbookAuthenticator": "not available",
+  "windowsHello": "not available",
+  "externalSecurityKey": "not available",
+  "virtualAuthenticatorTests": "passed; not physical-device evidence",
+  "status": "BLOCKED"
+}

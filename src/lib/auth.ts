@@ -95,6 +95,26 @@ export const authOptions: NextAuthOptions = {
       allowDangerousEmailAccountLinking: false,
     }),
     CredentialsProvider({
+      id: "passkey",
+      name: "passkey",
+      credentials: {
+        ticket: { label: "Passkey ticket", type: "text" },
+      },
+      async authorize(credentials) {
+        const ticket = credentials?.ticket?.trim() ?? "";
+        if (!ticket) return null;
+        const { consumePasskeyLoginTicket } = await import("@/services/auth/webauthn.service");
+        const user = await consumePasskeyLoginTicket(ticket);
+        if (!user) return null;
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        };
+      },
+    }),
+    CredentialsProvider({
       id: "credentials",
       name: "credentials",
       credentials: {
@@ -151,7 +171,7 @@ export const authOptions: NextAuthOptions = {
       return sameOriginCallback(url, effective);
     },
     async signIn({ account, profile, user }) {
-      if (!account || account.provider === "credentials") {
+      if (!account || account.provider === "credentials" || account.provider === "passkey") {
         return true;
       }
 

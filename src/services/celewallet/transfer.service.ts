@@ -31,6 +31,7 @@ import {
 } from "@/services/celewallet/ledger-engine.service";
 import { consumeTransactionAuthTokenInTx } from "@/services/celewallet/payment-auth.service";
 import { evaluateTransferRisk, type RiskEvaluationResult } from "@/services/celewallet/risk-engine.service";
+import { hashTransactionAuthorizationDetails } from "@/lib/authorization/details-hash";
 
 const ZERO = BigInt(0);
 
@@ -242,6 +243,16 @@ export async function executeInternalWalletTransfer(
       expectedRecipientUserId: input.recipientUserId,
       expectedAmountMinor: input.amountMinor,
       expectedCurrency: currency,
+      expectedDetailsHash: hashTransactionAuthorizationDetails({
+        payerUserId: input.senderUserId,
+        recipientUserId: input.recipientUserId,
+        amountMinor: input.amountMinor.toString(),
+        currency,
+        feeMinor: "0",
+        paymentSource: "WALLET",
+        action: "INTERNAL_TRANSFER",
+        purpose: "INTERNAL_TRANSFER",
+      }),
     });
 
     // 2. Transition explicitly through the transaction state machine

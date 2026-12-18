@@ -11,11 +11,11 @@ import {
 } from "@/lib/celewallet/customer-messages";
 import { toBigIntMinor } from "@/lib/celewallet/pg-pool";
 import {
-  authorizeTransactionWithPin,
   changePaymentPin,
   getPaymentPinStatus,
   setOrCreatePaymentPin,
 } from "@/services/celewallet/payment-auth.service";
+import { authorizePaymentWithPin } from "@/lib/authorization/engine";
 
 export const dynamic = "force-dynamic";
 
@@ -84,14 +84,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true, data: { changed: true } });
       }
       case "authorize_transfer": {
-        const auth = await authorizeTransactionWithPin({
+        const auth = await authorizePaymentWithPin({
           userId: session.user.id,
           pin: parsed.data.pin,
-          purpose: "INTERNAL_TRANSFER",
           recipientUserId: parsed.data.recipientUserId,
           amountMinor: toBigIntMinor(parsed.data.amountMinor),
           currency: parsed.data.currency,
-          deviceFingerprint: req.headers.get("user-agent")?.slice(0, 120) ?? null,
         });
         return NextResponse.json({ success: true, data: auth });
       }

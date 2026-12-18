@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-12-18T20:05:09Z",
+  "preview": {
+    "health": 200,
+    "login": 200,
+    "unsignedDashboard": "307 http://localhost:3000/auth/login?callbackUrl=%2Fdashboard",
+    "postWebAuthnLoginOptions": 404
+  },
+  "productionReadOnly": {
+    "health": 200,
+    "login": 200,
+    "unsignedDashboardLocation": "http://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard"
+  },
+  "notes": "Preview BUILD predates Assignment 09 source. Production was not restarted. Loopback Location hosts are lab-observed; public nginx was not mutated."
+}
