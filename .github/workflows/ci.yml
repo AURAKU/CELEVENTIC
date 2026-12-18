@@ -4,23 +4,40 @@ on:
   push:
     branches: [main, master, integration/post-hetzner-migration]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   integrity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
     env:
       # Schema-relative sqlite path (resolves to prisma/ci.db; not file:./prisma/ci.db).
       DATABASE_URL: "file:ci.db"
       NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
       NEXTAUTH_URL: "http://localhost:3000"
       NODE_OPTIONS: --max-old-space-size=6144
+      NEXT_DIST_DIR: .next-verify
+      CELEVENTIC_CI_CANDIDATE: integration
+      CELEVENTIC_CI_ARTIFACT_DIR: ci-artifacts
+      CELEVENTIC_CI_RETENTION_DAYS: "14"
+      CELEVENTIC_BUILD_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "24.23.0"
           cache: npm
+      - name: Record exact source commit
+        run: |
+          echo "source_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+        id: source
       - run: npm ci
       - run: npx prisma validate
       - run: npx prisma generate
@@ -28,16 +45,38 @@ jobs:
         # Block scalar: plain run: lines break on ": " inside `{ recreate: true }`.
         run: |
           npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db', { recreate: true }); if (c.databaseUrl !== 'file:ci.db') throw new Error('expected schema-relative file:ci.db, got ' + c.databaseUrl); console.log(c.databaseUrl, '->', c.dbPath);"
+      - name: Runtime compatibility verification
+        run: node scripts/ci-verify-runtime-compat.mjs
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test:auth
+      - run: npm run test:authorization
+      - run: npm run test:app-url
       - run: npm run test:gifts
       - run: npm run test:integrity
-      - run: npm run test:app-url
       - run: npm run test:admission
+      - run: npx tsx --test src/services/messages/__tests__/inbox-pagination.test.ts src/lib/celeme/__tests__/call-capability.test.ts src/lib/celepalm/__tests__/hardware-adapter.test.ts src/lib/celepalm/__tests__/assignment-10-mobile.test.ts
       - run: npm run test:accept-sqlite
         env:
           # Current Prisma client columns (e.g. celeYouPrimaryCardId). Applied-fixture mode is a separate production-shape probe.
           CELEVENTIC_SQLITE_SCHEMA: fresh
-      - run: npm run build
+      - name: Production compilation
+        run: npm run build
         env:
           NEXT_DIST_DIR: .next-verify
+      - name: Package downloadable build artifact
+        run: node scripts/ci-package-build-artifact.mjs
+      - name: Upload integration build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-build-${{ github.sha }}
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Confirm this workflow does not deploy
+        run: |
+          echo "deploy=false"
+          echo "production_secrets_used=false"
+          echo "candidate=integration"
+          echo "source_commit=${{ github.sha }}"
+          cat ci-artifacts/build-manifest.json
