@@ -258,3 +258,13 @@ Additional independently achieved work during the same Assignment 04 window (doe
 
 No redesign. Atelier corrective work preserved. No unapproved template publishes in this lane.
 
+
+---
+
+## Founder directive — memory skip refused (post-closure)
+
+Founder explicitly **does not authorize** `CELEVENTIC_SKIP_MEMORY_CHECK=1`.
+
+Resource gate at capture (`artifacts/weekly-acceptance/a04-closure/resource-gate-2026-12-18.txt`): MemAvailable ≈ **13.5 GiB** (above min 8192) but swap used ≈ **2.6 GiB** (above max 2048). Controlled promote therefore **must not run** until `bash scripts/check-memory-pressure.sh` exits 0.
+
+Corrected command (awaiting founder approval; **do not run while pressure refuses**): see `artifacts/weekly-acceptance/a04-closure/CORRECTED-CONTROLLED-BUILD-COMMAND.txt`.
