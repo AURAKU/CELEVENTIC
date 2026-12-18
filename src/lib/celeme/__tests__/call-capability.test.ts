@@ -77,4 +77,11 @@ describe("CeleMe call capability", () => {
     assert.match(src, /inviteCall/);
     assert.equal(src.includes("connected: true"), false);
   });
+
+  it("hides customer-facing calling controls until calling is enabled", () => {
+    const src = readFileSync(path.join(process.cwd(), "src/components/messages/celeme-call-panel.tsx"), "utf8");
+    assert.match(src, /if \(!capability\?\.available\) \{\s*return null;/);
+    assert.match(src, /startCall\("audio"\)/);
+    assert.match(src, /startCall\("video"\)/);
+  });
 });

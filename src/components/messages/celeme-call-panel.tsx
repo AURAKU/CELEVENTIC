@@ -253,11 +253,7 @@ export function CeleMeCallPanel({
   }
 
   if (!capability?.available) {
-    return (
-      <Button type="button" size="sm" variant="ghost" disabled title={labels.unavailable}>
-        {labels.unavailable}
-      </Button>
-    );
+    return null;
   }
 
   return (
