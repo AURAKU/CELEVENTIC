@@ -25,7 +25,7 @@ const intentSelect = {
 } as const;
 
 function asStatus(value: string): CelePayIntentStatus {
-  if (value === "DRAFT" || value === "CANCELLED") return value;
+  if (value === "DRAFT" || value === "CANCELLED" || value === "SETTLED") return value;
   throw new Error("Payment intent status is invalid.");
 }
 
@@ -114,10 +114,44 @@ export function createPrismaCelePayIntentRepository(): CelePayIntentRepository {
       return row ? toRecord(row) : null;
     },
 
+    async findPayable(payerUserId, id): Promise<CelePayIntentRecord | null> {
+      const row = await prisma.celePayPaymentIntent.findFirst({
+        where: { id, recipientUserId: payerUserId },
+        select: intentSelect,
+      });
+      return row ? toRecord(row) : null;
+    },
+
+    async listPayable(payerUserId, query): Promise<CelePayIntentRecord[]> {
+      const rows = await prisma.celePayPaymentIntent.findMany({
+        where: { recipientUserId: payerUserId, ...(query.status ? { status: query.status } : {}) },
+        orderBy: { createdAt: "desc" },
+        skip: query.skip,
+        take: query.take,
+        select: intentSelect,
+      });
+      return rows.map(toRecord);
+    },
+
+    async countPayable(payerUserId, status): Promise<number> {
+      return prisma.celePayPaymentIntent.count({
+        where: { recipientUserId: payerUserId, ...(status ? { status } : {}) },
+      });
+    },
+
     async markCancelled(id): Promise<CelePayIntentRecord> {
       const row = await prisma.celePayPaymentIntent.update({
         where: { id },
         data: { status: "CANCELLED" },
+        select: intentSelect,
+      });
+      return toRecord(row);
+    },
+
+    async markSettled(id): Promise<CelePayIntentRecord> {
+      const row = await prisma.celePayPaymentIntent.update({
+        where: { id },
+        data: { status: "SETTLED" },
         select: intentSelect,
       });
       return toRecord(row);

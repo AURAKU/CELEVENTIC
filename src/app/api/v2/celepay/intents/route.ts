@@ -5,6 +5,7 @@ import {
   createCelePayIntent,
   intentActorId,
   listCelePayIntents,
+  listCelePayPayableIntents,
 } from "@/services/celepay/intent.service";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +24,15 @@ export async function GET(req: Request) {
   if (!ownerUserId) return refused(401, "Unauthorized");
 
   const statusRaw = new URL(req.url).searchParams.get("status");
-  const status = statusRaw === "DRAFT" || statusRaw === "CANCELLED" ? statusRaw : undefined;
+  const status = statusRaw === "DRAFT" || statusRaw === "CANCELLED" || statusRaw === "SETTLED" ? statusRaw : undefined;
   try {
-    const data = await listCelePayIntents(ownerUserId, createPrismaCelePayIntentRepository(), {
-      page: new URL(req.url).searchParams.get("page"),
-      status,
-    });
+    const repo = createPrismaCelePayIntentRepository();
+    const page = new URL(req.url).searchParams.get("page");
+    if (new URL(req.url).searchParams.get("payable") === "1") {
+      const data = await listCelePayPayableIntents(ownerUserId, repo, { page });
+      return NextResponse.json({ success: true, data, liveMoney: false });
+    }
+    const data = await listCelePayIntents(ownerUserId, repo, { page, status });
     return NextResponse.json({ success: true, data });
   } catch {
     return refused(500, "Drafts could not be listed.");
