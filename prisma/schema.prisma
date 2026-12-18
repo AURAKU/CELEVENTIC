@@ -2541,6 +2541,8 @@ model UserMessage {
   attachmentId     String?
   /// Reply target within the same thread (CM-1).
   replyToMessageId String?
+  /// Source message id when this row was forwarded. Body stays user-generated content.
+  forwardedFromMessageId String?
   isRead           Boolean   @default(false)
   deliveredAt      DateTime?
   editedAt         DateTime?
@@ -2556,6 +2558,7 @@ model UserMessage {
   @@index([threadId, createdAt])
   @@index([attachmentId])
   @@index([replyToMessageId])
+  @@index([forwardedFromMessageId])
   @@map("user_messages")
 }
 
@@ -2915,7 +2918,7 @@ model CelePayPaymentIntent {
   currency        String   @default("GHS")
   /// personal_receive, merchant_static, fixed_amount, invoice, payment_request, dynamic_pay, group_contribution, or event_payment.
   namespace       String
-  /// DRAFT or CANCELLED.
+  /// DRAFT, CANCELLED, or SETTLED. SETTLED still requires a CeleWallet journal.
   status          String   @default("DRAFT")
   expiresAt       DateTime
   createdAt       DateTime @default(now())
@@ -8881,6 +8884,96 @@ model CeleMeSafetyReport {
   @@index([status, createdAt])
   @@index([targetUserId])
   @@map("celeme_safety_reports")
+}
+
+/// CeleMe call session. Signaling rows are not proof that media connected.
+model CeleMeCallSession {
+  id             String    @id @default(cuid())
+  threadId       String
+  callerUserId   String
+  calleeUserId   String
+  media          String
+  status         String    @default("RINGING")
+  mediaConnected Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  acceptedAt     DateTime?
+  endedAt        DateTime?
+  endReason      String?
+
+  @@index([callerUserId, createdAt])
+  @@index([calleeUserId, createdAt])
+  @@index([threadId, createdAt])
+  @@map("celeme_call_sessions")
+}
+
+model CelePalmDevice {
+  id              String    @id @default(cuid())
+  ownerUserId     String
+  label           String
+  hardwareClass   String
+  publicKeyRef    String
+  status          String    @default("REGISTERED")
+  lastSeenAt      DateTime?
+  createdAt       DateTime  @default(now())
+  revokedAt       DateTime?
+
+  @@index([ownerUserId, status])
+  @@map("celepalm_devices")
+}
+
+model CelePalmEnrollment {
+  id                 String    @id @default(cuid())
+  userId             String
+  deviceId           String
+  status             String    @default("STARTED")
+  credentialRef      String?
+  livenessStatus     String    @default("NOT_CHECKED")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  revokedAt          DateTime?
+
+  @@index([userId, status])
+  @@map("celepalm_enrollments")
+}
+
+model CelePalmCredentialRef {
+  id            String    @id @default(cuid())
+  userId        String
+  enrollmentId  String
+  providerId    String
+  reference     String
+  status        String    @default("ACTIVE")
+  createdAt     DateTime  @default(now())
+  revokedAt     DateTime?
+
+  @@index([userId, status])
+  @@map("celepalm_credential_refs")
+}
+
+model CelePalmAuthChallenge {
+  id               String    @id @default(cuid())
+  userId           String
+  nonce            String    @unique
+  purpose          String
+  transactionRef   String?
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+  @@map("celepalm_auth_challenges")
+}
+
+model CelePalmSecurityEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  deviceId    String?
+  kind        String
+  detail      String
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("celepalm_security_events")
 }
 
 // ─── FuneralOS MemoryBook ───────────────────────────────────────
