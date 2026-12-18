@@ -103,7 +103,11 @@ export async function authenticateCelePalmDevice(input: {
   return { deviceId: device.id, authenticated: true as const, match: consumed };
 }
 
-export async function startCelePalmEnrollment(userId: string, deviceId: string) {
+export async function startCelePalmEnrollment(
+  userId: string,
+  deviceId: string,
+  options?: { palmSide?: "LEFT" | "RIGHT"; purpose?: string }
+) {
   if (!findActiveConsent(getCelePalmConsentStore(), userId)) {
     throw new Error("Consent is required before enrollment.");
   }
@@ -112,10 +116,44 @@ export async function startCelePalmEnrollment(userId: string, deviceId: string) 
   });
   if (!device) throw new Error("Activate a registered device before enrollment.");
   const enrollment = await prisma.celePalmEnrollment.create({
-    data: { userId, deviceId, status: "STARTED", livenessStatus: "NOT_CHECKED" },
+    data: {
+      userId,
+      deviceId,
+      status: "STARTED",
+      livenessStatus: "NOT_CHECKED",
+      palmSide: options?.palmSide,
+      purpose: options?.purpose?.slice(0, 80) || "CELEYOU_PUBLIC_PROFILE_SHARE",
+      qualityStatus: "NOT_ASSESSED",
+    },
   });
   await recordEvent(userId, "ENROLLMENT_STARTED", enrollment.id, deviceId);
   return enrollment;
+}
+
+export async function ensureCelePalmSmartphoneChannel(userId: string) {
+  if (!findActiveConsent(getCelePalmConsentStore(), userId)) {
+    throw new Error("Consent is required before enrollment.");
+  }
+  const existing = await prisma.celePalmDevice.findFirst({
+    where: {
+      ownerUserId: userId,
+      hardwareClass: "smartphone-rgb-camera",
+      status: { not: "REVOKED" },
+    },
+  });
+  if (existing) {
+    if (existing.status !== "ACTIVE") {
+      return activateCelePalmDevice(userId, existing.id);
+    }
+    return existing;
+  }
+  const registered = await registerCelePalmDevice({
+    ownerUserId: userId,
+    label: "Smartphone RGB camera",
+    hardwareClass: "smartphone-rgb-camera",
+    publicKeyRef: `camera-channel:${userId}`,
+  });
+  return activateCelePalmDevice(userId, registered.id);
 }
 
 export async function completeCelePalmEnrollment(userId: string, enrollmentId: string) {
@@ -191,10 +229,20 @@ export async function withdrawCelePalmLifecycle(userId: string) {
     where: { userId, status: { not: "REVOKED" } },
     data: { status: "REVOKED", revokedAt: now },
   });
-  await prisma.celePalmCredentialRef.updateMany({
-    where: { userId, status: "ACTIVE" },
-    data: { status: "REVOKED", revokedAt: now },
-  });
+    await prisma.celePalmCredentialRef.updateMany({
+      where: { userId, status: "ACTIVE" },
+      data: { status: "REVOKED", revokedAt: now },
+    });
+  await prisma.celePalmChannelPreference.updateMany({
+    where: { userId },
+    data: {
+      publicDiscoveryOptIn: false,
+      paymentRecipientOptIn: false,
+      leftPalmStatus: "REVOKED",
+      rightPalmStatus: "REVOKED",
+      suspendedAt: now,
+    },
+  }).catch(() => undefined);
   await recordEvent(userId, "CONSENT_WITHDRAWN", "lifecycle-revoked");
 }
 

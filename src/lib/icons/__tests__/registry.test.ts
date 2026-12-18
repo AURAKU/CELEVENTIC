@@ -89,15 +89,18 @@ test("shell services map to distinct icons and ticketing uses the existing route
   assert.equal(rewards?.availabilityLabel, "No funded balance");
 
   const palmOff = items.find((item) => item.id === "celepalm");
-  assert.equal(palmOff?.availability, "restricted");
+  assert.equal(palmOff?.availability, "foundation");
+  assert.equal(palmOff?.availabilityLabel, "Premium add-on");
   assert.equal(palmOff?.navigable, true);
   assert.equal(palmOff?.href, "/dashboard/celeid/celepalm");
+  assert.match(palmOff?.purpose ?? "", /CeleYou premium channel/);
 
   const palmOn = buildAppLauncherItems({
     NODE_ENV: "test",
     NEXT_PUBLIC_CELEPALM_ENROLLMENT_UI: "true",
   }).find((item) => item.id === "celepalm");
-  assert.equal(palmOn?.availabilityLabel, "Preview");
+  assert.equal(palmOn?.availability, "foundation");
+  assert.equal(palmOn?.availabilityLabel, "Add-on · enroll preview");
   assert.notEqual(palmOn?.availabilityLabel, "Available");
 });
 

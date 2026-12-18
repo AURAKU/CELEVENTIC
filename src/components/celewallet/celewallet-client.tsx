@@ -28,6 +28,7 @@ import {
 import { useLocale } from "@/components/i18n/locale-provider";
 import { CELEPAY_PRODUCT_NAME, celepayCopy } from "@/lib/fintech/celepay-wallet";
 import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
+import { celepalmCopy } from "@/lib/celepalm/copy";
 
 interface SummaryData {
   environment: "SANDBOX";
@@ -1154,6 +1155,27 @@ export function CeleWalletClient({
                 Verify
               </EcosystemTouchButton>
             </div>
+            <EcosystemTouchButton
+              variant="secondary"
+              className="mt-2"
+              onClick={() => {
+                setResolvedRecipient(null);
+                void fetch("/api/v2/celepalm/pay-discover", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ captureAttempted: true }),
+                })
+                  .then((res) => res.json())
+                  .then((json: { data?: { recipientResolved?: boolean; reason?: string } }) => {
+                    if (json.data?.recipientResolved) return;
+                    setSendError(celepalmCopy("payScanPalmHonest", locale));
+                  })
+                  .catch(() => setSendError(celepalmCopy("payScanPalmHonest", locale)));
+              }}
+            >
+              {celepalmCopy("payScanPalm", locale)}
+            </EcosystemTouchButton>
+            <p className="mt-2 text-xs text-slate-500">{celepalmCopy("payScanPalmHonest", locale)}</p>
           </div>
 
           {resolvedRecipient && (

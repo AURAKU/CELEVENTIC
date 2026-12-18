@@ -718,22 +718,23 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
   {
     slug: "celepalm",
     title: "CelePalm",
-    summary: "A CeleYou hand check. It is not a debit card and it does not match a live palm yet.",
-    body: "CelePalm belongs to CeleYou. Hosts can bind a card, pay the add-on, and record or withdraw consent. Device registration stores a public-key reference only. Guest scans at /palm are refused until a real matcher and approved hardware are configured. Ordinary smartphone cameras are not certified palm-vein readers. A palm scan is not payment authority. Administrators can inspect consent timestamps and device status without seeing biometric templates.",
+    summary: "A CeleYou hand check. Phone cameras can preview a palm. Matching is not live.",
+    body: "CelePalm belongs to CeleYou. Hosts can bind a card, pay the add-on, record or withdraw consent, set discovery preferences, suspend, or revoke. The guest scanner at /palm and Universal Scanner can open a camera on a supported HTTPS browser. Lighting and blur checks only guide capture. They do not identify anyone. No approved smartphone palm-print matcher is configured, so scans refuse and offer Smart QR or NFC. Ordinary phone cameras are not palm-vein readers. The phone Camera app does not recognize CelePalm. A palm scan is not payment authority. Scan Palm in CelePay stops at recognition refusal. PIN or passkey still authorize sandbox payments. Administrators can inspect consent, device status, and provider health without seeing biometric templates.",
     role: "ORGANIZER",
     category: "PRIVACY",
     status: "PUBLISHED",
     sortOrder: 80,
     isNew: true,
     synonyms: ["celepalm", "palm", "biometric", "hand"],
-    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm"],
-    relatedSlugs: ["celeyou", "celefind", "privacy-security"],
+    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm", "/dashboard/scan", "/dashboard/celepay"],
+    relatedSlugs: ["celeyou", "celefind", "privacy-security", "celepay"],
     posterUrl: "/guides/posters/qr-pass.svg",
     steps: steps(
-      ["Find CelePalm", "Open it from CeleYou identity tools, or use the guest scanner at /palm."],
-      ["Consent", "Accept or withdraw consent on the CelePalm page. A refusal is stored as a refusal. The page does not pretend a match succeeded."],
-      ["Devices", "A signed-in owner can register, activate, and revoke a device. Withdrawal of consent revokes those software records. Matching stays off."],
-      ["What stays off", "No live palm match, no stored biometric template, and no debit from a hand scan. Use Smart QR, NFC, PIN, or your session while matching is gated."]
+      ["Find CelePalm", "Open it from CeleYou identity tools, Universal Scanner, or the guest scanner at /palm. Camera access needs HTTPS."],
+      ["Consent and enrollment", "Accept consent, confirm your password, then attempt left or right enrollment. A refusal is stored as a refusal. No palm image is kept."],
+      ["Guest scan", "A guest may open /palm without an account. Until a validated matcher exists, the scan refuses and offers QR, NFC, or a public link. Guests never see private contact, balances, or messages."],
+      ["Pay", "In CelePay, Scan Palm does not identify a recipient while matching is off. Use a handle, phone, or Receive QR, then authorize with PIN or passkey. Recipient palm recognition never debits an account."],
+      ["What stays off", "No live palm match, no public one-to-many search, no stored biometric template, and no terminal biometric payment authorization. Use Smart QR, NFC, PIN, or a passkey."]
     ),
   },
 ];

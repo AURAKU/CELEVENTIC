@@ -63,7 +63,7 @@ Key URLs:
 - /dashboard/celebusiness. CeleBusiness store. Paid checkout is not live.
 - /dashboard/celerewards. Non-cash points. No earning rule is approved.
 - /dashboard/messages. CeleMe inbox. Calling is not available.
-- /dashboard/celeid/celepalm. CelePalm. Not debit authority. Live matching stays off.
+- /dashboard/celeid/celepalm. CelePalm. Camera preview may guide capture. Not debit authority. Live matching stays off.
 - /digital-cards. CeleYou marketing and themes
 - /dashboard/business-card. CeleYou studio
 - /card/[slug]. Public CeleYou a guest opens from QR, NFC, or a link

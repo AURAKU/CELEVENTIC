@@ -2,7 +2,7 @@ import { DigitalCardStudioClient } from "@/components/digital-business-card/digi
 
 export const metadata = {
   title: "CeleYou · Celeventic",
-  description: "Design your living CeleYou. Share with QR, NFC, Wallet, or link.",
+  description: "Design your living CeleYou. Share with Smart QR, NFC, CelePalm, Wallet, or link.",
 };
 
 export default function DigitalBusinessCardDashboardPage() {

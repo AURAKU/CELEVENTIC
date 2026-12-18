@@ -8933,6 +8933,9 @@ model CelePalmEnrollment {
   status             String    @default("STARTED")
   credentialRef      String?
   livenessStatus     String    @default("NOT_CHECKED")
+  palmSide           String?
+  purpose            String?
+  qualityStatus      String    @default("NOT_ASSESSED")
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   revokedAt          DateTime?
@@ -8941,6 +8944,18 @@ model CelePalmEnrollment {
   @@map("celepalm_enrollments")
 }
 
+model CelePalmChannelPreference {
+  userId                 String    @id
+  publicDiscoveryOptIn   Boolean   @default(false)
+  paymentRecipientOptIn  Boolean   @default(false)
+  leftPalmStatus         String    @default("NOT_ENROLLED")
+  rightPalmStatus        String    @default("NOT_ENROLLED")
+  suspendedAt            DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@map("celepalm_channel_preferences")
+}
 
 model CelePalmCredentialRef {
   id            String    @id @default(cuid())

@@ -3,6 +3,12 @@ import { requireAdminSession } from "@/lib/require-admin";
 import { getCelePalmMatcher } from "@/lib/celepalm/matcher";
 import { getCelePalmConsentStore } from "@/lib/celepalm/consent-store";
 import { CELEPALM_CONSENT_POLICY_VERSION } from "@/lib/celepalm/consent-policy";
+import { listCelePalmProviderAdapters } from "@/lib/celepalm/provider-adapters";
+import { CELEPALM_TECHNOLOGY_DECISION } from "@/lib/celepalm/technology-decision";
+import { CELEPALM_TERMINAL_PAYMENT_POLICY } from "@/lib/celepalm/terminal-payment";
+import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
+import { adminCelePalmEnrollmentStats } from "@/services/celepalm/channel-preference.service";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +40,23 @@ export async function GET(req: Request) {
   }));
 
   const matcher = getCelePalmMatcher();
+  const stats = await adminCelePalmEnrollmentStats().catch(() => ({
+    preferenceRows: 0,
+    enrollmentRows: 0,
+    blockedMatcherRows: 0,
+    activeCredentialRefs: 0,
+    templatesStored: false as const,
+    matchingReady: false,
+  }));
+  const recentFailures = await prisma.celePalmSecurityEvent
+    .findMany({
+      where: { kind: { in: ["ENROLLMENT_BLOCKED", "CHALLENGE_CONSUMED", "CONSENT_WITHDRAWN"] } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, userId: true, kind: true, createdAt: true },
+    })
+    .catch(() => []);
+
   return NextResponse.json({
     success: true,
     data: {
@@ -45,6 +68,22 @@ export async function GET(req: Request) {
       limit,
       total,
       items,
+      providers: listCelePalmProviderAdapters(),
+      technology: CELEPALM_TECHNOLOGY_DECISION,
+      terminalPayment: CELEPALM_TERMINAL_PAYMENT_POLICY,
+      flags: {
+        cameraPreview: isEcosystemFeatureEnabled("celepalmCameraPreview"),
+        enrollmentUi: isEcosystemFeatureEnabled("celepalmEnrollmentUi"),
+        publicOneToMany: false,
+        biometricPaymentAuthorization: false,
+      },
+      stats,
+      recentFailures,
+      retention: {
+        rawImagesRetained: false,
+        templatesStored: false,
+        consentMetadataOnly: true,
+      },
     },
   });
 }

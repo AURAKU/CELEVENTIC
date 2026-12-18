@@ -22,12 +22,15 @@ export default async function CelePalmGuestScanPage() {
           <div className="rounded-2xl border border-amber-500/40 bg-amber-950/40 p-4 text-sm text-amber-100">
             <p className="font-semibold">{celepalmCopy("researchFlagOff", locale)}</p>
             <p className="mt-1 text-xs">{celepalmCopy("researchFlagHint", locale)}</p>
-            <Link href="/dashboard/scan" className="mt-3 inline-block font-semibold text-teal-300">
+            <Link href="/palm" className="mt-3 inline-block font-semibold text-teal-300">
+              {celepalmCopy("guestScanner", locale)}
+            </Link>
+            <Link href="/dashboard/scan" className="mt-3 block font-semibold text-teal-300">
               {celepalmCopy("researchQrScan", locale)}
             </Link>
           </div>
         ) : (
-          <CelePalmCameraPreview />
+          <CelePalmCameraPreview recognizePath="/api/v2/celepalm/discover" />
         )}
         <div className="flex flex-col gap-2 text-sm">
           <Link href="/dashboard/scan" className="font-semibold text-teal-300">

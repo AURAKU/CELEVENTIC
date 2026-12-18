@@ -5,23 +5,36 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, RotateCcw, ShieldAlert } from "lucide-react";
 import { QrCameraScanner } from "@/components/qr/qr-camera-scanner";
+import { CelePalmCameraPreview } from "@/components/celepalm/celepalm-camera-preview";
 import { canUseCamera } from "@/lib/qr/device-utils";
 import {
   parseScanResolveResponse,
   type ScanClientResult,
 } from "@/lib/scan/parse-scan-resolve-response";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { celepalmCopy } from "@/lib/celepalm/copy";
 
 const CAMERA_SECURE_NOTE =
   "The camera needs a secure connection. Paste a Celeventic link below.";
 
+type ScannerMode = "qr" | "nfc" | "palm";
+
+type NdefReaderLike = {
+  scan: () => Promise<void>;
+  addEventListener: (type: "reading", listener: (event: { message?: { records?: Array<{ recordType?: string; data?: DataView }> } }) => void) => void;
+};
+
 export function UniversalScannerClient() {
   const router = useRouter();
+  const { locale } = useLocale();
   const [payload, setPayload] = useState("");
   const [result, setResult] = useState<ScanClientResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraNote, setCameraNote] = useState<string | null>(null);
   const [scannerKey, setScannerKey] = useState(0);
+  const [mode, setMode] = useState<ScannerMode>("qr");
+  const [nfcNote, setNfcNote] = useState<string | null>(null);
   const lastOpened = useRef<string | null>(null);
 
   useEffect(() => {
@@ -74,6 +87,28 @@ export function UniversalScannerClient() {
 
   const opened = result?.outcome === "open" && result.href;
 
+  async function startNfc() {
+    setNfcNote(null);
+    const Reader = (window as Window & { NDEFReader?: new () => NdefReaderLike }).NDEFReader;
+    if (!Reader) {
+      setNfcNote(celepalmCopy("scannerNfcUnsupported", locale));
+      return;
+    }
+    try {
+      const reader = new Reader();
+      await reader.scan();
+      setNfcNote(celepalmCopy("scannerNfcHold", locale));
+      reader.addEventListener("reading", (event) => {
+        const record = event.message?.records?.[0];
+        if (!record?.data) return;
+        const text = new TextDecoder().decode(record.data);
+        if (text.trim()) void resolve(text.trim());
+      });
+    } catch {
+      setNfcNote(celepalmCopy("scannerNfcUnsupported", locale));
+    }
+  }
+
   return (
     <main className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden">
       <div
@@ -100,6 +135,29 @@ export function UniversalScannerClient() {
           </p>
         </header>
 
+        <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Scanner modes">
+          {(["qr", "nfc", "palm"] as const).map((next) => (
+            <button
+              key={next}
+              type="button"
+              role="tab"
+              aria-selected={mode === next}
+              onClick={() => setMode(next)}
+              className={`min-h-[44px] rounded-xl px-3 text-sm font-semibold ${
+                mode === next ? "bg-[#0B8A83] text-white" : "bg-white/10 text-white/80"
+              }`}
+            >
+              {next === "qr"
+                ? celepalmCopy("scannerModeQr", locale)
+                : next === "nfc"
+                  ? celepalmCopy("scannerModeNfc", locale)
+                  : celepalmCopy("scannerModePalm", locale)}
+            </button>
+          ))}
+        </div>
+        <p className="text-center text-xs text-white/60">{celepalmCopy("scannerPipelineHonest", locale)}</p>
+
+        {mode === "qr" ? (
         <section
           aria-label="Camera viewfinder"
           className="scan-rise-delay overflow-hidden rounded-[1.5rem] border border-white/15 bg-black/35 shadow-[0_28px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm"
@@ -121,6 +179,24 @@ export function UniversalScannerClient() {
             </div>
           )}
         </section>
+        ) : null}
+
+        {mode === "nfc" ? (
+          <section className="rounded-[1.5rem] border border-white/15 bg-black/35 px-4 py-8 text-center">
+            <button
+              type="button"
+              onClick={() => void startNfc()}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#0B8A83] px-4 text-sm font-semibold text-white"
+            >
+              {celepalmCopy("scannerModeNfc", locale)}
+            </button>
+            {nfcNote ? <p className="mt-3 text-sm text-white/75">{nfcNote}</p> : null}
+          </section>
+        ) : null}
+
+        {mode === "palm" ? (
+          <CelePalmCameraPreview recognizePath="/api/v2/celepalm/discover" />
+        ) : null}
 
         {cameraNote ? (
           <div

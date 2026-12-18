@@ -292,6 +292,93 @@ const COPY = {
   stateExpired: { en: "This sharing session expired.", fr: "Cette session de partage a expiré.", zh: "此分享会话已过期。" },
   stateUnsupported: { en: "This device cannot run CelePalm camera preview.", fr: "Cet appareil ne peut pas lancer l’aperçu caméra CelePalm.", zh: "此设备无法运行 CelePalm 摄像头预览。" },
   stateCancelled: { en: "Cancelled.", fr: "Annulé.", zh: "已取消。" },
+  httpsRequired: {
+    en: "The camera needs a secure HTTPS connection.",
+    fr: "La caméra nécessite une connexion HTTPS sécurisée.",
+    zh: "摄像头需要安全的 HTTPS 连接。",
+  },
+  rgbNotVein: {
+    en: "A phone RGB camera is not a palm-vein reader.",
+    fr: "Une caméra RVB de téléphone n’est pas un lecteur de veines de paume.",
+    zh: "手机 RGB 摄像头不是掌静脉读取器。",
+  },
+  defaultCameraApps: {
+    en: "The phone’s default Camera app does not recognize CelePalm.",
+    fr: "L’application Appareil photo par défaut du téléphone ne reconnaît pas CelePalm.",
+    zh: "手机自带相机应用无法识别 CelePalm。",
+  },
+  retryLimit: {
+    en: "Capture retries stopped. Use Smart QR or NFC instead.",
+    fr: "Les nouvelles tentatives de capture sont arrêtées. Utilisez le Smart QR ou le NFC.",
+    zh: "采集重试已停止。请改用 Smart QR 或 NFC。",
+  },
+  scannerModeQr: { en: "QR", fr: "QR", zh: "二维码" },
+  scannerModeNfc: { en: "NFC", fr: "NFC", zh: "NFC" },
+  scannerModePalm: { en: "CelePalm", fr: "CelePalm", zh: "CelePalm" },
+  scannerNfcUnsupported: {
+    en: "NFC reading is not available in this browser. Use QR or a public link.",
+    fr: "La lecture NFC n’est pas disponible dans ce navigateur. Utilisez le QR ou un lien public.",
+    zh: "此浏览器无法读取 NFC。请使用二维码或公开链接。",
+  },
+  scannerNfcHold: {
+    en: "Hold a CeleYou NFC card near this phone.",
+    fr: "Approchez une carte NFC CeleYou de ce téléphone.",
+    zh: "请将 CeleYou NFC 卡靠近此手机。",
+  },
+  scannerPipelineHonest: {
+    en: "Capture, recognition, authorization, and payment stay separate. A palm scan cannot skip those checks.",
+    fr: "La capture, la reconnaissance, l’autorisation et le paiement restent séparés. Un scan de paume ne peut pas contourner ces contrôles.",
+    zh: "采集、识别、授权和付款保持分离。手掌扫描不能跳过这些检查。",
+  },
+  publicDiscoveryPref: {
+    en: "Allow public CeleYou discovery after a future approved palm match",
+    fr: "Autoriser la découverte publique CeleYou après une future correspondance de paume approuvée",
+    zh: "在未来获批的手掌匹配后允许公开发现 CeleYou",
+  },
+  paymentRecipientPref: {
+    en: "Allow payment recipient discovery after a future approved palm match",
+    fr: "Autoriser la découverte du destinataire de paiement après une future correspondance de paume approuvée",
+    zh: "在未来获批的手掌匹配后允许发现付款收款人",
+  },
+  leftPalmStatus: { en: "Left palm", fr: "Paume gauche", zh: "左手掌" },
+  rightPalmStatus: { en: "Right palm", fr: "Paume droite", zh: "右手掌" },
+  suspendPalm: { en: "Suspend CelePalm", fr: "Suspendre CelePalm", zh: "暂停 CelePalm" },
+  resumePalm: { en: "Resume CelePalm", fr: "Reprendre CelePalm", zh: "恢复 CelePalm" },
+  revokePalm: { en: "Revoke and delete CelePalm records", fr: "Révoquer et supprimer les enregistrements CelePalm", zh: "撤销并删除 CelePalm 记录" },
+  stepUpPassword: { en: "Account password", fr: "Mot de passe du compte", zh: "账户密码" },
+  stepUpHint: {
+    en: "Confirm your password before a palm enrollment attempt. Matching still stays off.",
+    fr: "Confirmez votre mot de passe avant une tentative d’enrôlement de paume. La reconnaissance reste désactivée.",
+    zh: "在尝试登记手掌前请确认密码。识别仍保持关闭。",
+  },
+  payScanPalm: { en: "Scan Palm", fr: "Scanner la paume", zh: "扫描手掌" },
+  payScanPalmHonest: {
+    en: "Palm recognition is not live. Identify the recipient with a handle, phone, or Receive QR. A palm scan cannot debit an account.",
+    fr: "La reconnaissance de paume n’est pas active. Identifiez le destinataire avec un identifiant, un téléphone ou un QR de réception. Un scan de paume ne peut pas débiter un compte.",
+    zh: "手掌识别尚未上线。请使用账号、电话或收款二维码识别收款人。手掌扫描不能扣款。",
+  },
+  merchantScanHonest: {
+    en: "A merchant palm scan cannot debit a customer. The customer must authorize with PIN or passkey.",
+    fr: "Un scan de paume marchand ne peut pas débiter un client. Le client doit autoriser avec un PIN ou une clé d’accès.",
+    zh: "商户手掌扫描不能扣除客户款项。客户必须使用 PIN 或通行密钥授权。",
+  },
+  terminalAuthDisabled: {
+    en: "Biometric payment authorization on dedicated terminals is disabled.",
+    fr: "L’autorisation de paiement biométrique sur les terminaux dédiés est désactivée.",
+    zh: "专用终端上的生物特征付款授权已禁用。",
+  },
+  oneToNOff: {
+    en: "Public one-to-many palm search is off.",
+    fr: "La recherche de paume publique un-à-plusieurs est désactivée.",
+    zh: "公开的一对多手掌搜索已关闭。",
+  },
+  adminProviders: { en: "Provider health", fr: "Santé des fournisseurs", zh: "提供方健康状态" },
+  adminFlags: { en: "Feature flags", fr: "Indicateurs de fonction", zh: "功能开关" },
+  adminStats: { en: "Enrollment stats", fr: "Statistiques d’enrôlement", zh: "登记统计" },
+  adminRetention: { en: "Retention", fr: "Conservation", zh: "保留" },
+  statusNotEnrolled: { en: "Not enrolled", fr: "Non enrôlé", zh: "未登记" },
+  statusBlocked: { en: "Blocked — matcher not configured", fr: "Bloqué — moteur non configuré", zh: "已阻止 — 匹配器未配置" },
+  statusRevoked: { en: "Revoked", fr: "Révoqué", zh: "已撤销" },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
 export type CelePalmCopyKey = keyof typeof COPY;

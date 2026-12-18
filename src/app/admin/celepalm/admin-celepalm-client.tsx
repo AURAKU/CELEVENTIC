@@ -21,6 +21,15 @@ type Payload = {
   page: number;
   total: number;
   items: ConsentRow[];
+  providers?: Array<{ id: string; kind: string; healthy: boolean; matchingEnabled: boolean }>;
+  flags?: Record<string, boolean>;
+  stats?: {
+    preferenceRows: number;
+    enrollmentRows: number;
+    blockedMatcherRows: number;
+    activeCredentialRefs: number;
+  };
+  retention?: { rawImagesRetained: boolean; templatesStored: boolean; consentMetadataOnly: boolean };
 };
 
 export function AdminCelePalmClient() {
@@ -81,6 +90,42 @@ export function AdminCelePalmClient() {
         </p>
       ) : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      {data?.providers ? (
+        <section className="rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold">{celepalmCopy("adminProviders", locale)}</h2>
+          <ul className="mt-2 space-y-1 text-xs text-slate-600">
+            {data.providers.map((provider) => (
+              <li key={provider.id}>
+                {provider.kind} · {provider.healthy ? celepalmCopy("adminReady", locale) : celepalmCopy("adminGated", locale)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {data?.flags ? (
+        <section className="rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold">{celepalmCopy("adminFlags", locale)}</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            {Object.entries(data.flags)
+              .map(([key, value]) => `${key}: ${value ? "on" : "off"}`)
+              .join(" · ")}
+          </p>
+        </section>
+      ) : null}
+      {data?.stats ? (
+        <section className="rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold">{celepalmCopy("adminStats", locale)}</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            {data.stats.enrollmentRows} enrollments · {data.stats.blockedMatcherRows} blocked ·{" "}
+            {data.stats.activeCredentialRefs} active credential refs
+          </p>
+        </section>
+      ) : null}
+      {data?.retention ? (
+        <p className="text-xs text-slate-600">
+          {celepalmCopy("adminRetention", locale)}: templates {data.retention.templatesStored ? "yes" : "no"}
+        </p>
+      ) : null}
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

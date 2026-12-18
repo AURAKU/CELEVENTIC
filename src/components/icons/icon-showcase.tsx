@@ -95,7 +95,7 @@ export function IconShowcase() {
         <ServiceTile iconId="wallet" href="/dashboard/celepay" label="CelePay wallet" description="Inside CelePay. Live money stays off." availability="restricted" availabilityLabel="Restricted" />
         <ServiceTile iconId="storefront" href="/dashboard/vendor-portal" label="CeleBusiness" description="Business operating system. Payroll stays gated." availability="foundation" availabilityLabel="Early access" />
         <ServiceTile iconId="reward-star" label="CeleRewards" description="No funded balance" availability="restricted" availabilityLabel="No funded balance" navigable={false} />
-        <ServiceTile iconId="celepalm" href="/dashboard/celeid/celepalm" label="CelePalm" description="Enrollment preview" availability="preview" availabilityLabel="Preview" />
+        <ServiceTile iconId="celepalm" href="/dashboard/celeid/celepalm" label="CelePalm" description="CeleYou premium palm channel" availability="foundation" availabilityLabel="Premium add-on" />
         <div className="rounded-2xl border border-slate-200 p-3">
           <p className="mb-2 text-sm font-semibold">Quick actions</p>
           <div className="grid grid-cols-2 gap-2">

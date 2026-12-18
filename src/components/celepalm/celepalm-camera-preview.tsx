@@ -1,56 +1,79 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { CelePalmCameraState } from "../../../packages/contracts/src/celepalm";
 import { celepalmHandGuidanceCapability } from "@/lib/celepalm/camera-states";
+import {
+  celePalmCameraConstraints,
+  preferredCelePalmFacingMode,
+  readBrowserCelePalmCameraCapability,
+} from "@/lib/celepalm/camera-capability";
+import { assessCelePalmCaptureQuality, sampleVideoFrame, type CelePalmFrameSample } from "@/lib/celepalm/camera-quality";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { celepalmCameraStateCopy, celepalmCopy } from "@/lib/celepalm/copy";
 
+const MAX_QUALITY_RETRIES = 4;
+
 /**
- * PALM-1 foundation: MediaDevices camera + guided outline.
- * Does NOT perform biometric matching or claim hand landmarks until BioCore research is approved.
+ * Cross-platform CelePalm camera preview.
+ * MediaDevices capture and quality heuristics only.
+ * Does not perform biometric matching or treat landmarks as identity.
  */
 export function CelePalmCameraPreview({
   onCancel,
+  onQualityReady,
+  recognizePath = "/api/v2/celepalm/recognize",
 }: {
   onCancel?: () => void;
+  onQualityReady?: () => void;
+  recognizePath?: string;
 }) {
   const { locale } = useLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const previousFrame = useRef<CelePalmFrameSample | null>(null);
   const [state, setState] = useState<CelePalmCameraState>("INITIALIZING");
-  const [facingMode, setFacingMode] = useState<"user" | "environment">("environment");
+  const [facingMode, setFacingMode] = useState<"user" | "environment">(preferredCelePalmFacingMode());
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [retries, setRetries] = useState(0);
+  const [honestMessage, setHonestMessage] = useState<string | null>(null);
 
   const stopTracks = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
+    previousFrame.current = null;
   }, []);
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (nextFacing?: "user" | "environment") => {
+    const facing = nextFacing ?? facingMode;
     setState("INITIALIZING");
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setState("UNSUPPORTED_DEVICE");
+    const capability = readBrowserCelePalmCameraCapability();
+    if (!capability.supported) {
+      setState(capability.reason === "INSECURE_CONTEXT" ? "UNSUPPORTED_DEVICE" : "CAMERA_UNAVAILABLE");
+      setHonestMessage(
+        capability.reason === "INSECURE_CONTEXT"
+          ? celepalmCopy("httpsRequired", locale)
+          : celepalmCopy("stateCameraUnavailable", locale)
+      );
       return;
     }
     try {
       stopTracks();
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: {
-          facingMode,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
+        video: celePalmCameraConstraints(facing),
       });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        videoRef.current.playsInline = true;
+        videoRef.current.setAttribute("playsinline", "true");
         await videoRef.current.play().catch(() => undefined);
       }
-      // Honest capability: no MediaPipe installed — remain in searching guidance only
       if (celepalmHandGuidanceCapability() === "unsupported") {
         setState("SEARCHING_FOR_HAND");
       }
@@ -64,7 +87,7 @@ export function CelePalmCameraPreview({
         setState("CAMERA_UNAVAILABLE");
       }
     }
-  }, [facingMode, stopTracks]);
+  }, [facingMode, locale, stopTracks]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.matchMedia) {
@@ -77,18 +100,65 @@ export function CelePalmCameraPreview({
     };
   }, [stopTracks]);
 
+  useEffect(() => {
+    if (state !== "SEARCHING_FOR_HAND" && state !== "ADJUST_POSITION" && state !== "INSUFFICIENT_LIGHT" && state !== "CAPTURE_QUALITY_LOW" && state !== "READY_FOR_CAPTURE") {
+      return;
+    }
+    let cancelled = false;
+    const tick = () => {
+      if (cancelled || !videoRef.current) return;
+      if (!canvasRef.current) canvasRef.current = document.createElement("canvas");
+      const frame = sampleVideoFrame(videoRef.current, canvasRef.current);
+      if (!frame) return;
+      const quality = assessCelePalmCaptureQuality({ frame, previousFrame: previousFrame.current });
+      previousFrame.current = frame;
+      setState(quality.guidanceState === "READY_FOR_CAPTURE" ? "READY_FOR_CAPTURE" : quality.guidanceState);
+    };
+    const id = window.setInterval(tick, reducedMotion ? 1200 : 450);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [reducedMotion, state]);
+
   function cancel() {
     stopTracks();
     setState("CANCELLED");
     onCancel?.();
   }
 
-  function simulateQualityCheck() {
-    // Does not claim biometric verification — quality placeholder only
-    setState("PROCESSING");
-    window.setTimeout(() => {
+  async function runQualityAndRecognize() {
+    if (retries >= MAX_QUALITY_RETRIES) {
+      setHonestMessage(celepalmCopy("retryLimit", locale));
       setState("NOT_VERIFIED");
-    }, reducedMotion ? 0 : 600);
+      return;
+    }
+    setRetries((n) => n + 1);
+    setState("PROCESSING");
+    onQualityReady?.();
+    try {
+      const res = await fetch(recognizePath, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ captureAttempted: true }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: { matched?: boolean; reason?: string; redirectUrl?: string | null };
+      };
+      if (json.data?.matched && json.data.redirectUrl) {
+        window.location.assign(json.data.redirectUrl);
+        return;
+      }
+      setHonestMessage(
+        json.data?.reason === "MATCHER_NOT_CONFIGURED" || json.data?.reason === "IDENTIFICATION_GATED"
+          ? celepalmCopy("matcherOff", locale)
+          : celepalmCopy("stateNotVerified", locale)
+      );
+      setState("NOT_VERIFIED");
+    } catch {
+      setHonestMessage(celepalmCopy("scanFailed", locale));
+      setState("NOT_VERIFIED");
+    }
   }
 
   return (
@@ -114,29 +184,61 @@ export function CelePalmCameraPreview({
           {celepalmCameraStateCopy(state, locale)}
         </p>
         <p className="text-center text-[11px] text-white/70">{celepalmCopy("cameraHonest", locale)}</p>
+        <p className="text-center text-[11px] text-white/60">{celepalmCopy("rgbNotVein", locale)}</p>
+        <p className="text-center text-[11px] text-white/60">{celepalmCopy("defaultCameraApps", locale)}</p>
+        {honestMessage ? (
+          <p className="rounded-xl bg-amber-500/20 px-3 py-2 text-center text-xs text-amber-50" role="status">
+            {honestMessage}
+          </p>
+        ) : null}
         <div className="flex flex-col gap-2">
-          {state === "PERMISSION_REQUIRED" || state === "PERMISSION_DENIED" || state === "CAMERA_UNAVAILABLE" ? (
+          {state === "PERMISSION_REQUIRED" ||
+          state === "PERMISSION_DENIED" ||
+          state === "CAMERA_UNAVAILABLE" ||
+          state === "UNSUPPORTED_DEVICE" ? (
             <Button className="min-h-[44px] w-full" onClick={() => void startCamera()}>
               {state === "PERMISSION_DENIED"
                 ? celepalmCopy("cameraRetry", locale)
                 : celepalmCopy("cameraEnable", locale)}
             </Button>
           ) : null}
-          {state === "SEARCHING_FOR_HAND" || state === "HAND_DETECTED" || state === "READY_FOR_CAPTURE" ? (
-            <Button className="min-h-[44px] w-full" variant="secondary" onClick={simulateQualityCheck}>
+          {state === "SEARCHING_FOR_HAND" ||
+          state === "HAND_DETECTED" ||
+          state === "READY_FOR_CAPTURE" ||
+          state === "ADJUST_POSITION" ||
+          state === "INSUFFICIENT_LIGHT" ||
+          state === "CAPTURE_QUALITY_LOW" ? (
+            <Button className="min-h-[44px] w-full" variant="secondary" onClick={() => void runQualityAndRecognize()}>
               {celepalmCopy("cameraQuality", locale)}
+            </Button>
+          ) : null}
+          {state === "NOT_VERIFIED" && retries < MAX_QUALITY_RETRIES ? (
+            <Button className="min-h-[44px] w-full" variant="secondary" onClick={() => void startCamera()}>
+              {celepalmCopy("cameraRetry", locale)}
             </Button>
           ) : null}
           <Button
             className="min-h-[44px] w-full"
             variant="outline"
-            onClick={() => setFacingMode((f) => (f === "user" ? "environment" : "user"))}
+            onClick={() => {
+              const next = facingMode === "user" ? "environment" : "user";
+              setFacingMode(next);
+              void startCamera(next);
+            }}
           >
             {celepalmCopy("cameraSwitch", locale, { facing: facingMode })}
           </Button>
           <Button className="min-h-[44px] w-full" variant="ghost" onClick={cancel}>
             {celepalmCopy("cameraCancel", locale)}
           </Button>
+          <div className="flex flex-wrap justify-center gap-3 text-xs">
+            <Link href="/dashboard/scan" className="font-semibold text-teal-300">
+              {celepalmCopy("researchQrScan", locale)}
+            </Link>
+            <Link href="/palm" className="text-white/70">
+              {celepalmCopy("guestScanner", locale)}
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,35 @@
+captured_at=2026-12-18T20:39:49Z
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ Assignment 10 CelePalm mobile fail-closed behaviour
+  ✔ requires HTTPS and MediaDevices without claiming default camera recognition (0.927035ms)
+  ✔ treats lighting and blur as guidance, never identity (3.108629ms)
+  ✔ rejects client match booleans and uploaded-photo identification (0.344447ms)
+  ✔ keeps public discovery and 1:N fail-closed with no profile (0.536056ms)
+  ✔ does not enroll without ownership, consent, and step-up, and never writes a template (0.287513ms)
+  ✔ stops Scan Palm to Pay before any debit (0.318098ms)
+  ✔ prevents a merchant scan from debiting a customer (0.306341ms)
+  ✔ keeps terminal biometric payment authorization disabled (0.234252ms)
+  ✔ separates scanner stages and documents no validated smartphone matcher (0.234312ms)
+  ✔ wires Universal Scanner CelePalm mode without removing QR resolve (0.357998ms)
+✔ Assignment 10 CelePalm mobile fail-closed behaviour (8.024067ms)
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+✔ palm match failure cannot settle; PIN path still authorizes a sandbox transfer (265.499465ms)
+▶ CelePalm hardware adapter synthetic harness
+  ✔ refuses colour-camera fixtures and never writes a template (0.701967ms)
+  ✔ refuses presentation-attack fixtures (0.162084ms)
+  ✔ refuses matching even for a well-formed near-infrared fixture (0.244268ms)
+✔ CelePalm hardware adapter synthetic harness (2.018999ms)
+▶ CelePalm provider adapters
+  ✔ keeps all commercial matchers unconfigured (0.607354ms)
+  ✔ rejects a client-supplied match boolean (0.151788ms)
+  ✔ keeps 1:N identification gated (0.256856ms)
+✔ CelePalm provider adapters (2.220933ms)
+ℹ tests 17
+ℹ suites 3
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5619.279731
+exit=0

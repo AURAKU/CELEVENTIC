@@ -247,6 +247,11 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     guideSlugs: ["celepalm"],
     label: "CelePalm help",
   },
+  {
+    routePrefix: "/dashboard/scan",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
 ];
 
 export const CONTEXT_HELP_BLOCKLIST_PREFIXES = [

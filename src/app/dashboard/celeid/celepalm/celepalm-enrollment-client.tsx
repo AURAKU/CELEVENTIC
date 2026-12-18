@@ -24,6 +24,14 @@ type CardStatus = {
   addonExpiresAt: string | null;
 };
 
+type ChannelStatus = {
+  publicDiscoveryOptIn: boolean;
+  paymentRecipientOptIn: boolean;
+  leftPalmStatus: string;
+  rightPalmStatus: string;
+  suspended: boolean;
+};
+
 type StatusPayload = {
   addon: typeof CELEPALM_ADDON;
   matchingReady: boolean;
@@ -31,6 +39,8 @@ type StatusPayload = {
   enrollmentUiEnabled: boolean;
   consentActive: boolean;
   cards: CardStatus[];
+  channel?: ChannelStatus | null;
+  devices?: Array<{ id: string; label: string; hardwareClass: string; status: string }>;
 };
 
 async function postJson(url: string, body: unknown) {
@@ -57,6 +67,7 @@ export function CelePalmEnrollmentClient() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [stepUpPassword, setStepUpPassword] = useState("");
 
   async function refresh() {
     const res = await fetch("/api/v2/celepalm/status");
@@ -186,15 +197,50 @@ export function CelePalmEnrollmentClient() {
       setMessage(celepalmCopy("consentRequired", locale));
       return;
     }
+    if (!stepUpPassword.trim()) {
+      setMessage(celepalmCopy("stepUpHint", locale));
+      return;
+    }
     setBusy(true);
     try {
-      const result = await postJson("/api/v2/celepalm/capture", { side });
+      const mobile = await postJson("/api/v2/celepalm/enrollment", {
+        action: "mobile-start",
+        palmSide: side,
+        password: stepUpPassword,
+      });
+      const capture = await postJson("/api/v2/celepalm/capture", { side });
       const reason =
-        typeof result.data?.reason === "string" ? result.data.reason : celepalmCopy("matchingGatedReason", locale);
+        typeof mobile.data?.error === "string"
+          ? mobile.data.error
+          : typeof capture.data?.reason === "string"
+            ? capture.data.reason
+            : celepalmCopy("matchingGatedReason", locale);
       setMessage(honestEnrollmentStatus(side, reason, locale));
+      setStepUpPassword("");
+      await refresh();
     } finally {
       setBusy(false);
     }
+  }
+
+  async function savePreference(patch: Record<string, boolean>) {
+    setBusy(true);
+    try {
+      const result = await postJson("/api/v2/celepalm/preferences", patch);
+      if (!result.ok) {
+        setMessage(typeof result.data?.error === "string" ? result.data.error : celepalmCopy("consentSaveFail", locale));
+        return;
+      }
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function palmStatusLabel(status: string | undefined) {
+    if (status === "BLOCKED_MATCHER") return celepalmCopy("statusBlocked", locale);
+    if (status === "REVOKED") return celepalmCopy("statusRevoked", locale);
+    return celepalmCopy("statusNotEnrolled", locale);
   }
 
   if (loading) {
@@ -345,10 +391,82 @@ export function CelePalmEnrollmentClient() {
         </label>
       </section>
 
+      <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+        <h3 className="text-sm font-semibold">{celepalmCopy("leftPalmStatus", locale)}</h3>
+        <p className="text-xs text-slate-600">
+          {celepalmCopy("leftPalmStatus", locale)}: {palmStatusLabel(status?.channel?.leftPalmStatus)}
+        </p>
+        <p className="text-xs text-slate-600">
+          {celepalmCopy("rightPalmStatus", locale)}: {palmStatusLabel(status?.channel?.rightPalmStatus)}
+        </p>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={Boolean(status?.channel?.publicDiscoveryOptIn)}
+            disabled={busy}
+            onChange={(e) => void savePreference({ publicDiscoveryOptIn: e.target.checked })}
+            className="h-5 w-5"
+          />
+          {celepalmCopy("publicDiscoveryPref", locale)}
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={Boolean(status?.channel?.paymentRecipientOptIn)}
+            disabled={busy}
+            onChange={(e) => void savePreference({ paymentRecipientOptIn: e.target.checked })}
+            className="h-5 w-5"
+          />
+          {celepalmCopy("paymentRecipientPref", locale)}
+        </label>
+        <p className="text-xs text-slate-500">{celepalmCopy("oneToNOff", locale)}</p>
+        <p className="text-xs text-slate-500">{celepalmCopy("terminalAuthDisabled", locale)}</p>
+        <p className="text-xs text-slate-500">{celepalmCopy("merchantScanHonest", locale)}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            className="min-h-11"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void savePreference({ suspend: !status?.channel?.suspended })}
+          >
+            {status?.channel?.suspended ? celepalmCopy("resumePalm", locale) : celepalmCopy("suspendPalm", locale)}
+          </Button>
+          <Button
+            className="min-h-11"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void savePreference({ revoke: true })}
+          >
+            {celepalmCopy("revokePalm", locale)}
+          </Button>
+        </div>
+        {status?.devices?.length ? (
+          <ul className="space-y-1 text-xs text-slate-500">
+            {status.devices.map((device) => (
+              <li key={device.id}>
+                {device.label} · {device.hardwareClass} · {device.status}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
       {status?.enrollmentUiEnabled ? (
         <section className="space-y-2 rounded-3xl border border-slate-200 p-4 dark:border-slate-800">
           <h3 className="text-sm font-semibold">{celepalmCopy("enrollTitle", locale)}</h3>
           <p className="text-xs text-slate-500">{celepalmCopy("enrollHint", locale)}</p>
+          <p className="text-xs text-slate-500">{celepalmCopy("stepUpHint", locale)}</p>
+          <label className="block text-xs font-medium text-slate-600" htmlFor="celepalm-step-up">
+            {celepalmCopy("stepUpPassword", locale)}
+          </label>
+          <input
+            id="celepalm-step-up"
+            type="password"
+            autoComplete="current-password"
+            value={stepUpPassword}
+            onChange={(e) => setStepUpPassword(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+          />
           <div className="grid grid-cols-2 gap-2">
             <Button
               className="min-h-11"
