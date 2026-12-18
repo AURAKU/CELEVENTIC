@@ -121,7 +121,7 @@ export const ICON_SHELL_TRANSLATIONS: Array<{
   { namespace: "ecosystem", key: "scan_title", enValue: "Universal Celeventic Scanner", frValue: "Scanner universel Celeventic" },
   { namespace: "ecosystem", key: "scan_intro", enValue: "Scanning never triggers payments, ownership transfers, or unverified redirects automatically.", frValue: "Le scan ne déclenche jamais automatiquement un paiement, un transfert de propriété ou une redirection non vérifiée." },
   { namespace: "ecosystem", key: "scan_payload", enValue: "Scanned or pasted QR payload", frValue: "Contenu QR scanné ou collé" },
-  { namespace: "ecosystem", key: "tickets_title", enValue: "Ticketing Studio", frValue: "Studio de billetterie" },
+  { namespace: "ecosystem", key: "tickets_title", enValue: "Ticketing", frValue: "Billetterie" },
   { namespace: "ecosystem", key: "tickets_intro", enValue: "Ticket types, orders, promo codes and QR admission. CelePass reads the admission already on an owned ticket.", frValue: "Types de billets, commandes, codes promo et admission QR. CelePass lit l'accès déjà enregistré sur un billet possédé." },
   { namespace: "ecosystem", key: "tickets_load_error", enValue: "Failed to load ticketing data", frValue: "Impossible de charger la billetterie" },
   { namespace: "ecosystem", key: "error_title", enValue: "Something went wrong", frValue: "Une erreur s'est produite" },

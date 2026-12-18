@@ -53,9 +53,19 @@ export function AdminTicketTemplatesClient() {
     <div className="space-y-6">
       <AdminToolbar
         title="Ticket Templates"
-        subtitle="Authoritative premium ticket catalogue inventory. Publish/unpublish remains catalog-code controlled — no live ticket or payment records are changed here."
+        subtitle="Authoritative premium ticket catalogue inventory. Publish/unpublish remains catalog-code controlled — no live ticket or payment records are changed here. Atelier flagships await founder creative approval."
         count={templates.length}
       />
+
+      <div className="rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm text-teal-950">
+        <p className="font-semibold">Creative transformation</p>
+        <p className="mt-1 text-teal-900/80">
+          Review the 12 Atelier flagships, DNA records, class families, and working previews before any catalogue-wide rollout.
+        </p>
+        <Link href="/admin/ticket-creative-review" className="mt-2 inline-block font-semibold text-[#0B8A83] hover:underline">
+          Open Atelier creative review →
+        </Link>
+      </div>
 
       <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
         <div>
@@ -198,7 +208,7 @@ export function AdminTicketTemplatesClient() {
                         Public preview
                       </Link>
                       <Link
-                        href={`/dev/ticket-preview-review`}
+                        href={`/admin/ticket-creative-review`}
                         className="text-xs font-semibold text-slate-600 hover:underline"
                       >
                         Creative review

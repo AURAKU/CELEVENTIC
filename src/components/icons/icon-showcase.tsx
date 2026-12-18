@@ -90,7 +90,7 @@ export function IconShowcase() {
       </section>
 
       <section aria-label="Service states" className="grid gap-3 sm:grid-cols-2">
-        <ServiceTile iconId="ticketing-ticket" href="/dashboard/tickets" label="Ticketing" description="Admissions and CelePass" featured />
+        <ServiceTile iconId="ticketing-ticket" href="/dashboard/tickets" label="Ticketing" description="Template catalogue · Studio · admissions" featured />
         <ServiceTile iconId="celeme-bubble" href="/dashboard/messages" label="CeleMe" description="Messages" availability="available" />
         <ServiceTile iconId="wallet" href="/dashboard/celepay" label="CelePay wallet" description="Inside CelePay. Live money stays off." availability="restricted" availabilityLabel="Restricted" />
         <ServiceTile iconId="storefront" href="/dashboard/vendor-portal" label="CeleBusiness" description="Business operating system. Payroll stays gated." availability="foundation" availabilityLabel="Early access" />

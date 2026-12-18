@@ -715,11 +715,13 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/how-celeventic-works.svg",
     isNew: true,
     steps: steps(
-      ["Open the catalogue", "Tickets opens the Ticket Template Catalogue first — not a management dashboard."],
-      ["Preview the guest experience", "Open a public template preview to see admission-first QR, artwork, fullscreen, and front/back presentation. Demonstration credentials cannot admit."],
-      ["Customize in Studio", "Use this template to enter Ticket Studio. Change artwork, typography, colors, and layout, then open Preview as Guest."],
-      ["Save and restore", "Save the design, refresh, and confirm the guest preview still matches your edits."],
-      ["Issue and admit", "Guests retrieve issued tickets from My Tickets or guest retrieve. Staff scan the real admission QR — never a Studio preview code."]
+      ["Open the catalogue", "Tickets opens the Ticket Template Catalogue first — not a management dashboard. Filter by collection (including Celeventic Atelier flagships) or category."],
+      ["Preview the digital ticket", "Open a public template preview. The actual digital artwork dominates — fullscreen, format switching, and guest simulation are available. Demonstration credentials cannot admit."],
+      ["Understand ticket classes", "A single design family can support Regular, VIP, VVIP, Premium, Front Row, Backstage, Early Bird, Student, Corporate, and custom classes. Class names and prices always come from the campaign — not from decorative template text."],
+      ["Customize in Studio", "Use this template to enter Ticket Studio. Replace photography, adjust typography and layout, then open Preview as Guest. System-controlled QR, validity, and ownership stay locked."],
+      ["Guest presentation", "Issued tickets open as event-inspired artwork first, with immediate QR access. Optional countdown, directions, and CelePass appear only when they work."],
+      ["Save and restore", "Save the design, refresh, and confirm the guest preview still matches your edits. Published revisions stay immutable for already-issued tickets."],
+      ["Issue and admit", "Guests retrieve issued tickets from My Tickets or guest retrieve. Staff scan the real admission QR — never a Studio or catalogue preview code."]
     ),
   },
   {
