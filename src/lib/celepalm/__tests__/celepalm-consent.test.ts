@@ -191,7 +191,9 @@ describe("CelePalm signed-in consent", () => {
     assert.match(client, /\/api\/v2\/celepalm\/consent\/accept/);
     assert.match(client, /\/api\/v2\/celepalm\/consent\/withdraw/);
     assert.match(client, /\/api\/v2\/celepalm\/capture/);
-    assert.match(client, /honestEnrollmentStatus\(side, reason\)/);
+    assert.match(client, /\/api\/v2\/celepalm\/activate/);
+    assert.match(client, /\/api\/v2\/celepalm\/bind/);
+    assert.match(client, /honestEnrollmentStatus\(side, reason/);
     assert.equal(/enrollment succeeded|palm enrolled|setVerified\(true\)|Palm stored successfully/i.test(client), false);
   });
 });

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { CelePalmCameraState } from "../../../packages/contracts/src/celepalm";
-import { CELEPALM_STATE_COPY, celepalmHandGuidanceCapability } from "@/lib/celepalm/camera-states";
+import { celepalmHandGuidanceCapability } from "@/lib/celepalm/camera-states";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { celepalmCameraStateCopy, celepalmCopy } from "@/lib/celepalm/copy";
 
 /**
  * PALM-1 foundation: MediaDevices camera + guided outline.
@@ -14,6 +16,7 @@ export function CelePalmCameraPreview({
 }: {
   onCancel?: () => void;
 }) {
+  const { locale } = useLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<CelePalmCameraState>("INITIALIZING");
@@ -108,21 +111,20 @@ export function CelePalmCameraPreview({
       </div>
       <div className="relative z-10 mt-auto space-y-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pb-6">
         <p className="text-center text-sm font-medium" role="status">
-          {CELEPALM_STATE_COPY[state]}
+          {celepalmCameraStateCopy(state, locale)}
         </p>
-        <p className="text-center text-[11px] text-white/70">
-          Hand landmark detection and biometric matching are not enabled in this preview.
-          No match is preferred to a wrong match.
-        </p>
+        <p className="text-center text-[11px] text-white/70">{celepalmCopy("cameraHonest", locale)}</p>
         <div className="flex flex-col gap-2">
           {state === "PERMISSION_REQUIRED" || state === "PERMISSION_DENIED" || state === "CAMERA_UNAVAILABLE" ? (
             <Button className="min-h-[44px] w-full" onClick={() => void startCamera()}>
-              {state === "PERMISSION_DENIED" ? "Try camera again" : "Enable camera"}
+              {state === "PERMISSION_DENIED"
+                ? celepalmCopy("cameraRetry", locale)
+                : celepalmCopy("cameraEnable", locale)}
             </Button>
           ) : null}
           {state === "SEARCHING_FOR_HAND" || state === "HAND_DETECTED" || state === "READY_FOR_CAPTURE" ? (
             <Button className="min-h-[44px] w-full" variant="secondary" onClick={simulateQualityCheck}>
-              Capture quality check (no identity)
+              {celepalmCopy("cameraQuality", locale)}
             </Button>
           ) : null}
           <Button
@@ -130,10 +132,10 @@ export function CelePalmCameraPreview({
             variant="outline"
             onClick={() => setFacingMode((f) => (f === "user" ? "environment" : "user"))}
           >
-            Switch camera ({facingMode})
+            {celepalmCopy("cameraSwitch", locale, { facing: facingMode })}
           </Button>
           <Button className="min-h-[44px] w-full" variant="ghost" onClick={cancel}>
-            Cancel
+            {celepalmCopy("cameraCancel", locale)}
           </Button>
         </div>
       </div>

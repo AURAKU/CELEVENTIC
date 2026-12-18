@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
-import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { celepalmCopy } from "@/lib/celepalm/copy";
 import { CelePalmEnrollmentClient } from "./celepalm-enrollment-client";
 
 export const dynamic = "force-dynamic";
@@ -9,32 +10,26 @@ export const dynamic = "force-dynamic";
 export default async function CelePalmIdentitySettingsPage() {
   const session = await getSession();
   if (!session?.user?.id) redirect("/auth/login?callbackUrl=/dashboard/celeid/celepalm");
-
-  const uiEnabled = isEcosystemFeatureEnabled("celepalmEnrollmentUi");
+  const { locale } = await getSafeServerI18nState();
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 px-4 py-6">
+    <div className="mx-auto max-w-lg space-y-4 px-4 py-6 sm:max-w-xl">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-          CeleID · CelePalm
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
+          {celepalmCopy("kicker", locale)}
         </p>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">CelePalm Identity</h1>
-        <p className="text-sm text-slate-600">
-          Consent contracts and enrollment controls. Real biometric templates are not stored in this
-          phase.
-        </p>
-        <Link href="/dashboard" className="text-xs font-semibold text-teal-700">
-          ← You / dashboard
-        </Link>
-      </div>
-      {!uiEnabled ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          Enrollment UI flag is off (
-          <code>NEXT_PUBLIC_CELEPALM_ENROLLMENT_UI</code>). Enable only in isolated lab environments.
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">CelePalm</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{celepalmCopy("pageLead", locale)}</p>
+        <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold">
+          <Link href="/dashboard/business-card" className="text-[#0F766E]">
+            {celepalmCopy("studioBack", locale)}
+          </Link>
+          <Link href="/palm" className="text-slate-500">
+            {celepalmCopy("guestScanner", locale)}
+          </Link>
         </div>
-      ) : (
-        <CelePalmEnrollmentClient />
-      )}
+      </div>
+      <CelePalmEnrollmentClient />
     </div>
   );
 }

@@ -13,7 +13,7 @@ export const CELEPALM_STATE_COPY: Record<CelePalmCameraState, string> = {
   READY_FOR_CAPTURE: "Ready when you are.",
   PROCESSING: "Processing capture (no identity claim)…",
   VERIFICATION_REQUIRED: "Verification required for this session.",
-  VERIFIED: "Verified for authorized sharing.",
+  VERIFIED: "Preview quality check finished. Identity was not verified.",
   NOT_VERIFIED: "Could not verify. No profile disclosed.",
   SESSION_EXPIRED: "This sharing session expired.",
   UNSUPPORTED_DEVICE: "This device cannot run CelePalm camera preview.",
