@@ -27,7 +27,10 @@ These are procurement candidates, not approved suppliers:
 |---|---|---|
 | Fujitsu PalmSecure | Palm-vein reader + SDK | Long-running commercial palm-vein line. Request current SDK licence, Linux support, and liveness statement. |
 | Armatura palm / multimodal terminals | Access-control terminal | Confirm palm-vein (not only palm-print) and whether templates leave the device. |
+| ZKTeco palm terminals | Access-control terminal | Confirm palm-vein versus palm-print, SDK OS support, and whether templates leave the device. |
 | Other ISO/IEC 19794 or vendor-certified palm-vein OEMs | Reader or kiosk | Accept only if the vendor supplies liveness, SDK, and a template-handling statement. |
+
+Browser WebUSB or WebHID must not be assumed to support proprietary palm hardware on iOS, Android, or desktop. Integration may need a native terminal app, Android SDK, Linux SDK, local device bridge, or a network terminal service.
 
 Do not buy a generic USB fingerprint reader or a phone camera kit for CelePalm matching.
 
@@ -47,6 +50,8 @@ Exact prices require vendor quotes. Budget planning range, unverified until a wr
 - Optional kiosk housing, mounts, and spare units.
 
 No purchase is authorised by this document.
+
+Supplier answers must be collected with `docs/engineering/CELEPALM-SUPPLIER-QUESTIONNAIRE.md`. Integration against sample hardware uses `src/lib/celepalm/hardware-adapter.ts` and synthetic fixtures only until approved devices arrive.
 
 ## Information Celeventic must receive before integration
 
