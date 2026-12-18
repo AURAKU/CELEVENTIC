@@ -268,3 +268,11 @@ Founder explicitly **does not authorize** `CELEVENTIC_SKIP_MEMORY_CHECK=1`.
 Resource gate at capture (`artifacts/weekly-acceptance/a04-closure/resource-gate-2026-12-18.txt`): MemAvailable ≈ **13.5 GiB** (above min 8192) but swap used ≈ **2.6 GiB** (above max 2048). Controlled promote therefore **must not run** until `bash scripts/check-memory-pressure.sh` exits 0.
 
 Corrected command (awaiting founder approval; **do not run while pressure refuses**): see `artifacts/weekly-acceptance/a04-closure/CORRECTED-CONTROLLED-BUILD-COMMAND.txt`.
+
+---
+
+## Resource Pressure Diagnosis (no compile)
+
+Full write-up: `artifacts/weekly-acceptance/a04-closure/resource-pressure/ASSESSMENT.md`.
+
+Summary: swap ≈2.6 GiB is **mostly historical** (production `next-server` VmSwap ≈1.4 GiB; PSI memory avg10=0). Gate **unchanged** (still refuses). Post-lock memory recheck added to controlled build script. Recommended heap for next approved attempt: **6144** (not 8192). Integration unit inactive; `:3000` is manual `npm start` with `.next-a01-promote`.

@@ -69,7 +69,7 @@ BUILD_OK=0
 mkdir -p "$STATE_DIR" "$LOG_DIR"
 
 log() { printf '[controlled-build] %s\n' "$*" | tee -a "$RUN_LOG"; }
-die() { log "FAIL: $*"; exit "${2:-1}"; }
+die() { log "FAIL: $1"; exit "${2:-1}"; }
 
 export NEXT_DIST_DIR="$DIST"
 export NEXT_BUILD_CPUS="${NEXT_BUILD_CPUS:-1}"
@@ -255,6 +255,7 @@ trap 'die "interrupted" 130' INT TERM
 
 assert_not_production
 assert_helpers
+# Preflight resource gate (before lock). Must refuse before any pause/compile.
 run_memory_check
 record_production_health "$PROD_HEALTH_BEFORE"
 preserve_last_working
@@ -269,6 +270,11 @@ if ! flock -n 9; then
 fi
 log "acquired build lock $BUILD_LOCK"
 
+# Independent recheck AFTER exclusive lock (race window vs concurrent agents).
+# Still before pause/compile. No CELEVENTIC_SKIP_MEMORY_CHECK unless dual founder auth.
+log "rechecking memory pressure under held lock"
+run_memory_check
+
 pause_integration
 
 if [[ "${CELEVENTIC_BUILD_DRY_RECOVERY:-0}" == "1" ]]; then
@@ -279,7 +285,14 @@ fi
 mkdir -p "$DIST"
 log "starting next build (NEXT_DIST_DIR=$DIST) under held lock"
 # Invoke next build directly — package.json build would re-acquire non-reentrant flock.
+# Preserve nonzero compile failures (redirect, not pipeline).
+set +e
 npx next build >>"$RUN_LOG" 2>&1
+build_rc=$?
+set -e
+if [[ "$build_rc" -ne 0 ]]; then
+  die "next build failed with exit=$build_rc" "$build_rc"
+fi
 
 if [[ ! -f "$DIST/BUILD_ID" ]]; then
   die "BUILD_ID missing under $DIST after compile" 10

@@ -100,19 +100,26 @@ function restoreRequest(body: unknown) {
 describe("memory book revision route", () => {
   it("pages published versions inside the existing editor and leaves the public reader on the published snapshot", () => {
     assert.equal(MEMORY_BOOK_REVISION_LIMIT, 8);
+    // Route stays thin for Next route types; auth order is route session → handler access → list.
     const route = readProject("src/app/api/funeral-memorybook/revisions/route.ts");
+    const handlers = readProject("src/app/api/funeral-memorybook/revisions/revision-handlers.ts");
     const list = route.slice(route.indexOf("export async function GET"));
     assert.match(list, /getSession/);
-    assert.ok(list.indexOf("getSession") < list.indexOf("verifyEventAccess"));
-    assert.ok(list.indexOf("verifyEventAccess") < list.indexOf("listRevisions"));
-    assert.match(list, /UNAUTHORIZED/);
-    assert.match(list, /parsePaginationFromUrl/);
-    assert.match(list, /MEMORY_BOOK_REVISION_LIMIT/);
-    assert.match(list, /restoreRevision/);
+    assert.match(list, /memoryBookRevisionList/);
+    assert.ok(list.indexOf("getSession") < list.indexOf("memoryBookRevisionList"));
+    assert.match(handlers, /verifyEventAccess/);
+    assert.match(handlers, /listRevisions/);
+    assert.ok(handlers.indexOf("UNAUTHORIZED") >= 0 || handlers.indexOf("Unauthorized") >= 0);
+    assert.ok(handlers.indexOf("verifyEventAccess") < handlers.indexOf("listRevisions"));
+    assert.match(handlers, /parsePaginationFromUrl/);
+    assert.match(handlers, /MEMORY_BOOK_REVISION_LIMIT/);
+    assert.match(handlers, /restoreRevision/);
     assert.equal(route.includes("MemoryBookDashboardSection"), false);
     assert.equal(route.includes("published-signature"), false);
     assert.equal(route.includes("password"), false);
     assert.equal(route.includes("accessPolicy"), false);
+    assert.equal(handlers.includes("password"), false);
+    assert.equal(handlers.includes("accessPolicy"), false);
 
     const service = readProject("src/server/memorybook/service.ts");
     const method = service.slice(service.indexOf("async listRevisions"), service.indexOf("async restoreRevision"));
