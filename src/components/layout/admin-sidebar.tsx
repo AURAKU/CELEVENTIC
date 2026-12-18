@@ -28,6 +28,7 @@ const adminSections: NavSection[] = [
       { href: "/admin", label: "Command Centre", icon: WorkspaceIcon },
       { href: "/admin/services", label: "Service health", icon: SettingsIcon },
       { href: "/admin/analytics", label: "Analytics & reporting", icon: AnalyticsIcon },
+      { href: "/admin/commercial-readiness", label: "Commercial readiness", icon: AnalyticsIcon },
     ],
   },
   {
@@ -61,6 +62,7 @@ const adminSections: NavSection[] = [
     title: "Messaging and Communications",
     items: [
       { href: "/admin/contact", label: "Contact inbox", icon: InboxIcon },
+      { href: "/admin/celeme", label: "CeleMe reports", icon: MessagesIcon },
       { href: "/admin/integrations", label: "Comms providers", icon: MessagesIcon },
     ],
   },
@@ -68,6 +70,7 @@ const adminSections: NavSection[] = [
     title: "Digital Identity and Accessories",
     items: [
       { href: "/admin/celecard", label: "CeleYou", icon: CeleYouIcon },
+      { href: "/admin/celepalm", label: "CelePalm consent", icon: ShieldIcon },
       { href: "/admin/celeyou/production", label: "CeleYou Production", icon: NfcIcon },
       { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: InspirationIcon },
     ],

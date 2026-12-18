@@ -615,7 +615,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     slug: "celepay",
     title: "CelePay",
     summary: "The fintech account. CeleWallet is the only money ledger, and live money stays off.",
-    body: "CelePay is the product name for payments. CeleWallet is its ledger. A sandbox transfer can be previewed only when the sandbox flags are on. Cards, payout links, and provider settlement are not active.",
+    body: "CelePay is the product name for payments. CeleWallet is its ledger. Member transfers need a payment PIN and stay on the sandbox ledger when that ledger is reachable. Bank deposits, withdrawals, cards, payout links, and provider settlement stay unavailable. A draft payment request does not move money.",
     role: "ORGANIZER",
     category: "PAYMENTS",
     status: "PUBLISHED",
@@ -627,8 +627,9 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/how-celeventic-works.svg",
     steps: steps(
       ["Open CelePay", "Use CelePay in the dashboard. CeleWallet opens the same ledger."],
-      ["Read the sandbox state", "A preview posts only when both sandbox flags are on."],
-      ["Do not expect live money", "Cards, cross-border settlement, and provider activation are not available."]
+      ["Send or receive practice funds", "A sandbox transfer posts only after recipient lookup, PIN authorization, and a server journal. The browser cannot mark a payment successful on its own."],
+      ["Drafts", "A saved payment draft is not a completed transfer. You can share a draft in CeleMe with its recipient. Sharing does not authorize or complete payment."],
+      ["Do not expect live money", "Deposits, withdrawals, cards, cross-border settlement, and provider activation are unavailable."]
     ),
   },
   {
@@ -675,8 +676,8 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
   {
     slug: "celeme",
     title: "CeleMe",
-    summary: "Profiles and messages. Calling is not available.",
-    body: "CeleMe is the profile and inbox. Signed-in people can open messages. Audio and video calling returns unavailable on purpose.",
+    summary: "Profiles and messages. Calling stays gated until device acceptance.",
+    body: "CeleMe is the profile and inbox. Signed-in people can open conversations they belong to. When calling is enabled, one-to-one signaling can start, but a connected call is not claimed until two devices exchange media. Group calling needs an approved SFU. End-to-end encryption is not claimed. Administrators can review safety reports without opening private message bodies.",
     role: "GUEST",
     category: "COMMUNICATIONS",
     status: "PUBLISHED",
@@ -688,8 +689,10 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/welcome.svg",
     steps: steps(
       ["Open messages", "The inbox is at Messages after you sign in."],
-      ["Write to someone you may contact", "Send only where the product allows the conversation."],
-      ["Calls", "There is no working call button. A call request is refused rather than shown as connected."]
+      ["Write to someone you may contact", "Send only where the product allows the conversation. Blocking, reporting, mute, pin, and archive stay on the conversation you belong to."],
+      ["Forward a message", "Forward copies a message you can already read into another conversation you belong to. It does not send the original private thread."],
+      ["Calls", "If calling is disabled, a call request is refused. If it is enabled, ringing and signaling can start. That is still not a connected call until both devices exchange media. Group calls stay unavailable without an SFU."],
+      ["Payments in chat", "You can share a CelePay draft into the recipient conversation. The draft does not move money. A chat message never authorizes a payment."]
     ),
   },
   {
@@ -716,20 +719,21 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     slug: "celepalm",
     title: "CelePalm",
     summary: "A CeleYou hand check. It is not a debit card and it does not match a live palm yet.",
-    body: "CelePalm belongs to CeleYou. The control is a whole hand, not a public directory tile and not payment authority. Consent can be recorded. Camera enrollment, biometric templates, and live matching stay off until hardware and regulatory acceptance.",
+    body: "CelePalm belongs to CeleYou. Hosts can bind a card, pay the add-on, and record or withdraw consent. Device registration stores a public-key reference only. Guest scans at /palm are refused until a real matcher and approved hardware are configured. Ordinary smartphone cameras are not certified palm-vein readers. A palm scan is not payment authority. Administrators can inspect consent timestamps and device status without seeing biometric templates.",
     role: "ORGANIZER",
     category: "PRIVACY",
     status: "PUBLISHED",
     sortOrder: 80,
     isNew: true,
     synonyms: ["celepalm", "palm", "biometric", "hand"],
-    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm"],
+    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm"],
     relatedSlugs: ["celeyou", "celefind", "privacy-security"],
     posterUrl: "/guides/posters/qr-pass.svg",
     steps: steps(
-      ["Find CelePalm", "Open it from CeleYou identity tools. It is not listed as a coming-soon tile."],
-      ["Consent", "A refusal is stored as a refusal. The page does not pretend a match succeeded."],
-      ["What stays off", "No live palm match, no stored biometric template, and no debit from a hand scan."]
+      ["Find CelePalm", "Open it from CeleYou identity tools, or use the guest scanner at /palm."],
+      ["Consent", "Accept or withdraw consent on the CelePalm page. A refusal is stored as a refusal. The page does not pretend a match succeeded."],
+      ["Devices", "A signed-in owner can register, activate, and revoke a device. Withdrawal of consent revokes those software records. Matching stays off."],
+      ["What stays off", "No live palm match, no stored biometric template, and no debit from a hand scan. Use Smart QR, NFC, PIN, or your session while matching is gated."]
     ),
   },
 ];
