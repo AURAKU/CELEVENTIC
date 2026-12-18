@@ -15,7 +15,7 @@ A01–A03 reports were **not** restarted. This document addresses CORRECTION 01�
 
 | Item | Value |
 |------|-------|
-| HEAD | re-verify with `git rev-parse HEAD` (B1 closure `216ba23a`; acceptance preserve `68da0954`; nested-flock fix `ee67308b`; tip may include return-card stamps) |
+| HEAD | `f160cea085c36fccea6d765a3dec7636adb6d128` (B1 `216ba23a`; acceptance `68da0954`; flock fix `ee67308b`; this refresh) |
 | Ahead of origin (cached) | 14 (fresh fetch **BLOCKED** — GitHub SSH) |
 | BUILD_ID (last working / serving `:3000`) | `audhE2iniLkyrJUs4KNfp` (creative promote) / takeover also served `je9djNHTy7CCdxEHKfR0Q` (`.next-a01-promote`) |
 | New promote BUILD_ID | **BLOCKED** — controlled builds exit **137** OOM under residual swap; undocumented `CELEVENTIC_SKIP_MEMORY_CHECK` refused; founder-authorized skip not approved this window |
