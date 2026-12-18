@@ -33,6 +33,9 @@ import {
 } from "@/components/ecosystem/ecosystem-primitives";
 import { useCeleMeRealtime } from "@/hooks/use-celeme-realtime";
 import { VoiceAttachmentPlayer } from "@/components/messages/voice-attachment-player";
+import { CeleMeCallPanel } from "@/components/messages/celeme-call-panel";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { isCelePayDraftShareBody } from "@/lib/celeme/celepay-draft-share";
 
 interface ThreadRow {
   threadId: string;
@@ -41,7 +44,7 @@ interface ThreadRow {
   lastMessage: string;
   lastAt: string;
   unread: number;
-  otherParty: { id: string; name: string; role: string };
+  otherParty: { id: string; name: string; role: string; avatarUrl?: string | null };
   vendorName?: string;
 }
 
@@ -51,12 +54,13 @@ interface MessageRow {
   createdAt: string;
   attachmentId?: string | null;
   replyToMessageId?: string | null;
+  forwardedFromMessageId?: string | null;
   deliveredAt?: string | null;
   editedAt?: string | null;
   deletedAt?: string | null;
   isRead?: boolean;
   reactions?: Array<{ userId: string; emoji: string }>;
-  sender: { id: string; name: string; role: string };
+  sender: { id: string; name: string; role: string; avatarUrl?: string | null };
   /** Client-only optimistic state — never shown as delivered until server confirms */
   clientStatus?: "pending" | "failed" | "sent";
 }
@@ -107,6 +111,9 @@ export function MessagesClient() {
   const [pendingAttachmentId, setPendingAttachmentId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [replyToId, setReplyToId] = useState<string | null>(null);
+  const [forwardMessageId, setForwardMessageId] = useState<string | null>(null);
+  const [shareDraftOpen, setShareDraftOpen] = useState(false);
+  const [shareDrafts, setShareDrafts] = useState<Array<{ id: string; namespace: string; amountMinor: number | null; currency: string; recipientUserId: string }>>([]);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
   const [realtimeLabel, setRealtimeLabel] = useState("");
   const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
@@ -217,6 +224,9 @@ export function MessagesClient() {
     if (evt.eventType === "celeme.message.reaction" && activeThread) {
       void loadThread(activeThread, 1, false);
     }
+    if (evt.eventType.startsWith("celeme.call.")) {
+      void loadThreads();
+    }
   });
 
   useEffect(() => {
@@ -229,7 +239,11 @@ export function MessagesClient() {
             ? t("ecosystem.messages_realtime_reconnecting")
             : t("ecosystem.messages_realtime_off")
     );
-  }, [realtimeStatus, t]);
+    if (realtimeStatus === "live") {
+      void loadThreads();
+      if (activeThread) void loadThread(activeThread, 1, false);
+    }
+  }, [realtimeStatus, t, activeThread, loadThread, loadThreads]);
 
   useEffect(() => {
     if (!celeMeReturnToken) return;
@@ -481,6 +495,48 @@ export function MessagesClient() {
     });
     if (res.ok && activeThread) await loadThread(activeThread, 1, false);
     else setActionNotice("Only the sender can delete within policy.");
+  }
+
+  async function openShareDrafts() {
+    if (!activeThread) return;
+    setShareDraftOpen(true);
+    const res = await fetch("/api/v2/celepay/intents?status=DRAFT&page=1");
+    const d = await res.json().catch(() => ({}));
+    const intents = Array.isArray(d?.data?.intents) ? d.data.intents : [];
+    setShareDrafts(intents);
+  }
+
+  async function shareCelePayDraft(intentId: string) {
+    if (!activeThread) return;
+    const res = await fetch("/api/messages/share-celepay-draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId: activeThread, intentId }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(d.error || t("ecosystem.messages_share_draft_failed"));
+      return;
+    }
+    setShareDraftOpen(false);
+    await loadThread(activeThread, 1, false);
+  }
+
+  async function forwardMessage(targetThreadId: string) {
+    if (!forwardMessageId) return;
+    const res = await fetch("/api/messages/forward", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId: forwardMessageId, targetThreadId }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(d.error || t("ecosystem.messages_forward_failed"));
+      return;
+    }
+    setForwardMessageId(null);
+    if (targetThreadId === activeThread) await loadThread(targetThreadId, 1, false);
+    await loadThreads();
   }
 
   async function editMessage(messageId: string, current: string) {
@@ -864,17 +920,30 @@ export function MessagesClient() {
                       activeThread === t.threadId ? "bg-brand-50/50 dark:bg-teal-950/30" : ""
                     }`}
                   >
-                    <div className="flex justify-between gap-2">
-                      <p className="font-medium text-sm text-slate-900 truncate dark:text-slate-100">
-                        {t.threadId.startsWith("group:")
-                          ? groups.find((g) => g.threadId === t.threadId)?.name ??
-                            t.subject ??
-                            "Group"
-                          : t.vendorName ?? t.otherParty.name}
-                      </p>
-                      {t.unread > 0 && <Badge variant="secondary">{t.unread}</Badge>}
+                    <div className="flex items-start gap-3">
+                      <UserAvatar
+                        name={
+                          t.threadId.startsWith("group:")
+                            ? groups.find((g) => g.threadId === t.threadId)?.name ?? t.subject ?? "Group"
+                            : t.vendorName ?? t.otherParty.name
+                        }
+                        src={t.threadId.startsWith("group:") ? null : t.otherParty.avatarUrl}
+                        size={40}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex justify-between gap-2">
+                          <p className="font-medium text-sm text-slate-900 truncate dark:text-slate-100">
+                            {t.threadId.startsWith("group:")
+                              ? groups.find((g) => g.threadId === t.threadId)?.name ??
+                                t.subject ??
+                                "Group"
+                              : t.vendorName ?? t.otherParty.name}
+                          </p>
+                          {t.unread > 0 && <Badge variant="secondary">{t.unread}</Badge>}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{t.lastMessage}</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{t.lastMessage}</p>
                   </button>
                 ))
               )}
@@ -933,16 +1002,25 @@ export function MessagesClient() {
                   <Button type="button" size="sm" variant="ghost" title="Archive" onClick={() => void setThreadPref({ archived: true })}>
                     <Archive className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled
-                    title="Voice and video calls need a call server. They are not available."
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    Calls unavailable
-                  </Button>
+                  <CeleMeCallPanel
+                    threadId={activeThread}
+                    recipientId={
+                      activeThread?.startsWith("group:")
+                        ? null
+                        : threads.find((thread) => thread.threadId === activeThread)?.otherParty.id ?? null
+                    }
+                    labels={{
+                      audio: t("ecosystem.messages_call_audio"),
+                      video: t("ecosystem.messages_call_video"),
+                      accept: t("ecosystem.messages_call_accept"),
+                      reject: t("ecosystem.messages_call_reject"),
+                      hangup: t("ecosystem.messages_call_hangup"),
+                      mute: t("ecosystem.messages_call_mute"),
+                      camera: t("ecosystem.messages_call_camera"),
+                      unavailable: t("ecosystem.messages_calls_unavailable"),
+                      history: t("ecosystem.messages_call_history"),
+                    }}
+                  />
                   <Button type="button" size="sm" variant="ghost" title="Media gallery" onClick={() => void openGallery()}>
                     Gallery
                   </Button>
@@ -1016,7 +1094,16 @@ export function MessagesClient() {
                   )}
                   {messages.map((m) => (
                     <div key={m.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/60">
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
+                      <div className="flex items-center gap-2">
+                        <UserAvatar name={m.sender.name} src={m.sender.avatarUrl} size={28} />
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
+                      </div>
+                      {m.forwardedFromMessageId ? (
+                        <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_forwarded")}</p>
+                      ) : null}
+                      {isCelePayDraftShareBody(m.body) ? (
+                        <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_share_draft_notice")}</p>
+                      ) : null}
                       {m.replyToMessageId ? (
                         <p className="mt-1 text-[10px] text-slate-500">Replying to a message</p>
                       ) : null}
@@ -1074,6 +1161,9 @@ export function MessagesClient() {
                           <>
                             <button type="button" className="text-[#0B8A83]" onClick={() => setReplyToId(m.id)}>
                               Reply
+                            </button>
+                            <button type="button" className="text-[#0B8A83]" onClick={() => setForwardMessageId(m.id)}>
+                              {t("ecosystem.messages_forward")}
                             </button>
                             <button type="button" onClick={() => void reactTo(m.id, "👍")}>
                               👍
@@ -1170,6 +1260,14 @@ export function MessagesClient() {
                         }}
                       />
                     </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      onClick={() => void openShareDrafts()}
+                    >
+                      {t("ecosystem.messages_share_draft")}
+                    </Button>
                     <Button
                       type="button"
                       variant="outline"
@@ -1312,6 +1410,56 @@ export function MessagesClient() {
             Add member
           </Button>
         </div>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
+        open={shareDraftOpen}
+        onClose={() => setShareDraftOpen(false)}
+        title={t("ecosystem.messages_share_draft_title")}
+      >
+        {shareDrafts.length === 0 ? (
+          <p className="text-sm text-slate-500">{t("ecosystem.messages_share_draft_empty")}</p>
+        ) : (
+          <ul className="max-h-72 space-y-1 overflow-y-auto">
+            {shareDrafts.map((draft) => (
+              <li key={draft.id}>
+                <button
+                  type="button"
+                  className="flex min-h-[44px] w-full flex-col items-start rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+                  onClick={() => void shareCelePayDraft(draft.id)}
+                >
+                  <span className="font-medium">{draft.namespace}</span>
+                  <span className="text-xs text-slate-500">
+                    {draft.amountMinor == null ? "—" : `${(draft.amountMinor / 100).toFixed(2)} ${draft.currency}`}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-slate-500">{t("ecosystem.messages_share_draft_notice")}</p>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
+        open={Boolean(forwardMessageId)}
+        onClose={() => setForwardMessageId(null)}
+        title={t("ecosystem.messages_forward_to")}
+      >
+        <ul className="max-h-72 space-y-1 overflow-y-auto">
+          {threads.map((thread) => (
+            <li key={thread.threadId}>
+              <button
+                type="button"
+                className="flex min-h-[44px] w-full items-center rounded-xl px-3 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+                onClick={() => void forwardMessage(thread.threadId)}
+              >
+                {thread.threadId.startsWith("group:")
+                  ? groups.find((g) => g.threadId === thread.threadId)?.name ?? thread.subject ?? "Group"
+                  : thread.vendorName ?? thread.otherParty.name}
+              </button>
+            </li>
+          ))}
+        </ul>
       </EcosystemBottomSheet>
 
       <EcosystemBottomSheet

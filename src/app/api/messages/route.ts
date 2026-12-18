@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { messageService } from "@/services/messages/message.service";
 import { parsePaginationFromUrl, DEFAULT_LIMIT } from "@/lib/pagination";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -50,6 +51,11 @@ export async function POST(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const limited = await rateLimit(`celeme:send:${session.user.id}`, 60, 60);
+  if (!limited.success) {
+    return NextResponse.json({ error: "Too many messages. Wait a moment and try again." }, { status: 429 });
   }
 
   try {
