@@ -1,0 +1,19 @@
+captured_at=2026-12-18T20:40:59Z
+local_head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+this_process_authenticated=false
+this_process_authenticated_fetch=FAILED
+founder_verified_remote_head=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+public_https_ls_remote_tip=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+note=Authenticated fetch failed in this Cursor environment. Dry-run is still attempted and recorded. A real push is not performed.
+command=GIT_SSH_COMMAND='ssh -i /home/celeadmin/.ssh/id_ed25519_github_celeventic -o IdentitiesOnly=yes -o BatchMode=yes' git push --dry-run origin 549ab1fb1a40163fde991fc1ed12164ca6fc334e:refs/heads/integration/post-hetzner-migration
+exit_code=128
+--- stdout ---
+--- stderr ---
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+real_push_performed=false
+force_push=false
+history_rewrite=false

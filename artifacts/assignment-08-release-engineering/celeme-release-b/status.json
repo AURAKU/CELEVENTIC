@@ -1,0 +1,59 @@
+{
+  "capturedAt": "2026-12-18T20:12:39Z",
+  "release": "CeleMe Release B",
+  "head": "549ab1fb1a40163fde991fc1ed12164ca6fc334e",
+  "branch": "integration/post-hetzner-migration",
+  "preview": {
+    "port": 3000,
+    "buildId": "je9djNHTy7CCdxEHKfR0Q",
+    "dist": ".next-a01-promote",
+    "olderThanHead": true,
+    "containsSqlInboxPaging": false,
+    "interrupted": false
+  },
+  "production": {
+    "port": 3001,
+    "interrupted": false,
+    "deployed": false
+  },
+  "pagination": {
+    "sqlBacked": true,
+    "owner": "src/services/messages/inbox-query.ts",
+    "getInboxUsesQueryInboxThreadPage": true,
+    "take500InMessaging": false,
+    "inboxPaginationTests": { "pass": 2, "fail": 0, "total": 2 },
+    "status": "IMPLEMENTED — VERIFICATION PENDING"
+  },
+  "tests": {
+    "inboxPagination": "2/2",
+    "relatedCeleMe": "22/22",
+    "combinedIsolated": "24/24",
+    "nextBuildRequired": false
+  },
+  "calling": {
+    "genuineMediaVerified": false,
+    "integrationFlagBefore": "true",
+    "integrationFlagAfter": "false",
+    "headCapabilityAvailable": false,
+    "reason": "CM4_INFRASTRUCTURE_REQUIRED",
+    "turnConfigured": false,
+    "sfuConfigured": false,
+    "enabledFromTurnClaim": false,
+    "status": "VERIFIED disabled in integration env + HEAD capability eval"
+  },
+  "twoClientSignedInAcceptance": {
+    "ran": false,
+    "status": "BLOCKED",
+    "blocker": "memory gate refused; no fresh HEAD build running"
+  },
+  "memoryGate": {
+    "availableMiB": 12191,
+    "minAvailableMiB": 8192,
+    "swapUsedMiB": 2201,
+    "maxSwapUsedMiB": 2048,
+    "exit": 1,
+    "refuse": "swap used 2201 MiB is above 2048 MiB"
+  },
+  "commit": false,
+  "githubPush": false
+}

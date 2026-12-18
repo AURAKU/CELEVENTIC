@@ -276,3 +276,11 @@ Corrected command (awaiting founder approval; **do not run while pressure refuse
 Full write-up: `artifacts/weekly-acceptance/a04-closure/resource-pressure/ASSESSMENT.md`.
 
 Summary: swap ≈2.6 GiB is **mostly historical** (production `next-server` VmSwap ≈1.4 GiB; PSI memory avg10=0). Gate **unchanged** (still refuses). Post-lock memory recheck added to controlled build script. Recommended heap for next approved attempt: **6144** (not 8192). Integration unit inactive; `:3000` is manual `npm start` with `.next-a01-promote`.
+
+---
+
+## Build blocker resolution (15:45Z)
+
+Full write-up: `docs/engineering/CELEVENTIC-2026-12-18-BUILD-BLOCKER-RESOLUTION.md`.
+
+Idle swap ~2502 MiB with PSI 0 is historical, not exhaustion. Combined policy proposed, **not applied**. Independent regressions **22/22**. `tsc` 0. Existing-preview browser **4/4**. GitHub still **BLOCKED**. CI alternative exists but cannot run until SSH/push.

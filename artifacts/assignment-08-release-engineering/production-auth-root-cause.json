@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-12-18T19:50:31Z",
+  "incident": "Unsigned protected-route customer access",
+  "production": {
+    "cwd": "/home/celeadmin/apps/celeventic-production",
+    "commit": "998b84157e110792693b12e3f72f402127d695ec",
+    "buildId": "GeUDPVA1srqOZmr7GsAjB",
+    "bind": "127.0.0.1:3001",
+    "health": 200
+  },
+  "observedLive": {
+    "/dashboard": "307 Location https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard",
+    "/dashboard/messages": "307 Location https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fmessages",
+    "/dashboard/celepay": "307 Location https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fcelepay",
+    "/dashboard/celeid/celepalm": "307 Location https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fceleid%2Fcelepalm",
+    "/auth/login": 200
+  },
+  "followFailure": "curl -L to the Location fails with OpenSSL wrong version number because port 3001 speaks HTTP, not HTTPS",
+  "whyEarlierLocalhost": "Production BUILD 998b841 uses next-auth withAuth authorized() returning false. next-auth then builds the sign-in Location from the rewritten loopback origin. nginx sets X-Forwarded-Proto https, so the Location becomes https://localhost:3001/api/auth/signin.",
+  "whyLaterHttp500Reports": "The application itself returns 307, not 500. Fetchers that follow the Location cannot complete TLS to localhost:3001 and surface a transport failure, which was previously recorded as HTTP 500.",
+  "nginx": {
+    "proxy_pass": "http://127.0.0.1:3001",
+    "Host": "$host",
+    "X-Forwarded-Host": "$host",
+    "X-Forwarded-Proto": "$scheme"
+  },
+  "envHostOnly": {
+    "NEXTAUTH_URL": "https://www.celeventic.com",
+    "NEXT_PUBLIC_APP_URL": "https://www.celeventic.com",
+    "process AUTH_TRUST_HOST": true
+  },
+  "productionMiddleware": "authorized() returns !!token && !token.invalid for /dashboard, /admin, /vendor/onboarding. No localRedirectBase. No pages.signIn.",
+  "sourceFixOnIntegrationHead": "src/middleware.ts handles unsigned redirects through localRedirectBase and pages.signIn=/auth/login. Unit tests map nginx loopback origin to https://www.celeventic.com.",
+  "hotfix": "artifacts/assignment-08-release-engineering/hotfix/ based on production checkpoint 998b841. Not deployed.",
+  "productionLogs": "nginx access/error logs are not readable by this user. Production stdout/stderr are sockets; no readable application log file was found.",
+  "productionUnchanged": true
+}

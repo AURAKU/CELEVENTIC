@@ -1,0 +1,10 @@
+captured_at=2026-12-18T20:39:46Z
+this_process_ssh_auth_sock=unset
+this_process_ssh_agent_reachable=false
+identity_file=/home/celeadmin/.ssh/id_ed25519_github_celeventic
+fingerprint=SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE
+command=ssh -i /home/celeadmin/.ssh/id_ed25519_github_celeventic -o IdentitiesOnly=yes -o BatchMode=yes -T git@github.com
+--- stdout ---
+exit=255
+--- stderr ---
+git@github.com: Permission denied (publickey).

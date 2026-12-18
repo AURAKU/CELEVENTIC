@@ -1,0 +1,9 @@
+captured_at=2026-12-18T20:12:36Z
+integration_flag="false"
+stun_url_empty=yes
+turn_url_empty=yes
+sfu_url_empty=yes
+turn_rest_secret_present=no
+production_celeme_keys=0
+genuine_media_verified=no
+{"available":false,"oneToOneAvailable":false,"groupAvailable":false,"reason":"CM4_INFRASTRUCTURE_REQUIRED","iceServerCount":0,"turnConfigured":false,"turnBrowserCredentials":"none","sfuConfigured":false,"e2eeClaimed":false}

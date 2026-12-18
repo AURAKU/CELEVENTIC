@@ -1,0 +1,23 @@
+captured_at=2026-12-18T20:09:37Z
+==== PRE-BACKUP PRODUCTION IDENTITY ====
+prod_head=998b84157e110792693b12e3f72f402127d695ec
+build_id=GeUDPVA1srqOZmr7GsAjB
+{
+  "commit": "998b84157e110792693b12e3f72f402127d695ec",
+  "shortCommit": "998b84157e11",
+  "builtAt": "2026-12-09T15:10:24.764Z",
+  "source": "git-rev-parse",
+  "buildId": "GeUDPVA1srqOZmr7GsAjB"
+}
+
+health={"ok":true,"status":"healthy","timestamp":"2026-12-18T20:09:37.950Z","build":{"commit":"998b84157e110792693b12e3f72f402127d695ec","shortCommit":"998b84157e11","buildId":"GeUDPVA1srqOZmr7GsAjB","builtAt":"2026-12-09T15:10:24.764Z","startedAt":"2026-12-14T07:00:01.452Z","environment":"production","env":"production"}}
+pid_3001=LISTEN 0      511                                 127.0.0.1:3001       0.0.0.0:*    users:(("next-server (v1",pid=3532293,fd=21))
+pid_3000=LISTEN 0      511                                 127.0.0.1:3000       0.0.0.0:*    users:(("next-server (v1",pid=1180151,fd=21))
+5e798e367f5664b31ef1bd8943ce34db39928dc82098ee556e75ae70dd6b7aa6  /home/celeadmin/apps/celeventic-production/.next/BUILD_ID
+83410943b3714c3737d15f20ab9030530090ef989a0d4bdf176ca1efdfc4cb76  /home/celeadmin/apps/celeventic-production/.next/celeventic-build-meta.json
+36b21ddb9184fc351c1220c0c6cfb41265d5820bf2601524bce22dd466b348b1  /home/celeadmin/apps/celeventic-production/.next/server/src/middleware.js
+673fc06d4030521b08a38b79e336b9763cf1e9d0618f03210ce2cfef33a85af5  /home/celeadmin/apps/celeventic-production/.next/server/middleware-manifest.json
+next_mtime=2026-12-09 15:10:24.764809944 +0000
+build_id_mtime=2026-12-09 15:09:57.632709759 +0000
+next_du=2.0G
+next_file_count=4067

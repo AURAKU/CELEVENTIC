@@ -1,0 +1,23 @@
+1:OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+9:debug1: Connection established.
+10:debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic type 3
+11:debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic-cert type -1
+12:debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic type 3
+13:debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic-cert type -1
+14:debug1: Local version string SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20
+23:debug1: kex: algorithm: sntrup761x25519-sha512@openssh.com
+24:debug1: kex: host key algorithm: ssh-ed25519
+25:debug1: kex: server->client cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
+26:debug1: kex: client->server cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
+29:debug1: Server host key: ssh-ed25519 SHA256:<fingerprint>
+43:debug1: kex_ext_info_client_parse: server-sig-algs=<ecdsa-sha2-nistp521-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ssh-rsa-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ssh-rsa>
+44:debug1: kex_ext_info_check_ver: publickey-hostbound@openssh.com=<0>
+46:debug1: Authentications that can continue: publickey
+47:debug1: Next authentication method: publickey
+48:debug1: Will attempt key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:<fingerprint> explicit
+49:debug1: Will attempt key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:<fingerprint> explicit
+50:debug1: Offering public key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:<fingerprint> explicit
+51:debug1: Server accepts key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:<fingerprint> explicit
+52:debug1: Offering public key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:<fingerprint> explicit
+53:debug1: Server accepts key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:<fingerprint> explicit
+55:git@github.com: Permission denied (publickey).
