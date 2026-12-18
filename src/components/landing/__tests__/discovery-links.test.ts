@@ -19,6 +19,11 @@ describe("Discovery tiles open the marketplace filter", () => {
     assert.equal(href("marketplace"), "/marketplace");
     assert.equal(href("vendors"), "/marketplace?listing=vendors");
     assert.equal(href("venues"), "/marketplace?category=Venues");
+    assert.equal(href("tickets"), "/tickets/catalogue");
+    assert.equal(href("invitations"), "/invitations");
+    const tickets = LANDING_DIRECTORY.find((item) => item.id === "tickets");
+    assert.equal(tickets?.availability, "public");
+    assert.equal(serviceOpenHref(tickets!, true), "/dashboard/tickets");
   });
 
   it("opens the account tools without a Soon gate", () => {

@@ -125,13 +125,6 @@ export function Features() {
   return (
     <section id="services" className="scroll-mt-24 bg-mesh pb-8 pt-5 sm:pt-7">
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-4 text-center sm:mb-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0f172a] sm:text-4xl">
-            {t("landing.svc_title")}
-          </h1>
-        </div>
-
         <div className="mb-4">
           <CeleYouFeatureTile />
         </div>
