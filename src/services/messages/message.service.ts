@@ -6,6 +6,7 @@ import {
   enqueueOutboxEvent,
   userChannel,
 } from "@/services/ecosystem/realtime-bus.service";
+import { queryInboxThreadPage } from "@/services/messages/inbox-query";
 
 /** Page window for a conversation media gallery. An empty thread stays on page 1. */
 export function messageListWindow(page: number, limit: number, total: number, max = 48) {
@@ -50,7 +51,6 @@ export class MessageService {
     const memberships = await prisma.celeMeGroupMember.findMany({
       where: { userId },
       select: { groupId: true },
-      take: 100,
     });
     return memberships.map((m) => `group:${m.groupId}`);
   }
@@ -472,114 +472,93 @@ export class MessageService {
   async getInbox(userId: string, page = 1, limit = 20, searchQuery?: string) {
     const take = Math.min(100, Math.max(1, limit));
     const safePage = Math.max(1, page);
-    const q = searchQuery?.trim().toLowerCase() ?? "";
     const groupThreadIds = await this.groupThreadIdsForUser(userId);
-
-    // Pull a bounded recent window, collapse to threads, then page the thread list.
-    const messages = await prisma.userMessage.findMany({
-      where: {
-        OR: [
-          { senderId: userId },
-          { recipientId: userId },
-          ...(groupThreadIds.length ? [{ threadId: { in: groupThreadIds } }] : []),
-        ],
-      },
-      orderBy: { createdAt: "desc" },
-      take: 500,
-      include: {
-        sender: { select: { id: true, name: true, role: true, avatarUrl: true } },
-        recipient: { select: { id: true, name: true, role: true, avatarUrl: true } },
-        lead: {
-          select: {
-            id: true,
-            vendor: { select: { businessName: true, slug: true } },
-          },
-        },
-      },
+    const pageResult = await queryInboxThreadPage({
+      userId,
+      groupThreadIds,
+      page: safePage,
+      limit: take,
+      searchQuery,
     });
 
-    const threads = new Map<
-      string,
-      {
-        threadId: string;
-        leadId: string | null;
-        subject: string | null;
-        lastMessage: string;
-        lastAt: string;
-        unread: number;
-        otherParty: { id: string; name: string; role: string; avatarUrl: string | null };
-        vendorName?: string;
-      }
-    >();
+    const messages = pageResult.lastMessageIds.length
+      ? await prisma.userMessage.findMany({
+          where: { id: { in: pageResult.lastMessageIds } },
+          include: {
+            sender: { select: { id: true, name: true, role: true, avatarUrl: true } },
+            recipient: { select: { id: true, name: true, role: true, avatarUrl: true } },
+            lead: {
+              select: {
+                id: true,
+                vendor: { select: { businessName: true, slug: true } },
+              },
+            },
+          },
+        })
+      : [];
+    const byId = new Map(messages.map((message) => [message.id, message]));
 
-    const groupThreadIdList = Array.from(
-      new Set(messages.map((m) => m.threadId).filter((id) => id.startsWith("group:")))
-    );
+    const groupThreadIdList = pageResult.threadIds.filter((id) => id.startsWith("group:"));
+    const dmThreadIds = pageResult.threadIds.filter((id) => !id.startsWith("group:"));
     const readStates = groupThreadIdList.length
       ? await prisma.celeMeThreadReadState.findMany({
           where: { userId, threadId: { in: groupThreadIdList } },
         })
       : [];
     const lastReadAtByThread = new Map(
-      readStates.map((r) => [r.threadId, r.lastReadAt.getTime()] as const)
+      readStates.map((row) => [row.threadId, row.lastReadAt] as const)
     );
 
-    for (const m of messages) {
-      const existing = threads.get(m.threadId);
-      const isGroup = m.threadId.startsWith("group:");
-      const isRecipient = m.recipientId === userId;
-      const other = isRecipient ? m.sender : m.recipient;
-      let unreadAdd = 0;
-      if (isGroup) {
-        // Per-member cursor: messages after lastReadAt from someone else
-        if (m.senderId !== userId && !m.deletedAt) {
-          const cursor = lastReadAtByThread.get(m.threadId) ?? 0;
-          if (m.createdAt.getTime() > cursor) unreadAdd = 1;
-        }
-      } else {
-        unreadAdd = isRecipient && !m.isRead ? 1 : 0;
-      }
+    const dmUnread = dmThreadIds.length
+      ? await prisma.userMessage.groupBy({
+          by: ["threadId"],
+          where: {
+            threadId: { in: dmThreadIds },
+            recipientId: userId,
+            isRead: false,
+            deletedAt: null,
+          },
+          _count: { _all: true },
+        })
+      : [];
+    const unreadByThread = new Map(dmUnread.map((row) => [row.threadId, row._count._all]));
 
-      if (!existing) {
-        threads.set(m.threadId, {
-          threadId: m.threadId,
-          leadId: m.leadId,
-          subject: m.subject ?? m.lead?.vendor?.businessName ?? null,
-          lastMessage: m.body,
-          lastAt: m.createdAt.toISOString(),
-          unread: unreadAdd,
-          otherParty: other,
-          vendorName: m.lead?.vendor?.businessName,
-        });
-      } else if (unreadAdd) {
-        existing.unread += unreadAdd;
-      }
-    }
-
-    let all = Array.from(threads.values()).sort(
-      (a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime()
-    );
-
-    if (q) {
-      all = all.filter((t) => {
-        const hay = [
-          t.subject,
-          t.lastMessage,
-          t.otherParty.name,
-          t.vendorName,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
+    for (const threadId of groupThreadIdList) {
+      const lastReadAt = lastReadAtByThread.get(threadId) ?? new Date(0);
+      const unread = await prisma.userMessage.count({
+        where: {
+          threadId,
+          senderId: { not: userId },
+          deletedAt: null,
+          createdAt: { gt: lastReadAt },
+        },
       });
+      unreadByThread.set(threadId, unread);
     }
 
-    const total = all.length;
-    const pages = Math.max(1, Math.ceil(total / take));
-    const skip = (safePage - 1) * take;
+    const items = pageResult.lastMessageIds.flatMap((id, index) => {
+      const message = byId.get(id);
+      if (!message) return [];
+      const isRecipient = message.recipientId === userId;
+      const other = isRecipient ? message.sender : message.recipient;
+      return [
+        {
+          threadId: pageResult.threadIds[index] ?? message.threadId,
+          leadId: message.leadId,
+          subject: message.subject ?? message.lead?.vendor?.businessName ?? null,
+          lastMessage: message.body,
+          lastAt: message.createdAt.toISOString(),
+          unread: unreadByThread.get(message.threadId) ?? 0,
+          otherParty: other,
+          vendorName: message.lead?.vendor?.businessName,
+        },
+      ];
+    });
+
+    const total = pageResult.total;
+    const pages = Math.max(1, Math.ceil(total / take) || 1);
     return {
-      items: all.slice(skip, skip + take),
+      items,
       total,
       page: safePage,
       limit: take,

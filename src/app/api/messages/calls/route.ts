@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     const items = await listMissedCallEvents(session.user.id, cursor, 50);
     return NextResponse.json({ success: true, data: { items, mediaConnected: false } });
   }
-  const capability = getCeleMeCallCapability();
+  const capability = getCeleMeCallCapability(process.env, { actorUserId: session.user.id });
   return NextResponse.json({
     success: true,
     data: {
@@ -48,6 +48,7 @@ export async function GET(req: Request) {
       reason: capability.reason,
       iceServers: capability.iceServers,
       turnConfigured: capability.turnConfigured,
+      turnBrowserCredentials: capability.turnBrowserCredentials,
       sfuConfigured: capability.sfuConfigured,
       e2eeClaimed: capability.e2eeClaimed,
     },
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const capability = getCeleMeCallCapability();
+  const capability = getCeleMeCallCapability(process.env, { actorUserId: session.user.id });
   if (!capability.available) {
     return NextResponse.json(
       {

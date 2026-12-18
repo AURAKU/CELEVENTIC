@@ -1155,6 +1155,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "payment", key: "method_alipay_hint", enValue: "Pay with Alipay", frValue: "Payer avec Alipay" },
   { namespace: "payment", key: "method_wechat_pay", enValue: "WeChat Pay", frValue: "WeChat Pay" },
   { namespace: "payment", key: "method_wechat_pay_hint", enValue: "Pay with WeChat Pay", frValue: "Payer avec WeChat Pay" },
+  { namespace: "ecosystem", key: "messages_calls_unavailable", enValue: "Calls unavailable", frValue: "Appels indisponibles" },
+  { namespace: "ecosystem", key: "messages_calls_unavailable_hint", enValue: "Voice and video calls need a call server. They are not available.", frValue: "Les appels vocaux et vidéo nécessitent un serveur d’appel. Ils ne sont pas disponibles." },
   ...iconTranslationRows(),
   ...ICON_SHELL_TRANSLATIONS,
 ];

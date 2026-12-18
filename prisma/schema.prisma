@@ -2555,6 +2555,8 @@ model UserMessage {
   reactions CeleMeMessageReaction[]
 
   @@index([recipientId, isRead])
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
   @@index([threadId, createdAt])
   @@index([attachmentId])
   @@index([replyToMessageId])

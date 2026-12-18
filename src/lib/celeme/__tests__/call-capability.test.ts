@@ -29,6 +29,45 @@ describe("CeleMe call capability", () => {
     });
     assert.equal(groupReady.groupAvailable, true);
     assert.equal(groupReady.e2eeClaimed, false);
+    assert.equal(
+      groupReady.iceServers.some((server) => Boolean(server.credential)),
+      false
+    );
+    assert.equal(groupReady.turnBrowserCredentials, "withheld_long_lived");
+  });
+
+  it("never copies long-lived TURN secrets to browser ICE servers", () => {
+    const capability = getCeleMeCallCapability(
+      {
+        CELEME_CALLS_ENABLED: "true",
+        CELEME_TURN_URLS: "turn:turn.example:3478",
+        CELEME_TURN_USERNAME: "long-lived-user",
+        CELEME_TURN_CREDENTIAL: "long-lived-secret",
+      },
+      { actorUserId: "user-1" }
+    );
+    assert.equal(
+      capability.iceServers.some(
+        (server) => server.username === "long-lived-user" || server.credential === "long-lived-secret"
+      ),
+      false
+    );
+    assert.equal(capability.turnBrowserCredentials, "withheld_long_lived");
+  });
+
+  it("mints short-lived TURN REST credentials for the signed-in actor", () => {
+    const capability = getCeleMeCallCapability(
+      {
+        CELEME_CALLS_ENABLED: "true",
+        CELEME_TURN_URLS: "turn:turn.example:3478",
+        CELEME_TURN_REST_SECRET: "turn-rest-test-secret",
+      },
+      { actorUserId: "user-42", nowMs: Date.UTC(2026, 11, 18, 12, 0, 0) }
+    );
+    const turn = capability.iceServers.find((server) => String(server.urls).startsWith("turn:"));
+    assert.equal(turn?.username?.endsWith(":user-42"), true);
+    assert.equal(Boolean(turn?.credential), true);
+    assert.equal(capability.turnBrowserCredentials, "short_lived");
   });
 
   it("call route never treats signaling as a connected call", () => {

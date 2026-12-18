@@ -1358,4 +1358,6 @@ export const ZH_MESSAGES: Record<string, string> = {
   "payment.method_alipay_hint": "使用支付宝付款",
   "payment.method_wechat_pay": "微信支付",
   "payment.method_wechat_pay_hint": "使用微信支付付款",
+  "ecosystem.messages_calls_unavailable": "通话不可用",
+  "ecosystem.messages_calls_unavailable_hint": "语音和视频通话需要通话服务器。当前不可用。",
 };
