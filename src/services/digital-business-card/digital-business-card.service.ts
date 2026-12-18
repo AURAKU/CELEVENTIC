@@ -548,6 +548,16 @@ export async function createDigitalCard(userId: string, input: UpsertDigitalCard
   if (wantsPublish && !isPublished && input.isPublished === true) {
     throw new CeleYouPublishLimitError();
   }
+  const accountAvatar =
+    input.avatarUrl ||
+    (
+      await prisma.user.findUnique({
+        where: { id: userId },
+        select: { avatarUrl: true },
+      })
+    )?.avatarUrl ||
+    null;
+
   let created: Awaited<ReturnType<typeof prisma.digitalBusinessCard.create>> | null = null;
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const slug = await allocateDigitalCardSlug(input.slug || displayName, slugSeed);
@@ -565,7 +575,7 @@ export async function createDigitalCard(userId: string, input: UpsertDigitalCard
           website: input.website?.trim() || null,
           socials: (input.socials ?? {}) as object,
           themeId: theme.id,
-          avatarUrl: input.avatarUrl || null,
+          avatarUrl: accountAvatar,
           isPublished,
           nfcEnabled: input.nfcEnabled ?? true,
           ...entitlement,
