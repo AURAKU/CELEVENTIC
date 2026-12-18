@@ -25,7 +25,10 @@
 
 # Local agent / IDE worktrees (binaries here poison Tailwind CSS with NULs)
 .claude/
-.cursor/
+.cursor/*
+# Permanent CELE development standards for Cursor/Grok (tracked)
+!.cursor/rules/
+!.cursor/rules/**
 
 # Nested git worktrees checked out inside this folder — never commit them.
 /CELEVENTIC-event-guide/
@@ -111,6 +114,8 @@ public/uploads/**
 
 # Local CelePalm consent ledger (user id, policy version, timestamps only).
 /.data/
+# CeleYou card preference for a future palm reveal (no biometric payload).
+/data/celepalm-card-preferences.json
 
 # Rendered MemoryBook PDFs for the durable export download. Not source.
 /var/memorybook-exports/
