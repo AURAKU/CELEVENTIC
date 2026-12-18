@@ -15,10 +15,13 @@ A01–A03 reports were **not** restarted. This document addresses CORRECTION 01�
 
 | Item | Value |
 |------|-------|
-| HEAD | `270de571433820e1fd5664c842cbd65da563d9df` (B1 closure `216ba23a`) |
-| Ahead of origin (cached) | 12+ (fresh fetch **BLOCKED** — GitHub SSH) |
-| BUILD_ID | `audhE2iniLkyrJUs4KNfp` |
-| `tsc` (src-only + default) | **exit 0** / **0 errors** |
+| HEAD | `01bf58921b957310dffb144add4a19d2d6384498` (B1 closure `216ba23a`; tip aligns return card) |
+| Ahead of origin (cached) | 13 (fresh fetch **BLOCKED** — GitHub SSH) |
+| BUILD_ID (last working / serving `:3000`) | `audhE2iniLkyrJUs4KNfp` |
+| New promote BUILD_ID | **BLOCKED** — controlled builds exit **137** OOM under residual swap (logs `controlled-build-20261218T144922Z.log`, `…145218Z.log`) |
+| `tsc` (src-only + fixed typecheck) | **exit 0** / **0 errors** |
+| `eslint` (`npm run lint`) | **exit 0** (warnings only; evidence `a04-corrective/eslint-full.log`) |
+| Admit HTTP (negatives on `:3000`) | GET **405**; unauth POST **401**; sandbox empty POST **400**; `:3001` health **200** (`http-admission-smoke-takeover.txt`) |
 | Closure MD | `docs/engineering/CELEVENTIC-ASSIGNMENT-04-CLOSURE.md` |
 | ZIP | `artifacts/weekly-acceptance/ASSIGNMENT-04-ENGINEERING-CLOSURE.zip` |
 
@@ -29,7 +32,7 @@ A01–A03 reports were **not** restarted. This document addresses CORRECTION 01�
 | 01 | Working-tree preservation + commit boundaries | **VERIFIED** (inventory); commit B1 when approved |
 | 02 | Content-level Git security scan | **VERIFIED** CLEAN (1 false-positive comment) |
 | 03 | TypeScript + regressions | **VERIFIED** tsc 0; MemoryBook/Scan/Billboard regressions pass |
-| 04 | Controlled build script (16 reqs) | **IMPLEMENTED** + dry-recovery **VERIFIED**; full promote **BLOCKED** (swap pressure) |
+| 04 | Controlled build script (16 reqs) | **IMPLEMENTED** + dry-recovery **VERIFIED**; full promote **BLOCKED** (swap pressure + OOM 137) |
 | 05 | DB migration readiness | **PARTIAL** (diff documented; never migrate prod) |
 | 06 | Browser acceptance | **PARTIAL** (8/8 Playwright journeys + screenshots; auth organizer + physical **BLOCKED**) |
 | 07 | Accurate test reporting | **VERIFIED** machine-readable tallies |
@@ -102,8 +105,8 @@ A01–A03 reports were **not** restarted. This document addresses CORRECTION 01�
 **Verification command:**  
 `CELEVENTIC_BUILD_DRY_RECOVERY=1 CELEVENTIC_BUILD_LOCK=/tmp/celeventic-a04-dry-recovery.lock bash scripts/celeventic-controlled-integration-build.sh`  
 (plus undocumented-skip refuse test → exit 16)  
-**Actual result:** Dry recovery exit **42**; previous candidate restored to `audhE2iniLkyrJUs4KNfp`; unit unmasked; production `:3001` remained **active**. Undocumented skip refused. Full compile **not** run — host swap_used ≈6.1 GiB > 2 GiB gate.  
-**Remaining dependency:** Serialized window with healthy swap, or founder-authorized skip for real promote only.
+**Actual result:** Dry recovery exit **42**; previous candidate restored to `audhE2iniLkyrJUs4KNfp`; unit unmasked; production `:3001` remained **active**. Undocumented skip refused. Founder-authorized skip attempts still **Killed (exit 137)** at webpack stage (`…144922Z`, `…145218Z-lite` with 6 GiB heap). Last working binary remains `audhE2iniLkyrJUs4KNfp` on `:3000`.  
+**Remaining dependency:** Serialized window with swap ≤2 GiB **and** no concurrent agents/builds, or scheduled maintenance pause of non-prod RSS.
 
 ---
 
@@ -211,11 +214,14 @@ No redesign. Browser/candidate work used existing creative promote binary; icon/
 
 - Working tree: `artifacts/weekly-acceptance/a04-corrective/working-tree-*`  
 - Secrets: `outgoing-secret-scan.txt`  
-- tsc: `tsc-src-only.log`, `tsc-full.log`  
-- Build: dry-recovery logs, `production-health-*-*.txt`, `controlled-build-state/`  
+- tsc: `tsc-src-only.log`, `tsc-full.log`, `typecheck.tsconfig.json` (no stale `@prisma/client` remap)  
+- eslint: `eslint-full.log` (exit 0)  
+- Build: dry-recovery logs, OOM promote logs, `production-health-*-*.txt`, `controlled-build-state/`  
 - DB: `DB-MIGRATION-READINESS.md`, table diffs  
 - Browser: `browser/browser-results.json`, `browser/screenshots/`, recordings  
-- Tests: `TEST-SUMMARY-MACHINE.json`, `regressions/`, `sandbox-checkout-tally.txt`  
+- HTTP admit: `http-admission-smoke-takeover.txt`  
+- Tests: `TEST-SUMMARY-MACHINE.json`, `regressions/`, `sandbox-checkout-tally.txt`, `sandbox-checkout-forceexit.log` (6/6 with `--test-force-exit`)  
+- Payments: `payment-provider-env-names.txt`, `payment-provider-readiness-takeover.txt`  
 - Invitations: `INVITATION-NAMESPACE-MAP.md`
 
 ---
