@@ -91,12 +91,42 @@ if (!existsSync(join(runtimeDir, "node_modules"))) {
     env: {
       ...process.env,
       DATABASE_URL: "file:/tmp/celeventic-portability-generate.db",
-      CELEWALLET_DATABASE_URL: process.env.CELEWALLET_DATABASE_URL || "postgresql://127.0.0.1:5432/celewallet_generate_placeholder",
+      CELEWALLET_DATABASE_URL:
+        process.env.CELEWALLET_DATABASE_URL ||
+        "postgresql://celewallet_ci:ci-celewallet-placeholder@127.0.0.1:55432/celewallet_generate_placeholder",
     },
   });
 }
 if (resolve(runtimeDir, "node_modules") === originalNodeModules) {
   fail("extracted runtime is using the original repository node_modules");
+}
+
+const prohibited = [];
+function walkExtract(dir) {
+  for (const name of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, name.name);
+    if (name.isDirectory()) {
+      if (name.name === "node_modules" || name.name === ".git") continue;
+      walkExtract(full);
+      continue;
+    }
+    const rel = full.slice(runtimeDir.length + 1).replaceAll("\\", "/");
+    if (
+      name.name === ".env" ||
+      (name.name.startsWith(".env.") && name.name !== ".env.runtime.template") ||
+      name.name.endsWith(".db") ||
+      name.name.endsWith(".pem") ||
+      name.name.endsWith(".key") ||
+      rel.includes("production.db") ||
+      rel.startsWith("public/uploads/") && !rel.endsWith(".gitkeep")
+    ) {
+      prohibited.push(rel);
+    }
+  }
+}
+walkExtract(runtimeDir);
+if (prohibited.length) {
+  fail("extracted archive contains prohibited files", { prohibited: prohibited.slice(0, 20) });
 }
 
 const dbPath = join(extractRoot, "portability.db");

@@ -57,9 +57,16 @@ if (!existsSync(schemaPath)) {
   throw new Error(`missing prisma schema: ${schemaPath}`);
 }
 
+const prismaBin = join(root, "node_modules", ".bin", "prisma");
+if (!existsSync(prismaBin)) {
+  throw new Error(
+    `candidate Prisma CLI is missing at ${prismaBin}; run npm ci in the candidate workspace before provisioning sqlite`
+  );
+}
+
 const rawSql = execFileSync(
-  "npx",
-  ["prisma", "migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
+  prismaBin,
+  ["migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
   {
     cwd: root,
     encoding: "utf8",

@@ -273,12 +273,25 @@ const manifest = {
     "engineering evidence",
     "Next build cache/trace/types",
   ],
+  requiredExternalConfig: [
+    "DATABASE_URL pointing at persistent storage outside the artifact",
+    "NEXTAUTH_SECRET and other host-only secrets",
+    "NEXTAUTH_URL / NEXT_PUBLIC_APP_URL canonical origin",
+    "REDIS_URL for production credentials login",
+    "optional CELEWALLET_DATABASE_URL for isolated wallet ledger access",
+  ],
   persistentDataOutsideArtifact: [
     "DATABASE_URL target",
     "REDIS_URL target",
     "NEXTAUTH_SECRET and other runtime secrets",
     "customer uploads",
   ],
+  testResults: process.env.CELEVENTIC_CI_TEST_RESULTS_JSON
+    ? JSON.parse(process.env.CELEVENTIC_CI_TEST_RESULTS_JSON)
+    : {
+        recordedBy: "packager",
+        note: "GitHub CI records stage results in the workflow run; local packager proof is labeled separately",
+      },
   rollback: {
     deploy: false,
     restoreRequiresVerifiedArtifact: true,
