@@ -78,6 +78,8 @@ jobs:
           npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db', { recreate: true }); if (c.databaseUrl !== 'file:ci.db') throw new Error('expected schema-relative file:ci.db, got ' + c.databaseUrl); console.log(c.databaseUrl, '->', c.dbPath);"
       - name: Install PostgreSQL 16 client for dump and restore acceptance
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Install FFmpeg for server-side voice duration verification
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Provision disposable CeleWallet CI schema
         run: node scripts/ci-provision-disposable-celewallet-pg.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
       - name: Runtime compatibility verification
@@ -93,6 +95,10 @@ jobs:
       - run: npm run test:integrity
       - run: npm run test:admission
       - run: npx tsx --test src/services/messages/__tests__/inbox-pagination.test.ts src/lib/celeme/__tests__/call-capability.test.ts src/lib/celepalm/__tests__/hardware-adapter.test.ts src/lib/celepalm/__tests__/assignment-10-mobile.test.ts
+      - name: Directive 13A calling deferral and voice-message verification
+        run: npx tsx --test --test-force-exit src/lib/celeme/__tests__/directive-13a.test.ts src/lib/celeme/__tests__/voice-config.test.ts src/lib/celeme/__tests__/voice-duration.test.ts src/lib/celeme/__tests__/voice-message-acceptance.test.ts src/services/messages/__tests__/celeme-safety-admin.test.ts src/services/messages/__tests__/celeme-synthetic-acceptance.test.ts
+      - run: npm run test:celeventic-guide
+      - run: npx tsx --test src/lib/i18n/__tests__/locale-catalog.test.ts src/lib/i18n/__tests__/pick-localized.test.ts
       - run: npm run test:accept-sqlite
         env:
           # Current Prisma client columns (e.g. celeYouPrimaryCardId). Applied-fixture mode is a separate production-shape probe.
