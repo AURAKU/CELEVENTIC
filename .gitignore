@@ -107,3 +107,6 @@ public/uploads/**
 .celeventic-build-meta.json
 
 .next-gate/
+
+# CI runtime packaging output
+/ci-artifacts/
