@@ -68,7 +68,10 @@ export async function POST(req: NextRequest) {
   const inspection = isVoiceUpload
     ? await inspectCeleMeVoiceAudio(buffer, validation.canonicalMime)
     : null;
-  if (isVoiceUpload && inspection?.codec && !isAllowedCeleMeVoiceCodec(validation.canonicalMime, inspection.codec)) {
+  if (
+    isVoiceUpload &&
+    (!inspection || !isAllowedCeleMeVoiceCodec(validation.canonicalMime, inspection.codec))
+  ) {
     return NextResponse.json(
       { error: "This audio format is not allowed for voice messages." },
       { status: 400 }

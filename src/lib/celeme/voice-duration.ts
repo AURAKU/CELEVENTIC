@@ -1,8 +1,11 @@
 /**
  * Server-side CeleMe voice inspection.
- * Container metadata is used when present. Files without reliable duration
- * are decoded with the host FFmpeg/ffprobe tools under size, time, and
- * duration caps. Client-reported duration is never authoritative.
+ * Codec and format must be identified by host FFmpeg/ffprobe inspection.
+ * Decoded duration is preferred. Container duration is accepted only after
+ * that inspection identifies the recording. Hosts that cannot identify
+ * codec or duration fail closed. Client-reported duration is never
+ * authoritative. Inspection keeps size, time, and duration caps and does
+ * not spawn a shell.
  */
 
 import { spawn } from "node:child_process";
@@ -68,14 +71,23 @@ export async function inspectCeleMeVoiceAudio(
 ): Promise<CeleMeVoiceInspection> {
   const containerDuration = measureCeleMeVoiceDurationSeconds(bytes, mimeType);
   const decoded = await decodeCeleMeVoiceAudio(bytes, mimeType);
+  if (!decoded.codec) {
+    return {
+      durationSeconds: null,
+      codec: null,
+      format: decoded.format,
+      method: decoded.method === "unavailable" ? "unavailable" : decoded.method,
+    };
+  }
   if (decoded.durationSeconds != null) {
     return decoded;
   }
-  if (containerDuration != null) {
+  // Container duration is usable only after server inspection identified the codec.
+  if (containerDuration != null && decoded.format) {
     return {
       durationSeconds: containerDuration,
       codec: decoded.codec,
-      format: decoded.format ?? mimeType,
+      format: decoded.format,
       method: "container",
     };
   }
@@ -83,7 +95,7 @@ export async function inspectCeleMeVoiceAudio(
     durationSeconds: null,
     codec: decoded.codec,
     format: decoded.format,
-    method: decoded.method === "unavailable" ? "unavailable" : decoded.method,
+    method: decoded.method,
   };
 }
 

@@ -1,8 +1,8 @@
 # Founder Directive 13A — Calling deferral and voice messaging
 
 **Status:** IMPLEMENTED — VERIFICATION PENDING  
-**HEAD:** `90adcc7ae3e9b8f91fe56a4aa565ae96cad24aa7`  
-**Captured:** 2026-12-19T06:10:08Z  
+**HEAD:** fail-closed codec/duration source closure on `integration/post-hetzner-migration`  
+**Captured:** 2026-12-19T06:55:37Z  
 **Preview:** `:3000` BUILD `je9djNHTy7CCdxEHKfR0Q` — stale relative to HEAD  
 **Production:** `:3001` BUILD `GeUDPVA1srqOZmr7GsAjB` — protected, not mutated  
 
@@ -46,7 +46,7 @@ Implemented in source:
 - Hold or tap to record, hands-free stop, pause/resume where `MediaRecorder` supports it, including live waveform updates after resume, tap or slide-left cancel, duration limit, a live waveform that refreshes every 100 ms, and a 32 kbps recording target when the browser honors `audioBitsPerSecond`
 - Preview before send; delete and rerecord. The recording stays local until Send, then uploads through `/api/v2/media/upload` with `purpose=voice`
 - Persisted upload through `/api/v2/media/upload` with `purpose=voice`
-- Server checks availability, MIME allowlist, size, codec, and a server-measured duration. Container metadata is used when present. Files without reliable duration are decoded with host FFmpeg/ffprobe under a 5-second timeout. Client-reported duration is not authoritative. If duration cannot be verified, the upload is rejected.
+- Server checks availability, MIME allowlist, size, codec, and a server-measured duration. Codec and format must be identified by host FFmpeg/ffprobe inspection under a 5-second timeout and duration cap. Decoded duration is preferred. Container duration is accepted only after that inspection identifies the recording. Unknown or disallowed codecs are rejected. Client-reported duration is not authoritative. If codec or duration cannot be verified, the upload is rejected.
 - Runtime hosts that accept voice messages need `ffmpeg` and `ffprobe`. This integration host has FFmpeg 6.1.1. GitHub CI does not currently install those tools.
 - Historical voice waveforms load only after playback starts
 - Authorized download uses the existing private-media route with `download=1`
@@ -185,8 +185,12 @@ No destructive migration.
 | Calling, 13A, voice, locale, permissions, CM-1, Guide coverage, synthetic messaging | 67/67 on 2026-12-19T03:27Z | AUTOMATED TEST VERIFIED |
 | Calling, 13A source gates, voice duration decode, voice service acceptance, synthetic messaging | 66/66 on 2026-12-19T06:10Z | AUTOMATED TEST VERIFIED |
 | Scoped locale catalog against HEAD defaults plus 13A keys | 4/4 on 2026-12-19T06:10Z | AUTOMATED TEST VERIFIED |
+| Focused 13A / calling / voice duration / voice config after codec fail-closed | 42/42 on 2026-12-19T06:55:15Z | AUTOMATED TEST VERIFIED |
 | Real WebM duration decode | 2-second Opus fixture measured between 1.5s and 3s | AUTOMATED TEST VERIFIED |
+| Unknown codec with container duration | Rejected; server duration withheld | AUTOMATED TEST VERIFIED |
+| Disallowed FLAC-in-Ogg codec | Rejected by the MIME codec allowlist | AUTOMATED TEST VERIFIED |
 | Client-only duration without server measurement | Rejected | AUTOMATED TEST VERIFIED |
+| Missing server duration | Rejected | AUTOMATED TEST VERIFIED |
 | Preview unauthenticated `GET /api/messages/calls` | 401 | VERIFIED on stale preview |
 | Preview `/dashboard/messages` and `/admin/celeme` | 307 to login | VERIFIED route exists |
 | HEAD inbox UI on preview | Preview BUILD predates 13A source; `GET /api/messages/voice-config` is 404 on that BUILD | IMPLEMENTED — VERIFICATION PENDING |
@@ -195,7 +199,7 @@ No destructive migration.
 | Two-account record/send/play browser journey | Not run on HEAD preview | BLOCKED by memory gate / stale preview |
 | iPhone Safari / Android Chrome recording | Not run | BLOCKED |
 | Authenticated calling POST rejection on live HEAD | Source rejects; HEAD not promoted | IMPLEMENTED — VERIFICATION PENDING |
-| Memory gate | available 12291 MiB; swap 2109 MiB; REFUSE compile. Production `:3001` was not touched. | BLOCKED |
+| Memory gate | available 12292 MiB; swap 2077 MiB; REFUSE compile. Production `:3001` was not touched. | BLOCKED |
 | Scoped 13A commit | `90adcc7ae3e9b8f91fe56a4aa565ae96cad24aa7` | VERIFIED in source |
 | Fresh 13A BUILD_ID | Not compiled | BLOCKED |
 | Source Permissions-Policy | `microphone=(self)` in `next.config.ts` | VERIFIED in source |
@@ -213,7 +217,7 @@ No schema migration. `CeleMeCallSession` rows remain. Voice messages continue to
 - D13A-03: Physical-device recording and playback BLOCKED.
 - D13A-04: Message-level star and pin are implemented in source via existing reactions. HEAD preview acceptance remains pending.
 - D13A-05: Transcript search is NOT IMPLEMENTED because transcription stays off.
-- D13A-06: Client-reported duration is no longer accepted on its own. Server measurement uses container metadata, then FFmpeg/ffprobe decoding. Isolated tests decoded a real 2-second WebM fixture and rejected a malformed payload. Browser and device duration acceptance remain pending. Hosts without FFmpeg fail closed.
+- D13A-06: Client-reported duration is no longer accepted on its own. Server inspection must identify codec and format. Decoded duration is preferred. Container duration is accepted only after that identification. Unknown codec, disallowed codec, and missing server duration are rejected. Isolated tests decoded a real 2-second WebM fixture and rejected a malformed payload. Browser and device duration acceptance remain pending. Hosts that cannot identify codec or duration fail closed.
 - D13A-07: Attachment, voice, and text retries now reuse an existing message in source. HEAD preview acceptance remains pending.
 - D13A-08: Calling remains unfinished for future activation: TURN/SFU, device media, security, and founder approval.
 - D13A-09: Admin voice settings do not invent subscription prices or commercial storage allowances. Subscription entitlements remain unapproved.

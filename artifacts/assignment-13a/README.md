@@ -1,8 +1,8 @@
 # Founder Directive 13A — Calling deferral and voice messaging
 
 **Status:** IMPLEMENTED — VERIFICATION PENDING  
-**HEAD:** `90adcc7ae3e9b8f91fe56a4aa565ae96cad24aa7`  
-**Captured:** 2026-12-19T06:10:08Z  
+**HEAD:** fail-closed codec/duration source closure on `integration/post-hetzner-migration`  
+**Captured:** 2026-12-19T06:55:37Z  
 **Preview:** `:3000` BUILD `je9djNHTy7CCdxEHKfR0Q` — stale relative to HEAD  
 **Production:** `:3001` BUILD `GeUDPVA1srqOZmr7GsAjB` — protected, not mutated  
 
@@ -42,9 +42,11 @@ This artifact mirrors [`docs/engineering/assignment-13a/README.md`](../../docs/e
 | Isolated two-account persist/receive/deny/delete | Passed | AUTOMATED TEST VERIFIED |
 | Authorized global message search | Recipient, outsider deny, group member find, deleted hide | AUTOMATED TEST VERIFIED |
 | Two-account browser recording and physical-device recording | Not run | BLOCKED |
-| Memory gate | swap 2109 MiB > 2048. Production `:3001` was not touched. | REFUSE compile |
+| Memory gate | swap 2077 MiB > 2048. Production `:3001` was not touched. | REFUSE compile |
 | Scoped 13A commit | `90adcc7ae3e9b8f91fe56a4aa565ae96cad24aa7` | VERIFIED in source |
+| Focused 13A / calling / voice duration / voice config after codec fail-closed | 42/42 at 2026-12-19T06:55:15Z | AUTOMATED TEST VERIFIED |
 | Voice duration decode | Real 2-second WebM fixture measured; client-only duration rejected | AUTOMATED TEST VERIFIED |
+| Unknown codec / disallowed codec / missing server duration | Rejected | AUTOMATED TEST VERIFIED |
 | Source Permissions-Policy | `microphone=(self)` | VERIFIED in source |
 | Preview Permissions-Policy | stale BUILD still sends `microphone=()` | IMPLEMENTED — VERIFICATION PENDING |
 | Production | untouched | NOT APPLICABLE |

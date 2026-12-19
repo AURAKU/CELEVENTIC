@@ -91,6 +91,8 @@ describe("CeleMe Directive 13A source gates", () => {
     assert.match(src, /validateCeleMeVoiceUpload/);
     assert.match(src, /inspectCeleMeVoiceAudio/);
     assert.match(src, /isAllowedCeleMeVoiceCodec/);
+    assert.match(src, /!isAllowedCeleMeVoiceCodec/);
+    assert.equal(src.includes("inspection?.codec &&"), false);
     assert.match(src, /retentionUntil/);
     assert.match(src, /durationSeconds/);
     assert.match(src, /purpose/);
