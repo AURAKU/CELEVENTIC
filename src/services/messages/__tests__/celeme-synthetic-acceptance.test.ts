@@ -149,6 +149,7 @@ describe("CeleMe synthetic-account service acceptance", () => {
 
   it("records call invite, reject, accept, signal, hangup, history, and missed-event recovery without claiming media", async () => {
     process.env.CELEME_CALLS_ENABLED = "true";
+    process.env.CELEME_CALLS_FOUNDER_ACTIVATION = "APPROVED";
     const a = await createSyntheticUser("caller");
     const b = await createSyntheticUser("callee");
     createdIds.push(a.id, b.id);

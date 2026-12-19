@@ -185,10 +185,11 @@ export async function GET(
   }
 
   const fileBytes = fs.readFileSync(filePath);
+  const download = req.nextUrl.searchParams.get("download") === "1";
   return new NextResponse(new Uint8Array(fileBytes), {
     status: 200,
     headers: {
-      ...privateMediaResponseHeaders(asset.mimeType, totalSize),
+      ...privateMediaResponseHeaders(asset.mimeType, totalSize, download),
       "Content-Security-Policy": "sandbox",
     },
   });

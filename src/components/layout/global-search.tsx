@@ -28,15 +28,26 @@ interface SearchGroups {
   memories?: SearchHit[];
 }
 
-const GROUP_LABELS: Record<string, string> = {
-  events: "Events",
-  guests: "Guests",
-  tickets: "Tickets",
-  vendors: "Vendors",
-  templates: "Templates",
-  messages: "Messages",
-  contributions: "Contributions",
-  memories: "Memories",
+function localizeSearchHitName(
+  name: string | undefined,
+  t: (key: string, params?: Record<string, string>) => string
+) {
+  if (!name) return name;
+  const voice = /^Voice message · (\d+)s$/.exec(name);
+  if (voice) return t("ecosystem.messages_voice_body", { seconds: voice[1] });
+  if (name === "(attachment)") return t("ecosystem.messages_attachment_body");
+  return name;
+}
+
+const GROUP_LABEL_KEYS: Record<string, string> = {
+  events: "dashboard.search_group_events",
+  guests: "dashboard.search_group_guests",
+  tickets: "dashboard.search_group_tickets",
+  vendors: "dashboard.search_group_vendors",
+  templates: "dashboard.search_group_templates",
+  messages: "dashboard.search_group_messages",
+  contributions: "dashboard.search_group_contributions",
+  memories: "dashboard.search_group_memories",
 };
 
 export function GlobalSearch({ className }: { className?: string }) {
@@ -110,7 +121,13 @@ export function GlobalSearch({ className }: { className?: string }) {
               orderedGroups.map((group) => (
                 <div key={group.key}>
                   <p className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[color:var(--shell-text-muted)] bg-[var(--shell-muted)] border-b border-[color:var(--shell-border)]">
-                    {GROUP_LABELS[group.key]}, {group.items.length} {group.items.length === 1 ? "result" : "results"}
+                    {t(GROUP_LABEL_KEYS[group.key] ?? "dashboard.search_group_messages")},{" "}
+                    {t(
+                      group.items.length === 1
+                        ? "dashboard.search_result_one"
+                        : "dashboard.search_result_many",
+                      { count: String(group.items.length) }
+                    )}
                   </p>
                   {group.items.map((hit) => (
                     <Link
@@ -123,7 +140,7 @@ export function GlobalSearch({ className }: { className?: string }) {
                       className="shell-menu-item block px-4 py-2.5 border-b border-[color:var(--shell-border)] last:border-0"
                       role="option"
                     >
-                      <p className="text-sm font-medium truncate">{hit.name ?? hit.title}</p>
+                      <p className="text-sm font-medium truncate">{localizeSearchHitName(hit.name, t) ?? hit.title}</p>
                       {hit.subtitle && <p className="text-xs text-[color:var(--shell-text-muted)] truncate">{hit.subtitle}</p>}
                     </Link>
                   ))}

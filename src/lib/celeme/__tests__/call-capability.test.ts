@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getCeleMeCallCapability } from "@/lib/celeme/call-capability";
+import {
+  getCeleMeCallCapability,
+  requireCeleMeCallingCustomerAvailable,
+} from "@/lib/celeme/call-capability";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -11,11 +14,22 @@ describe("CeleMe call capability", () => {
     assert.equal(capability.reason, "CM4_INFRASTRUCTURE_REQUIRED");
     assert.equal(capability.e2eeClaimed, false);
     assert.deepEqual(capability.iceServers, []);
+    assert.throws(
+      () => requireCeleMeCallingCustomerAvailable({}),
+      /CeleMe calling is not available/
+    );
   });
 
   it("allows one-to-one acceptance when enabled and still requires SFU for groups", () => {
+    const deferred = getCeleMeCallCapability({
+      CELEME_CALLS_ENABLED: "true",
+      CELEME_STUN_URLS: "stun:stun.example:3478",
+    });
+    assert.equal(deferred.available, false);
+    assert.equal(deferred.reason, "DEFERRED_NOT_AVAILABLE_TO_CUSTOMERS");
     const oneToOne = getCeleMeCallCapability({
       CELEME_CALLS_ENABLED: "true",
+      CELEME_CALLS_FOUNDER_ACTIVATION: "APPROVED",
       CELEME_STUN_URLS: "stun:stun.example:3478",
     });
     assert.equal(oneToOne.oneToOneAvailable, true);
@@ -23,6 +37,7 @@ describe("CeleMe call capability", () => {
     assert.equal(oneToOne.reason, "READY_FOR_ONE_TO_ONE_DEVICE_ACCEPTANCE");
     const groupReady = getCeleMeCallCapability({
       CELEME_CALLS_ENABLED: "true",
+      CELEME_CALLS_FOUNDER_ACTIVATION: "APPROVED",
       CELEME_STUN_URLS: "stun:stun.example:3478",
       CELEME_TURN_URLS: "turn:turn.example:3478",
       CELEME_SFU_URL: "https://sfu.example",
@@ -40,6 +55,7 @@ describe("CeleMe call capability", () => {
     const capability = getCeleMeCallCapability(
       {
         CELEME_CALLS_ENABLED: "true",
+        CELEME_CALLS_FOUNDER_ACTIVATION: "APPROVED",
         CELEME_TURN_URLS: "turn:turn.example:3478",
         CELEME_TURN_USERNAME: "long-lived-user",
         CELEME_TURN_CREDENTIAL: "long-lived-secret",
@@ -59,6 +75,7 @@ describe("CeleMe call capability", () => {
     const capability = getCeleMeCallCapability(
       {
         CELEME_CALLS_ENABLED: "true",
+        CELEME_CALLS_FOUNDER_ACTIVATION: "APPROVED",
         CELEME_TURN_URLS: "turn:turn.example:3478",
         CELEME_TURN_REST_SECRET: "turn-rest-test-secret",
       },
@@ -83,5 +100,12 @@ describe("CeleMe call capability", () => {
     assert.match(src, /if \(!capability\?\.available\) \{\s*return null;/);
     assert.match(src, /startCall\("audio"\)/);
     assert.match(src, /startCall\("video"\)/);
+  });
+
+  it("does not mount preserved calling controls on the current customer inbox", () => {
+    const src = readFileSync(path.join(process.cwd(), "src/app/dashboard/messages/messages-client.tsx"), "utf8");
+    assert.equal(src.includes("CeleMeCallPanel"), false);
+    assert.equal(src.includes("/api/messages/calls"), false);
+    assert.match(src, /CeleMeVoiceRecorder/);
   });
 });

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { clampPage } from "@/lib/pagination";
-import { getCeleMeCallCapability } from "@/lib/celeme/call-capability";
+import { requireCeleMeCallingCustomerAvailable } from "@/lib/celeme/call-capability";
 import { enqueueOutboxEvent, userChannel } from "@/services/ecosystem/realtime-bus.service";
 import { messageService } from "@/services/messages/message.service";
 
@@ -13,13 +13,7 @@ export async function inviteCall(input: {
   calleeUserId: string;
   media: string;
 }) {
-  const capability = getCeleMeCallCapability();
-  if (!capability.oneToOneAvailable) {
-    throw Object.assign(new Error("CeleMe calling is not available in this environment"), {
-      code: "CM4_INFRASTRUCTURE_REQUIRED",
-      httpStatus: 501,
-    });
-  }
+  const capability = requireCeleMeCallingCustomerAvailable();
   if (!CALL_MEDIA.has(input.media)) throw new Error("Choose audio or video.");
   if (input.threadId.startsWith("group:") && !capability.groupAvailable) {
     throw Object.assign(new Error("Group calling needs an SFU."), {
@@ -64,6 +58,7 @@ async function loadParticipantCall(userId: string, callId: string) {
 }
 
 export async function acceptCall(userId: string, callId: string) {
+  requireCeleMeCallingCustomerAvailable();
   const session = await loadParticipantCall(userId, callId);
   if (session.calleeUserId !== userId) throw new Error("Only the callee can accept this call.");
   if (session.status !== "RINGING") throw new Error("This call is no longer ringing.");
@@ -83,6 +78,7 @@ export async function acceptCall(userId: string, callId: string) {
 }
 
 export async function rejectCall(userId: string, callId: string) {
+  requireCeleMeCallingCustomerAvailable();
   const session = await loadParticipantCall(userId, callId);
   if (session.calleeUserId !== userId) throw new Error("Only the callee can reject this call.");
   if (session.status !== "RINGING") throw new Error("This call is no longer ringing.");
@@ -102,6 +98,7 @@ export async function rejectCall(userId: string, callId: string) {
 }
 
 export async function hangupCall(userId: string, callId: string, reason = "hangup") {
+  requireCeleMeCallingCustomerAvailable();
   const session = await loadParticipantCall(userId, callId);
   if (TERMINAL.has(session.status)) return session;
   const updated = await prisma.celeMeCallSession.update({
@@ -131,6 +128,7 @@ export async function signalCall(input: {
   kind: "offer" | "answer" | "ice";
   payload: Record<string, unknown>;
 }) {
+  requireCeleMeCallingCustomerAvailable();
   const session = await loadParticipantCall(input.userId, input.callId);
   if (session.status !== "ACCEPTED" && session.status !== "RINGING") {
     throw new Error("This call cannot receive signaling.");
@@ -155,6 +153,7 @@ export async function signalCall(input: {
 }
 
 export async function listPendingIncomingCalls(userId: string, limit = 10) {
+  requireCeleMeCallingCustomerAvailable();
   const take = Math.min(20, Math.max(1, limit));
   return prisma.celeMeCallSession.findMany({
     where: { calleeUserId: userId, status: "RINGING" },
@@ -164,6 +163,7 @@ export async function listPendingIncomingCalls(userId: string, limit = 10) {
 }
 
 export async function listMissedCallEvents(userId: string, cursor = 0, limit = 50) {
+  requireCeleMeCallingCustomerAvailable();
   const take = Math.min(50, Math.max(1, limit));
   const rows = await prisma.ecosystemOutboxEvent.findMany({
     where: {
@@ -190,6 +190,7 @@ export async function listMissedCallEvents(userId: string, cursor = 0, limit = 5
 }
 
 export async function listCallHistory(userId: string, page = 1, limit = 20) {
+  requireCeleMeCallingCustomerAvailable();
   const take = Math.min(50, Math.max(1, limit));
   const safePage = Math.max(1, clampPage(page));
   const where = { OR: [{ callerUserId: userId }, { calleeUserId: userId }] };

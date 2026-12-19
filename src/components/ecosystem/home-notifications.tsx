@@ -8,17 +8,26 @@ import {
   EcosystemSkeleton,
   EcosystemStatusBadge,
 } from "@/components/ecosystem/ecosystem-primitives";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  isDeferredCallingNotification,
+  localizeCeleMeNotificationMessage,
+  localizeCeleMeNotificationTitle,
+  notificationDateLocale,
+} from "@/lib/celeme/notification-copy";
 
 interface NotificationItem {
   id: string;
   title: string;
   message: string;
+  type?: string;
   link: string | null;
   isRead: boolean;
   createdAt: string;
 }
 
 export function HomeNotificationsPanel() {
+  const { t, locale } = useLocale();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -31,18 +40,22 @@ export function HomeNotificationsPanel() {
       const res = await fetch("/api/notifications?page=1&limit=5", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.error || "Unable to load notifications");
+        setError(t("dashboard.note_load_failed"));
         setItems([]);
         return;
       }
-      setItems(data.data.items ?? []);
+      setItems(
+        (data.data.items ?? []).filter(
+          (item: NotificationItem) => !isDeferredCallingNotification(item.title, item.message, item.type)
+        )
+      );
       setUnreadCount(data.data.unreadCount ?? 0);
     } catch {
-      setError("Network error loading notifications");
+      setError(t("dashboard.note_network"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -58,12 +71,14 @@ export function HomeNotificationsPanel() {
   }
 
   return (
-    <section aria-label="Recent notifications" className="space-y-3">
+    <section aria-label={t("dashboard.note_title")} className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Notifications</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">{t("dashboard.note_title")}</h2>
           {unreadCount > 0 ? (
-            <EcosystemStatusBadge tone="warning">{unreadCount} unread</EcosystemStatusBadge>
+            <EcosystemStatusBadge tone="warning">
+              {t("dashboard.note_unread", { count: String(unreadCount) })}
+            </EcosystemStatusBadge>
           ) : null}
         </div>
         <div className="flex items-center gap-2 text-xs">
@@ -73,34 +88,38 @@ export function HomeNotificationsPanel() {
               onClick={() => void markAllRead()}
               className="min-h-[36px] font-semibold text-[#0B8A83] hover:underline"
             >
-              Mark all read
+              {t("dashboard.note_mark_all")}
             </button>
           ) : null}
           <Link href="/dashboard/notifications" className="min-h-[36px] font-semibold text-slate-600 hover:underline dark:text-slate-300">
-            View all
+            {t("dashboard.note_view_all")}
           </Link>
         </div>
       </div>
 
-      {loading ? <EcosystemSkeleton className="h-24 w-full" label="Loading notifications" /> : null}
+      {loading ? <EcosystemSkeleton className="h-24 w-full" label={t("dashboard.note_loading")} /> : null}
       {error ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{error}</p>
       ) : null}
       {!loading && !error && items.length === 0 ? (
         <EcosystemEmptyState
-          title="You're all caught up"
-          description="New CeleMe messages, event updates and account alerts will appear here."
+          title={t("dashboard.note_home_empty_title")}
+          description={t("dashboard.note_home_empty_body")}
           icon={<Bell className="h-6 w-6" aria-hidden="true" />}
         />
       ) : null}
       {!loading && items.length > 0 ? (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950">
           {items.map((n) => {
+            const title = localizeCeleMeNotificationTitle(n.title, t);
+            const message = localizeCeleMeNotificationMessage(n.message, t);
             const inner = (
               <>
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{n.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-slate-700 dark:text-slate-200">{n.message}</p>
-                <p className="mt-1 text-[10px] text-slate-700 dark:text-slate-200">{new Date(n.createdAt).toLocaleString()}</p>
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-slate-700 dark:text-slate-200">{message}</p>
+                <p className="mt-1 text-[10px] text-slate-700 dark:text-slate-200">
+                  {new Date(n.createdAt).toLocaleString(notificationDateLocale(locale))}
+                </p>
               </>
             );
             return (

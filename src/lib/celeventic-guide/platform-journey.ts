@@ -363,7 +363,7 @@ export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
   {
     id: "celeme",
     label: "CeleMe",
-    body: "Profiles and messages. Audio and video calling is not available.",
+    body: "Profiles, messages, and voice notes.",
     guideHref: "/guide/celeme",
   },
   {

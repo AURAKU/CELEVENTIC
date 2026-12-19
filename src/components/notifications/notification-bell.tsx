@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { BellIcon } from "@/components/icons/shell-icon";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  isDeferredCallingNotification,
+  localizeCeleMeNotificationMessage,
+  localizeCeleMeNotificationTitle,
+  notificationDateLocale,
+} from "@/lib/celeme/notification-copy";
 import { cn } from "@/lib/utils";
 
 interface NotificationItem {
@@ -25,21 +32,22 @@ interface NotificationItem {
   createdAt: string;
 }
 
-function formatWhen(iso: string): string {
+function formatWhen(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(notificationDateLocale(locale), {
       day: "numeric",
       month: "short",
       hour: "2-digit",
       minute: "2-digit",
     }).format(new Date(iso));
   } catch {
-    return new Date(iso).toLocaleString();
+    return new Date(iso).toLocaleString(notificationDateLocale(locale));
   }
 }
 
 export function NotificationBell({ className }: { className?: string }) {
   const router = useRouter();
+  const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
@@ -57,7 +65,11 @@ export function NotificationBell({ className }: { className?: string }) {
       const res = await fetch("/api/notifications?page=1&limit=20", { cache: "no-store" });
       const d = await res.json();
       if (d.success) {
-        setItems(d.data.items);
+        setItems(
+          (d.data.items ?? []).filter(
+            (item: NotificationItem) => !isDeferredCallingNotification(item.title, item.message, item.type)
+          )
+        );
         setUnread(d.data.unreadCount);
       }
     } finally {
@@ -140,11 +152,7 @@ export function NotificationBell({ className }: { className?: string }) {
 
   async function clearAll() {
     if (items.length === 0) return;
-    if (
-      !window.confirm(
-        `Clear all ${items.length} notification${items.length === 1 ? "" : "s"}? This cannot be undone.`
-      )
-    ) {
+    if (!window.confirm(t("dashboard.note_clear_confirm", { count: String(items.length) }))) {
       return;
     }
     setClearing(true);
@@ -183,7 +191,7 @@ export function NotificationBell({ className }: { className?: string }) {
           });
           if (!open) void load();
         }}
-        aria-label="Notifications"
+        aria-label={t("dashboard.note_title")}
         aria-expanded={open}
       >
         <BellIcon className="h-5 w-5" />
@@ -205,7 +213,7 @@ export function NotificationBell({ className }: { className?: string }) {
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 hover:text-brand-700"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  Back
+                  {t("common.back")}
                 </button>
                 <button
                   type="button"
@@ -214,12 +222,12 @@ export function NotificationBell({ className }: { className?: string }) {
                   className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
                 >
                   <Trash2 className="h-3 w-3" />
-                  Delete
+                  {t("common.delete")}
                 </button>
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-slate-900">Notifications</p>
+                <p className="text-sm font-semibold text-slate-900">{t("dashboard.note_title")}</p>
                 <div className="flex items-center gap-2.5">
                   {unread > 0 && (
                     <button
@@ -227,7 +235,7 @@ export function NotificationBell({ className }: { className?: string }) {
                       onClick={() => void markAllRead()}
                       className="text-xs font-medium text-brand-600 hover:underline inline-flex items-center gap-1"
                     >
-                      <Check className="h-3 w-3" /> Mark all read
+                      <Check className="h-3 w-3" /> {t("dashboard.note_mark_all")}
                     </button>
                   )}
                   {items.length > 0 && (
@@ -238,7 +246,7 @@ export function NotificationBell({ className }: { className?: string }) {
                       className="text-xs font-medium text-slate-500 hover:text-red-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50"
                     >
                       <Trash2 className="h-3 w-3" />
-                      {clearing ? "Clearing…" : "Clear all"}
+                      {clearing ? t("dashboard.note_clearing") : t("dashboard.note_clear_all")}
                     </button>
                   )}
                 </div>
@@ -249,21 +257,23 @@ export function NotificationBell({ className }: { className?: string }) {
           {selected ? (
             <div className="px-4 py-4 space-y-3 max-h-96 overflow-y-auto">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-sm font-semibold text-slate-900 leading-snug">{selected.title}</h3>
+                <h3 className="text-sm font-semibold text-slate-900 leading-snug">
+                  {localizeCeleMeNotificationTitle(selected.title, t)}
+                </h3>
                 {!selected.isRead ? (
                   <span className="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
-                    New
+                    {t("dashboard.note_new")}
                   </span>
                 ) : (
                   <span className="shrink-0 inline-flex items-center gap-1 text-[10px] text-slate-400">
-                    <CheckCheck className="h-3 w-3" /> Read
+                    <CheckCheck className="h-3 w-3" /> {t("dashboard.note_read")}
                   </span>
                 )}
               </div>
               <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
-                {selected.message}
+                {localizeCeleMeNotificationMessage(selected.message, t)}
               </p>
-              <p className="text-[11px] text-slate-400">{formatWhen(selected.createdAt)}</p>
+              <p className="text-[11px] text-slate-400">{formatWhen(selected.createdAt, locale)}</p>
               {selected.link ? (
                 <Button
                   type="button"
@@ -272,16 +282,16 @@ export function NotificationBell({ className }: { className?: string }) {
                   onClick={() => followLink(selected.link)}
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Open related page
+                  {t("dashboard.note_open_related")}
                 </Button>
               ) : null}
             </div>
           ) : (
             <div className="max-h-80 overflow-y-auto">
               {loading && items.length === 0 ? (
-                <p className="p-4 text-sm text-slate-500 text-center">Loading…</p>
+                <p className="p-4 text-sm text-slate-500 text-center">{t("dashboard.note_loading")}</p>
               ) : items.length === 0 ? (
-                <p className="p-6 text-sm text-slate-500 text-center">No notifications yet</p>
+                <p className="p-6 text-sm text-slate-500 text-center">{t("dashboard.note_empty")}</p>
               ) : (
                 items.map((n) => (
                   <div
@@ -304,16 +314,22 @@ export function NotificationBell({ className }: { className?: string }) {
                           />
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-slate-900 line-clamp-1">{n.title}</p>
-                          <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</p>
-                          <p className="text-[10px] text-slate-400 mt-1">{formatWhen(n.createdAt)}</p>
+                          <p className="text-sm font-medium text-slate-900 line-clamp-1">
+                            {localizeCeleMeNotificationTitle(n.title, t)}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
+                            {localizeCeleMeNotificationMessage(n.message, t)}
+                          </p>
+                          <p className="text-[10px] text-slate-400 mt-1">{formatWhen(n.createdAt, locale)}</p>
                         </div>
                       </div>
                     </button>
                     <button
                       type="button"
-                      aria-label={`Delete ${n.title}`}
-                      title="Delete"
+                      aria-label={t("dashboard.note_delete_named", {
+                        title: localizeCeleMeNotificationTitle(n.title, t),
+                      })}
+                      title={t("common.delete")}
                       disabled={busyId === n.id}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -339,7 +355,7 @@ export function NotificationBell({ className }: { className?: string }) {
                     setSelectedId(null);
                   }}
                 >
-                  <MessageSquare className="h-4 w-4" /> Open messages
+                  <MessageSquare className="h-4 w-4" /> {t("dashboard.note_open_messages")}
                 </Link>
               </Button>
             </div>

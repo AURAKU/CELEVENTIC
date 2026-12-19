@@ -7,44 +7,64 @@ import {
   acceptCall,
   hangupCall,
   inviteCall,
-  listCallHistory,
-  listMissedCallEvents,
-  listPendingIncomingCalls,
   rejectCall,
   signalCall,
 } from "@/services/messages/call.service";
 
 /**
  * CeleMe calling.
- * GET capability or paginated history.
- * POST invite/accept/reject/hangup/signal.
+ * Current customer release: DEFERRED — NOT AVAILABLE TO CUSTOMERS.
+ * GET capability, history, pending, and recover return 501 while deferred.
+ * Call records stay stored without advertising calling UI or provider status.
+ * POST invite/accept/reject/hangup/signal is rejected while deferred.
  * Signaling and accept are not a connected call.
  */
+
+function deferredResponse(capability: ReturnType<typeof getCeleMeCallCapability>) {
+  return NextResponse.json(
+    {
+      error: "CeleMe calling is not available in this environment",
+      code: capability.reason,
+      legacyCode: "CM4_INFRASTRUCTURE_REQUIRED",
+      classification: capability.classification,
+      mediaConnected: false,
+      iceServers: [],
+    },
+    { status: 501 }
+  );
+}
+
 export async function GET(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const capability = getCeleMeCallCapability(process.env, { actorUserId: session.user.id });
   const url = new URL(req.url);
+  if (!capability.available) return deferredResponse(capability);
   if (url.searchParams.get("history") === "1") {
+    const { listCallHistory } = await import("@/services/messages/call.service");
     const page = Number(url.searchParams.get("page") || "1") || 1;
     const data = await listCallHistory(session.user.id, page, 20);
     return NextResponse.json({ success: true, data });
   }
   if (url.searchParams.get("pending") === "1") {
+    const { listPendingIncomingCalls } = await import("@/services/messages/call.service");
     const items = await listPendingIncomingCalls(session.user.id, 10);
     return NextResponse.json({ success: true, data: { items, mediaConnected: false } });
   }
   if (url.searchParams.get("recover") === "1") {
+    const { listMissedCallEvents } = await import("@/services/messages/call.service");
     const cursor = Number(url.searchParams.get("cursor") || "0") || 0;
     const items = await listMissedCallEvents(session.user.id, cursor, 50);
     return NextResponse.json({ success: true, data: { items, mediaConnected: false } });
   }
-  const capability = getCeleMeCallCapability(process.env, { actorUserId: session.user.id });
   return NextResponse.json({
     success: true,
     data: {
       available: capability.available,
       oneToOneAvailable: capability.oneToOneAvailable,
       groupAvailable: capability.groupAvailable,
+      customerAvailable: capability.customerAvailable,
+      classification: capability.classification,
       reason: capability.reason,
       iceServers: capability.iceServers,
       turnConfigured: capability.turnConfigured,
@@ -79,14 +99,7 @@ export async function POST(req: Request) {
 
   const capability = getCeleMeCallCapability(process.env, { actorUserId: session.user.id });
   if (!capability.available) {
-    return NextResponse.json(
-      {
-        error: "CeleMe calling is not available in this environment",
-        code: "CM4_INFRASTRUCTURE_REQUIRED",
-        mediaConnected: false,
-      },
-      { status: 501 }
-    );
+    return deferredResponse(capability);
   }
 
   const limited = await rateLimit(`celeme:call:${session.user.id}`, 40, 60);

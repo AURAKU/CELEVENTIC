@@ -62,7 +62,7 @@ Key URLs:
 - /dashboard/celefind. CeleFind devices. A passive card is not a live tracker.
 - /dashboard/celebusiness. CeleBusiness store. Paid checkout is not live.
 - /dashboard/celerewards. Non-cash points. No earning rule is approved.
-- /dashboard/messages. CeleMe inbox. Calling is not available.
+- /dashboard/messages. CeleMe inbox. Voice messages can be recorded, previewed, and sent. Messages can be replied to, forwarded, reacted to, starred, pinned, and downloaded when authorized.
 - /dashboard/celeid/celepalm. CelePalm. Camera preview may guide capture. Not debit authority. Live matching stays off.
 - /digital-cards. CeleYou marketing and themes
 - /dashboard/business-card. CeleYou studio

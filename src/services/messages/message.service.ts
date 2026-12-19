@@ -27,6 +27,7 @@ export interface SendMessageInput {
   attachmentId?: string;
   replyToMessageId?: string;
   forwardedFromMessageId?: string;
+  clientMessageId?: string;
   /** Forward may reuse an attachment the actor can already read. */
   allowAccessibleAttachment?: boolean;
   /** Connect Back intros are gated by connectBackEnabled, not CeleMe NOBODY. */
@@ -34,6 +35,27 @@ export interface SendMessageInput {
 }
 
 export class MessageService {
+  private async findClientMessage(senderId: string, clientMessageId: string) {
+    const prior = await prisma.ecosystemOutboxEvent.findUnique({
+      where: { idempotencyKey: `celeme:msg-client:${senderId}:${clientMessageId}` },
+      select: { payloadJson: true },
+    });
+    if (!prior?.payloadJson) return null;
+    try {
+      const payload = JSON.parse(prior.payloadJson) as { messageId?: string };
+      if (!payload.messageId) return null;
+      return prisma.userMessage.findFirst({
+        where: { id: payload.messageId, senderId, deletedAt: null },
+        include: {
+          sender: { select: { id: true, name: true, role: true, avatarUrl: true } },
+          recipient: { select: { id: true, name: true, role: true, avatarUrl: true } },
+        },
+      });
+    } catch {
+      return null;
+    }
+  }
+
   async isBlockedEitherWay(userA: string, userB: string): Promise<boolean> {
     const row = await prisma.celeMeUserBlock.findFirst({
       where: {
@@ -53,6 +75,30 @@ export class MessageService {
       select: { groupId: true },
     });
     return memberships.map((m) => `group:${m.groupId}`);
+  }
+
+  async searchAuthorizedMessages(userId: string, q: string, limit = 5) {
+    const query = q.trim();
+    if (query.length < 2) return [];
+    const groupThreadIds = await this.groupThreadIdsForUser(userId);
+    return prisma.userMessage.findMany({
+      where: {
+        deletedAt: null,
+        body: { contains: query },
+        OR: [
+          {
+            AND: [
+              { NOT: { threadId: { startsWith: "group:" } } },
+              { OR: [{ senderId: userId }, { recipientId: userId }] },
+            ],
+          },
+          ...(groupThreadIds.length > 0 ? [{ threadId: { in: groupThreadIds } }] : []),
+        ],
+      },
+      select: { id: true, body: true, createdAt: true, threadId: true },
+      take: Math.min(20, Math.max(1, limit)),
+      orderBy: { createdAt: "desc" },
+    });
   }
 
   async assertThreadAccess(userId: string, threadId: string): Promise<void> {
@@ -364,6 +410,28 @@ export class MessageService {
       ? groupMemberIds.find((id) => id !== input.senderId) ?? input.senderId
       : input.recipientId;
 
+    const clientMessageId = input.clientMessageId?.trim().slice(0, 80) || "";
+    if (clientMessageId) {
+      const existingClientMessage = await this.findClientMessage(input.senderId, clientMessageId);
+      if (existingClientMessage) return existingClientMessage;
+    }
+
+    if (input.attachmentId) {
+      const existing = await prisma.userMessage.findFirst({
+        where: {
+          senderId: input.senderId,
+          threadId,
+          attachmentId: input.attachmentId,
+          deletedAt: null,
+        },
+        include: {
+          sender: { select: { id: true, name: true, role: true, avatarUrl: true } },
+          recipient: { select: { id: true, name: true, role: true, avatarUrl: true } },
+        },
+      });
+      if (existing) return existing;
+    }
+
     const message = await prisma.userMessage.create({
       data: {
         senderId: input.senderId,
@@ -381,6 +449,39 @@ export class MessageService {
         recipient: { select: { id: true, name: true, role: true, avatarUrl: true } },
       },
     });
+
+    if (clientMessageId) {
+      try {
+        const queued = await enqueueOutboxEvent({
+          domain: "messaging",
+          eventType: "celeme.message.client",
+          channel: userChannel(input.senderId),
+          recipientUserId: input.senderId,
+          idempotencyKey: `celeme:msg-client:${input.senderId}:${clientMessageId}`,
+          payload: { messageId: message.id, threadId },
+        });
+        const winnerId = typeof queued.event.payload.messageId === "string" ? queued.event.payload.messageId : "";
+        if (queued.deduplicated && winnerId && winnerId !== message.id) {
+          await prisma.userMessage.update({
+            where: { id: message.id },
+            data: { deletedAt: new Date() },
+          });
+          const winner = await this.findClientMessage(input.senderId, clientMessageId);
+          if (winner) return winner;
+        }
+      } catch {
+        const existingAfterFailure = await this.findClientMessage(input.senderId, clientMessageId);
+        if (existingAfterFailure) {
+          if (existingAfterFailure.id !== message.id) {
+            await prisma.userMessage.update({
+              where: { id: message.id },
+              data: { deletedAt: new Date() },
+            });
+          }
+          return existingAfterFailure;
+        }
+      }
+    }
 
     const link = `/dashboard/messages?thread=${encodeURIComponent(threadId)}`;
 
@@ -783,10 +884,23 @@ export class MessageService {
       where: { id: messageId, senderId: userId, deletedAt: null },
     });
     if (!message) throw new Error("Only the sender can delete this message");
-    return prisma.userMessage.update({
+    const deleted = await prisma.userMessage.update({
       where: { id: messageId },
       data: { deletedAt: new Date(), body: "", attachmentId: null },
     });
+    if (message.attachmentId) {
+      const remaining = await prisma.userMessage.findFirst({
+        where: { attachmentId: message.attachmentId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!remaining) {
+        await prisma.privateMediaAsset.updateMany({
+          where: { id: message.attachmentId, domain: "messaging", deletedAt: null },
+          data: { deletedAt: new Date() },
+        });
+      }
+    }
+    return deleted;
   }
 
   async editMessage(userId: string, messageId: string, body: string) {
@@ -1044,9 +1158,21 @@ export class MessageService {
       reactionsByMessage.set(r.messageId, list);
     }
 
+    const attachmentIds = items
+      .map((m) => m.attachmentId)
+      .filter((id): id is string => Boolean(id));
+    const attachments = attachmentIds.length
+      ? await prisma.privateMediaAsset.findMany({
+          where: { id: { in: attachmentIds }, deletedAt: null },
+          select: { id: true, mimeType: true },
+        })
+      : [];
+    const mimeByAttachment = new Map(attachments.map((asset) => [asset.id, asset.mimeType]));
+
     return {
       items: items.map((m) => ({
         ...m,
+        attachmentMimeType: m.attachmentId ? mimeByAttachment.get(m.attachmentId) ?? null : null,
         reactions: reactionsByMessage.get(m.id) ?? [],
       })),
       total,
@@ -1158,7 +1284,16 @@ export class MessageService {
     });
   }
 
-  async replyToLead(senderId: string, leadId: string, body: string) {
+  async replyToLead(
+    senderId: string,
+    leadId: string,
+    body: string,
+    extras?: {
+      attachmentId?: string;
+      replyToMessageId?: string;
+      clientMessageId?: string;
+    }
+  ) {
     const lead = await prisma.vendorLead.findUnique({
       where: { id: leadId },
       include: { vendor: { select: { userId: true, businessName: true } } },
@@ -1178,6 +1313,9 @@ export class MessageService {
       body,
       leadId,
       threadId: `lead:${leadId}`,
+      attachmentId: extras?.attachmentId,
+      replyToMessageId: extras?.replyToMessageId,
+      clientMessageId: extras?.clientMessageId,
       subject: isVendor
         ? `Reply from ${lead.vendor.businessName}`
         : "Vendor message reply",
