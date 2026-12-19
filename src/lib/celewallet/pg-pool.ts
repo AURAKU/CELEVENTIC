@@ -7,6 +7,10 @@
  */
 
 import { PrismaClient, Prisma } from ".prisma/celewallet-pg";
+import {
+  assertDisposableCeleWalletPgUrl,
+  requiresDisposableCeleWalletPg,
+} from "@/lib/celewallet/disposable-pg-url";
 
 export type CwPgClient = PrismaClient;
 export type CwPgTx = Prisma.TransactionClient;
@@ -72,6 +76,17 @@ function clientRegistry(): Map<string, PrismaClient> {
 
 export function resolveCeleWalletDatabaseUrl(overrideUrl?: string): string {
   const url = overrideUrl?.trim() || process.env.CELEWALLET_DATABASE_URL?.trim();
+  if (requiresDisposableCeleWalletPg()) {
+    if (!url) {
+      throw new CeleWalletError(
+        "DATABASE_UNAVAILABLE",
+        "CELEWALLET_DATABASE_URL is required for disposable PostgreSQL CI tests.",
+        503
+      );
+    }
+    assertDisposableCeleWalletPgUrl(url);
+    return url;
+  }
   if (url) return url;
   if (process.env.NODE_ENV === "production") {
     throw new CeleWalletError(

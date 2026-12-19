@@ -16,6 +16,7 @@ import { getAuthoritativeTransactionReceipt } from "@/services/celewallet/transf
 import { createPrismaCelePayIntentRepository } from "@/services/celepay/intent.repository";
 import { createCelePayIntent } from "@/services/celepay/intent.service";
 import { settleCelePayIntent } from "@/services/celepay/settle-intent.service";
+import { requireCeleWalletTestDatabaseUrl } from "@/lib/celewallet/disposable-pg-url";
 
 const RUN = randomUUID().slice(0, 8);
 const PIN = "2580";
@@ -25,9 +26,7 @@ describe("CelePay sandbox settlement against isolated PostgreSQL", () => {
   let merchantId = "";
 
   before(async () => {
-    process.env.CELEWALLET_DATABASE_URL =
-      process.env.CELEWALLET_DATABASE_URL ||
-      "postgresql://celewallet_dev@127.0.0.1:55432/celewallet_sandbox?connection_limit=30";
+    process.env.CELEWALLET_DATABASE_URL = requireCeleWalletTestDatabaseUrl();
     const pg = getCeleWalletPgClient();
     const ver = await pg.$queryRaw<Array<{ version: string }>>`SELECT version()`;
     assert.match(ver[0]?.version ?? "", /PostgreSQL 16/i);

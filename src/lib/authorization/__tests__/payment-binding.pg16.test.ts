@@ -20,6 +20,7 @@ import { executeInternalWalletTransfer } from "@/services/celewallet/transfer.se
 import { withCeleWalletTx } from "@/lib/celewallet/pg-pool";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { hashTransactionAuthorizationDetails } from "@/lib/authorization/details-hash";
+import { requireCeleWalletTestDatabaseUrl } from "@/lib/celewallet/disposable-pg-url";
 
 void isolatedSqlite;
 
@@ -28,15 +29,11 @@ const USER_A = `usr_a_${RUN}`;
 const USER_B = `usr_b_${RUN}`;
 const USER_C = `usr_c_${RUN}`;
 const PIN = "2580";
-const pg = getCeleWalletPgClient(
-  process.env.CELEWALLET_DATABASE_URL ||
-    "postgresql://celewallet_dev@127.0.0.1:55432/celewallet_sandbox?connection_limit=30"
-);
+const pgUrl = requireCeleWalletTestDatabaseUrl();
+const pg = getCeleWalletPgClient(pgUrl);
 
 before(async () => {
-  process.env.CELEWALLET_DATABASE_URL =
-    process.env.CELEWALLET_DATABASE_URL ||
-    "postgresql://celewallet_dev@127.0.0.1:55432/celewallet_sandbox?connection_limit=30";
+  process.env.CELEWALLET_DATABASE_URL = pgUrl;
   await setOrCreatePaymentPin(USER_A, PIN, pg);
   await setOrCreatePaymentPin(USER_B, PIN, pg);
   await creditSandboxWallet(

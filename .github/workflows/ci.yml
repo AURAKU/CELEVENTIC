@@ -42,6 +42,7 @@ jobs:
       # Disposable GitHub-hosted Postgres for CeleWallet authorization tests only.
       # This is not the production ledger, host 5432, or the local 55432 sandbox.
       CELEWALLET_DATABASE_URL: "postgresql://celewallet_ci:ci-celewallet-placeholder@127.0.0.1:55432/celewallet_ci?connection_limit=10"
+      CELEVENTIC_CI_REQUIRE_DISPOSABLE_PG: "1"
       NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
       NEXTAUTH_URL: "http://localhost:3000"
       NODE_OPTIONS: --max-old-space-size=6144
@@ -75,16 +76,18 @@ jobs:
         # Block scalar: plain run: lines break on ": " inside `{ recreate: true }`.
         run: |
           npx tsx -e "import { ensureCiSqliteDatabase } from './src/lib/testing/isolated-sqlite.ts'; const c = ensureCiSqliteDatabase('prisma/ci.db', { recreate: true }); if (c.databaseUrl !== 'file:ci.db') throw new Error('expected schema-relative file:ci.db, got ' + c.databaseUrl); console.log(c.databaseUrl, '->', c.dbPath);"
+      - name: Install PostgreSQL 16 client for dump and restore acceptance
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Provision disposable CeleWallet CI schema
-        run: |
-          npx prisma db execute --schema=prisma/celewallet-pg/schema.prisma --file=prisma/celewallet-pg/migrations/0001_celewallet_double_entry_ledger.sql
-          npx prisma db execute --schema=prisma/celewallet-pg/schema.prisma --file=prisma/celewallet-pg/migrations/0002_authorization_binding.sql
+        run: node scripts/ci-provision-disposable-celewallet-pg.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
       - name: Runtime compatibility verification
         run: node scripts/ci-verify-runtime-compat.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:auth
       - run: npm run test:authorization
+      - name: CeleWallet PostgreSQL financial integrity
+        run: npm run test:celewallet-pg
       - run: npm run test:app-url
       - run: npm run test:gifts
       - run: npm run test:integrity
