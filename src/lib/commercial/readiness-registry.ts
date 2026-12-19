@@ -13,6 +13,7 @@ export const COMMERCIAL_READINESS_STATUSES = [
   "BLOCKED — EXTERNAL DEPENDENCY",
   "RELEASE CANDIDATE",
   "PRODUCTION VERIFIED",
+  "PRESERVED",
 ] as const;
 
 export type CommercialReadinessStatus = (typeof COMMERCIAL_READINESS_STATUSES)[number];

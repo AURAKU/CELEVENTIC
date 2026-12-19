@@ -11,7 +11,7 @@ type RecorderHandle = {
   stream: MediaStream;
   audioCtx: AudioContext;
   analyser: AnalyserNode;
-  data: Uint8Array;
+  data: Uint8Array<ArrayBuffer>;
   chunks: BlobPart[];
   mime: string;
   cancelled: boolean;
@@ -153,7 +153,7 @@ export function CeleMeVoiceRecorder({
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 64;
       source.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
+      const data = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
       const handle: RecorderHandle = {
         recorder,
         stream,
