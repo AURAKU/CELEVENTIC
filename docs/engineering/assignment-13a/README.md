@@ -1,7 +1,7 @@
 # Founder Directive 13A — Calling deferral and voice messaging
 
 **Status:** IMPLEMENTED — VERIFICATION PENDING  
-**HEAD:** pending 13A checkpoint on top of `8c4b2fff`  
+**HEAD:** `90adcc7ae3e9b8f91fe56a4aa565ae96cad24aa7`  
 **Captured:** 2026-12-19T06:10:08Z  
 **Preview:** `:3000` BUILD `je9djNHTy7CCdxEHKfR0Q` — stale relative to HEAD  
 **Production:** `:3001` BUILD `GeUDPVA1srqOZmr7GsAjB` — protected, not mutated  
@@ -183,6 +183,10 @@ No destructive migration.
 | Calling, 13A, voice, locale, permissions, CM-1, Guide coverage, synthetic messaging | 67/67 on 2026-12-19T03:25Z | AUTOMATED TEST VERIFIED |
 | Calling, 13A, voice, locale, permissions, CM-1, Guide coverage, synthetic messaging | 67/67 on 2026-12-19T03:26Z | AUTOMATED TEST VERIFIED |
 | Calling, 13A, voice, locale, permissions, CM-1, Guide coverage, synthetic messaging | 67/67 on 2026-12-19T03:27Z | AUTOMATED TEST VERIFIED |
+| Calling, 13A source gates, voice duration decode, voice service acceptance, synthetic messaging | 66/66 on 2026-12-19T06:10Z | AUTOMATED TEST VERIFIED |
+| Scoped locale catalog against HEAD defaults plus 13A keys | 4/4 on 2026-12-19T06:10Z | AUTOMATED TEST VERIFIED |
+| Real WebM duration decode | 2-second Opus fixture measured between 1.5s and 3s | AUTOMATED TEST VERIFIED |
+| Client-only duration without server measurement | Rejected | AUTOMATED TEST VERIFIED |
 | Preview unauthenticated `GET /api/messages/calls` | 401 | VERIFIED on stale preview |
 | Preview `/dashboard/messages` and `/admin/celeme` | 307 to login | VERIFIED route exists |
 | HEAD inbox UI on preview | Preview BUILD predates 13A source; `GET /api/messages/voice-config` is 404 on that BUILD | IMPLEMENTED — VERIFICATION PENDING |
@@ -191,7 +195,9 @@ No destructive migration.
 | Two-account record/send/play browser journey | Not run on HEAD preview | BLOCKED by memory gate / stale preview |
 | iPhone Safari / Android Chrome recording | Not run | BLOCKED |
 | Authenticated calling POST rejection on live HEAD | Source rejects; HEAD not promoted | IMPLEMENTED — VERIFICATION PENDING |
-| Memory gate | available 11653 MiB; swap 2983 MiB; REFUSE compile. Production `:3001` holds about 1.1 GiB swap and was not touched. | BLOCKED |
+| Memory gate | available 12291 MiB; swap 2109 MiB; REFUSE compile. Production `:3001` was not touched. | BLOCKED |
+| Scoped 13A commit | `90adcc7ae3e9b8f91fe56a4aa565ae96cad24aa7` | VERIFIED in source |
+| Fresh 13A BUILD_ID | Not compiled | BLOCKED |
 | Source Permissions-Policy | `microphone=(self)` in `next.config.ts` | VERIFIED in source |
 | Preview Permissions-Policy | stale BUILD still sends `microphone=()` | IMPLEMENTED — VERIFICATION PENDING |
 | Production mutation | None | NOT APPLICABLE |
