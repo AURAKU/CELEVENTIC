@@ -12,7 +12,7 @@ permissions:
 jobs:
   integrity:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 75
     services:
       postgres:
         image: postgres:16
@@ -24,6 +24,15 @@ jobs:
           - 55432:5432
         options: >-
           --health-cmd "pg_isready -U celewallet_ci -d celewallet_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
@@ -39,8 +48,10 @@ jobs:
       NEXT_DIST_DIR: .next-verify
       CELEVENTIC_CI_CANDIDATE: integration
       CELEVENTIC_CI_ARTIFACT_DIR: ci-artifacts
+      CELEVENTIC_CI_WORKSPACE: ${{ github.workspace }}
       CELEVENTIC_CI_RETENTION_DAYS: "14"
       CELEVENTIC_BUILD_COMMIT: ${{ github.sha }}
+      REDIS_URL: "redis://127.0.0.1:6379"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,7 +80,7 @@ jobs:
           npx prisma db execute --schema=prisma/celewallet-pg/schema.prisma --file=prisma/celewallet-pg/migrations/0001_celewallet_double_entry_ledger.sql
           npx prisma db execute --schema=prisma/celewallet-pg/schema.prisma --file=prisma/celewallet-pg/migrations/0002_authorization_binding.sql
       - name: Runtime compatibility verification
-        run: node scripts/ci-verify-runtime-compat.mjs
+        run: node scripts/ci-verify-runtime-compat.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:auth
@@ -87,8 +98,12 @@ jobs:
         run: npm run build
         env:
           NEXT_DIST_DIR: .next-verify
-      - name: Package downloadable build artifact
-        run: node scripts/ci-package-build-artifact.mjs
+      - name: Package downloadable runtime artifact
+        run: node scripts/ci-package-build-artifact.mjs --workspace "$CELEVENTIC_CI_WORKSPACE" --dist .next-verify
+      - name: Verify artifact portability
+        run: node scripts/ci-verify-artifact-portability.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
+        env:
+          CELEVENTIC_PORTABILITY_PORT: "3020"
       - name: Upload integration build artifact
         uses: actions/upload-artifact@v4
         with:

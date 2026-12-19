@@ -126,3 +126,6 @@ artifacts/acceptance-lab-credentials.txt
 
 # Isolated tip candidate builds (never serve until validated)
 .next-candidate*/
+
+# CI runtime packaging output
+/ci-artifacts/
