@@ -11,7 +11,7 @@
 | 17-point completion report | [`COMPLETION_REPORT.md`](./COMPLETION_REPORT.md) |
 | Regression tests | app-url 19, guide 58, ticketing-studio 52, A14 bundle 39 (see register) |
 | Packaging checkpoint | Script repair **in working tree**; extract **BLOCKED** memory gate |
-| SHA / BUILD_ID | Git `77de50ac`; serving preview BUILD `qAwRHu0suSgRofd1KSHXb` / `374a01a7` with HTTPS origin env |
+| SHA / BUILD_ID | Git `0e97403a` (docs); source `57c72feb`; serving preview BUILD `qAwRHu0suSgRofd1KSHXb` / `374a01a7` with HTTPS origin env |
 | Physical devices | **NOT DEVICE VERIFIED** — [`DEVICE_TESTING.md`](./DEVICE_TESTING.md) |
 | HTTPS origin evidence | [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md) |
 | Founder actions | Register § Founder actions; `scoped-stage.sh`; STRICT `post-rebuild-verify.sh`; device matrix |
