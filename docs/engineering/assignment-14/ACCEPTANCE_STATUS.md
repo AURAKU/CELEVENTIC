@@ -2,7 +2,7 @@
 
 **Canonical register:** [`COMMERCIAL_DEFECT_REGISTER.md`](./COMMERCIAL_DEFECT_REGISTER.md) (includes HTTP synthetic acceptance table and founder actions).
 
-Captured: **2026-12-21** (integration lab, production untouched)
+Captured: **2026-12-21** (integration lab, production untouched). **Git:** `af50cb5d` pushed; **preview BUILD:** still `374a01a7` until `REBUILD_CHECKLIST.md`.
 
 ## Verification tiers
 
