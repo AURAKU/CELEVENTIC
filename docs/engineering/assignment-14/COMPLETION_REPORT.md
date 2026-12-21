@@ -17,7 +17,7 @@ Honest rollup for founder acceptance. **Commercial production readiness is not c
 13. **Browser:** Tailnet HTTPS health/cert **BROWSER VERIFIED**. Signed-in customer/organizer/admin journeys on `:8443` **BROWSER VERIFIED**. Unauth protected-route `Location` still localhost on serving BUILD. Screenshots: `artifacts/assignment-14/https-origin/`.
 14. **Performance:** No platform-wide perf work; memory gate blocks rebuild/packaging extract.
 15. **Screenshots:** Wedding/funeral opened-card contrast not screenshot-scored after cinematic gate; register notes **PARTIAL**.
-16. **Commit / BUILD:** Origin tip `0e97403a` (HTTPS evidence/docs); A14 source `57c72feb`. Serving preview remains `qAwRHu0suSgRofd1KSHXb` / `374a01a7` after HTTPS env restart. Production checkpoint unchanged.
+16. **Commit / BUILD:** Origin tip `c7cae299` (HTTPS evidence, pre-rebuild baseline); A14 source `57c72feb`. Serving preview remains `qAwRHu0suSgRofd1KSHXb` / `374a01a7` after HTTPS env restart. Production checkpoint unchanged.
 17. **Remaining blockers:** Memory gate (swap > 2048 MiB); preview rebuild of HEAD; STRICT verifier exit 0; unauth HTTPS Location localhost; share-link pin; legal raw markdown on serving BUILD; physical-device matrix; Release A founder publish; packaging portability proof; live money/calling/palm.
 
 **Overall status:** **IMPLEMENTED — VERIFICATION PENDING** at BUILD/BROWSER tier. See [`COMMERCIAL_DEFECT_REGISTER.md`](./COMMERCIAL_DEFECT_REGISTER.md).

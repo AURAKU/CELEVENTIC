@@ -1,6 +1,6 @@
 # Assignment 14 — preview rebuild checklist (`:3000` only)
 
-**Origin tip (pushed):** `b9c9087d` (register checkpoint; includes HTTPS evidence `0e97403a` and A14 source `57c72feb`) on `integration/post-hetzner-migration`  
+**Origin tip (pushed):** `c7cae299` (baseline + verifier artifact; includes HTTPS evidence and A14 source `57c72feb`) on `integration/post-hetzner-migration`  
 **Serving today:** older BUILD (`374a01a7` / `qAwRHu0suSgRofd1KSHXb`), restarted 2026-12-21T10:11Z with HTTPS origin env. Rebuild still required for source fixes.  
 **Production `:3001`:** do not stop, redeploy, or migrate.  
 **Current preview process already has** `NEXTAUTH_URL` / `NEXT_PUBLIC_APP_URL` / `CELEVENTIC_PREVIEW_ORIGIN` = `https://celeventic-dev-01.tailb4e137.ts.net:8443`. Keep those values on the rebuilt start.

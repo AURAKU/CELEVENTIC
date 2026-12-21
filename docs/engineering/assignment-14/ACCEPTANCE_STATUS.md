@@ -2,7 +2,7 @@
 
 **Canonical register:** [`COMMERCIAL_DEFECT_REGISTER.md`](./COMMERCIAL_DEFECT_REGISTER.md) (includes HTTP synthetic acceptance table and founder actions).
 
-Captured: **2026-12-21T10:13Z** (preview `:3000` restarted with HTTPS origin env; production untouched). **Git (docs tip, pushed):** `0e97403a`. **A14 source:** `57c72feb`. **preview BUILD:** still `374a01a7`. Evidence: [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md) + `artifacts/assignment-14/https-origin/` (in `0e97403a`).
+Captured: **2026-12-21T10:13Z** (preview `:3000` restarted with HTTPS origin env; production untouched). **Git (docs tip, pushed):** `c7cae299`. **A14 source:** `57c72feb`. **preview BUILD:** still `374a01a7`. Evidence: [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md), `artifacts/assignment-14/https-origin/`, pre-rebuild log + [`BASELINE_PRE_REBUILD.md`](./BASELINE_PRE_REBUILD.md).
 
 ## Verification tiers
 

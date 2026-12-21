@@ -13,7 +13,7 @@ Do not close register rows from source changes alone. Each closure requires the 
 Latest checkpoint: [`ACCEPTANCE_STATUS.md`](./ACCEPTANCE_STATUS.md).  
 **HTTPS origin evidence:** [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md) · **Device matrix:** [`DEVICE_TESTING.md`](./DEVICE_TESTING.md)  
 Host-only preview restart helper (isolated runtime, not production): `/home/celeadmin/apps/celeventic-preview-runtime-qAwRHu0suSgRofd1KSHXb/restart-preview-https.sh`  
-**Preview rebuild (founder):** [`REBUILD_CHECKLIST.md`](./REBUILD_CHECKLIST.md) — A14 source `57c72feb` + docs `0e97403a` on origin; swap gate still blocks compile.
+**Preview rebuild (founder):** [`REBUILD_CHECKLIST.md`](./REBUILD_CHECKLIST.md) — A14 source `57c72feb` on origin tip `c7cae299`; swap gate still blocks compile.
 
 After swap-safe preview rebuild and tailnet env:
 
