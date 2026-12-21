@@ -10,7 +10,8 @@ Statuses follow consolidation standards: `SOURCE VERIFIED` | `BUILD VERIFIED` | 
 
 Do not close register rows from source changes alone. Each closure requires the verification tier named in the row.
 
-Latest checkpoint: [`ACCEPTANCE_STATUS.md`](./ACCEPTANCE_STATUS.md).
+Latest checkpoint: [`ACCEPTANCE_STATUS.md`](./ACCEPTANCE_STATUS.md).  
+**Preview rebuild (founder):** [`REBUILD_CHECKLIST.md`](./REBUILD_CHECKLIST.md) — source `57c72feb` pushed; swap gate still blocks compile.
 
 After swap-safe preview rebuild and tailnet env:
 
