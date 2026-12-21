@@ -1,14 +1,14 @@
 # Assignment 14 — Commercial defect register
 
 **Assignment:** 14 — Commercial Defect Resolution, Production Recovery and Platform Acceptance  
-**Captured:** 2026-12-21T09:07Z  
+**Captured:** 2026-12-21T10:13Z  
 **Workspace:** `/home/celeadmin/apps/celeventic-integration`  
 **Branch:** `integration/post-hetzner-migration`  
-**HEAD:** `374a01a7`  
-**Preview `:3000`:** BUILD `qAwRHu0suSgRofd1KSHXb` · commit `374a01a7` · healthy  
+**HEAD:** `77de50ac`  
+**Preview `:3000`:** BUILD `qAwRHu0suSgRofd1KSHXb` · commit `374a01a7` · restarted 10:11Z with HTTPS origin env  
 **Production `:3001`:** BUILD `GeUDPVA1srqOZmr7GsAjB` · commit `998b84157e11` · healthy · **not mutated**  
 **HTTPS preview:** Tailscale Serve `https://celeventic-dev-01.tailb4e137.ts.net:8443` → `127.0.0.1:3000` (tailnet only)  
-**Memory gate:** REFUSE — available 9459 MiB, swap_used 2184 MiB > 2048. No rebuild, no portability extract, no production restart.  
+**Memory gate:** REFUSE — swap_used ~2756 MiB > 2048. No rebuild, no portability extract, no production restart.  
 **Release A candidate:** `c1c5b0f6` — founder publishes. This pass did not publish or verify a post-publication Release A.  
 **WIP:** preserved. No `git add -A`. No merge to `main`.
 
@@ -24,20 +24,20 @@ Calling remains deferred. Live money remains gated. Palm matching remains gated.
 
 | ID | Severity | SOURCE | BUILD | BROWSER | Summary | Evidence |
 |---|---|---|---|---|---|---|
-| A14-01 | High | IMPLEMENTED — VERIFICATION PENDING | Open on preview BUILD | Open | Preview canonical origin pins `https://www.celeventic.com` because `NODE_ENV=production`. Share links minted on preview 404 on production. Source now accepts an explicit tailnet preview origin (`CELEVENTIC_PREVIEW_ORIGIN` or configured `NEXT_PUBLIC_APP_URL` / `NEXTAUTH_URL`) and `CELEVENTIC_APP_ENV=preview\|integration\|staging`. Request Host is used only when it exactly matches that configured origin. Arbitrary `.ts.net` Host values are refused. | Live share pin is still the serving BUILD. Unit: `src/lib/__tests__/app-url.test.ts`. Preview process env still has `NEXT_PUBLIC_APP_URL=http://localhost:3000` and no `CELEVENTIC_APP_ENV`. |
-| A14-02 | High | IMPLEMENTED — VERIFICATION PENDING | Open on preview BUILD | Open | HTTPS `/dashboard` 307s to `https://localhost:3000/auth/login`. Source `localRedirectBase` now maps a loopback Next origin onto the configured tailnet origin when Host matches. | curl HTTPS `/dashboard` → `location: https://localhost:3000/auth/login?callbackUrl=%2Fdashboard`. HTTPS credentials login returned callback `http://localhost:3000`. |
+| A14-01 | High | IMPLEMENTED — VERIFICATION PENDING | PARTIAL — env applied, BUILD share pin remains | PARTIAL | Preview process now has `CELEVENTIC_APP_ENV=preview` and `NEXT_PUBLIC_APP_URL`/`NEXTAUTH_URL`/`CELEVENTIC_PREVIEW_ORIGIN` = `https://celeventic-dev-01.tailb4e137.ts.net:8443`. Serving BUILD `374a01a7` still treats `NODE_ENV=production` as public class, so HTML still pins `https://www.celeventic.com`. Source helpers on `57c72feb` need a rebuild. | [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md). Live `/` HTML contains www, not `:8443`. |
+| A14-02 | High | IMPLEMENTED — VERIFICATION PENDING | PARTIAL | PARTIAL | Restart set NextAuth canonical origin to `:8443` and Secure cookies. Signed-in Chromium login from `/auth/login` reaches `/dashboard` on HTTPS. Unauth middleware `Location` is still `https://localhost:3000/auth/login` because serving BUILD lacks `trustedPreviewRequestOrigin`. Direct login is the workaround until rebuild. | HTTPS providers signinUrl `:8443`. Customer/organizer/admin session cookies Secure. Unauth `/dashboard` 307 localhost. Browser follow: `ERR_SSL_PROTOCOL_ERROR`. |
 | A14-03 | High | IMPLEMENTED — VERIFICATION PENDING | Open on preview BUILD | Open | Marketplace category `Caterers` returned 0 while `catering` returned 1 (`Akosua Catering`, `vendors.category=catering`, no assignment). Source maps display names to slugs and legacy aliases (`Caterers`→`caterers`/`catering`). | Live API Caterers=0. Unit: `category-match.test.ts`. |
 | A14-04 | Medium | IMPLEMENTED — VERIFICATION PENDING | Open on preview BUILD | PARTIAL | Unsigned vendor Save on `/vendors/[slug]` previously ignored 401. Source now prompts NextAuth sign-in when unsigned or 401. Unauth `POST /api/vendor-os/favorites` is 401 on the live BUILD. | Live API 401. Browser click of Save on current BUILD still the old client. |
 | A14-05 | Medium | IMPLEMENTED — VERIFICATION PENDING | Open | Open | `/venues` 404 while `/api/venues` 200. Source adds `/venues` redirect to `/marketplace?listing=venues` so venue discovery stays on the marketplace owner. | Live `/venues` 404. |
 | A14-06 | Medium | IMPLEMENTED — VERIFICATION PENDING | Open | Open | `/qr/scan` is resolved as an admission token and shows Invalid Link. Universal scanner remains `/dashboard/scan`. Source adds `/qr/scan` → `/dashboard/scan` and refuses to treat token `scan` as admission. Valid `/qr/[token]` admission URLs stay on the token route. | Live `/qr/scan` HTML contains Invalid Link. `/dashboard/scan` unauth 307 to login. |
 | A14-07 | Medium | IMPLEMENTED — VERIFICATION PENDING | Open | Open | Invitations **Start Free** used outline (`bg-white`) plus `text-white`. SSR HTML still shows white-on-white classes on the serving BUILD. Source uses transparent background and white text. | Live `/invitations` SSR: `bg-white` + `text-white`. |
 | A14-08 | Medium | IMPLEMENTED — VERIFICATION PENDING | Open | PARTIAL | Wedding/funeral readability: ix3 editorial wedding muted `#78716c` on `#f7f2ea` is 4.30:1; memorial muted on `#efeae3` is 4.01:1. Source darkens those muted tokens to `#6b645e` (≥4.5:1) without replacing layouts. Live `/invite/accept-invite-wedding` and `/invite/accept-invite-funeral` SSR the cinematic open gate; opened-card contrast was not screenshot-verified this pass. | Contrast calculation. Live invite titles: Ama & Kofi Wedding; Celebration of Life — Nana Yaa. |
-| A14-09 | Medium | IMPLEMENTED — VERIFICATION PENDING | PARTIAL on BUILD | PARTIAL | CMS legal heading/body + inline links: source fix + unit tests. **2026-12-21 pre-rebuild probe:** `/legal/privacy` shows `href="/legal/data-rights"` (rendered); raw markdown string not visible in HTML for that probe. Other policy pages / CMS DB rows may still need spot-check after rebuild. | `legal-content-renderer.test.ts`. `BASELINE_PRE_REBUILD.md`. |
-| A14-10 | Low | PARTIAL | Matches source modules | VERIFIED count on BUILD | Ticket catalogue published count is `listPremiumTemplates()` source modules, not a DB publication table. Catalogue HTML and source both report **82** published templates. Honesty: this is catalogue inventory, not organizer-published ticket stock. | HTML `82 published templates`. Script/unit: 82/82 published. |
+| A14-09 | Medium | IMPLEMENTED — VERIFICATION PENDING | Open on BUILD | Open | Serving BUILD still emits visible markdown in legal body copy. **2026-12-21T10:16Z HTTPS probe:** `/legal/privacy` contains both `href="/legal/data-rights"` and the raw string `[Data Rights](/legal/data-rights)` outside `<script>`. Same raw-markdown pattern on `/legal/terms` and `/legal/data-rights`. Source renderer fix is on git `57c72feb` and needs rebuild. | HTTPS HTML probe. `legal-content-renderer.test.ts`. |
+| A14-10 | Low | PARTIAL | Matches source modules | VERIFIED count on BUILD | Ticket catalogue published count is `listPremiumTemplates()` source modules, not a DB publication table. HTTPS `/tickets/catalogue` HTML contains **82** published templates. Honesty: this is catalogue inventory, not organizer-published ticket stock. | HTTPS `/tickets/catalogue` `82<!-- --> <!-- -->published templates`. |
 | A14-11 | High | BLOCKED — source on origin | Open on `:3000` | Open | Serving preview remains BUILD `qAwRHu0suSgRofd1KSHXb` (`374a01a7`, 2026-12-19). Scoped fixes shipped on git `57c72feb`; rebuild checklist `af50cb5d` on `origin/integration/post-hetzner-migration`. Swap-safe `celeventic-controlled-integration-build.sh` not run — memory gate REFUSE (swap ~2759 MiB > 2048). See `REBUILD_CHECKLIST.md`. | `/api/health` preview commit ≠ `af50cb5d`. `check-memory-pressure.sh` REFUSE. |
 | A14-12 | High | NOT APPLICABLE | Production protected | VERIFIED health | Production `:3001` remains BUILD `GeUDPVA1srqOZmr7GsAjB`. Not restarted, not redeployed, not migrated. | Production `/api/health` 200. |
 | A14-13 | High | BLOCKED | BLOCKED | BLOCKED | Release A candidate `c1c5b0f6` is founder-publish only. This pass did not publish and cannot verify post-publication state. | Founder instruction. |
-| A14-14 | Medium | BLOCKED | BLOCKED | BLOCKED | Physical-device HTTPS acceptance remains blocked on A14-02 (login Location localhost) until a rebuilt preview plus preview origin env. | HTTPS dashboard Location. |
+| A14-14 | Medium | Instructions ready | PARTIAL origin | NOT DEVICE VERIFIED | Device matrix can start at `/auth/login` on `:8443`. Unauth protected-route redirects still leak localhost. Physical devices were not in this agent pass. | [`DEVICE_TESTING.md`](./DEVICE_TESTING.md). |
 | A14-15 | Low | VERIFIED | VERIFIED | VERIFIED | clamd Unix socket `/home/celeadmin/apps/celeventic-scanner/run/clamd.sock` answered `PONG`. | Direct Unix PING. |
 | A14-16 | Medium | VERIFIED review | NOT RUN | NOT RUN | Packaging: `scripts/ci-package-build-artifact.mjs` already restores copied `node_modules` symlinks via `restoreCopiedNodeModuleSymlinks` and refuses remaining host-absolute links. Portability extract starts a runtime and was **not run** because the memory gate refuses. | Source review of packaging scripts. |
 | A14-17 | High | BLOCKED | BLOCKED | BLOCKED | Live payments, live calling media, and palm matching remain gated. No live money was moved. | Assignment constraints. |
@@ -57,7 +57,8 @@ Synthetic `@celeventic.test` accounts from `/tmp/cele-founder-acceptance-account
 | Customer A `/admin` | VERIFIED refuse | Redirect `admin_forbidden` |
 | Organizer HTTP login | VERIFIED | `/dashboard`, `/dashboard/events` 200; `/admin` refused |
 | Admin HTTP login | VERIFIED | `/admin` and `/admin/celeme` 200 |
-| HTTPS tailnet login | PARTIAL | Session cookie issued and `/dashboard` 200 after login, but credentials callback URL was `http://localhost:3000` |
+| HTTPS tailnet login | PARTIAL → signed-in VERIFIED | After 2026-12-21T10:11Z restart: customer A, organizer, and admin signed in on `:8443` with Secure session cookies; `/dashboard` 200; logout cleared. Unauth `/dashboard` still 307s to localhost. Evidence: `artifacts/assignment-14/https-origin/` |
+| HTTPS admin | VERIFIED | Admin `/admin` 200; customer/organizer 307 `admin_forbidden` (Location host still localhost) |
 | Login limiter | Allowed this pass | One successful login per actor; no 429 observed |
 
 HTTP loopback acceptance does not replace physical-device HTTPS acceptance.

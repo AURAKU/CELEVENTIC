@@ -15,8 +15,8 @@ Use a **scoped** add (not `git add -A`). These paths implement or document Assig
 - `src/services/vendor-os/vendor-directory.service.ts`
 - `src/services/vendor-os/__tests__/category-match.test.ts`
 - `src/app/vendors/[slug]/vendor-profile-client.tsx`
-- `src/app/venues/page.tsx` (**untracked** — marketplace venues alias)
-- `src/app/qr/scan/page.tsx` (**untracked**)
+- `src/app/venues/page.tsx` (committed in `57c72feb`)
+- `src/app/qr/scan/page.tsx` (committed in `57c72feb`)
 - `src/app/qr/[token]/page.tsx` (token `scan` guard if modified)
 
 ## Invitations + legal
@@ -30,14 +30,14 @@ Use a **scoped** add (not `git add -A`). These paths implement or document Assig
 
 ## Guide locale (API)
 
-- `src/lib/celeventic-guide/guest-article-i18n.ts` (**untracked on HEAD — required by existing imports in WIP tree**)
+- `src/lib/celeventic-guide/guest-article-i18n.ts` (committed in `57c72feb`)
 - `src/services/celeventic-guide/guide.service.ts`
 - `src/lib/celeventic-guide/search.ts`
 - `src/lib/celeventic-guide/__tests__/guide-card-locale.test.ts`
 
 ## Docs + verify scripts
 
-- `docs/engineering/assignment-14/` (register, baseline, `post-rebuild-verify.sh`, `scoped-stage.sh`)
+- `docs/engineering/assignment-14/` (register, baseline, HTTPS evidence, device matrix, `post-rebuild-verify.sh`, `scoped-stage.sh`)
 
 ## Packaging (review only until memory gate clears)
 
@@ -48,4 +48,4 @@ After swap gate clears: run packaging + `ci-verify-artifact-portability.mjs` fro
 
 **Also staged by `scoped-stage.sh`:** `AGENTS.md` (assignment-14 index link for agents). Remove from the script’s `paths` array if you want a code-only commit.
 
-**Note:** `guest-article-i18n.ts` is on disk and imported across Guide surfaces but is **not in git HEAD**; rebuild from a clean `git checkout` without this file will fail until it is committed with the guide service changes.
+**Note:** `guest-article-i18n.ts` shipped in `57c72feb`. A rebuild from current `origin/integration/post-hetzner-migration` includes it.

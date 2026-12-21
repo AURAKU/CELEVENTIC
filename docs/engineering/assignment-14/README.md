@@ -11,6 +11,8 @@ Statuses follow consolidation standards: `SOURCE VERIFIED` | `BUILD VERIFIED` | 
 Do not close register rows from source changes alone. Each closure requires the verification tier named in the row.
 
 Latest checkpoint: [`ACCEPTANCE_STATUS.md`](./ACCEPTANCE_STATUS.md).  
+**HTTPS origin evidence:** [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md) · **Device matrix:** [`DEVICE_TESTING.md`](./DEVICE_TESTING.md)  
+Host-only preview restart helper (isolated runtime, not production): `/home/celeadmin/apps/celeventic-preview-runtime-qAwRHu0suSgRofd1KSHXb/restart-preview-https.sh`  
 **Preview rebuild (founder):** [`REBUILD_CHECKLIST.md`](./REBUILD_CHECKLIST.md) — source `57c72feb` pushed; swap gate still blocks compile.
 
 After swap-safe preview rebuild and tailnet env:

@@ -2,24 +2,26 @@
 
 **Canonical register:** [`COMMERCIAL_DEFECT_REGISTER.md`](./COMMERCIAL_DEFECT_REGISTER.md) (includes HTTP synthetic acceptance table and founder actions).
 
-Captured: **2026-12-21** (integration lab, production untouched). **Git:** `af50cb5d` pushed; **preview BUILD:** still `374a01a7` until `REBUILD_CHECKLIST.md`.
+Captured: **2026-12-21T10:13Z** (preview `:3000` restarted with HTTPS origin env; production untouched). **Git:** `77de50ac`. **preview BUILD:** still `374a01a7`. Evidence: [`HTTPS_ORIGIN_EVIDENCE.md`](./HTTPS_ORIGIN_EVIDENCE.md).
 
 ## Verification tiers
 
 | Area | Status | Evidence |
 |------|--------|----------|
-| Preview HTTPS `:8443` (tailnet, cert, BUILD) | **BROWSER VERIFIED** | curl via `100.122.79.46:8443`, BUILD `qAwRHu0suSgRofd1KSHXb` |
-| Preview auth redirect origin | **SOURCE VERIFIED** | `app-url.ts`, `local-callback-origin.ts`; live runtime still localhost leak |
-| URL / share / CeleYou preview origin | **SOURCE VERIFIED** | `CELEVENTIC_APP_ENV` + `*.ts.net` helpers |
+| Preview HTTPS `:8443` (tailnet, cert, BUILD) | **BROWSER VERIFIED** | Chromium + curl; BUILD `qAwRHu0suSgRofd1KSHXb` |
+| Preview NextAuth origin + Secure cookies | **BROWSER VERIFIED** | Restart 10:11Z; `NEXTAUTH_URL` = `:8443`; `__Secure-` cookies |
+| Preview unauth redirect `Location` | **PARTIAL** | Still `https://localhost:3000/auth/login` on serving BUILD |
+| Signed-in HTTPS dashboard / admin / scan / CeleMe | **BROWSER VERIFIED** | Customer, organizer, admin; see evidence dir |
+| URL / share / CeleYou preview origin | **SOURCE VERIFIED** / BUILD **OPEN** | Serving HTML still pins www |
 | Marketplace Caterers filter | **SOURCE VERIFIED** | `category-match.test.ts`; live API `Caterers=0` until rebuild |
 | `/venues`, `/qr/scan`, vendor Save, Start Free, IX3 contrast | **SOURCE VERIFIED** | See defect register |
 | Guide zh/fr API cards | **SOURCE VERIFIED** | `guide-card-locale.test.ts`, `guide-platform.test.ts` 25/25 |
 | Ticketing catalogue (82 published) | **SOURCE VERIFIED** | `listPremiumTemplates()` count **82**; `npm run test:ticketing-studio` **52/52** pass |
 | ClamAV / voice playback (preserved) | **BROWSER VERIFIED** | Prior founder deliverable `2026-12-21T00:42Z` |
-| Authenticated Studio / Vault / admin flows | **NOT VERIFIED** | Requires rebuilt preview + founder acceptance passwords |
-| Packaging extract/portability | **BLOCKED** | Memory gate REFUSE (swap ~2353 MiB) |
+| Authenticated Studio / Vault | **NOT VERIFIED** | HTTPS login/admin done; studio/vault not this pass |
+| Packaging extract/portability | **BLOCKED** | Memory gate REFUSE (swap ~2756 MiB) |
 | Release A CI | **BLOCKED** | Founder publish `c1c5b0f6` |
-| Physical devices | **NOT IMPLEMENTED** | After HTTPS auth on rebuilt preview |
+| Physical devices | **NOT DEVICE VERIFIED** | Instructions: [`DEVICE_TESTING.md`](./DEVICE_TESTING.md) |
 
 ## Regression commands (last green)
 
