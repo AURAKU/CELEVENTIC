@@ -117,6 +117,40 @@ describe("local development auth callback origin", () => {
     );
   });
 
+  it("maps loopback next origin to configured tailnet preview host", () => {
+    const prevUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const prevEnv = process.env.CELEVENTIC_APP_ENV;
+  process.env.CELEVENTIC_APP_ENV = "preview";
+  process.env.NEXT_PUBLIC_APP_URL = "https://celeventic-dev-01.tailb4e137.ts.net:8443";
+  try {
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "http://localhost:3000",
+        host: "celeventic-dev-01.tailb4e137.ts.net:8443",
+        forwardedHost: "celeventic-dev-01.tailb4e137.ts.net:8443",
+        forwardedProto: "https",
+        nodeEnv: "production",
+      }),
+      "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+    );
+    assert.equal(
+      localRedirectBase({
+        nextOrigin: "http://localhost:3000",
+        host: "evil.ts.net:8443",
+        forwardedHost: "evil.ts.net:8443",
+        forwardedProto: "https",
+        nodeEnv: "production",
+      }),
+      "http://localhost:3000"
+    );
+  } finally {
+    if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = prevUrl;
+    if (prevEnv === undefined) delete process.env.CELEVENTIC_APP_ENV;
+    else process.env.CELEVENTIC_APP_ENV = prevEnv;
+  }
+  });
+
   it("maps production-mode lab preview to SSH-forwarded localhost:3030", () => {
     assert.equal(
       localRedirectBase({

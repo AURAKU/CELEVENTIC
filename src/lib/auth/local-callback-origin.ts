@@ -1,4 +1,28 @@
-import { CANONICAL_PUBLIC_HOST, CANONICAL_PUBLIC_ORIGIN, isLocalHost } from "@/lib/app-url";
+import {
+  CANONICAL_PUBLIC_HOST,
+  CANONICAL_PUBLIC_ORIGIN,
+  configuredPreviewOrigin,
+  isLocalHost,
+  previewOriginMatchesConfigured,
+} from "@/lib/app-url";
+
+function trustedPreviewRequestOrigin(input: {
+  host: string | null;
+  forwardedHost: string | null;
+  forwardedProto: string | null;
+}): string | null {
+  const configured = configuredPreviewOrigin();
+  if (!configured) return null;
+  // Host is accepted only when it exactly matches the configured preview origin.
+  // CELEVENTIC_APP_ENV alone never authorizes an arbitrary tailnet Host.
+  const hostHdr = (input.host || input.forwardedHost || "").split(",")[0]?.trim();
+  if (!hostHdr) return null;
+  const proto = (input.forwardedProto?.split(",")[0]?.trim() || "https").replace(/:$/, "");
+  if (proto !== "https") return null;
+  const origin = `${proto}://${hostHdr}`;
+  if (!previewOriginMatchesConfigured(origin, configured)) return null;
+  return configured.replace(/\/$/, "");
+}
 
 /**
  * True when the configured NextAuth / app origin is loopback.
@@ -14,7 +38,8 @@ export function isLocalConfiguredOrigin(originOrUrl: string): boolean {
  * In local development — and in production-mode previews whose configured
  * baseUrl is itself loopback — NextAuth's canonical URL can name a different
  * port than the SSH-forwarded host the browser is using (e.g. :3000 vs :3030).
- * Public production keeps the configured base. A non-local Host is never trusted.
+ * Public production keeps the configured base. A non-local Host is never trusted
+ * unless it exactly matches the configured preview origin.
  */
 export function localCallbackBase(input: {
   baseUrl: string;
@@ -22,6 +47,12 @@ export function localCallbackBase(input: {
   protocol: string | null;
   nodeEnv: string;
 }): string {
+  const previewOrigin = trustedPreviewRequestOrigin({
+    host: input.host,
+    forwardedHost: input.host,
+    forwardedProto: input.protocol,
+  });
+  if (previewOrigin) return previewOrigin;
   if (input.nodeEnv === "production" && !isLocalConfiguredOrigin(input.baseUrl)) {
     return input.baseUrl;
   }
@@ -48,7 +79,9 @@ function hostnameOfOrigin(origin: string): string {
  * Production behind nginx binds Next to 127.0.0.1, so nextOrigin becomes
  * https://localhost:<port>. Only the exact public Host (www.celeventic.com)
  * with https X-Forwarded-Proto may replace that loopback origin — never an
- * arbitrary forwarded host.
+ * arbitrary forwarded host. A configured tailnet preview origin is accepted
+ * only when CELEVENTIC_APP_ENV is preview/integration/staging or the explicit
+ * preview origin matches the request host.
  */
 export function localRedirectBase(input: {
   nextOrigin: string;
@@ -58,7 +91,11 @@ export function localRedirectBase(input: {
   nodeEnv: string;
 }): string {
   if (input.nodeEnv === "production") {
+    const previewOrigin = trustedPreviewRequestOrigin(input);
     const nextHost = hostnameOfOrigin(input.nextOrigin);
+    if (previewOrigin && nextHost && isLocalHost(nextHost)) {
+      return previewOrigin;
+    }
     const fwdHost = (input.forwardedHost || "").split(",")[0]?.trim().split(":")[0]?.toLowerCase();
     const fwdProto = (input.forwardedProto || "").split(",")[0]?.trim().replace(/:$/, "");
     if (nextHost && isLocalHost(nextHost) && fwdHost === CANONICAL_PUBLIC_HOST && fwdProto === "https") {

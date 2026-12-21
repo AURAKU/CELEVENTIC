@@ -2,23 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { InvitationRsvpPanel } from "@/components/invitation/shared/invitation-rsvp-panel";
+import { useLocale } from "@/components/i18n/locale-provider";
 import type { InvitationRendererProps } from "@/components/invitation/invitation-renderer-types";
 import {
   readPersistedRsvp,
   type PersistedRsvpChoice,
 } from "@/lib/invitation/rsvp-persisted-state";
+import {
+  localizeIx3RsvpFamilyCopy,
+  type Ix3RsvpFamily,
+} from "@/lib/invitation/ix3-rsvp-i18n";
 import styles from "./ix3-rsvp-experience.module.css";
 
-type Family =
-  | "heritage"
-  | "gala"
-  | "shower"
-  | "academic"
-  | "celebration"
-  | "concert"
-  | "editorial"
-  | "launch"
-  | "memorial";
+type Family = Ix3RsvpFamily;
 
 type Ix3RsvpExperienceProps = Pick<
   InvitationRendererProps,
@@ -184,6 +180,8 @@ function ritualClassFor(family: Family): string {
       return styles.ritualCelebration;
     case "concert":
       return styles.ritualConcert;
+    case "memorial":
+      return styles.ritualMemorial;
     default:
       return styles.ritualDefault;
   }
@@ -201,7 +199,8 @@ export function Experience3RsvpExperience({
   initialRsvpStatus,
   initialAttendingCount,
 }: Ix3RsvpExperienceProps) {
-  const copy = FAMILY_COPY[family] ?? FAMILY_COPY.editorial;
+  const { t } = useLocale();
+  const copy = localizeIx3RsvpFamilyCopy(FAMILY_COPY[family] ? family : "editorial", t);
   const [status, setStatus] = useState<PersistedRsvpChoice | null>(
     (initialRsvpStatus as PersistedRsvpChoice | null) ?? null
   );

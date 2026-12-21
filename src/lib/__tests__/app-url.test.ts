@@ -6,6 +6,10 @@ import {
   isCeleventicDomain,
   isPrivateNetworkHost,
   isApprovedCeleYouShareOrigin,
+  isApprovedPreviewOrigin,
+  previewOriginMatchesConfigured,
+  isIntegrationPreviewClass,
+  isProductionPublicClass,
   resolveAppUrl,
   sanitizePublicUrl,
   celeYouGuestOrigin,
@@ -60,6 +64,62 @@ describe("isCeleventicDomain", () => {
     assert.equal(isApprovedCeleYouShareOrigin("https://celeventic.com"), false);
     assert.equal(isApprovedCeleYouShareOrigin("https://www.celeventic.online"), false);
     assert.equal(isApprovedCeleYouShareOrigin("https://cards.celeventic.com"), false);
+  });
+});
+
+describe("integration preview origins", () => {
+  it("recognizes tailnet https preview hosts and integration app env", () => {
+    assert.equal(
+      isApprovedPreviewOrigin("https://celeventic-dev-01.tailb4e137.ts.net:8443"),
+      true
+    );
+    assert.equal(isApprovedPreviewOrigin("https://evil.example"), false);
+    assert.equal(isApprovedPreviewOrigin("https://evil.ts.net"), true);
+    assert.equal(
+      previewOriginMatchesConfigured(
+        "https://evil.ts.net",
+        "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+      ),
+      false
+    );
+    withNodeEnv("production", () => {
+      process.env.CELEVENTIC_APP_ENV = "preview";
+      process.env.NEXT_PUBLIC_APP_URL = "https://celeventic-dev-01.tailb4e137.ts.net:8443";
+      assert.equal(isIntegrationPreviewClass(), true);
+      assert.equal(isProductionPublicClass(), false);
+      assert.equal(
+        resolveAppUrl({
+          host: "celeventic-dev-01.tailb4e137.ts.net:8443",
+          protocol: "https",
+          nodeEnv: "production",
+          appEnv: "preview",
+          envUrl: process.env.NEXT_PUBLIC_APP_URL,
+        }),
+        "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+      );
+      assert.equal(
+        customerShareOrigin("https://www.celeventic.com"),
+        "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+      );
+      assert.equal(
+        celeYouProductionOrigin("http://localhost:3000"),
+        "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+      );
+      assert.equal(
+        customerShareOrigin("https://other-box.tailb4e137.ts.net:8443"),
+        "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+      );
+      assert.equal(
+        resolveAppUrl({
+          host: "evil.ts.net",
+          protocol: "https",
+          nodeEnv: "production",
+          appEnv: "preview",
+          envUrl: process.env.NEXT_PUBLIC_APP_URL,
+        }),
+        "https://celeventic-dev-01.tailb4e137.ts.net:8443"
+      );
+    });
   });
 });
 
@@ -178,14 +238,17 @@ describe("outbound customer URLs", () => {
 
 describe("CeleYou share origin", () => {
   it("never encodes localhost into guest-facing QR, NFC, or share links", () => {
-    assert.equal(isLocalHost(getCeleYouShareOrigin()), false);
-    assert.equal(celeYouGuestOrigin("http://localhost:3000"), DEFAULT_PRODUCTION_URL);
-    assert.equal(celeYouGuestOrigin("http://127.0.0.1:3000"), DEFAULT_PRODUCTION_URL);
-    assert.equal(celeYouGuestOrigin("https://www.celeventic.com"), "https://www.celeventic.com");
-    assert.match(getCeleYouShareOrigin(), /^https:\/\//);
+    withNodeEnv("production", () => {
+      assert.equal(isLocalHost(getCeleYouShareOrigin()), false);
+      assert.equal(celeYouGuestOrigin("http://localhost:3000"), DEFAULT_PRODUCTION_URL);
+      assert.equal(celeYouGuestOrigin("http://127.0.0.1:3000"), DEFAULT_PRODUCTION_URL);
+      assert.equal(celeYouGuestOrigin("https://www.celeventic.com"), "https://www.celeventic.com");
+      assert.match(getCeleYouShareOrigin(), /^https:\/\//);
+    });
   });
 
   it("rejects private IPs, preview hosts, credentials, and http for encoded guest origins", () => {
+    withNodeEnv("production", () => {
     assert.equal(isPrivateNetworkHost("192.168.1.20:3000"), true);
     assert.equal(isPrivateNetworkHost("10.0.0.8"), true);
     assert.equal(isPrivateNetworkHost("172.16.4.2"), true);
@@ -202,6 +265,7 @@ describe("CeleYou share origin", () => {
     assert.equal(celeYouProductionOrigin("https://user:pass@www.celeventic.com"), DEFAULT_PRODUCTION_URL);
     assert.equal(celeYouGuestOrigin("https://celeyou-preview.vercel.app"), DEFAULT_PRODUCTION_URL);
     assert.doesNotMatch(celeYouProductionOrigin("http://localhost:3000"), /localhost|127\.0\.0\.1|192\.168/);
+    });
   });
 });
 

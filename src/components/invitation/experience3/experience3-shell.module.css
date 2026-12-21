@@ -243,8 +243,22 @@
   min-height: 20rem;
 }
 
+.comp_memorial .heroOverlay {
+  background: linear-gradient(
+    to top,
+    rgba(18, 16, 14, 0.82) 0%,
+    rgba(18, 16, 14, 0.28) 50%,
+    transparent 78%
+  );
+}
+
 .comp_memorial .surface {
   border-radius: 1.75rem;
+}
+
+.comp_memorial .lede,
+.comp_memorial .metaLabel {
+  color: color-mix(in srgb, var(--ix3-text) 84%, var(--ix3-muted));
 }
 
 .comp_memorial .welcome {
@@ -275,10 +289,14 @@
 .comp_heritage .heroOverlay {
   background: linear-gradient(
     to top,
-    rgba(42, 28, 20, 0.72) 0%,
-    rgba(42, 28, 20, 0.18) 48%,
-    transparent 72%
+    rgba(42, 28, 20, 0.82) 0%,
+    rgba(42, 28, 20, 0.32) 50%,
+    transparent 76%
   );
+}
+
+.comp_heritage .lede {
+  color: color-mix(in srgb, var(--ix3-text) 90%, var(--ix3-muted));
 }
 
 .comp_heritage .welcome {

@@ -51,18 +51,94 @@ type ClassOptions = {
   appEnv?: string | null;
 };
 
+/** Integration / tailnet preview hosts (NODE_ENV may still be production). */
+export const INTEGRATION_PREVIEW_APP_ENVS = ["preview", "integration", "staging"] as const;
+
+export function normalizedAppEnv(extras?: Pick<ClassOptions, "appEnv">): string {
+  return (extras?.appEnv ?? process.env.CELEVENTIC_APP_ENV ?? "").trim().toLowerCase();
+}
+
+export function isIntegrationPreviewClass(
+  nodeEnv?: string,
+  extras?: Omit<ClassOptions, "nodeEnv">
+): boolean {
+  const app = normalizedAppEnv(extras);
+  return (INTEGRATION_PREVIEW_APP_ENVS as readonly string[]).includes(app);
+}
+
+function parseOrigin(value: string): URL | null {
+  try {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    return trimmed.includes("://") ? new URL(trimmed) : new URL(`https://${trimmed}`);
+  } catch {
+    return null;
+  }
+}
+
+/** Configured preview origin from explicit env. Never inferred from a request Host. */
+export function configuredPreviewOrigin(): string | null {
+  const candidates = [
+    process.env.CELEVENTIC_PREVIEW_ORIGIN,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+  ];
+  for (const raw of candidates) {
+    const trimmed = raw?.trim().replace(/\/$/, "") ?? "";
+    if (trimmed && isApprovedPreviewOrigin(trimmed)) return trimmed;
+  }
+  return null;
+}
+
+/**
+ * Tailscale tailnet HTTPS or explicit loopback — never arbitrary public hosts.
+ * Used for CELEVENTIC_APP_ENV=preview|integration|staging canonical links.
+ * A `.ts.net` suffix alone does not authorize a request Host.
+ */
+export function isApprovedPreviewOrigin(value: string): boolean {
+  try {
+    const parsed = parseOrigin(value);
+    if (!parsed) return false;
+    if (parsed.username || parsed.password) return false;
+    if (parsed.pathname && parsed.pathname !== "/") return false;
+    const host = parsed.hostname.toLowerCase();
+    return host.endsWith(".ts.net") && host !== "ts.net" && parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function previewOriginMatchesConfigured(candidate: string, configured = configuredPreviewOrigin()): boolean {
+  if (!configured) return false;
+  const left = parseOrigin(candidate);
+  const right = parseOrigin(configured);
+  if (!left || !right) return false;
+  return left.origin === right.origin;
+}
+
+function originFromRequestHost(host: string, protocol?: string | null): string | null {
+  const trimmed = host.split(",")[0]?.trim();
+  if (!trimmed) return null;
+  const proto = (protocol?.split(",")[0]?.trim() || "https").replace(/:$/, "");
+  if (proto !== "http" && proto !== "https") return null;
+  const origin = `${proto}://${trimmed}`;
+  return previewOriginMatchesConfigured(origin) ? normalizeUrl(origin) : null;
+}
+
 /**
  * Production is NODE_ENV=production, or an explicit production payment/app class
  * when the caller did not pin a non-production runtime.
  */
 export function isProductionPublicClass(nodeEnv?: string, extras?: Omit<ClassOptions, "nodeEnv">): boolean {
+  if (isIntegrationPreviewClass(nodeEnv, extras)) return false;
+  if (configuredPreviewOrigin()) return false;
   const runtime = nodeEnv ?? process.env.NODE_ENV ?? "development";
   if (runtime === "production") return true;
   if (nodeEnv && nodeEnv !== "production") {
     return extras?.paymentEnv === "production" || extras?.appEnv === "production";
   }
   const payment = (extras?.paymentEnv ?? process.env.CELEVENTIC_PAYMENT_ENV ?? "").trim().toLowerCase();
-  const app = (extras?.appEnv ?? process.env.CELEVENTIC_APP_ENV ?? "").trim().toLowerCase();
+  const app = normalizedAppEnv(extras);
   return payment === "production" || app === "production";
 }
 
@@ -208,10 +284,18 @@ export function resolveAppUrl(options: ResolveOptions = {}): string {
   }
 
   const host = headerFirst(options.host);
+  const protocol = headerFirst(options.protocol);
+  const envUrl = (options.envUrl ?? configuredPreviewOrigin() ?? process.env.NEXT_PUBLIC_APP_URL)?.trim() ?? "";
+
+  if (envUrl && isApprovedPreviewOrigin(envUrl)) {
+    const fromRequest = host ? originFromRequestHost(host, protocol) : null;
+    if (fromRequest && previewOriginMatchesConfigured(fromRequest, envUrl)) return fromRequest;
+    return normalizeUrl(envUrl);
+  }
+
   const fromHost = host ? devOriginFromHost(host) : null;
   if (fromHost) return fromHost;
 
-  const envUrl = (options.envUrl ?? process.env.NEXT_PUBLIC_APP_URL)?.trim() ?? "";
   if (envUrl && isDevLoopbackOrigin(envUrl)) return normalizeUrl(envUrl);
   if (envUrl && isCanonicalPublicOrigin(envUrl)) return CANONICAL_PUBLIC_ORIGIN;
   return "http://localhost:3000";
@@ -242,9 +326,12 @@ export async function getServerAppUrl(): Promise<string> {
  */
 export function customerShareOrigin(browserOrigin?: string | null): string {
   if (isProductionPublicClass()) return CANONICAL_PUBLIC_ORIGIN;
+  const configured = getAppUrlFromEnv();
+  if (isApprovedPreviewOrigin(configured)) return normalizeUrl(configured);
   const candidate = browserOrigin?.trim() ?? "";
   if (candidate && isDevLoopbackOrigin(candidate)) return normalizeUrl(candidate);
-  return getAppUrlFromEnv();
+  if (candidate && previewOriginMatchesConfigured(candidate, configured)) return normalizeUrl(configured);
+  return configured;
 }
 
 /** Client resolver. Same pin as customer share links. */
@@ -257,7 +344,12 @@ export function getClientAppUrl(): string {
  * Origin encoded into CeleYou QR, NFC, share links, and vCards.
  * Recipients scan these in the real world, so the origin is always canonical.
  */
-export function celeYouProductionOrigin(_candidate?: string | null): string {
+export function celeYouProductionOrigin(candidate?: string | null): string {
+  if (isProductionPublicClass()) return CANONICAL_PUBLIC_ORIGIN;
+  const configured = getAppUrlFromEnv();
+  if (isApprovedPreviewOrigin(configured)) return normalizeUrl(configured);
+  const c = candidate?.trim() ?? "";
+  if (c && previewOriginMatchesConfigured(c, configured)) return normalizeUrl(configured);
   return CANONICAL_PUBLIC_ORIGIN;
 }
 
@@ -295,7 +387,13 @@ export function refusalForOutboundCustomerUrl(url: string, nodeEnv?: string): st
     }
     return null;
   }
-  if (parsed.origin === CANONICAL_PUBLIC_ORIGIN || isDevLoopbackOrigin(parsed.origin)) return null;
+  if (
+    parsed.origin === CANONICAL_PUBLIC_ORIGIN ||
+    isDevLoopbackOrigin(parsed.origin) ||
+    previewOriginMatchesConfigured(parsed.origin)
+  ) {
+    return null;
+  }
   return "Refusing to open checkout because the return URL is not an approved Celeventic origin.";
 }
 
