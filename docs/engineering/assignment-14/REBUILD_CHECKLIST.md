@@ -1,6 +1,6 @@
 # Assignment 14 — preview rebuild checklist (`:3000` only)
 
-**Origin tip (pushed):** `0e97403a` (HTTPS evidence/docs; includes A14 source `57c72feb`) on `integration/post-hetzner-migration`  
+**Origin tip (pushed):** `b9c9087d` (register checkpoint; includes HTTPS evidence `0e97403a` and A14 source `57c72feb`) on `integration/post-hetzner-migration`  
 **Serving today:** older BUILD (`374a01a7` / `qAwRHu0suSgRofd1KSHXb`), restarted 2026-12-21T10:11Z with HTTPS origin env. Rebuild still required for source fixes.  
 **Production `:3001`:** do not stop, redeploy, or migrate.  
 **Current preview process already has** `NEXTAUTH_URL` / `NEXT_PUBLIC_APP_URL` / `CELEVENTIC_PREVIEW_ORIGIN` = `https://celeventic-dev-01.tailb4e137.ts.net:8443`. Keep those values on the rebuilt start.
@@ -13,6 +13,20 @@ cd /home/celeadmin/apps/celeventic-integration && git fetch && git rev-parse HEA
 ```
 
 Agent sessions may push via an existing `ssh-agent` socket; passphrase keys need `ssh-add` in an interactive shell.
+
+### 0b. If gate REFUSE on swap (RAM available is often fine)
+
+The Hetzner gate blocks on **swap used** > 2048 MiB, not on available RAM. With ~10 GiB free, founder can reclaim swap on the host (does not stop production `:3001`):
+
+```bash
+sync
+sudo swapoff /swapfile && sudo swapon /swapfile
+bash scripts/check-memory-pressure.sh
+```
+
+Optional: stop an unused dev `next-server` on `127.0.0.1:3010` (`celeventic-13a` worktree) after confirming with `ss -tlnp | grep 3010` — may not alone clear the gate.
+
+Last resort (logged): `CELEVENTIC_FOUNDER_AUTHORIZE_SKIP_MEMORY_CHECK=1` + `CELEVENTIC_SKIP_MEMORY_CHECK_REASON=...` + `CELEVENTIC_SKIP_MEMORY_CHECK=1` on `celeventic-controlled-integration-build.sh` only with explicit founder authorization.
 
 ## 1. Build artifact (isolated dist)
 
