@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { messageService } from "@/services/messages/message.service";
+import { parsePaginationFromUrl } from "@/lib/pagination";
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const items = await messageService.listGroupsForUser(session.user.id);
-  return NextResponse.json({ success: true, data: { items } });
+  const { page, limit } = parsePaginationFromUrl(req.url, { limit: 50, maxLimit: 50 });
+  const data = await messageService.listGroupsForUser(session.user.id, page, limit);
+  return NextResponse.json({ success: true, data });
 }
 
 const createSchema = z.object({

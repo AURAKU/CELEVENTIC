@@ -959,7 +959,7 @@ export const CELEVENTIC_HELP_COVERAGE: CoverageRow[] = [
     priority: "P1",
     lastVerified: "2026-12-11",
     owner: COVERAGE_OWNER_DEFAULT,
-    notes: "Calling stays unavailable.",
+    notes: "Voice notes are current. Real-time calling is deferred and hidden from customers.",
   },
   {
     feature: "CeleRewards",

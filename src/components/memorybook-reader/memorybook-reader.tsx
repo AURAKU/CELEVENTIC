@@ -5,6 +5,7 @@ import { AudioProvider, useAudioOptional } from "@/components/memorybook-reader/
 import { FittedBook, PageThumb, type ImageLoading } from "@/components/memorybook-reader/page-surface";
 import { useMemorybookCopy } from "@/components/memorybook-reader/use-memorybook-copy";
 import { customerShareOrigin } from "@/lib/app-url";
+import { downloadMemoryBookPdf, saveBlobAsFile } from "@/lib/memorybook-export-client";
 import { memoryBookPublicUrl } from "@/lib/memorybook-qr";
 import {
   buildSpreads,
@@ -23,15 +24,23 @@ export function MemorybookReader({
   publicId,
   previewUrls,
   playback = true,
+  accessPassword,
 }: {
   doc: MemoryBookDocument;
   publicId: string;
   previewUrls?: Record<string, string>;
   playback?: boolean;
+  accessPassword?: string;
 }) {
   return (
     <AudioProvider doc={doc} previewUrls={playback ? previewUrls : undefined}>
-      <ReaderStage doc={doc} publicId={publicId} previewUrls={playback ? previewUrls : undefined} playback={playback} />
+      <ReaderStage
+        doc={doc}
+        publicId={publicId}
+        previewUrls={playback ? previewUrls : undefined}
+        playback={playback}
+        accessPassword={accessPassword}
+      />
     </AudioProvider>
   );
 }
@@ -41,15 +50,19 @@ function ReaderStage({
   publicId,
   previewUrls,
   playback,
+  accessPassword,
 }: {
   doc: MemoryBookDocument;
   publicId: string;
   previewUrls?: Record<string, string>;
   playback: boolean;
+  accessPassword?: string;
 }) {
   const copy = useMemorybookCopy();
   const audio = useAudioOptional();
   const rootRef = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfNote, setPdfNote] = useState("");
   const pages = useMemo(() => sortedPages(doc), [doc]);
   const numbers = useMemo(() => pageNumberMap(doc), [doc]);
   const toc = useMemo(() => tableOfContents(doc), [doc]);
@@ -239,9 +252,12 @@ function ReaderStage({
         {announcement}
       </div>
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <p className="max-w-[40%] truncate text-sm" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
-          {doc.title}
-        </p>
+        <div className="min-w-0 max-w-[46%]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E8C27A]/80">Celeventic</p>
+          <p className="truncate text-sm" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
+            {doc.title}
+          </p>
+        </div>
         <p className="text-xs tracking-[0.14em] uppercase" aria-hidden>
           {indicator}
         </p>
@@ -269,6 +285,37 @@ function ReaderStage({
             >
               {shareNote || copy("reader.share")}
             </ChromeButton>
+          ) : null}
+          {playback ? (
+            <ChromeButton
+              label={pdfBusy ? copy("reader.downloadingPdf") : copy("reader.downloadPdf")}
+              disabled={pdfBusy}
+              onClick={() => {
+                if (pdfBusy) return;
+                setPdfBusy(true);
+                setPdfNote("");
+                void downloadMemoryBookPdf({
+                  publicId,
+                  profile: "DIGITAL",
+                  access: accessPassword?.trim() ? { password: accessPassword.trim() } : undefined,
+                }).then((result) => {
+                  setPdfBusy(false);
+                  if (!result.ok) {
+                    setPdfNote(result.message || copy("reader.downloadPdfError"));
+                    return;
+                  }
+                  saveBlobAsFile(result.blob, result.filename);
+                  setPdfNote("");
+                });
+              }}
+            >
+              {pdfBusy ? copy("reader.downloadingPdf") : copy("reader.downloadPdf")}
+            </ChromeButton>
+          ) : null}
+          {pdfNote ? (
+            <p role="status" className="basis-full text-xs text-[#E8C27A]">
+              {pdfNote}
+            </p>
           ) : null}
           <ChromeButton label={thumbs ? copy("reader.hideThumbnails") : copy("reader.thumbnails")} pressed={thumbs} onClick={() => setThumbs((open) => !open)}>
             {copy("reader.thumbnails")}
@@ -443,7 +490,7 @@ function ChromeButton({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className="min-h-10 border border-white/20 px-3 text-sm disabled:opacity-40"
+      className="min-h-11 border border-white/20 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C27A]/50 disabled:opacity-40"
     >
       {children}
     </button>

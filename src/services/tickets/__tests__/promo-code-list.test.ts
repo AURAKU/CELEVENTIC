@@ -32,11 +32,11 @@ describe("promo code list", () => {
       source.indexOf("export async function listTicketPromoPage"),
       source.indexOf("export async function createTicketPromo")
     );
+    const ensureAt = list.indexOf("ensureTicketPromosImported");
     const countAt = list.indexOf("prisma.ticketPromo.count");
-    const importAt = list.indexOf("importLegacyTicketPromos");
     const windowAt = list.indexOf("listWindow(page, PROMO_LIST_LIMIT, total)");
     const queryAt = list.indexOf("prisma.ticketPromo.findMany");
-    assert.ok(countAt >= 0 && importAt > countAt && windowAt > importAt && queryAt > windowAt);
+    assert.ok(ensureAt >= 0 && countAt > ensureAt && windowAt > countAt && queryAt > windowAt);
     assert.match(list, /skip: window\.skip/);
     assert.match(list, /take: window\.limit/);
     assert.match(list, /paginatedResult\(rows\.map\(toRecord\), total, window\.page, window\.limit\)/);
@@ -46,12 +46,26 @@ describe("promo code list", () => {
     assert.equal(query.includes("qrToken"), false);
     assert.equal(query.includes("retrievalKey"), false);
 
+    const ensureFn = source.slice(
+      source.indexOf("export async function ensureTicketPromosImported"),
+      source.indexOf("export async function listTicketPromos")
+    );
+    assert.match(ensureFn, /prisma\.ticketPromo\.count/);
+    assert.match(ensureFn, /importLegacyTicketPromos/);
+
+    const fullList = source.slice(
+      source.indexOf("export async function listTicketPromos"),
+      source.indexOf("export async function listTicketPromoPage")
+    );
+    assert.match(fullList, /take:\s*500/);
+
     const service = readFileSync(new URL("../ticket.service.ts", import.meta.url), "utf8");
     const purchase = service.slice(
       service.indexOf("private async purchaseTicketOnce"),
       service.indexOf("async confirmPurchase")
     );
-    assert.match(purchase, /await listTicketPromos\(ticketMeta\.eventId\)/);
+    assert.match(purchase, /await ensureTicketPromosImported\(ticketMeta\.eventId\)/);
+    assert.equal(purchase.includes("listTicketPromos("), false);
     assert.equal(purchase.includes("listTicketPromoPage"), false);
     assert.equal(purchase.includes("listWindow"), false);
   });

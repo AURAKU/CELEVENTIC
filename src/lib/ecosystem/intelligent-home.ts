@@ -91,7 +91,7 @@ export const INTELLIGENT_HOME_QUICK_ACTIONS: readonly HomeQuickActionItem[] = [
   {
     id: "tickets",
     label: "Tickets & Passes",
-    description: "Your CelePass admissions & ticket sales",
+    description: "Ticket templates, campaigns & CelePass admissions",
     href: "/dashboard/tickets",
     category: "core",
     defaultPinned: false,

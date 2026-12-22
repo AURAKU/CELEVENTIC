@@ -1,10 +1,16 @@
 import type { TemplateBlock, TemplateSchema } from "@/types/template-engine";
 import { TICKET_COLLECTIONS } from "./collections";
 import { COLLECTION_MODULES } from "./registry";
+import {
+  listDiscoverableCategories,
+  templateCategoryTags,
+  templateMatchesCategory,
+} from "./category-tags";
 import { ELITE_VISUAL_REVIEW, PHASE1_OPEN_LIMITS } from "./types";
 import type { PremiumBlueprint, PremiumTemplate, TemplatePublication, TicketCollection, TicketFormatId } from "./types";
 
 export { ELITE_VISUAL_REVIEW, PHASE1_OPEN_LIMITS, TICKET_COLLECTIONS };
+export { listDiscoverableCategories, templateCategoryTags, templateMatchesCategory };
 export type { PremiumTemplate, TemplatePublication, TicketCollection, TicketFormatId };
 
 const TEMPLATES: PremiumTemplate[] = COLLECTION_MODULES.flatMap((module) => module.templates);
@@ -50,12 +56,13 @@ export function queryPremiumTemplates(input: TemplateQuery = {}) {
   const filtered = TEMPLATES.filter((template) => {
     if (publication !== "all" && template.publication !== publication) return false;
     if (input.collectionId && template.collectionId !== input.collectionId) return false;
-    if (input.category && template.category !== input.category) return false;
+    if (input.category && !templateMatchesCategory(template, input.category)) return false;
     if (input.format && !template.formats.includes(input.format)) return false;
     if (input.ids && !input.ids.includes(template.id)) return false;
     if (!needle) return true;
     const collection = TICKET_COLLECTIONS.find((item) => item.id === template.collectionId);
-    const haystack = [template.id, template.title, template.description, template.category, template.style, collection?.title ?? ""].join(" ").toLowerCase();
+    const tagHay = templateCategoryTags(template).join(" ");
+    const haystack = [template.id, template.title, template.description, template.category, tagHay, template.style, collection?.title ?? ""].join(" ").toLowerCase();
     return haystack.includes(needle);
   });
   const limit = Math.min(12, Math.max(1, Math.floor(input.limit ?? 4)));

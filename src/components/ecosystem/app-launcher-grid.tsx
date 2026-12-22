@@ -23,15 +23,22 @@ const AVAILABILITY_KEYS: Record<string, string> = {
   "Early access": "ecosystem.availability_early",
   Sandbox: "ecosystem.availability_sandbox",
   "Sandbox / restricted": "ecosystem.availability_sandbox",
+  "Practice mode": "ecosystem.availability_practice_mode",
   "Coming soon": "ecosystem.availability_soon",
   "Hardware required": "ecosystem.availability_hardware",
   Restricted: "ecosystem.availability_restricted",
+  "Not available yet": "ecosystem.availability_not_available",
   Preview: "ecosystem.availability_preview",
   "Preview gated": "ecosystem.availability_preview_gated",
+  "Preview not enabled": "ecosystem.availability_preview_gated",
   "Not enabled yet": "ecosystem.availability_not_enabled",
   "Gated — open for status": "ecosystem.availability_gated_status",
   "No funded balance": "ecosystem.availability_no_balance",
   "Sandbox QR": "ecosystem.availability_sandbox_qr",
+  "Practice payments": "ecosystem.availability_practice_payments",
+  "Practice wallet": "ecosystem.availability_practice_wallet",
+  "Recovery preview": "ecosystem.availability_preview",
+  "No live tracking": "ecosystem.availability_restricted",
 };
 
 function translated(t: (key: string) => string, key: string, fallback: string) {
@@ -40,7 +47,13 @@ function translated(t: (key: string) => string, key: string, fallback: string) {
 }
 
 function kindFor(item: AppLauncherItem): AvailabilityKind {
-  if (item.availabilityLabel === "Preview" || item.availabilityLabel === "Preview gated") return "preview";
+  if (
+    item.availabilityLabel === "Preview" ||
+    item.availabilityLabel === "Preview gated" ||
+    item.availabilityLabel === "Preview not enabled"
+  ) {
+    return "preview";
+  }
   if (item.availability === "foundation" && item.availabilityLabel === "Available") return "available";
   return item.availability;
 }
@@ -73,7 +86,7 @@ export function AppLauncherGrid({
         const heading = label && label !== group.labelKey ? label : french ? group.fr : group.en;
         return (
           <div key={group.id} className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">
               {heading}
             </h3>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">

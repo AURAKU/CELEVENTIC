@@ -10,11 +10,14 @@ import {
 } from "@/lib/celeventic-guide/sanitize";
 import { isGuidePubliclyVisible, roleFromUserRole } from "@/lib/celeventic-guide/visibility";
 import { guideSearchTokens, searchGuides } from "@/lib/celeventic-guide/search";
+import { localizedGuestSearchSlugs } from "@/lib/celeventic-guide/guest-guide-search";
+import type { AppLocale } from "@/lib/i18n/constants";
 import { resolveRelatedGuides } from "@/lib/celeventic-guide/related";
 import type { GuideCatalogEntry, GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 import { isGuideMarkedNew } from "@/lib/celeventic-guide/guide-new";
 import { retainGuideVersion } from "@/services/celeventic-guide/versioning.service";
 import { resolveGuidePlayback } from "@/lib/celeventic-guide/media";
+import { localizeGuestGuideCardForLocale } from "@/lib/celeventic-guide/guest-article-i18n";
 
 export type HelpGuideWithSteps = HelpGuide & { steps: GuideStep[] };
 
@@ -111,21 +114,31 @@ function toPublicGuideCard(row: {
 }
 
 function listCatalogPublicGuides(opts?: {
-  role?: GuideRole | null;
+  role?: GuideRole | string | null;
   category?: string | null;
   q?: string | null;
   viewerRole?: string | null;
+  locale?: AppLocale | null;
 }): PublicGuideCard[] {
   let rows = CELEVENTIC_GUIDE_CATALOG.filter(isCatalogPublic);
   if (opts?.role) rows = rows.filter((g) => g.role === opts.role);
   if (opts?.category) rows = rows.filter((g) => g.category === opts.category);
 
-  const preferred = opts?.role ?? roleFromUserRole(opts?.viewerRole ?? null);
+  const preferred: GuideRole | null =
+    parsePublicGuideRole(opts?.role == null ? null : String(opts.role)) ??
+    roleFromUserRole(opts?.viewerRole ?? null);
 
   if (opts?.q?.trim()) {
-    const hits = searchGuides(opts.q, { role: preferred, catalog: rows });
+    const hits = searchGuides(opts.q, {
+      role: preferred,
+      catalog: rows,
+      locale: opts.locale,
+    });
     const bySlug = new Map(rows.map((r) => [r.slug, r]));
-    return hits.map((h) => bySlug.get(h.slug)).filter(Boolean).map((g) => publicCardFromCatalog(g!));
+    return hits
+      .map((h) => bySlug.get(h.slug))
+      .filter(Boolean)
+      .map((g) => withGuideLocale(publicCardFromCatalog(g!), opts?.locale));
   }
 
   if (preferred && preferred !== "ADMIN") {
@@ -143,7 +156,7 @@ function listCatalogPublicGuides(opts?: {
     });
   }
 
-  return rows.map(publicCardFromCatalog);
+  return rows.map((g) => withGuideLocale(publicCardFromCatalog(g), opts?.locale));
 }
 
 function catalogToGuideWithSteps(entry: GuideCatalogEntry): HelpGuideWithSteps {
@@ -338,7 +351,7 @@ function publicGuideWhere(opts?: {
   };
 }
 
-function publicGuideSearchWhere(query: string): Prisma.HelpGuideWhereInput {
+function publicGuideSearchWhere(query: string, locale?: AppLocale | null): Prisma.HelpGuideWhereInput {
   const tokens = guideSearchTokens(query);
   if (!tokens.length) return { slug: { in: [] } };
   const or: Prisma.HelpGuideWhereInput[] = [];
@@ -351,6 +364,8 @@ function publicGuideSearchWhere(query: string): Prisma.HelpGuideWhereInput {
       { synonyms: { contains: token } }
     );
   }
+  const localizedSlugs = localizedGuestSearchSlugs(query, locale, tokens);
+  if (localizedSlugs.length > 0) or.push({ slug: { in: localizedSlugs } });
   const roles = ADMIN_GUIDE_ROLES.filter((role) =>
     tokens.some((token) => role.toLowerCase().includes(token))
   );
@@ -363,10 +378,20 @@ function publicGuideSearchWhere(query: string): Prisma.HelpGuideWhereInput {
   return { OR: or };
 }
 
-function pagePublicGuideCards(cards: PublicGuideCard[], page: number) {
-  const total = cards.length;
+function withGuideLocale(card: PublicGuideCard, locale?: AppLocale | null): PublicGuideCard {
+  return localizeGuestGuideCardForLocale(card, locale);
+}
+
+function pagePublicGuideCards(cards: PublicGuideCard[], page: number, locale?: AppLocale | null) {
+  const localized = cards.map((card) => withGuideLocale(card, locale));
+  const total = localized.length;
   const window = listWindow(page, PUBLIC_GRID_LIMIT, total);
-  return paginatedResult(cards.slice(window.skip, window.skip + window.limit), total, window.page, window.limit);
+  return paginatedResult(
+    localized.slice(window.skip, window.skip + window.limit),
+    total,
+    window.page,
+    window.limit
+  );
 }
 
 const publicGuideCardSelect = {
@@ -394,6 +419,7 @@ type PublicGuideListOpts = {
   category?: string | null;
   q?: string | null;
   viewerRole?: string | null;
+  locale?: AppLocale | null;
 };
 
 /** Catalog cards whose slug has no database row. Any stored status, including draft, suppresses the catalog copy. */
@@ -467,11 +493,13 @@ async function loadPublicGuidePage(opts: PublicGuideListOpts | undefined, where:
     }
   }
 
-  let items = rows.map(toPublicGuideCard);
+  let items = rows.map((row) => withGuideLocale(toPublicGuideCard(row), opts?.locale));
   if (items.length < window.limit && extras.length > 0) {
     const extraSkip = Math.max(0, window.skip - dbTotal);
     const need = window.limit - items.length;
-    items = items.concat(extras.slice(extraSkip, extraSkip + need));
+    items = items.concat(
+      extras.slice(extraSkip, extraSkip + need).map((card) => withGuideLocale(card, opts?.locale))
+    );
   }
   return paginatedResult(items, total, window.page, window.limit);
 }
@@ -502,6 +530,7 @@ export async function listPublicGuides(opts?: {
   category?: string | null;
   q?: string | null;
   viewerRole?: string | null;
+  locale?: AppLocale | null;
   page?: number;
 }) {
   const page = opts?.page ?? 1;
@@ -510,13 +539,14 @@ export async function listPublicGuides(opts?: {
     category: parsePublicGuideCategory(opts?.category),
     q: opts?.q ?? null,
     viewerRole: opts?.viewerRole ?? null,
+    locale: opts?.locale ?? null,
   };
   try {
     if (safe.q?.trim()) return searchPublicGuidePage({ ...safe, page });
     return loadPublicGuidePage(safe, publicGuideWhere(safe), page);
   } catch (error) {
     console.warn("[celeventic-guide] listPublicGuides falling back to catalog", error);
-    return pagePublicGuideCards(listCatalogPublicGuides(safe), page);
+    return pagePublicGuideCards(listCatalogPublicGuides(safe), page, safe.locale);
   }
 }
 
@@ -548,7 +578,7 @@ export async function getPublicGuideBySlug(slug: string, opts?: { viewerIsAdmin?
 async function searchPublicGuidePage(opts: PublicGuideListOpts & { page?: number }) {
   const page = opts.page ?? 1;
   const where: Prisma.HelpGuideWhereInput = {
-    AND: [publicGuideWhere(opts), publicGuideSearchWhere(opts.q ?? "")],
+    AND: [publicGuideWhere(opts), publicGuideSearchWhere(opts.q ?? "", opts.locale)],
   };
   return loadPublicGuidePage(opts, where, page);
 }

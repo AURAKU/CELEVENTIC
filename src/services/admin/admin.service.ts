@@ -447,6 +447,7 @@ export class AdminService {
       isPublic: boolean;
       isFeatured: boolean;
       hostName: string;
+      publicBillboardOverride: "FORCE_PUBLIC" | "FORCE_PRIVATE" | null;
     }>
   ) {
     return prisma.event.update({ where: { id }, data });

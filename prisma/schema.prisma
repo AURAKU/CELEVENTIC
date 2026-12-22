@@ -221,6 +221,9 @@ model User {
   celePayIntentsOwned        CelePayPaymentIntent[] @relation("CelePayIntentOwner")
   celePayIntentsReceived     CelePayPaymentIntent[] @relation("CelePayIntentRecipient")
   celeFindDevices            CeleFindDevice[]
+  webAuthnCredentials        WebAuthnCredential[]
+  securityAuditEvents        SecurityAuditEvent[]
+  trustedDevices             TrustedDevice[]
 
   @@index([role])
   @@index([status])
@@ -294,6 +297,12 @@ enum EventStatus {
   CANCELLED
 }
 
+/// Super-admin decision for the public billboard. Null follows the organizer's isPublic choice.
+enum PublicBillboardOverride {
+  FORCE_PUBLIC
+  FORCE_PRIVATE
+}
+
 enum PricingType {
   FREE
   PAID
@@ -334,7 +343,10 @@ model Event {
   country              String?     @default("GH")
   latitude             Decimal?
   longitude            Decimal?
+  /// Organizer opted in to the public billboard. publicBillboardOverride wins when set.
   isPublic             Boolean     @default(false)
+  /// Null follows the organizer. FORCE_PUBLIC lists the event. FORCE_PRIVATE hides it.
+  publicBillboardOverride PublicBillboardOverride?
   isFeatured           Boolean     @default(false)
   status               EventStatus @default(DRAFT)
   organizerId          String
@@ -420,6 +432,7 @@ model Event {
   @@index([status])
   @@index([eventType])
   @@index([isPublic, isFeatured])
+  @@index([publicBillboardOverride])
   @@index([city, country])
   @@index([defaultMusicTrackId])
   @@map("events")
@@ -2531,6 +2544,8 @@ model UserMessage {
   attachmentId     String?
   /// Reply target within the same thread (CM-1).
   replyToMessageId String?
+  /// Source message id when this row was forwarded. Body stays user-generated content.
+  forwardedFromMessageId String?
   isRead           Boolean   @default(false)
   deliveredAt      DateTime?
   editedAt         DateTime?
@@ -2543,9 +2558,12 @@ model UserMessage {
   reactions CeleMeMessageReaction[]
 
   @@index([recipientId, isRead])
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
   @@index([threadId, createdAt])
   @@index([attachmentId])
   @@index([replyToMessageId])
+  @@index([forwardedFromMessageId])
   @@map("user_messages")
 }
 
@@ -2905,7 +2923,7 @@ model CelePayPaymentIntent {
   currency        String   @default("GHS")
   /// personal_receive, merchant_static, fixed_amount, invoice, payment_request, dynamic_pay, group_contribution, or event_payment.
   namespace       String
-  /// DRAFT or CANCELLED.
+  /// DRAFT, CANCELLED, or SETTLED. SETTLED still requires a CeleWallet journal.
   status          String   @default("DRAFT")
   expiresAt       DateTime
   createdAt       DateTime @default(now())
@@ -8873,6 +8891,112 @@ model CeleMeSafetyReport {
   @@map("celeme_safety_reports")
 }
 
+/// CeleMe call session. Signaling rows are not proof that media connected.
+model CeleMeCallSession {
+  id             String    @id @default(cuid())
+  threadId       String
+  callerUserId   String
+  calleeUserId   String
+  media          String
+  status         String    @default("RINGING")
+  mediaConnected Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  acceptedAt     DateTime?
+  endedAt        DateTime?
+  endReason      String?
+
+  @@index([callerUserId, createdAt])
+  @@index([calleeUserId, createdAt])
+  @@index([threadId, createdAt])
+  @@map("celeme_call_sessions")
+}
+
+model CelePalmDevice {
+  id              String    @id @default(cuid())
+  ownerUserId     String
+  label           String
+  hardwareClass   String
+  publicKeyRef    String
+  status          String    @default("REGISTERED")
+  lastSeenAt      DateTime?
+  createdAt       DateTime  @default(now())
+  revokedAt       DateTime?
+
+  @@index([ownerUserId, status])
+  @@map("celepalm_devices")
+}
+
+model CelePalmEnrollment {
+  id                 String    @id @default(cuid())
+  userId             String
+  deviceId           String
+  status             String    @default("STARTED")
+  credentialRef      String?
+  livenessStatus     String    @default("NOT_CHECKED")
+  palmSide           String?
+  purpose            String?
+  qualityStatus      String    @default("NOT_ASSESSED")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  revokedAt          DateTime?
+
+  @@index([userId, status])
+  @@map("celepalm_enrollments")
+}
+
+model CelePalmChannelPreference {
+  userId                 String    @id
+  publicDiscoveryOptIn   Boolean   @default(false)
+  paymentRecipientOptIn  Boolean   @default(false)
+  leftPalmStatus         String    @default("NOT_ENROLLED")
+  rightPalmStatus        String    @default("NOT_ENROLLED")
+  suspendedAt            DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@map("celepalm_channel_preferences")
+}
+
+model CelePalmCredentialRef {
+  id            String    @id @default(cuid())
+  userId        String
+  enrollmentId  String
+  providerId    String
+  reference     String
+  status        String    @default("ACTIVE")
+  createdAt     DateTime  @default(now())
+  revokedAt     DateTime?
+
+  @@index([userId, status])
+  @@map("celepalm_credential_refs")
+}
+
+model CelePalmAuthChallenge {
+  id               String    @id @default(cuid())
+  userId           String
+  nonce            String    @unique
+  purpose          String
+  transactionRef   String?
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+  @@map("celepalm_auth_challenges")
+}
+
+model CelePalmSecurityEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  deviceId    String?
+  kind        String
+  detail      String
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("celepalm_security_events")
+}
+
 // ─── FuneralOS MemoryBook ───────────────────────────────────────
 // A multi-page memorial publication. Scalar eventId / createdById /
 // userId point at existing Event and User rows. Those models are not
@@ -9094,5 +9218,96 @@ model MemoryBookExportJob {
   @@index([revisionId])
   @@index([downloadTokenHash])
   @@map("memory_book_export_jobs")
+}
+
+// ─── Unified authorization (Assignment 09) ──────────────────────
+
+model WebAuthnCredential {
+  id           String    @id
+  userId       String
+  publicKey    Bytes
+  counter      Int       @default(0)
+  deviceType   String
+  backedUp     Boolean   @default(false)
+  transports   Json?
+  nickname     String    @default("Passkey")
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  revokedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("webauthn_credentials")
+}
+
+model WebAuthnChallenge {
+  id          String    @id @default(cuid())
+  userId      String?
+  challenge   String    @unique
+  purpose     String
+  rpId        String
+  origin      String
+  bindingHash String?
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("webauthn_challenges")
+}
+
+model PasskeyLoginTicket {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@map("passkey_login_tickets")
+}
+
+model SecurityAuditEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  kind      String
+  detail    String
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([kind, createdAt])
+  @@map("security_audit_events")
+}
+
+model TrustedDevice {
+  id           String    @id @default(cuid())
+  userId       String
+  label        String
+  fingerprint  String
+  lastSeenAt   DateTime  @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, revokedAt])
+  @@map("trusted_devices")
+}
+
+model AuthorizationPolicyRecord {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  valueJson String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@map("authorization_policies")
 }
 

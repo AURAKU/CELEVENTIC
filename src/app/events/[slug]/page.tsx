@@ -220,20 +220,21 @@ export default function PublicEventPage() {
     <>
       <Header />
       <main className="min-h-app-viewport bg-[#FAF8F4]">
-        <section className="bg-[#0F172A] text-white py-16 px-4">
-          <div className="max-w-3xl mx-auto text-center">
-            <Badge className="mb-4 bg-[#0B8A83]/20 text-[#0B8A83] border-[#0B8A83]/30">
+        <section className="bg-gradient-hero px-4 py-16 text-white">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]/90">Celeventic</p>
+            <Badge className="mb-4 mt-4 border-[#0B8A83]/40 bg-[#0B8A83]/25 text-white">
               {event.eventType.replace(/_/g, " ")}
             </Badge>
-            <h1 className="text-3xl md:text-4xl font-bold">{event.title}</h1>
-            <p className="text-slate-400 mt-2">Hosted by {event.hostName}</p>
-            <div className="flex flex-wrap justify-center gap-4 mt-6 text-sm text-slate-300">
+            <h1 className="font-display text-3xl font-bold tracking-tight md:text-5xl">{event.title}</h1>
+            <p className="mt-2 text-white/75">Hosted by {event.hostName}</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-4 text-sm text-white/80">
               <span className="flex items-center gap-1"><Calendar className="h-4 w-4" />{formatDate(event.startDate)}</span>
               {event.venueName && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{event.venueName}{event.city ? `, ${event.city}` : ""}</span>}
               {event.contactPhone && <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{event.contactPhone}</span>}
             </div>
             {event.mapsLink && (
-              <a href={event.mapsLink} target="_blank" rel="noopener noreferrer" className="text-[#0B8A83] text-sm mt-3 inline-block">
+              <a href={event.mapsLink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-[#E8C27A] underline-offset-2 hover:underline">
                 View on Maps →
               </a>
             )}

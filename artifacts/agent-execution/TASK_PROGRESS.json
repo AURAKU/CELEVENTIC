@@ -1,12 +1,12 @@
 {
   "manifest": "agent-execution",
-  "updatedAt": "2026-12-13T19:50:00Z",
+  "updatedAt": "2026-12-14T11:43:30Z",
   "workspace": "/home/celeadmin/apps/celeventic-integration",
   "repository": {
     "branch": "integration/post-hetzner-migration",
-    "head": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
-    "headSubject": "Show only app names on the homepage launcher tiles.",
-    "headCommitTime": "2026-12-13T19:45:54Z",
+    "head": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+    "headSubject": "Fix CI workflow YAML so integrity jobs can start.",
+    "headCommitTime": "2026-12-14T05:53:00Z",
     "parent": "a21236e5b95a3826054f6700103c6138e328c074",
     "locallyRecordedRemote": "origin/integration/post-hetzner-migration",
     "recordedRemoteCommit": "001bc4ddb6ffced283f0f413a4fe7354e7d12bff",
@@ -121,8 +121,11 @@
       "M tsconfig.json"
     ],
     "githubSync": {
-      "commit": "001bc4ddb6ffced283f0f413a4fe7354e7d12bff",
-      "status": "CLOSED"
+      "commit": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+      "status": "VERIFIED",
+      "ciRun": "49271335213",
+      "ciConclusion": "success",
+      "note": "CI repair closed. Integration tip synchronized 0/0 with origin."
     }
   },
   "policy": {
@@ -140,47 +143,52 @@
   "backlogNote": "Audit packs 20261213T130900Z and 20261213T155354Z are CLOSED. Do not regenerate. DB-001 and DB-002 are CLOSED for a later isolated rehearsal. Do not repeat.",
   "dbRehearsalApproval": {
     "packet": "artifacts/agent-execution/DB_REHEARSAL_APPROVAL.md",
-    "status": "AWAITING_APPROVAL",
-    "applied": false,
-    "liveDatabaseOpened": false
+    "status": "ISOLATED_COPY_EXECUTED",
+    "appliedToLive": false,
+    "liveDatabaseOpenedForWrite": false,
+    "rehearsalDir": "/tmp/celeventic-db-rehearsal-20261214T112659Z",
+    "evidence": "artifacts/agent-execution/db-rehearsal-20261214T112659Z",
+    "result": "17 migrations applied on disposable copy; critical row counts unchanged; MemoryBook still absent"
   },
   "latestReport": {
-    "at": "2026-12-13T19:50:00Z",
-    "newWorkSincePreviousReport": "Launcher tiles show names only (623027d4); detailKey honesty stays in aria-label. CEL-QR-003 and CEL-SEC-003 test commits on branch. Final assessment zip artifacts/final-founder-assessment/CELEVENTIC_FINAL_FOUNDER_ASSESSMENT.zip (assessed a21236e5, not rebuilt for 623027d4).",
+    "at": "2026-12-14T11:43:30Z",
+    "newWorkSincePreviousReport": "Retried RC push (publickey). Confirmed GitHub remote at a1e51151 via REST; e9af3102 absent; release-security-ci.yml not on remote; zero Actions runs on release branch. Added GITHUB_RELEASE_VERIFICATION.md. Skipped duplicate HTTP smoke and limiter tests.",
     "filesCreatedOrModified": [
-      "src/components/landing/features.tsx",
+      "artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md",
+      "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
       "artifacts/agent-execution/TASK_PROGRESS.json"
     ],
     "testsExecuted": [
-      "npx tsx --test src/components/landing/__tests__/discovery-links.test.ts"
+      "npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts (8 pass on integration and RC)"
     ],
-    "testResult": "Homepage launcher 4 passed, 0 failed after caption removal.",
-    "commit": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
-    "manifestCommitted": true,
-    "memoryGate": {
-      "status": "FAIL",
-      "memAvailableMiB": 1928,
-      "swapUsedMiB": 8194,
-      "requirement": "MemAvailable >= 8192 MiB and swap used <= 2048 MiB for npm run typecheck, next build, and Playwright"
-    },
+    "testResult": "Login limiter 8/8. Isolated migrate deploy on copy succeeded with unchanged customer counts.",
+    "releaseCandidate": "a1e5115191c540f8664ecda2897480accd060e43",
+    "releaseBranch": "release/production-origin-security",
+    "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+    "recommendation": "NO-GO until Redis on live unit, RC published, and founder deploy approval",
     "push": {
-      "command": "git push origin HEAD",
-      "result": "not_attempted",
-      "errorClass": "publickey_still_closed"
+      "command": "GIT_SSH_COMMAND='ssh -o BatchMode=yes' git push -u origin release/production-origin-security (celeventic-security-origin)",
+      "result": "failed_publickey",
+      "localTip": "e9af3102703a93b3aebf197f913b31ad49ff5bec",
+      "githubApiBranchTip": "a1e5115191c540f8664ecda2897480accd060e43",
+      "githubVerification": "artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md"
     },
     "blockers": [
-      "Memory gate FAIL. Typecheck, production build, and Playwright landing capture stay off.",
-      "Production Redis is still a founder blocker for the credentials login limiter on 998b841.",
-      "DB rehearsal awaits founder approval. Deploy not approved.",
-      "Founder homepage screenshots BLOCKED. See artifacts/landing-review/2026-12-13T1820Z-FOUNDER_SCREENSHOT.md."
+      "REDIS_URL not configured on celeventic.service",
+      "RC tip e9af3102 not on GitHub (2 commits unpushed; SSH BatchMode publickey)",
+      "release-security-ci.yml not on remote; zero Actions runs on release branch",
+      "Isolated RC browser/startup deferred by swap memory gate",
+      "Founder deploy approval required"
     ],
-    "nextOutstandingTask": "REL-001 stays pending. Do not deploy the integration branch."
+    "nextOutstandingTask": "REL-001 \u2014 clear Redis + publish RC + founder approval. Do not deploy integration branch."
   },
   "nextMilestone": {
     "id": "REL-001",
-    "title": "Shortest safe path to the first controlled production release",
-    "status": "PENDING",
-    "path": "Do not deploy the integration branch. Live app stays 998b841. First production slice, when the founder later approves, is Redis configured for the live process, then only the login-limit commit, and only after typecheck is green. Schema rehearsal is a later founder approval."
+    "title": "First production-compatible security and stability release",
+    "status": "AWAITING_FOUNDER_APPROVAL",
+    "path": "RC a1e51151 on release/production-origin-security. Configure Redis on live unit, publish RC, isolated smoke, founder-approved systemd deploy. Do not deploy integration/post-hetzner-migration. Do not migrate live DB in this release.",
+    "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+    "notes": " Gate 2026-12-14: NO-GO. RC tip e9af3102 local; a1e51151 payload; zero migrations; Redis drop-in prepared; release CI unpushed; smoke+typecheck evidence on disk."
   },
   "nextUnblockedProductMilestone": {
     "area": "invitations",
@@ -492,11 +500,18 @@
     {
       "id": "REL-001",
       "title": "Narrow first production release on top of the live app",
-      "status": "PENDING",
+      "status": "AWAITING_FOUNDER_APPROVAL",
       "acceptanceCriteria": "A founder-approved release contains only a reviewed patch on production commit 998b84157e110792693b12e3f72f402127d695ec. Redis is configured before the credentials login limit is included. The live process is not replaced with integration/post-hetzner-migration, and the live database is not migrated in that release.",
       "path": "Do not deploy the integration branch. Live app stays 998b841. First production slice, when the founder later approves, is Redis configured for the live process, then only the login-limit commit, and only after typecheck is green. Schema rehearsal is a later founder approval.",
-      "blocker": "Redis is not configured for the live process. The login-limit commit stays off 998b841 until Redis is configured and typecheck is green. Schema rehearsal is a later founder approval.",
-      "doNotRestart": false
+      "blocker": "Redis not on live unit; RC a1e51151 local-only pending GitHub auth; founder approval required.",
+      "doNotRestart": false,
+      "evidence": {
+        "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+        "rcCommit": "a1e5115191c540f8664ecda2897480accd060e43",
+        "ciBaseline": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+        "dbRehearsal": "isolated copy 20261214T112659Z \u2014 counts preserved; not applied to live"
+      },
+      "notes": " Gate 2026-12-14: NO-GO. RC tip e9af3102 local; a1e51151 payload; zero migrations; Redis drop-in prepared; release CI unpushed; smoke+typecheck evidence on disk."
     },
     {
       "id": "PERF-UNBOUNDED-COLLECTIONS",
@@ -857,6 +872,18 @@
         ]
       },
       "doNotRestart": false
+    },
+    {
+      "id": "CI-DB-001",
+      "title": "CI database / SQLite acceptance infrastructure",
+      "status": "VERIFIED",
+      "acceptanceCriteria": "CI integrity, admission, accept-sqlite, and production build pass on a published tip without Prisma Error 14 or stale applied-fixture schema.",
+      "evidence": {
+        "commit": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+        "ciRun": "49271335213",
+        "conclusion": "success"
+      },
+      "doNotRestart": true
     }
   ],
   "closedAuditPacks": [
@@ -870,5 +897,12 @@
       "status": "CLOSED",
       "regenerate": false
     }
-  ]
+  ],
+  "releaseGate": {
+    "recommendation": "NO-GO",
+    "appSecurityCommit": "a1e5115191c540f8664ecda2897480accd060e43",
+    "proposedDeployTip": "e9af3102703a93b3aebf197f913b31ad49ff5bec",
+    "dbMigrationsRequired": 0,
+    "report": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md"
+  }
 }

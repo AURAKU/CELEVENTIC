@@ -520,10 +520,18 @@ export function createSerialQueue() {
   };
 }
 
+/** Studio guest serial — never a real admission credential. */
+export const TICKET_STUDIO_GUEST_PREVIEW_SERIAL = "STUDIO-GUEST-PREVIEW-NOT-VALID";
+
 export function isTicketDesignPreviewPayload(raw: string): boolean {
   const compact = raw.trim().replace(/\s+/g, "");
   if (!compact) return false;
-  return compact === TICKET_QR_PREVIEW_PAYLOAD || compact.includes(TICKET_QR_PREVIEW_PAYLOAD);
+  return (
+    compact === TICKET_QR_PREVIEW_PAYLOAD ||
+    compact.includes(TICKET_QR_PREVIEW_PAYLOAD) ||
+    compact === TICKET_STUDIO_GUEST_PREVIEW_SERIAL ||
+    compact.includes(TICKET_STUDIO_GUEST_PREVIEW_SERIAL)
+  );
 }
 
 export function nudgeBlock(snapshot: EditorSnapshot, blockId: string, dx: number, dy: number): EditorSnapshot {

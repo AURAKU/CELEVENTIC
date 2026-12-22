@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TemplateCanvas } from "@/components/template-engine/template-canvas";
 import { ImageUploadCropper } from "@/components/media/image-upload-cropper";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { PublishingPanel } from "@/components/ticketing-studio/ticket-publishing-panel";
+import { TicketGuestExperience } from "@/components/ticketing-studio/ticket-guest-experience";
 import { TicketTemplateLibrary } from "@/components/ticketing-studio/ticket-template-library";
 import { findPremiumTemplate } from "@/lib/ticketing-studio/catalog";
 import type { TemplateBlock } from "@/types/template-engine";
@@ -48,7 +50,7 @@ const FONTS = ["Inter", "Oswald", "Playfair Display", "Cinzel", "Cormorant Garam
 const SAMPLE = syntheticTicketContext();
 const VERSION_PAGE_SIZE = 5;
 const controlButton =
-  "rounded-full border border-white/15 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
+  "inline-flex min-h-11 items-center rounded-full border border-white/15 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
 type DraftSummary = {
   id: string;
@@ -76,14 +78,37 @@ function documentFrom(name: string, snapshot: EditorSnapshot, versions: TicketDe
   });
 }
 
-export function TicketStudioEditor() {
-  const [history, setHistory] = useState<HistoryState>(() => historyInit(createTicketSnapshot("concert", "landscape")));
+export function TicketStudioEditor({
+  initialTemplateId,
+  initialFormat,
+}: {
+  initialTemplateId?: string | null;
+  initialFormat?: TicketFormat | null;
+} = {}) {
+  const { t } = useLocale();
+  const starterKind = (initialTemplateId && (findPremiumTemplate(initialTemplateId) || TICKET_TEMPLATES.some((t) => t.id === initialTemplateId))
+    ? initialTemplateId
+    : "concert") as TicketTemplateKind;
+  const starterFormat: TicketFormat =
+    initialFormat === "portrait" || initialFormat === "landscape" || initialFormat === "compact"
+      ? initialFormat
+      : "landscape";
+  const [history, setHistory] = useState<HistoryState>(() =>
+    historyInit(createTicketSnapshot(starterKind, starterFormat))
+  );
   const [versions, setVersions] = useState<TicketDesignVersion[]>([]);
-  const [name, setName] = useState("Concert ticket");
+  const [name, setName] = useState(() => {
+    const premium = findPremiumTemplate(starterKind);
+    if (premium) return premium.title;
+    return `${TICKET_TEMPLATES.find((item) => item.id === starterKind)?.label ?? "Ticket"} ticket`;
+  });
   const [draftId, setDraftId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
-  const [status, setStatus] = useState("Draft is local until you save");
+  const [guestPreview, setGuestPreview] = useState(false);
+  const [status, setStatus] = useState(
+    initialTemplateId ? `Started from catalogue template` : "Draft is local until you save"
+  );
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<DraftSummary[]>([]);
   const [page, setPage] = useState(1);
@@ -391,22 +416,75 @@ export function TicketStudioEditor() {
 
   const fieldLabels = useMemo(() => new Map<string, string>(LOCKED_TICKET_FIELDS.map((field) => [field.variable, field.label])), []);
 
+  const premiumMeta = findPremiumTemplate(String(snapshot.templateKind));
+
   return (
     <div data-ticket-studio="editor" className="min-h-screen bg-slate-950 text-slate-100">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600&family=Oswald:wght@600&family=Playfair+Display:wght@600&display=swap" />
+      {guestPreview ? (
+        <div
+          className="fixed inset-0 z-50 overflow-auto bg-[#FAF8F4] px-4 py-6 text-slate-900"
+          data-ticket-studio="guest-preview"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("ticketing.studio_preview_guest") || "Preview as Guest"}
+        >
+          <div className="mx-auto max-w-3xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">
+                Studio · {t("ticketing.studio_preview_guest") || "Preview as Guest"}
+              </p>
+              <button
+                type="button"
+                className="min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold"
+                onClick={() => setGuestPreview(false)}
+              >
+                {t("ticketing.studio_back_editor") || "Back to editor"}
+              </button>
+            </div>
+            <TicketGuestExperience
+              mode="studio-guest"
+              title={name || premiumMeta?.title || "Ticket design"}
+              description={premiumMeta?.description}
+              collectionId={premiumMeta?.collectionId}
+              templateId={String(snapshot.templateKind)}
+              format={snapshot.format}
+              formats={premiumMeta?.formats ?? ["portrait", "landscape", "compact"]}
+              canvas={snapshot.schema.canvas}
+              blocks={snapshot.schema.blocks}
+              context={SAMPLE}
+              startsAt="2026-12-20T19:30:00.000Z"
+              serial="STUDIO-GUEST-PREVIEW-NOT-VALID"
+              demoCredential
+              onFormatChange={(next) => commit(changeFormat(snapshot, next))}
+            />
+          </div>
+        </div>
+      ) : null}
       <header className="border-b border-white/10 px-4 py-4 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-amber-200">Ticket design studio</p>
-            <h1 className="font-serif text-2xl text-white">Advanced Ticketing Studio</h1>
-            <p className="max-w-2xl text-sm text-slate-400">Design the ticket. Admission, price, inventory, and ownership stay outside this canvas.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]/90">Celeventic · Ticket design</p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white">Ticket Design Studio</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/65">Design the ticket. Admission, price, inventory, and ownership stay outside this canvas.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={controlButton} onClick={() => stepHistory("undo")} disabled={history.past.length === 0}>Undo</button>
             <button type="button" className={controlButton} onClick={() => stepHistory("redo")} disabled={history.future.length === 0}>Redo</button>
             <button type="button" className={controlButton} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? "Back to editor" : "Preview"}</button>
+            <button
+              type="button"
+              className={controlButton}
+              aria-pressed={guestPreview}
+              onClick={() => setGuestPreview((value) => !value)}
+              data-ticket-studio-action="preview-as-guest"
+            >
+              {guestPreview
+                ? t("ticketing.studio_close_guest") || "Close guest preview"
+                : t("ticketing.studio_preview_guest") || "Preview as Guest"}
+            </button>
             <button type="button" className={controlButton} onClick={duplicateDesign}>Duplicate design</button>
-            <button type="button" className="rounded-full bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
+            <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-amber-300 px-4 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
           </div>
         </div>
         <p className="mt-3 text-sm text-emerald-200" aria-live="polite">{status}</p>

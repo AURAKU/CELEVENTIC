@@ -1,4 +1,5 @@
 import { CELEPALM_BIOMETRIC_MATCH_STATUS } from "../../../packages/contracts/src/celepalm";
+import { celepalmCopy } from "@/lib/celepalm/copy";
 
 export const CELEPALM_CONSENT_ABSENT_REASON = "Consent is absent.";
 export const CELEPALM_MATCHING_GATED_REASON = "Biometric matching is gated.";
@@ -42,7 +43,16 @@ export function biometricMaterialRefusal(): CelePalmSyntheticRefusal {
   return refusal("Biometric material is not accepted and was not stored.");
 }
 
+function localizedCaptureReason(reason: string, locale?: string | null): string {
+  if (reason === CELEPALM_MATCHING_GATED_REASON) return celepalmCopy("matchingGatedReason", locale);
+  if (reason === CELEPALM_CONSENT_ABSENT_REASON) return celepalmCopy("consentAbsentReason", locale);
+  return reason;
+}
+
 /** Enrollment buttons always tell the user that a palm was not stored. */
-export function honestEnrollmentStatus(side: "LEFT" | "RIGHT", reason: string): string {
-  return `${side} enrollment refused: ${reason} Real enrollment did not happen. No palm was stored.`;
+export function honestEnrollmentStatus(side: "LEFT" | "RIGHT", reason: string, locale?: string | null): string {
+  return celepalmCopy("enrollmentRefused", locale, {
+    side,
+    reason: localizedCaptureReason(reason, locale),
+  });
 }

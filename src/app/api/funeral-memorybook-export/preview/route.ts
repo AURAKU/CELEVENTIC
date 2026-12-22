@@ -5,6 +5,7 @@ import {
   organizerAuthorized,
   presentedFrom,
   profileFrom,
+  publishedExportMirror,
   readJsonObject,
 } from "@/server/memorybook-export/route-access";
 
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   try {
     const body = await readJsonObject(req);
     const publicId = typeof body.publicId === "string" ? body.publicId : "";
-    const published = memoryBookExports.getPublished(publicId);
+    const published = await publishedExportMirror(publicId);
     if (!published) {
       return NextResponse.json({ error: "NOT_FOUND", message: "MemoryBook was not found." }, { status: 404 });
     }

@@ -115,27 +115,28 @@ async function importLegacyTicketPromos(eventId: string) {
   }
 }
 
+/** Import file-backed promos once when Prisma has none for the event. Does not load the list. */
+export async function ensureTicketPromosImported(eventId: string) {
+  const total = await prisma.ticketPromo.count({ where: { eventId } });
+  if (total > 0) return;
+  await importLegacyTicketPromos(eventId);
+}
+
+/** Full-list helper for internal callers. Prefer listTicketPromoPage for UI. */
 export async function listTicketPromos(eventId: string) {
+  await ensureTicketPromosImported(eventId);
   const rows = await prisma.ticketPromo.findMany({
     where: { eventId },
     orderBy: { createdAt: "desc" },
+    // Safety bound. Organizer UI uses listTicketPromoPage.
+    take: 500,
   });
-  if (rows.length > 0) return rows.map(toRecord);
-
-  await importLegacyTicketPromos(eventId);
-  const imported = await prisma.ticketPromo.findMany({
-    where: { eventId },
-    orderBy: { createdAt: "desc" },
-  });
-  return imported.map(toRecord);
+  return rows.map(toRecord);
 }
 
 export async function listTicketPromoPage(eventId: string, page = 1) {
-  let total = await prisma.ticketPromo.count({ where: { eventId } });
-  if (total === 0) {
-    await importLegacyTicketPromos(eventId);
-    total = await prisma.ticketPromo.count({ where: { eventId } });
-  }
+  await ensureTicketPromosImported(eventId);
+  const total = await prisma.ticketPromo.count({ where: { eventId } });
   const window = listWindow(page, PROMO_LIST_LIMIT, total);
   const rows = await prisma.ticketPromo.findMany({
     where: { eventId },

@@ -1,0 +1,10 @@
+{
+  "helper": true,
+  "studioGuestHelper": false,
+  "r1": {
+    "status": "not_found",
+    "result": "INVALID",
+    "feedback": "This QR is a ticket design preview and cannot grant event admission.",
+    "scanId": "design-preview"
+  }
+}

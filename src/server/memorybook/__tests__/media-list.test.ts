@@ -18,7 +18,7 @@ const root = path.resolve(".");
 
 type Prisma = (typeof import("../../../lib/prisma"))["prisma"];
 type Service = (typeof import("../service"))["memoryBookService"];
-type MediaList = (typeof import("../../../app/api/funeral-memorybook/media/route"))["memoryBookMediaList"];
+type MediaList = (typeof import("../../../app/api/funeral-memorybook/media/media-list"))["memoryBookMediaList"];
 type ErrorResponse = (typeof import("../../../app/api/funeral-memorybook/respond"))["memoryBookErrorResponse"];
 type PublicBook = (typeof import("../public-reader"))["toPublicReaderBook"];
 
@@ -39,7 +39,7 @@ async function load() {
   assert.equal(process.env.DATABASE_URL?.includes("production.db"), false);
   assert.equal(process.env.DATABASE_URL?.includes("prisma/dev.db"), false);
   if (!prisma) {
-    ({ memoryBookMediaList } = await import("../../../app/api/funeral-memorybook/media/route"));
+    ({ memoryBookMediaList } = await import("../../../app/api/funeral-memorybook/media/media-list"));
     ({ memoryBookErrorResponse } = await import("../../../app/api/funeral-memorybook/respond"));
     ({ memoryBookService, toPublicReaderBook } = await import("../index"));
     ({ prisma } = await import("../../../lib/prisma"));
@@ -100,14 +100,19 @@ async function addImage(publicId: string, userId: string, caption: string, index
 describe("memory book media route", () => {
   it("pages the editor library and leaves the public reader published-only", () => {
     assert.equal(MEMORY_BOOK_MEDIA_LIMIT, 8);
+    // Route stays thin for Next route types; auth order is route session → handler access → list.
     const route = readProject("src/app/api/funeral-memorybook/media/route.ts");
+    const handler = readProject("src/app/api/funeral-memorybook/media/media-list.ts");
     const list = route.slice(route.indexOf("export async function GET"));
     assert.match(list, /getSession/);
-    assert.ok(list.indexOf("getSession") < list.indexOf("verifyEventAccess"));
-    assert.ok(list.indexOf("verifyEventAccess") < list.indexOf("listMedia"));
-    assert.match(list, /UNAUTHORIZED/);
-    assert.match(list, /parsePaginationFromUrl/);
-    assert.match(list, /MEMORY_BOOK_MEDIA_LIMIT/);
+    assert.match(list, /memoryBookMediaList/);
+    assert.ok(list.indexOf("getSession") < list.indexOf("memoryBookMediaList"));
+    assert.match(handler, /verifyEventAccess/);
+    assert.match(handler, /listMedia/);
+    assert.ok(handler.indexOf("UNAUTHORIZED") >= 0 || handler.indexOf("Unauthorized") >= 0);
+    assert.ok(handler.indexOf("verifyEventAccess") < handler.indexOf("listMedia"));
+    assert.match(handler, /parsePaginationFromUrl/);
+    assert.match(handler, /MEMORY_BOOK_MEDIA_LIMIT/);
     assert.equal(route.includes("MemoryBookDashboardSection"), false);
     assert.equal(route.includes("published-signature"), false);
 

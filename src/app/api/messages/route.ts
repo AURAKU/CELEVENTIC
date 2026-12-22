@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { messageService } from "@/services/messages/message.service";
 import { parsePaginationFromUrl, DEFAULT_LIMIT } from "@/lib/pagination";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -44,12 +45,18 @@ const postSchema = z.object({
   threadId: z.string().optional(),
   attachmentId: z.string().min(1).max(120).optional(),
   replyToMessageId: z.string().min(1).optional(),
+  clientMessageId: z.string().min(8).max(80).optional(),
 });
 
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const limited = await rateLimit(`celeme:send:${session.user.id}`, 60, 60);
+  if (!limited.success) {
+    return NextResponse.json({ error: "Too many messages. Wait a moment and try again." }, { status: 429 });
   }
 
   try {
@@ -59,7 +66,12 @@ export async function POST(req: Request) {
       const message = await messageService.replyToLead(
         session.user.id,
         body.leadId,
-        body.body
+        body.body,
+        {
+          attachmentId: body.attachmentId,
+          replyToMessageId: body.replyToMessageId,
+          clientMessageId: body.clientMessageId,
+        }
       );
       return NextResponse.json({ success: true, data: message });
     }
@@ -84,6 +96,7 @@ export async function POST(req: Request) {
       threadId: body.threadId,
       attachmentId: body.attachmentId,
       replyToMessageId: body.replyToMessageId,
+      clientMessageId: body.clientMessageId,
     });
 
     return NextResponse.json({ success: true, data: message });

@@ -1,0 +1,19 @@
+captured_at=2026-12-18T20:12:57Z
+task=signed-in two-client messaging acceptance on a fresh HEAD build
+status=BLOCKED
+reason=memory gate refused a Next build; no fresh HEAD preview is running
+fresh_head_build_running=no
+preview_port=3000
+preview_build=je9djNHTy7CCdxEHKfR0Q
+preview_contains_queryInboxThreadPage=no
+head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+production_port=3001
+production_interrupted=no
+next_build_attempted=no
+memory_gate_exit=1
+memory_gate_output<<EOF
+[memory-pressure] available=12191 MiB (min 8192) swap_used=2201 MiB (max 2048)
+[memory-pressure] REFUSE: swap used 2201 MiB is above 2048 MiB
+EOF
+older_preview_unauth_inspection_only=yes
+signed_in_two_client_browser_acceptance_ran=no

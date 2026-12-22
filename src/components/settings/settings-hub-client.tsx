@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { SettingsTabs, type SettingsTab } from "@/components/settings/settings-tabs";
 import { TwoFactorSettings } from "@/components/settings/two-factor-settings";
+import { SecurityCentre } from "@/components/settings/security-centre";
 import { DashboardPageShell } from "@/components/dashboard/dashboard-page-shell";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -698,6 +699,7 @@ function PermissionsSection() {
 }
 
 function BrandingSection() {
+  const { update: updateSession } = useSession();
   const [avatarUrl, setAvatarUrl] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [orgName, setOrgName] = useState<string | null>(null);
@@ -748,7 +750,12 @@ function BrandingSection() {
         });
         return;
       }
-      setMessage({ tone: "success", text: "Branding updated." });
+      // Refresh JWT picture so chrome (header, messages) picks up the new avatar.
+      await updateSession();
+      setMessage({
+        tone: "success",
+        text: "Branding updated. Your profile photo now applies across Celeventic.",
+      });
     } finally {
       setSaving(false);
     }
@@ -765,8 +772,8 @@ function BrandingSection() {
             Branding
           </CardTitle>
           <CardDescription>
-            Profile photo and organization logo. Event invitation design lives in Design Studio and
-            per-event QR branding.
+            Your account photo and organization logo. The profile picture is used in messages,
+            marketplace, CeleYou defaults, and the rest of your Celeventic account.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -776,11 +783,15 @@ function BrandingSection() {
             </p>
           )}
           <div className="space-y-2">
-            <Label>Profile avatar</Label>
+            <Label>Profile picture</Label>
             <p className="text-xs text-slate-500">
-              Pick a style that stands out. Every design uses a unique look and color pair.
+              Upload your own photo, or pick a human face. This is your account avatar everywhere.
             </p>
-            <AvatarPicker value={avatarUrl} onChange={setAvatarUrl} />
+            <AvatarPicker
+              value={avatarUrl}
+              onChange={setAvatarUrl}
+              onError={(text) => setMessage({ tone: "error", text })}
+            />
           </div>
 
           <div className="space-y-2">
@@ -967,6 +978,7 @@ function SecuritySection() {
   return (
     <div className="space-y-4">
       <TwoFactorSettings />
+      <SecurityCentre />
       <Card className="border-slate-200/80">
         <CardHeader>
           <CardTitle className="text-base">Sessions & access</CardTitle>

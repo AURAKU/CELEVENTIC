@@ -1,0 +1,38 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> celeventic@0.1.0 test:authorization
+> tsx --test --test-concurrency=1 src/lib/authorization/__tests__/*.test.ts src/lib/webauthn/__tests__/*.test.ts src/services/auth/__tests__/*.test.ts src/lib/celepalm/__tests__/provider-adapters.test.ts
+
+▶ authorization policy and admin secrecy
+  ✔ does not invent commercial amount thresholds (0.526534ms)
+  ✔ keeps admin authorization APIs from returning secrets (0.251039ms)
+✔ authorization policy and admin secrecy (1.624561ms)
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+✔ incorrect PIN is refused and lockout engages after repeated failures (432.968958ms)
+✔ changed amount, changed recipient, replay, and concurrent consumption are refused (184.158248ms)
+✔ high-risk rate limiting refuses excess attempts (9.50528ms)
+▶ CelePalm provider adapters
+  ✔ keeps all commercial matchers unconfigured (0.577632ms)
+  ✔ rejects a client-supplied match boolean (0.147562ms)
+  ✔ keeps 1:N identification gated (0.118038ms)
+✔ CelePalm provider adapters (1.718974ms)
+▶ WebAuthn relying party and authorization hashes
+  ✔ uses localhost only outside public production (0.835531ms)
+  ✔ refuses localhost relying-party IDs and origins in public production (1.101852ms)
+  ✔ changes the transaction binding hash when amount or recipient changes (0.274684ms)
+  ✔ never treats research framing as identity or payment authority (0.133973ms)
+  ✔ stores payment PINs and passwords as hashes only (1024.589361ms)
+  ✔ verifies a virtual authenticator without claiming physical-device evidence (10.776238ms)
+✔ WebAuthn relying party and authorization hashes (1038.984599ms)
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+✔ passkey registration, login, replay, expiry, wrong user, and revocation (208.899004ms)
+✔ payment passkey challenges stay bound to transaction details (14.900271ms)
+✔ incorrect origin is refused before registration (2.486231ms)
+ℹ tests 17
+ℹ suites 3
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12620.842717

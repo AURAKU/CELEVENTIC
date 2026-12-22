@@ -212,18 +212,18 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
         </details>
 
         {customisation ? (
-          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#D4A63A]/40 bg-[linear-gradient(135deg,#0F172A_0%,#0B8A83_70%)] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#D4A63A]/40 bg-[linear-gradient(135deg,#0F172A_0%,#075A54_100%)] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F7EFD8]">
                 {t("landing.pricing_customisation_kicker")}
               </p>
               <p className="mt-1 font-display text-2xl font-bold">{customisation.name}</p>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/90">{customisation.description}</p>
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-white">{customisation.description}</p>
             </div>
             <div className="shrink-0 sm:text-right">
               <p className="font-display text-2xl font-bold">
                 {formatInvitationPriceGhs(customisation)}
-                <span className="ml-1 font-sans text-sm font-medium text-white/70">{t("landing.pricing_per_event")}</span>
+                <span className="ml-1 font-sans text-sm font-medium text-white">{t("landing.pricing_per_event")}</span>
               </p>
               <Link
                 href={`/invitations/catalogue?package=${customisation.slug}`}

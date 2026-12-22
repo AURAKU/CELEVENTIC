@@ -1,0 +1,25 @@
+▶ RBAC
+  ✔ grants admin panel to SUPER_ADMIN and ADMIN only (1.591891ms)
+  ✔ maps ORGANIZER with org to ORGANIZATION rbac role (0.294405ms)
+  ✔ vendor portal permission only for VENDOR (0.314213ms)
+  ✔ super admin can force logout (0.329568ms)
+✔ RBAC (4.820823ms)
+▶ login diagnostics
+  ✔ uses same safe message for user not found and wrong password (0.317519ms)
+  ✔ returns distinct message for suspended accounts (0.416808ms)
+✔ login diagnostics (1.160571ms)
+▶ password security
+  ✔ hashes and verifies with bcrypt (929.596732ms)
+  ✔ rejects missing hash (0.211209ms)
+✔ password security (930.219151ms)
+▶ session invalidation
+  ✔ invalidates tokens issued before force logout (0.158669ms)
+✔ session invalidation (0.267083ms)
+ℹ tests 9
+ℹ suites 4
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1379.521334

@@ -189,6 +189,8 @@ export class TicketOfferService {
     const rows = await prisma.ticket.findMany({
       where: { eventId },
       orderBy: [{ price: "asc" }, { createdAt: "asc" }],
+      // Safety bound. Normal events have a handful of offer classes, not thousands.
+      take: 500,
     });
     return rows.map((t) => ({
       id: t.id,

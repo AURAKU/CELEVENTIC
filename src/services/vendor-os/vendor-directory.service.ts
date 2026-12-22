@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { PUBLIC_GRID_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
+import { DEFAULT_VENDOR_CATEGORIES } from "@/lib/vendor-os/constants";
 import { seedVendorOs } from "@/services/vendor-os/vendor-os-seed.service";
 
 /** Public marketplace page size. Callers may ask for less, never more than the existing cap. */
@@ -48,6 +49,22 @@ export class VendorDirectoryService {
       });
     }
 
+    // Availability must narrow the query before count/skip/take so page totals stay honest.
+    if (filters.availableDate) {
+      const day = availableDayBounds(filters.availableDate);
+      if (day) {
+        const unavailable = await prisma.vendorAvailability.findMany({
+          where: {
+            date: { gte: day.start, lte: day.end },
+            status: { in: ["FULLY_BOOKED", "UNAVAILABLE", "VACATION"] },
+          },
+          select: { vendorId: true },
+        });
+        const blocked = [...new Set(unavailable.map((row) => row.vendorId))];
+        if (blocked.length) and.push({ id: { notIn: blocked } });
+      }
+    }
+
     const where: Prisma.VendorWhereInput = {
       isActive: true,
       status: "ACTIVE",
@@ -67,7 +84,7 @@ export class VendorDirectoryService {
 
     const total = await prisma.vendor.count({ where });
     const window = listWindow(filters.page ?? 1, directoryPageLimit(filters.limit), total);
-    const vendors = await prisma.vendor.findMany({
+    const items = await prisma.vendor.findMany({
       where,
       include: {
         rateCards: { where: { isActive: true }, take: 1 },
@@ -79,20 +96,6 @@ export class VendorDirectoryService {
       skip: window.skip,
       take: window.limit,
     });
-
-    let items = vendors;
-    if (filters.availableDate) {
-      const date = new Date(filters.availableDate);
-      const unavailable = await prisma.vendorAvailability.findMany({
-        where: {
-          date: { gte: new Date(date.setHours(0, 0, 0, 0)), lte: new Date(date.setHours(23, 59, 59, 999)) },
-          status: { in: ["FULLY_BOOKED", "UNAVAILABLE", "VACATION"] },
-        },
-        select: { vendorId: true },
-      });
-      const blocked = new Set(unavailable.map((u) => u.vendorId));
-      items = vendors.filter((v) => !blocked.has(v.id));
-    }
 
     return paginatedResult(items, total, window.page, window.limit);
   }
@@ -119,17 +122,60 @@ export function venueListingMatch(): Prisma.VendorWhereInput {
   };
 }
 
+/** Legacy `vendors.category` strings (e.g. catering) vs taxonomy slugs (caterers). */
+const LEGACY_CATEGORY_ALIASES: Record<string, string[]> = {
+  caterers: ["catering", "caterer"],
+  venues: ["venue"],
+  photographers: ["photographer", "photo"],
+  videographers: ["videographer", "video"],
+  decorators: ["decorator", "decor"],
+  florists: ["florist", "flowers"],
+  djs: ["dj"],
+  mcs: ["mc", "emcee"],
+};
+
 /** Category chip or landing filter: the vendor's category text or an assigned category. */
 export function categoryMatch(category: string): Prisma.VendorWhereInput {
-  const slug = category.trim().toLowerCase().replace(/\s+/g, "-");
-  return {
-    OR: [
-      { category: { contains: category } },
-      {
-        categoryAssignments: {
-          some: { category: { OR: [{ name: { contains: category } }, { slug: { contains: slug } }] } },
+  const trimmed = category.trim();
+  const slug = trimmed.toLowerCase().replace(/\s+/g, "-");
+  const known = DEFAULT_VENDOR_CATEGORIES.find(
+    (row) => row.slug === slug || row.name.toLowerCase() === trimmed.toLowerCase()
+  );
+  const legacyTerms = new Set<string>([trimmed, slug]);
+  if (known) {
+    legacyTerms.add(known.slug);
+    legacyTerms.add(known.name);
+    for (const alias of LEGACY_CATEGORY_ALIASES[known.slug] ?? []) legacyTerms.add(alias);
+  }
+  const categoryOr: Prisma.VendorWhereInput[] = [];
+  for (const term of legacyTerms) {
+    if (term) categoryOr.push({ category: { contains: term } });
+  }
+  categoryOr.push({
+    categoryAssignments: {
+      some: {
+        category: {
+          OR: [
+            { slug },
+            { name: { contains: trimmed } },
+            ...(known ? [{ slug: known.slug }, { name: known.name }] : []),
+          ],
         },
       },
-    ],
-  };
+    },
+  });
+  return { OR: categoryOr };
+}
+
+/** Inclusive UTC day window for an availability date string. Invalid input returns null. */
+export function availableDayBounds(raw: string): { start: Date; end: Date } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const start = new Date(parsed);
+  start.setUTCHours(0, 0, 0, 0);
+  const end = new Date(parsed);
+  end.setUTCHours(23, 59, 59, 999);
+  return { start, end };
 }

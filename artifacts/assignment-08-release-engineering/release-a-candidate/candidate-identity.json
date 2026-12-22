@@ -1,0 +1,31 @@
+{
+  "capturedAt": "2026-12-18T20:41:04Z",
+  "release": "A",
+  "scope": "production authentication redirect hotfix only",
+  "candidateWorktree": "/home/celeadmin/apps/celeventic-release-a-998b841",
+  "baseCommit": "998b84157e110792693b12e3f72f402127d695ec",
+  "candidateCommitCreated": false,
+  "filesChangedVsProductionCheckpoint": [
+    "src/middleware.ts",
+    "src/lib/auth/local-callback-origin.ts"
+  ],
+  "gitStatus": [
+    "M src/middleware.ts",
+    "?? src/lib/auth/local-callback-origin.ts"
+  ],
+  "fileSha256": {
+    "src/middleware.ts": "ddc4522e0144269a748c9b4239793ef9e986b2da4095fde207c2e3e996ec2089",
+    "src/lib/auth/local-callback-origin.ts": "868eb44e20ff5bd2510fcb11457e88a21483a20b3ec25bba9e0d5e24e061e485"
+  },
+  "checkpointMiddlewareSha256": "371d0f7ff24e864cafe00e50899786cdf58f137ddb51786c93e8d34a9a7c5e70",
+  "candidateBuildExists": false,
+  "candidateBuildId": null,
+  "productionBuildId": "GeUDPVA1srqOZmr7GsAjB",
+  "productionCommit": "998b84157e110792693b12e3f72f402127d695ec",
+  "productionDeployed": false,
+  "memoryGate": "REFUSE",
+  "memoryGateAvailableMiB": 12279,
+  "memoryGateSwapUsedMiB": 2201,
+  "localCompile": "SKIPPED",
+  "githubActions": "UNAVAILABLE_AUTH_DENIED"
+}

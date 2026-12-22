@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { celeWalletErrorResponse } from "@/lib/celewallet/http-errors";
+import { CUSTOMER_SIGN_IN_AGAIN } from "@/lib/celewallet/customer-messages";
 import { getAuthoritativeTransactionReceipt } from "@/services/celewallet/transfer.service";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export async function GET(
 ) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
 
   const { id } = await context.params;

@@ -1,0 +1,58 @@
+{
+  "note": "Fixture password strings are not reproduced. Counts refer to short MemoryBook test-only password fixtures already present on the public GitHub tip.",
+  "working_tree_dirty_for_these_files": false,
+  "files": [
+    {
+      "path": "src/server/memorybook/__tests__/media-list.test.ts",
+      "present_on_observed_remote_tip": true,
+      "present_on_local_head": true,
+      "remote_tip_fixture_password_line_count": 2,
+      "head_fixture_password_line_count": 2,
+      "remote_tip_fixture_token_occurrences": 4,
+      "head_fixture_token_occurrences": 4,
+      "outgoing_commits_touching": ["9000d8dfb0d06dfe23916b9adc5a94faaf3122f4"],
+      "outgoing_change": "route-auth assertions only; fixture password lines shifted from 180/184 on remote tip to 185/189 on HEAD"
+    },
+    {
+      "path": "src/server/memorybook/__tests__/revision-list.test.ts",
+      "present_on_observed_remote_tip": true,
+      "present_on_local_head": true,
+      "remote_tip_fixture_password_line_count": 1,
+      "head_fixture_password_line_count": 1,
+      "remote_tip_fixture_token_occurrences": 7,
+      "head_fixture_token_occurrences": 7,
+      "outgoing_commits_touching": ["9000d8dfb0d06dfe23916b9adc5a94faaf3122f4"],
+      "outgoing_change": "route-auth assertions only; fixture password line shifted from 215 on remote tip to 222 on HEAD"
+    },
+    {
+      "path": "src/server/memorybook/__tests__/service.test.ts",
+      "present_on_observed_remote_tip": true,
+      "present_on_local_head": true,
+      "identical_blob_remote_tip_and_head": true,
+      "outgoing_commits_touching": []
+    },
+    {
+      "path": "src/server/memorybook/__tests__/publication-password.test.ts",
+      "present_on_observed_remote_tip": true,
+      "present_on_local_head": true,
+      "identical_blob_remote_tip_and_head": true,
+      "outgoing_commits_touching": [],
+      "purpose": "legacy hash and scrypt upgrade tests using short fixture passwords"
+    },
+    {
+      "path": "src/server/memorybook/__tests__/policy.test.ts",
+      "present_on_observed_remote_tip": true,
+      "present_on_local_head": true,
+      "identical_blob_remote_tip_and_head": true,
+      "outgoing_commits_touching": []
+    },
+    {
+      "path": "src/server/memorybook-export/__tests__/access.test.ts",
+      "present_on_observed_remote_tip": true,
+      "present_on_local_head": true,
+      "identical_blob_remote_tip_and_head": true,
+      "outgoing_commits_touching": []
+    }
+  ],
+  "conclusion": "MemoryBook fixtures are synthetic test passwords used to prove plaintext is not returned to viewers. They are already on the public remote tip. Outgoing commits did not introduce them. They are not production credentials."
+}

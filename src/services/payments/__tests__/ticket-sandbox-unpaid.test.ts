@@ -112,7 +112,7 @@ describe("paid sandbox checkout stays unpaid", { concurrency: 1 }, () => {
     assert.equal(sandboxTicketCheckoutAllowed(), true);
     assert.match(livePaymentNetworkRefusal() ?? "", /cannot open a live payment/);
 
-    const sandboxOff: NodeJS.ProcessEnv = {
+    const sandboxOff: Record<string, string | undefined> = {
       CELEVENTIC_PAYMENT_ENV: "production",
       DATABASE_URL: "file:/tmp/ticket-sandbox-checkout.db",
       NEXTAUTH_URL: "https://www.celeventic.com",

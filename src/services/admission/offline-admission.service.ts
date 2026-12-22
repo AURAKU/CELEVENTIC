@@ -147,6 +147,12 @@ export interface OfflinePackage {
     invitationsWithPass: number;
     invitationsWithoutPass: number;
   };
+  /**
+   * True when the guest-pass list hit the hard safety cap and may be incomplete.
+   * Offline-gate consumers should warn the operator rather than treat the pack
+   * as a full event roster.
+   */
+  truncated?: boolean;
   checksum: string;
 }
 
@@ -272,6 +278,8 @@ export async function buildOfflinePackage(eventId: string): Promise<OfflinePacka
 
   const invitationTotal = await prisma.invitation.count({ where: { eventId } });
   const invitationsWithPass = new Set(passes.map((p) => p.invitationId)).size;
+  /** Cap hit ⇒ roster may be incomplete; surface for gate UI / API consumers. */
+  const truncated = passes.length >= MAX_OFFLINE_PASSES;
 
   const body = {
     version: OFFLINE_PACKAGE_VERSION,
@@ -305,6 +313,7 @@ export async function buildOfflinePackage(eventId: string): Promise<OfflinePacka
       invitationsWithPass,
       invitationsWithoutPass: Math.max(0, invitationTotal - invitationsWithPass),
     },
+    truncated,
   };
 
   return {

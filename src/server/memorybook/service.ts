@@ -22,6 +22,8 @@ import {
   isMemoryBookFormat,
 } from "./contract";
 import { addChapter, addPage, duplicatePage, parseDocument, readHistory, readPublishedSnapshot, reorderDocument, resolveDimensions, starterDocument, starterPageTypes, normalizeReadingExperience } from "./document";
+import { MemoryBookExportError } from "@/server/memorybook-export/errors";
+import { renderQueuedExport } from "@/server/memorybook/stored-export";
 import { snapshotFromPublishedDocument } from "@/server/memorybook-export/published-document";
 import { memoryBookExports } from "@/server/memorybook-export/store";
 import { assertFuneralEventType } from "./eligibility";
@@ -129,6 +131,19 @@ function exportMirrorMode(policy: ReturnType<typeof readAccessPolicy>): "PUBLIC"
   return "FAMILY";
 }
 
+/** Carry the publication password verifier onto the export mirror (same scrypt encoding). */
+function exportMirrorAccess(policy: ReturnType<typeof readAccessPolicy>): {
+  mode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION";
+  secretHash?: string;
+} {
+  const mode = exportMirrorMode(policy);
+  const secretHash =
+    typeof policy.passwordHash === "string" && policy.passwordHash.startsWith("scrypt$")
+      ? policy.passwordHash
+      : undefined;
+  return secretHash ? { mode, secretHash } : { mode };
+}
+
 function registerExportMirror(input: {
   bookId: string;
   eventId: string;
@@ -136,7 +151,7 @@ function registerExportMirror(input: {
   organizerId: string;
   revisionId: string;
   snapshot: MemoryBookPublishedSnapshot;
-  accessMode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION";
+  access: { mode: "PUBLIC" | "FAMILY" | "PASSWORD" | "ADMISSION"; secretHash?: string };
 }) {
   const pdf = snapshotFromPublishedDocument(input.snapshot, { revisionId: input.revisionId });
   memoryBookExports.publish(
@@ -148,7 +163,7 @@ function registerExportMirror(input: {
       title: input.snapshot.document.title,
       publicId: input.snapshot.publicId,
       publishedRevisionId: input.revisionId,
-      accessPolicyJson: { mode: input.accessMode },
+      accessPolicyJson: input.access,
       format: input.snapshot.document.format,
       widthMm: input.snapshot.document.widthMm,
       heightMm: input.snapshot.document.heightMm,
@@ -624,7 +639,7 @@ export const memoryBookService = {
         data: { accessPolicyJson: jsonValue(policy) },
       });
       if (memoryBookExports.getPublished(publicId)) {
-        memoryBookExports.updateAccess(publicId, { mode: exportMirrorMode(policy) });
+        memoryBookExports.updateAccess(publicId, exportMirrorAccess(policy));
       }
       return draftView(await loadBook(publicId));
     }
@@ -732,7 +747,7 @@ export const memoryBookService = {
         organizerId: event.organizerId,
         revisionId: revision.id,
         snapshot,
-        accessMode: exportMirrorMode(readAccessPolicy(current.accessPolicyJson)),
+        access: exportMirrorAccess(readAccessPolicy(current.accessPolicyJson)),
       });
     });
     return memoryBookService.getForViewer(publicId, viewer, { view: "published" });
@@ -742,7 +757,7 @@ export const memoryBookService = {
     publicId: string,
     viewer: MemoryBookViewer,
     input: { profile: MemoryBookExportProfile; orientation?: MemoryBookFormat; revisionId?: string }
-  ): Promise<{ jobId: string; downloadToken: string; revisionId: string; status: "QUEUED" }> {
+  ): Promise<{ jobId: string; downloadToken: string; revisionId: string; status: "READY" }> {
     const decision = await memoryBookService.checkAccess(publicId, viewer, "download");
     if (!decision.allowed) {
       throw new MemoryBookError(decision.reason, {
@@ -777,7 +792,45 @@ export const memoryBookService = {
         downloadTokenHash,
       },
     });
-    return { jobId: job.id, downloadToken, revisionId: revision.id, status: "QUEUED" };
+    await renderQueuedExport(job.id);
+    return { jobId: job.id, downloadToken, revisionId: revision.id, status: "READY" };
+  },
+
+  /**
+   * Rebuild the in-process export mirror from the published revision.
+   * A preview restart drops that mirror; the published snapshot stays on the revision row.
+   * Returns false when there is no published funeral book to restore.
+   */
+  async rehydrateExportMirror(publicId: string): Promise<boolean> {
+    if (!publicId.trim()) return false;
+    if (memoryBookExports.getPublished(publicId)) return true;
+    const book = await prisma.memoryBook.findUnique({ where: { publicId } });
+    if (!book?.publishedRevisionId) return false;
+    const event = await prisma.event.findUnique({
+      where: { id: book.eventId },
+      select: { id: true, organizerId: true, eventType: true },
+    });
+    if (!event) return false;
+    const revision = await prisma.memoryBookRevision.findFirst({
+      where: { id: book.publishedRevisionId, bookId: book.id, immutable: true },
+    });
+    if (!revision) return false;
+    const snapshot = readPublishedSnapshot(revision.snapshotJson);
+    try {
+      registerExportMirror({
+        bookId: book.id,
+        eventId: event.id,
+        eventType: event.eventType,
+        organizerId: event.organizerId,
+        revisionId: revision.id,
+        snapshot,
+        access: exportMirrorAccess(readAccessPolicy(book.accessPolicyJson)),
+      });
+    } catch (error) {
+      if (error instanceof MemoryBookExportError && error.code === "NOT_FUNERAL") return false;
+      throw error;
+    }
+    return memoryBookExports.getPublished(publicId) != null;
   },
 
   async listRevisions(

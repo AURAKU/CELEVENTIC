@@ -30,6 +30,7 @@ export interface PremiumTemplate {
   id: string;
   version: number;
   collectionId: string;
+  /** Authoritative primary category on the template record. */
   category: string;
   title: string;
   description: string;

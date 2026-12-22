@@ -21,7 +21,7 @@ export const CELEPAY_INTENT_NAMESPACES = [
 ] as const;
 
 export type CelePayIntentNamespace = (typeof CELEPAY_INTENT_NAMESPACES)[number];
-export const CELEPAY_INTENT_STATUSES = ["DRAFT", "CANCELLED"] as const;
+export const CELEPAY_INTENT_STATUSES = ["DRAFT", "CANCELLED", "SETTLED"] as const;
 export type CelePayIntentStatus = (typeof CELEPAY_INTENT_STATUSES)[number];
 export const CELEPAY_INTENT_CURRENCY = "GHS" as const;
 export const CELEPAY_INTENT_DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -63,7 +63,11 @@ export interface CelePayIntentRepository {
   listByOwner(ownerUserId: string, query: CelePayIntentPageQuery): Promise<CelePayIntentRecord[]>;
   countByOwner(ownerUserId: string, status?: CelePayIntentStatus): Promise<number>;
   findOwned(ownerUserId: string, id: string): Promise<CelePayIntentRecord | null>;
+  findPayable(payerUserId: string, id: string): Promise<CelePayIntentRecord | null>;
+  listPayable(payerUserId: string, query: CelePayIntentPageQuery): Promise<CelePayIntentRecord[]>;
+  countPayable(payerUserId: string, status?: CelePayIntentStatus): Promise<number>;
   markCancelled(id: string): Promise<CelePayIntentRecord>;
+  markSettled(id: string): Promise<CelePayIntentRecord>;
 }
 
 type Honesty = {
@@ -249,6 +253,33 @@ export async function listCelePayIntents(
     httpStatus: 200,
     ...honesty(),
     intents: rows.filter((row) => row.ownerUserId === actor && (status == null || row.status === status)),
+    page,
+    pages,
+    total,
+    limit,
+  };
+}
+
+export async function listCelePayPayableIntents(
+  payerUserId: string,
+  repo: CelePayIntentRepository,
+  input?: { page?: number | string | null }
+): Promise<CelePayIntentList> {
+  const actor = intentActorId(payerUserId);
+  if (!actor) throw new Error("A signed-in payer is required.");
+  const total = Math.max(0, await repo.countPayable(actor, "DRAFT"));
+  const limit = CELEPAY_INTENT_PAGE_SIZE;
+  const pages = total === 0 ? 1 : Math.ceil(total / limit);
+  const requested =
+    typeof input?.page === "string" && input.page.trim()
+      ? clampPage(Number.parseInt(input.page, 10))
+      : clampPage(typeof input?.page === "number" ? input.page : 1);
+  const page = Math.min(requested, pages);
+  const rows = await repo.listPayable(actor, { skip: (page - 1) * limit, take: limit, status: "DRAFT" });
+  return {
+    httpStatus: 200,
+    ...honesty(),
+    intents: rows.filter((row) => row.recipientUserId === actor && row.status === "DRAFT"),
     page,
     pages,
     total,

@@ -1,0 +1,37 @@
+{
+  "suite": "ticketing-creative-flagship",
+  "gitHeadBase": "21a14c1a118021e13665f8acf04bca8fedaf299c",
+  "buildId": "nY6mvyt79j0tkqWfca1fq",
+  "distDir": ".next-creative-promote",
+  "previewPort": 3000,
+  "productionPort": 3001,
+  "flagships": 12,
+  "publishedCatalogueTotal": 82,
+  "founderApproval": false,
+  "catalogueWideRollout": false,
+  "smoke": {
+    "catalogueAtelier": 200,
+    "previewHeadliner": 200,
+    "adminCreativeReview": "307 redirect when unauthenticated (expected)"
+  },
+  "admissionDemoRejection": "PASS via preview-qr.test.ts (qrService.verifyQr)",
+  "designLinkage": "PASS via order-design-binding.test.ts",
+  "screenshots": [
+    "01-atelier-catalogue-desktop.png",
+    "02-headliner-preview-desktop.png",
+    "03-editorial-vip-mobile.png",
+    "04-match-collectible-mobile.png"
+  ],
+  "workingRoutes": {
+    "catalogue": "http://127.0.0.1:3000/tickets/catalogue?collectionId=atelier",
+    "creativeReview": "http://127.0.0.1:3000/admin/ticket-creative-review",
+    "previewExample": "http://127.0.0.1:3000/tickets/catalogue/preview/atelier-headliner-billboard"
+  },
+  "remainingBlockers": [
+    "Founder visual approval of 12 flagships",
+    "Provider sandbox payment verification",
+    "Guest recordings + full PDF/PNG export set for all 12",
+    "Authenticated Studio customization E2E recording",
+    "Controlled versioning for REPLACE/REWORK after approval"
+  ]
+}

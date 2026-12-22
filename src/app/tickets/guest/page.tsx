@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ticketShareText } from "@/lib/tickets/delivery";
 import { ISSUED_CREDENTIAL_LIMIT } from "@/lib/pagination";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -11,6 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginationBar } from "@/components/ui/pagination";
+import {
+  IssuedTicketPass,
+  type IssuedTicketPassProps,
+} from "@/components/ticketing-studio/issued-ticket-pass";
 
 type CredentialRow = { serial: string; dataUrl?: string; admitted?: boolean };
 type TicketPresentation = {
@@ -25,6 +28,7 @@ type TicketPresentation = {
   organizerName?: string;
   organizerPhone?: string | null;
   coverImageUrl?: string | null;
+  design?: IssuedTicketPassProps["design"];
 };
 
 export default function GuestTicketRetrievePage() {
@@ -153,67 +157,27 @@ export default function GuestTicketRetrievePage() {
                 <p className="mt-6 text-sm text-slate-500">No tickets on this page.</p>
               ) : null}
               {credentials.length > 0 && presentation ? (
-                <ul className="mt-6 space-y-4">
+                <ul className="mt-6 space-y-6">
                   {credentials.map((row, index) => (
-                    <li key={row.serial} className="overflow-hidden rounded-xl border border-slate-200">
-                      {presentation.coverImageUrl ? (
-                        <img src={presentation.coverImageUrl} alt="" className="h-28 w-full object-cover" />
-                      ) : null}
-                      <div className="p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[#0B8A83]">
-                        Ticket {(page - 1) * ISSUED_CREDENTIAL_LIMIT + index + 1} of {total}
-                      </p>
-                      <h2 className="mt-1 text-lg font-semibold">{presentation.eventTitle}</h2>
-                      <p className="text-sm text-slate-600">
-                        {presentation.ticketName} · {presentation.ticketClass}
-                      </p>
-                      <p className="mt-2 text-sm">{presentation.holderName}</p>
-                      <p className="text-sm text-slate-600">
-                        {presentation.startsAt ? new Date(presentation.startsAt).toLocaleString() : ""}
-                        {presentation.venue ? ` · ${presentation.venue}` : ""}
-                      </p>
-                      <div className="mt-3 flex items-center gap-3">
-                        {row.dataUrl ? (
-                          <img src={row.dataUrl} alt="" width={96} height={96} className="rounded bg-white p-1" />
-                        ) : null}
-                        <div>
-                          <p className="font-mono text-sm" data-testid="ticket-serial">{row.serial}</p>
-                          <p className="text-sm">{row.admitted ? "Admitted" : "Ready for admission"}</p>
-                          <p className="text-xs text-slate-500">Order {presentation.orderId}</p>
-                        </div>
-                      </div>
-                      <p className="mt-3 text-sm text-slate-600">
-                        Show this QR at the gate. Scanning this ticket does not use the other tickets on the order.
-                      </p>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {presentation.organizerName}
-                        {presentation.organizerPhone ? ` · ${presentation.organizerPhone}` : ""}
-                      </p>
-                      <div className="mt-3 flex gap-3 text-sm font-medium text-[#0B8A83]">
-                        {row.dataUrl ? (
-                          <a href={row.dataUrl} download={`${row.serial}.png`}>
-                            Download this ticket
-                          </a>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const text = ticketShareText({
-                              eventTitle: presentation.eventTitle ?? "Ticket",
-                              serial: row.serial,
-                              holderName: presentation.holderName,
-                            });
-                            if (navigator.share) {
-                              void navigator.share({ title: presentation.eventTitle, text }).catch(() => undefined);
-                              return;
-                            }
-                            void navigator.clipboard?.writeText(text);
-                          }}
-                        >
-                          Share this ticket
-                        </button>
-                      </div>
-                      </div>
+                    <li key={row.serial} data-issued-ticket={row.serial}>
+                      <IssuedTicketPass
+                        serial={row.serial}
+                        dataUrl={row.dataUrl}
+                        admitted={row.admitted}
+                        status={presentation.status ?? status}
+                        holderName={presentation.holderName}
+                        eventTitle={presentation.eventTitle}
+                        startsAt={presentation.startsAt}
+                        venue={presentation.venue}
+                        ticketClass={presentation.ticketClass}
+                        ticketName={presentation.ticketName}
+                        organizerName={presentation.organizerName}
+                        organizerPhone={presentation.organizerPhone}
+                        coverImageUrl={presentation.coverImageUrl}
+                        orderId={presentation.orderId}
+                        indexLabel={`Ticket ${(page - 1) * ISSUED_CREDENTIAL_LIMIT + index + 1} of ${total}`}
+                        design={presentation.design}
+                      />
                     </li>
                   ))}
                 </ul>

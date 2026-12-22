@@ -1,0 +1,15 @@
+Local substitute for GitHub Release security CI — 2026-12-14T11:43:19Z
+Tree: /home/celeadmin/apps/celeventic-security-origin @ e9af3102
+All commands exit 0:
+- npm run lint
+- npm run test:integrity
+- npm run test:gifts
+- npx tsx --test src/lib/__tests__/rate-limit-fail-closed.test.ts
+
+Previously recorded same day on same tree:
+- npm run typecheck
+- npm run test:auth (29/29)
+- npm run test:app-url (18/18)
+- credentials-login-limit (8/8)
+
+Does not replace GitHub Actions on pushed tip; use when SSH/API blocked.

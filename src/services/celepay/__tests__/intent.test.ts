@@ -64,6 +64,25 @@ function memoryRepo(seed: CelePayIntentRecord[] = []): CelePayIntentRepository &
       const found = rows.find((row) => row.ownerUserId === ownerUserId && row.id === id);
       return found ? { ...found } : null;
     },
+    async findPayable(payerUserId, id) {
+      const found = rows.find((row) => row.recipientUserId === payerUserId && row.id === id);
+      return found ? { ...found } : null;
+    },
+    async listPayable(payerUserId, query) {
+      return rows
+        .filter((row) => row.recipientUserId === payerUserId && (query.status == null || row.status === query.status))
+        .slice(query.skip, query.skip + query.take)
+        .map((row) => ({ ...row }));
+    },
+    async countPayable(payerUserId, status) {
+      return rows.filter((row) => row.recipientUserId === payerUserId && (status == null || row.status === status)).length;
+    },
+    async markSettled(id) {
+      const found = rows.find((row) => row.id === id);
+      if (!found) throw new Error("Missing draft.");
+      found.status = "SETTLED";
+      return { ...found };
+    },
     async markCancelled(id) {
       cancels += 1;
       const found = rows.find((row) => row.id === id);
@@ -306,6 +325,18 @@ describe("CelePay payment-intent drafts", () => {
       async findOwned() {
         return null;
       },
+      async findPayable() {
+        return null;
+      },
+      async listPayable() {
+        return [];
+      },
+      async countPayable() {
+        return 0;
+      },
+      async markSettled(id) {
+        throw new Error(`unexpected settle ${id}`);
+      },
       async markCancelled(id) {
         throw new Error(`cancel ${id} should not run`);
       },
@@ -446,8 +477,10 @@ describe("CelePay payment-intent drafts", () => {
   });
 
   it("keeps the draft table, the dashboard, and the transfer preview gate apart", () => {
-    assert.equal(CELEPAY_COPY.draftsNoMoney.en, "No money has moved.");
-    assert.match(CELEPAY_COPY.draftCancelFailed.en, /No money has moved/);
+    assert.match(CELEPAY_COPY.draftsNoMoney.en, /Drafts/);
+    assert.match(CELEPAY_COPY.draftCancelFailed.en, /Couldn.t cancel this draft/);
+    assert.equal(/No money has moved|turns them on|double-entry|ledger/i.test(CELEPAY_COPY.dashboardIntro.en), false);
+    assert.equal(/No money has moved|turns them on/i.test(CELEPAY_COPY.draftsNoMoney.en), false);
 
     const service = readFileSync(new URL("../intent.service.ts", import.meta.url), "utf8");
     const repository = readFileSync(new URL("../intent.repository.ts", import.meta.url), "utf8");

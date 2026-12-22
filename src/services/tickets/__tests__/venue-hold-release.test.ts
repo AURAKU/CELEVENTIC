@@ -1,18 +1,21 @@
+import "@/lib/testing/isolated-sqlite/marks/venue-release";
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { ticketVenueLayoutService } from "@/services/tickets/venue-layout.service";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
+
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/venue-release.db");
 
 const stamp = randomUUID();
 const ownerId = `venue-owner-${stamp}`;
 const guestId = `venue-guest-${stamp}`;
 const strangerId = `venue-stranger-${stamp}`;
-const isolated = (process.env.DATABASE_URL ?? "").includes("/tmp/venue-release.db");
 
 describe(
   "organizer venue hold release",
-  { skip: isolated ? false : "requires the isolated venue-release database copy" },
+  { concurrency: 1 },
   () => {
     let layoutId = "";
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { memoryBookExports } from "@/server/memorybook-export";
+import { persistReadyExport } from "@/server/memorybook/stored-export";
 import {
   exportErrorResponse,
   organizerAuthorized,
@@ -25,6 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ jobId: 
       presented: presentedFrom(body),
       organizerAuthorized: await organizerAuthorized(organizerId),
     });
+    if (result.status === "READY") await persistReadyExport(result.id);
     return NextResponse.json(result, { status: result.status === "READY" ? 200 : 422 });
   } catch (error) {
     return exportErrorResponse(error);

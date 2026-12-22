@@ -50,8 +50,27 @@ export function qrPlate(id: string, x: number, y: number, size: number, pad: num
   ];
 }
 
-export function artwork(id: string, x: number, y: number, width: number, height: number): TemplateBlock {
-  return { id: `${id}-artwork`, type: "image", key: "artwork", x, y, width, height, zIndex: 3 };
+export function artwork(
+  id: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  content?: string,
+  extras?: Partial<TemplateBlock>,
+): TemplateBlock {
+  return {
+    id: `${id}-artwork`,
+    type: "image",
+    key: "artwork",
+    x,
+    y,
+    width,
+    height,
+    zIndex: 3,
+    ...(content ? { content } : {}),
+    ...extras,
+  };
 }
 
 export function sponsor(id: string, x: number, y: number, width = 140, height = 48): TemplateBlock {

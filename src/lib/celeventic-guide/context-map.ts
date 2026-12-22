@@ -178,6 +178,11 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     label: "Shop help",
   },
   {
+    routePrefix: "/tickets/catalogue",
+    guideSlugs: ["tickets-organizer", "tickets-overview"],
+    label: "Ticket templates help",
+  },
+  {
     routePrefix: "/tickets",
     guideSlugs: ["celepass", "tickets-organizer"],
     label: "CelePass help",
@@ -234,6 +239,16 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
   },
   {
     routePrefix: "/scan/palm",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/palm",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/dashboard/scan",
     guideSlugs: ["celepalm"],
     label: "CelePalm help",
   },

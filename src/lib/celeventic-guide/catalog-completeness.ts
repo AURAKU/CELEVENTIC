@@ -49,20 +49,44 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
   {
     slug: "tickets-organizer",
     title: "Tickets",
-    summary: "Create ticket types, hold venue seats, and cancel an unpaid reservation. Card checkout is not taken here.",
+    summary: "Start from the ticket template catalogue, customize in Ticket Studio, then manage campaigns, seats, and unpaid reservations. Live card checkout stays on configured payment rails.",
     role: "ORGANIZER",
     category: "TICKETS",
     status: "PUBLISHED",
     sortOrder: 39,
     featureKey: "tickets",
-    synonyms: ["ticketing", "ticket types", "sell tickets", "tickets overview"],
-    contextRoutes: ["/dashboard/tickets"],
-    relatedSlugs: ["tickets-overview", "payments-overview", "qr-admission-organizer"],
+    synonyms: ["ticketing", "ticket types", "sell tickets", "tickets overview", "ticket templates", "ticket catalogue"],
+    contextRoutes: [
+      "/tickets/catalogue",
+      "/dashboard/tickets",
+      "/dashboard/tickets/manage",
+      "/dashboard/ticketing/studio",
+      "/tickets/my",
+      "/admin/ticket-templates",
+    ],
+    relatedSlugs: ["tickets-overview", "payments-overview", "qr-admission-organizer", "celepass"],
     posterUrl: "/guides/posters/admission.svg",
     steps: steps(
-      ["Open Tickets", "From the dashboard, open Tickets or the venue seat map."],
-      ["Hold seats", "Hold available seats for up to ten minutes. The layout owner, or the person who held them, can release an unsold seat. A sold seat stays sold."],
-      ["Unpaid reservations", "A buyer can cancel their own pending reservation from My Tickets. The quantity returns. A paid order is not refunded on that screen."]
+      ["What Ticketing is", "Celeventic Ticketing starts with designed templates, then Studio customization, campaign setup, sales, delivery, and QR admission."],
+      ["Find templates", "Open Tickets from the launcher to land on the Ticket Template Catalogue (public browse available without login)."],
+      ["Filter and search", "Use collection (including Celeventic Atelier flagships), category, format, featured, saved, and search to discover published templates only."],
+      ["Preview a template", "Open Preview for the actual digital ticket artwork — admission-first QR (demo), formats, fullscreen, guest simulation, and event info. Sample credentials are never valid for admission."],
+      ["Ticket class families", "One design supports coordinated Regular, VIP, VVIP, Premium, Front Row, Backstage, Early Bird, Student, Corporate, and custom classes. Names and prices always come from campaign configuration."],
+      ["Select a template", "Choose Use this template. Guests are asked to sign in before Ticket Studio opens."],
+      ["Customize in Studio", "Replace photography, edit colors, fonts, and layout with upload-first media controls. Design never changes payment status, inventory, seat assignment, or admission rights."],
+      ["Preview as Guest", "In Ticket Studio, open Preview as Guest to experience the ticket exactly as a guest would — with demonstration credentials only. Artwork first; QR available immediately."],
+      ["How guests receive tickets", "Buyers open My Tickets when signed in, or retrieve guest tickets with order reference and retrieval code — no account required for guest retrieval."],
+      ["Access admission QR", "The admission QR is pinned at the top for immediate gate access. Guests should not wait for artwork animations before scanning."],
+      ["Ticket statuses", "Upcoming, valid, admitted, expired, cancelled, refunded, revoked, and transferred are display states. Backend admission eligibility remains authoritative."],
+      ["Create a campaign", "Attach an existing event, create a new event, or continue a standalone campaign where supported. Save drafts and resume later."],
+      ["Classes and capacity", "Configure free/paid classes, quantities, prices, and sales windows using approved packages. Template entitlement, issuance allowance, venue capacity, class inventory, and guest price are separate concepts."],
+      ["Publish and share", "Publish when activation requirements are met. Share the public sales page URL or promotional QR — distinct from individual admission QR codes."],
+      ["Customer purchase", "Guests buy on the sales page through configured CelePay rails. Paid tickets issue only after verified payment events."],
+      ["Delivery and CelePass", "Issued tickets appear in My Tickets with download and CelePass access where enabled."],
+      ["Manage sales", "Use Manage campaigns for drafts, publish/pause/resume, orders, customers, promos, refunds, and analytics."],
+      ["Scan admission", "Authorized staff validate QR credentials against the authoritative ticket record. Duplicate admission is blocked server-side."],
+      ["Admin template review", "Administrators review catalogue inventory at Ticket Templates and Atelier creative review. Publish state stays catalog-controlled; live tickets and payments are not rewritten there. Founder approval is required before catalogue-wide creative rollout."],
+      ["Troubleshoot", "If a template is missing, confirm it is published. If Studio will not open, sign in. If a paid ticket did not appear, check payment verification — never trust a frontend-only success message."]
     ),
   },
   {
@@ -269,7 +293,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/welcome.svg",
     steps: steps(
       ["Open Privacy Center", "Review consents and data preferences."],
-      ["Secure your account", "Enable available security options in Settings."],
+      ["Secure your account", "Open Settings, then Security. Enable two-factor authentication, add a passkey when the browser supports it, manage your Payment PIN in CelePay, review CelePalm consent, and sign out of all sessions if needed. Signing in does not authorize a payment. A public QR code or NFC tap does not authorize a payment."],
       ["Respect guests", "Only share what your guests agreed to."]
     ),
   },
@@ -592,7 +616,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     slug: "celepay",
     title: "CelePay",
     summary: "The fintech account. CeleWallet is the only money ledger, and live money stays off.",
-    body: "CelePay is the product name for payments. CeleWallet is its ledger. A sandbox transfer can be previewed only when the sandbox flags are on. Cards, payout links, and provider settlement are not active.",
+    body: "CelePay is the product name for payments. CeleWallet is its ledger. Member transfers need a payment PIN and stay on the sandbox ledger when that ledger is reachable. Bank deposits, withdrawals, cards, payout links, and provider settlement stay unavailable. A draft payment request does not move money.",
     role: "ORGANIZER",
     category: "PAYMENTS",
     status: "PUBLISHED",
@@ -604,8 +628,9 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/how-celeventic-works.svg",
     steps: steps(
       ["Open CelePay", "Use CelePay in the dashboard. CeleWallet opens the same ledger."],
-      ["Read the sandbox state", "A preview posts only when both sandbox flags are on."],
-      ["Do not expect live money", "Cards, cross-border settlement, and provider activation are not available."]
+      ["Send or receive practice funds", "A sandbox transfer posts only after recipient lookup, PIN authorization, and a server journal. The browser cannot mark a payment successful on its own."],
+      ["Drafts", "A saved payment draft is not a completed transfer. You can share a draft in CeleMe with its recipient. Sharing does not authorize or complete payment."],
+      ["Do not expect live money", "Deposits, withdrawals, cards, cross-border settlement, and provider activation are unavailable."]
     ),
   },
   {
@@ -652,21 +677,23 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
   {
     slug: "celeme",
     title: "CeleMe",
-    summary: "Profiles and messages. Calling is not available.",
-    body: "CeleMe is the profile and inbox. Signed-in people can open messages. Audio and video calling returns unavailable on purpose.",
+    summary: "Profiles, messages, and voice notes.",
+    body: "CeleMe is the profile and inbox. Signed-in people can open conversations they belong to. You can record a voice message, preview it, and send it as a persisted conversation message. End-to-end encryption is not claimed. Administrators can review safety reports without opening private message bodies.",
     role: "GUEST",
     category: "COMMUNICATIONS",
     status: "PUBLISHED",
     sortOrder: 78,
     isNew: true,
-    synonyms: ["celeme", "messages", "inbox", "call", "profile"],
+    synonyms: ["celeme", "messages", "inbox", "voice", "profile"],
     contextRoutes: ["/dashboard/messages"],
     relatedSlugs: ["communications-organizer", "celeyou"],
     posterUrl: "/guides/posters/welcome.svg",
     steps: steps(
       ["Open messages", "The inbox is at Messages after you sign in."],
-      ["Write to someone you may contact", "Send only where the product allows the conversation."],
-      ["Calls", "There is no working call button. A call request is refused rather than shown as connected."]
+      ["Write to someone you may contact", "Send only where the product allows the conversation. Blocking, reporting, mute, pin, and archive stay on the conversation you belong to."],
+      ["Forward a message", "Forward copies a message you can already read into another conversation you belong to. It does not send the original private thread."],
+      ["Voice messages", "Hold or tap the microphone to record. Preview the recording, then send it. The other person can play it after it is stored. You can reply, forward, react, star, pin, or download a message you are allowed to keep."],
+      ["Payments in chat", "You can share a CelePay draft into the recipient conversation. The draft does not move money. A chat message never authorizes a payment."]
     ),
   },
   {
@@ -692,21 +719,23 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
   {
     slug: "celepalm",
     title: "CelePalm",
-    summary: "A CeleYou hand check. It is not a debit card and it does not match a live palm yet.",
-    body: "CelePalm belongs to CeleYou. The control is a whole hand, not a public directory tile and not payment authority. Consent can be recorded. Camera enrollment, biometric templates, and live matching stay off until hardware and regulatory acceptance.",
+    summary: "A CeleYou hand check. Phone cameras can preview a palm. Matching is not live.",
+    body: "CelePalm belongs to CeleYou. Hosts can bind a card, pay the add-on, record or withdraw consent, set discovery preferences, suspend, or revoke. The guest scanner at /palm and Universal Scanner can open a camera on a supported HTTPS browser. Lighting and blur checks only guide capture. They do not identify anyone. No approved smartphone palm-print matcher is configured, so scans refuse and offer Smart QR or NFC. Ordinary phone cameras are not palm-vein readers. The phone Camera app does not recognize CelePalm. A palm scan is not payment authority. Scan Palm in CelePay stops at recognition refusal. PIN or passkey still authorize sandbox payments. Administrators can inspect consent, device status, and provider health without seeing biometric templates.",
     role: "ORGANIZER",
     category: "PRIVACY",
     status: "PUBLISHED",
     sortOrder: 80,
     isNew: true,
     synonyms: ["celepalm", "palm", "biometric", "hand"],
-    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm"],
-    relatedSlugs: ["celeyou", "celefind", "privacy-security"],
+    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm", "/dashboard/scan", "/dashboard/celepay"],
+    relatedSlugs: ["celeyou", "celefind", "privacy-security", "celepay"],
     posterUrl: "/guides/posters/qr-pass.svg",
     steps: steps(
-      ["Find CelePalm", "Open it from CeleYou identity tools. It is not listed as a coming-soon tile."],
-      ["Consent", "A refusal is stored as a refusal. The page does not pretend a match succeeded."],
-      ["What stays off", "No live palm match, no stored biometric template, and no debit from a hand scan."]
+      ["Find CelePalm", "Open it from CeleYou identity tools, Universal Scanner, or the guest scanner at /palm. Camera access needs HTTPS."],
+      ["Consent and enrollment", "Accept consent, confirm your password, then attempt left or right enrollment. A refusal is stored as a refusal. No palm image is kept."],
+      ["Guest scan", "A guest may open /palm without an account. Until a validated matcher exists, the scan refuses and offers QR, NFC, or a public link. Guests never see private contact, balances, or messages."],
+      ["Pay", "In CelePay, Scan Palm does not identify a recipient while matching is off. Use a handle, phone, or Receive QR, then authorize with PIN or passkey. Recipient palm recognition never debits an account."],
+      ["What stays off", "No live palm match, no public one-to-many search, no stored biometric template, and no terminal biometric payment authorization. Use Smart QR, NFC, PIN, or a passkey."]
     ),
   },
 ];

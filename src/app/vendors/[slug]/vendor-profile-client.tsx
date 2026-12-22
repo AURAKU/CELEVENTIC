@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { signIn, useSession } from "next-auth/react";
 import { Star, MapPin, Phone, Mail, MessageCircle, Heart, Globe, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VerifiedBadge, FeaturedBadge } from "@/components/vendor-os/verified-badge";
@@ -10,6 +11,7 @@ import { formatCurrency } from "@/lib/utils";
 import { AgiFooter } from "@/components/agi-engine/agi-badge";
 import { UploadedMedia } from "@/components/media/uploaded-media";
 import { resolveMediaUrl } from "@/lib/uploads/media-url";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface VendorProfile {
   id: string;
@@ -69,7 +71,10 @@ interface VendorProfile {
 }
 
 export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
+  const { status: sessionStatus } = useSession();
+  const { t } = useLocale();
   const [saved, setSaved] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const location = [vendor.city, vendor.region].filter(Boolean).join(", ");
   const about = vendor.bio ?? vendor.description;
   const coverUrl = resolveMediaUrl(vendor.coverImage);
@@ -195,12 +200,22 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
   }
 
   async function toggleSave() {
+    setSaveMessage(null);
+    if (sessionStatus !== "authenticated") {
+      await signIn(undefined, { callbackUrl: `/vendors/${vendor.slug}` });
+      return;
+    }
     const res = await fetch("/api/vendor-os/favorites", {
       method: saved ? "DELETE" : "POST",
       headers: { "Content-Type": "application/json" },
       body: saved ? undefined : JSON.stringify({ vendorId: vendor.id }),
     });
+    if (res.status === 401) {
+      await signIn(undefined, { callbackUrl: `/vendors/${vendor.slug}` });
+      return;
+    }
     if (res.ok) setSaved(!saved);
+    else setSaveMessage(t("marketplace.save_failed"));
   }
 
   const waUrl = vendor.whatsapp
@@ -273,6 +288,7 @@ export function VendorProfileClient({ vendor }: { vendor: VendorProfile }) {
             <Button variant="ghost" size="sm" className="touch-target" onClick={toggleSave}>
               <Heart className={`h-4 w-4 ${saved ? "fill-red-500 text-red-500" : ""}`} /> Save
             </Button>
+            {saveMessage ? <p className="text-xs text-red-600 mt-1">{saveMessage}</p> : null}
           </div>
         </div>
 

@@ -1,0 +1,20 @@
+captured_at=2026-12-18T20:40:31Z
+==== checkpoint safe-next-path ====
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ safeNextPath
+  ✔ allows same-app dashboard paths (1.119886ms)
+  ✔ blocks open redirects and auth loops (0.301494ms)
+✔ safeNextPath (2.967727ms)
+▶ SmartCard signup destinations
+  ✔ sends new users to register with first-card onboarding as next (0.4855ms)
+  ✔ opens studio with plan and theme for signed-in users (0.230537ms)
+  ✔ signs existing Celeventic users into studio without a second registration (1.645657ms)
+✔ SmartCard signup destinations (2.774125ms)
+ℹ tests 5
+ℹ suites 2
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 512.530287

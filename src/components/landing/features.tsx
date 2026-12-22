@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { CeleYouFeatureTile } from "@/components/landing/celeyou-feature-tile";
 import {
   HOME_MORE_IDS,
   HOME_PRIMARY_IDS,
@@ -122,8 +123,13 @@ export function Features() {
   }
 
   return (
-    <section id="services" className="scroll-mt-24 bg-[#f4f0e8] pb-8 pt-5 sm:pt-7">
-      <div className="mx-auto max-w-3xl px-4 sm:max-w-5xl sm:px-6">
+    <section id="services" className="scroll-mt-24 bg-mesh pb-8 pt-5 sm:pt-7">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-4">
+          <CeleYouFeatureTile />
+        </div>
+
+        <div className="mx-auto max-w-3xl sm:max-w-5xl">
         <label className="block">
           <span className="sr-only">{t("landing.home_search_label")}</span>
           <input
@@ -131,7 +137,7 @@ export function Features() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("landing.home_search_placeholder")}
-            className="h-12 w-full rounded-full border border-[#e4d5bf] bg-white px-5 text-base text-[#1c1612] shadow-[0_8px_24px_rgba(48,32,12,0.06)] outline-none placeholder:text-[#8a7b6a] focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
+            className="h-12 w-full rounded-full border border-[#d7e6e4] bg-white/90 px-5 text-base text-[#1c1612] shadow-[0_8px_24px_rgba(11,138,131,0.08)] outline-none placeholder:text-[#6b7c79] focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
           />
         </label>
 
@@ -150,8 +156,7 @@ export function Features() {
           </div>
         ) : null}
 
-        <h2 className="sr-only">{t("landing.svc_title")}</h2>
-        <ul className="mt-5 grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-8">
+        <ul className="mt-5 grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-8" aria-label={t("landing.svc_title")}>
           {shownPrimary.map((item) => (
             <li key={item.id} id={`service-${item.id}`}>
               <AppTile item={item} signedIn={signedIn} t={t} onOpen={remember} />
@@ -192,6 +197,7 @@ export function Features() {
             </Link>
           </p>
         ) : null}
+        </div>
       </div>
     </section>
   );

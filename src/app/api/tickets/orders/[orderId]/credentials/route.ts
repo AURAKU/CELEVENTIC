@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { parsePaginationFromUrl, ISSUED_CREDENTIAL_LIMIT } from "@/lib/pagination";
 import { listIssuedCredentialPage, retrievalKeyMatches } from "@/services/tickets/ticket-issuance";
+import { loadStampedOrderDesign } from "@/services/tickets/order-design-binding";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
       status: true,
       quantity: true,
       buyerName: true,
-      ticket: { select: { name: true, offerClass: true } },
+      ticketId: true,
+      ticket: { select: { id: true, name: true, offerClass: true } },
       event: {
         select: {
           title: true,
@@ -62,6 +64,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
     maxLimit: ISSUED_CREDENTIAL_LIMIT,
   });
   const listed = await listIssuedCredentialPage(order.eventId, order.id, page);
+  const design = await loadStampedOrderDesign(order.eventId, order.id, order.ticketId);
   const venue = [order.event.venueName, order.event.city].filter(Boolean).join(", ");
   return NextResponse.json({
     success: true,
@@ -78,6 +81,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
       organizerName: order.event.hostName,
       organizerPhone: order.event.contactPhone,
       coverImageUrl: order.event.coverImageUrl,
+      design: design
+        ? {
+            revisionId: design.revisionId,
+            templateKind: design.templateKind,
+            format: design.format,
+            canvas: design.canvas,
+            blocks: design.blocks,
+          }
+        : null,
       pendingIssuance: listed.total === 0,
       page: listed.page,
       pages: listed.pages,

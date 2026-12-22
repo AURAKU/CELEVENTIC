@@ -319,8 +319,18 @@ describe("ticket webhook lifecycle", { concurrency: 1 }, () => {
       requireEventPermission(eventId, strangerId, "ORGANIZER", EventPermissionKey.SCAN_QR)
     );
 
+    const soldWhileAdmitted = (await prisma.ticket.findUnique({ where: { id: ticketId } }))?.soldCount ?? 0;
+    await assert.rejects(() => ticketService.refundOrder(order.id), /already been admitted/i);
+    assert.equal((await prisma.ticket.findUnique({ where: { id: ticketId } }))?.soldCount, soldWhileAdmitted);
+    assert.equal((await prisma.ticketOrder.findUnique({ where: { id: order.id } }))?.status, "PAID");
+
+    const unused = await reserve(ticketId);
+    const unusedReference = `CEV-unused-refund-${run}`;
+    await pendingPayment(unused.id, 25, unusedReference);
+    const unusedSettled = await postWebhook(chargeBody(unusedReference, "charge.success", 2500, "GHS"));
+    assert.equal(unusedSettled.status, 200);
     const beforeSold = (await prisma.ticket.findUnique({ where: { id: ticketId } }))?.soldCount ?? 0;
-    const refunded = await ticketService.refundOrder(order.id);
+    const refunded = await ticketService.refundOrder(unused.id);
     assert.equal(refunded.status, "REFUNDED");
     const afterSold = (await prisma.ticket.findUnique({ where: { id: ticketId } }))?.soldCount ?? 0;
     assert.equal(afterSold, beforeSold - 1);
@@ -328,8 +338,8 @@ describe("ticket webhook lifecycle", { concurrency: 1 }, () => {
       where: { eventId, type: "TICKET_REFUND_DEBIT" },
     });
     assert.equal(refunds, 1);
-    await assert.rejects(() => ticketService.refundOrder(order.id), /refunded/i);
-    assert.equal((await prisma.ticketOrder.findUnique({ where: { id: order.id } }))?.status, "REFUNDED");
+    await assert.rejects(() => ticketService.refundOrder(unused.id), /refunded/i);
+    assert.equal((await prisma.ticketOrder.findUnique({ where: { id: unused.id } }))?.status, "REFUNDED");
     assert.equal(
       await prisma.eventWalletLedgerEntry.count({ where: { eventId, type: "TICKET_REFUND_DEBIT" } }),
       1

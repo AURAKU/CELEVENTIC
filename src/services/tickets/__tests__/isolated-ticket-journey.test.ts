@@ -1,6 +1,8 @@
+import "@/lib/testing/isolated-sqlite/marks/ticket-journey";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
 
 /**
  * Ticket purchase, reservation, admission link, refund, and organizer read.
@@ -13,6 +15,8 @@ process.env.NEXT_PUBLIC_APP_URL = "https://www.celeventic.com";
 process.env.NEXTAUTH_URL = "https://www.celeventic.com";
 process.env.CELEVENTIC_PAYMENT_ENV = "sandbox";
 delete process.env.RESEND_API_KEY;
+
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/ticket-journey.db");
 
 const RUN = randomUUID().slice(0, 8);
 
@@ -28,7 +32,7 @@ async function loadPrisma(): Promise<Prisma> {
 }
 
 before(async () => {
-  assert.ok(process.env.DATABASE_URL?.includes("/tmp/ticket-journey.db"));
+  assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/ticket-journey.db");
   const db = await loadPrisma();
   const organizer = await db.user.create({ data: { name: `Ticket Host ${RUN}` } });
   const buyer = await db.user.create({ data: { name: `Ticket Buyer ${RUN}` } });

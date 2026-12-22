@@ -5,16 +5,15 @@
  * DATABASE_URL=file:/tmp/ticket-sales-window.db \
  *   npx tsx --test --test-concurrency=1 src/services/tickets/__tests__/ticket-sales-window.test.ts
  */
+import "@/lib/testing/isolated-sqlite/marks/ticket-sales-window";
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { ticketService } from "@/services/tickets/ticket.service";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
 
-const DATABASE_URL = process.env.DATABASE_URL ?? "";
-if (!DATABASE_URL.includes("/tmp/ticket-sales-window.db")) {
-  throw new Error("Refusing to run outside /tmp/ticket-sales-window.db");
-}
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", "/tmp/ticket-sales-window.db");
 
 const stamp = randomUUID();
 const organizerId = `window-org-${stamp}`;

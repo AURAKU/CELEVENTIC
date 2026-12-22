@@ -31,8 +31,9 @@ export function AdminToolbar({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          {subtitle && <p className="page-subtitle">{subtitle}</p>}
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="page-subtitle mt-1">{subtitle}</p>}
           {count !== undefined && <p className="text-xs text-slate-500 mt-1">{count} total records</p>}
         </div>
         <div className="flex flex-wrap gap-2">

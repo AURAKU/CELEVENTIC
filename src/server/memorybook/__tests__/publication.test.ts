@@ -360,7 +360,10 @@ describe("memory book publication", () => {
     assert.equal(client.includes("playback={false}"), false);
     assert.match(client, /book\.status !== "PUBLISHED"/);
     assert.match(client, /setDoc\(book\)/);
-    assert.match(client, /<MemorybookReader doc=\{doc\} publicId=\{publicId\} playback \/>/);
+    assert.match(
+      client,
+      /<MemorybookReader doc=\{doc\} publicId=\{publicId\} playback accessPassword=\{attempt \|\| undefined\} \/>/
+    );
     assert.equal(shell.includes("?preview=1"), false);
     assert.equal(fs.existsSync("src/app/memorybook/[bookId]/page.tsx"), false);
   });

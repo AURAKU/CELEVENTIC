@@ -3,6 +3,14 @@ import type { TicketCollection } from "./types";
 /** Collection records only. A draft collection has no published templates yet. */
 export const TICKET_COLLECTIONS: TicketCollection[] = [
   {
+    id: "atelier",
+    version: 1,
+    title: "Celeventic Atelier",
+    description: "Flagship creative review designs — professionally art-directed digital tickets pending founder approval for catalogue-wide standard.",
+    category: "Luxury",
+    publication: "published",
+  },
+  {
     id: "elite",
     version: 1,
     title: "Celeventic Elite",

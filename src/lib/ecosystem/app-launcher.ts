@@ -46,7 +46,7 @@ const HUMAN_AVAILABILITY: Record<
 > = {
   ACTIVE: { state: "available", label: "Available" },
   FOUNDATION: { state: "foundation", label: "Early access" },
-  SANDBOX_GATED: { state: "sandbox", label: "Sandbox / restricted" },
+  SANDBOX_GATED: { state: "sandbox", label: "Practice mode" },
   HARDWARE_GATED: { state: "hardware", label: "Hardware required" },
   PLANNED: { state: "coming_soon", label: "Coming soon" },
 };
@@ -56,7 +56,7 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
   {
     id: "ticketing",
     label: "Ticketing",
-    purpose: "Admissions, sales, and CelePass on the existing tickets route",
+    purpose: "Ticket template catalogue first — then Studio, campaigns, and CelePass admissions",
     href: "/dashboard/tickets",
     iconId: "ticketing-ticket",
     accentHex: "#1E3A8A",
@@ -208,10 +208,10 @@ function mapProduct(
     navigable = true;
     if (flags.sandboxPaymentQr) {
       availability = "sandbox";
-      availabilityLabel = "Sandbox QR";
+      availabilityLabel = "Practice payments";
     } else {
       availability = "restricted";
-      availabilityLabel = "Gated — open for status";
+      availabilityLabel = "Not available yet";
     }
   }
 
@@ -223,7 +223,7 @@ function mapProduct(
       availabilityLabel = "Early access";
     } else {
       availability = "restricted";
-      availabilityLabel = "Preview gated";
+      availabilityLabel = CELEPOCKET_COPY.availabilityGated.en;
     }
   }
 
@@ -232,10 +232,10 @@ function mapProduct(
     navigable = true;
     if (!flags.sandboxWallet) {
       availability = "restricted";
-      availabilityLabel = "Restricted";
+      availabilityLabel = "Not available yet";
     } else {
       availability = "sandbox";
-      availabilityLabel = "Sandbox";
+      availabilityLabel = "Practice wallet";
     }
   }
 
@@ -315,14 +315,16 @@ export function buildAppLauncherItems(
   const celepalm: AppLauncherItem = {
     id: "celepalm",
     label: "CelePalm",
-    purpose: "Consent and enrollment status. Biometric templates are not stored here.",
+    purpose:
+      "CeleYou premium channel. Guests scan a palm to open your public page — same destination as Smart QR and NFC. Matching stays gated until the scanner is configured.",
     href: "/dashboard/celeid/celepalm",
     iconId: "celepalm",
     accentHex: "#0F766E",
     category: "identity",
     navigable: true,
-    availability: flags.celepalmEnrollmentUi ? "foundation" : "restricted",
-    availabilityLabel: flags.celepalmEnrollmentUi ? "Preview" : "Restricted",
+    // Product hub is always open (pay / bind / consent). Enrollment camera remains flag-gated inside the page.
+    availability: "foundation",
+    availabilityLabel: flags.celepalmEnrollmentUi ? "Add-on · enroll preview" : "Premium add-on",
   };
 
   const productsWithoutDuplicateTickets = products.filter((item) => item.href !== "/dashboard/tickets");
@@ -351,14 +353,14 @@ export function financialQuickActions(flags: Record<EcosystemFeatureKey, boolean
       label: "Pay",
       href: payOn ? "/dashboard/scan?mode=pay" : "/dashboard/celepay",
       enabled: payOn || walletOn,
-      reason: payOn || walletOn ? undefined : "Payments open when the CelePay sandbox is enabled",
+      reason: payOn || walletOn ? undefined : "Payments aren’t available on your account yet",
     },
     {
       id: "receive",
       label: "Receive",
       href: walletOn ? "/dashboard/celepay?action=receive" : "/dashboard/celepay",
       enabled: walletOn,
-      reason: walletOn ? undefined : "Receive QR opens when the CelePay sandbox is enabled",
+      reason: walletOn ? undefined : "Receiving money isn’t available yet",
     },
     {
       id: "wallet",

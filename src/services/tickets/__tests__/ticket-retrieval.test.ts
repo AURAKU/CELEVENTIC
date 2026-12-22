@@ -7,24 +7,15 @@
  *   npx tsx --test --test-concurrency=1 \
  *   src/services/tickets/__tests__/ticket-retrieval.test.ts
  */
+import "@/lib/testing/isolated-sqlite/marks/ticket-retrieval";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
-import { rmSync } from "node:fs";
 import { after, describe, it } from "node:test";
+import { assertDisposableDatabaseUrl } from "@/lib/testing/isolated-sqlite";
 
 const DB_MARK = "/tmp/ticket-retrieval.db";
-const SOURCE_DB = "/tmp/ticket-settlement-reconcile.db";
-const DATABASE_URL = process.env.DATABASE_URL ?? "";
-if (
-  !DATABASE_URL.includes(DB_MARK) ||
-  DATABASE_URL.includes("integration-test.db") ||
-  DATABASE_URL.includes("production.db") ||
-  DATABASE_URL.includes("prisma/dev.db")
-) {
-  throw new Error("Refusing to run outside /tmp/ticket-retrieval.db");
-}
+assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", DB_MARK);
 
 process.env.CELEVENTIC_PAYMENT_ENV = "sandbox";
 process.env.REDIS_URL = "";
@@ -34,11 +25,6 @@ const nextAuthNext = require("next-auth/next") as {
   getServerSession: () => Promise<null>;
 };
 nextAuthNext.getServerSession = async () => null;
-
-for (const suffix of ["", "-wal", "-shm"]) {
-  rmSync(`${DB_MARK}${suffix}`, { force: true });
-}
-execFileSync("sqlite3", [SOURCE_DB, `VACUUM INTO '${DB_MARK}'`]);
 
 const stamp = randomUUID();
 const organizerId = `ticket-retrieval-org-${stamp}`;
@@ -195,7 +181,6 @@ describe("customer ticket retrieval", { concurrency: 1 }, () => {
     assert.equal(missing.status, 404);
     const missingBody = (await missing.json()) as { data?: { items?: unknown[] } };
     assert.equal(missingBody.data, undefined);
-    assert.equal(Array.isArray(missingBody.data?.items) ? missingBody.data.items.length : 0, 0);
 
     const stored = await db.qrCode.findMany({
       where: { id: { in: rows.map((row) => row.qrCodeId) } },

@@ -13,7 +13,9 @@ const PRODUCTION_DATABASE_MARKERS = ["integration-test.db", "production.db", "pr
  * It stays off unless this process is explicitly in sandbox mode and the
  * database is an isolated file under test, never a production or shared dev file.
  */
-export function sandboxCheckoutRefusal(env: NodeJS.ProcessEnv = process.env): string | null {
+export function sandboxCheckoutRefusal(
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): string | null {
   const paymentEnv = (env.CELEVENTIC_PAYMENT_ENV ?? "").trim().toLowerCase();
   if (paymentEnv !== "sandbox") {
     return "Sandbox ticket checkout is not enabled on this server.";
@@ -26,7 +28,9 @@ export function sandboxCheckoutRefusal(env: NodeJS.ProcessEnv = process.env): st
   return "Sandbox ticket checkout requires an isolated test database.";
 }
 
-export function sandboxTicketCheckoutAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+export function sandboxTicketCheckoutAllowed(
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): boolean {
   return sandboxCheckoutRefusal(env) === null;
 }
 

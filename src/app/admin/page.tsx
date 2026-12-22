@@ -17,6 +17,7 @@ export default async function AdminDashboardPage() {
   const quickLinks = [
     { href: "/admin/invitation-orders", label: "Invitation Orders", icon: Mail, desc: "Assign designers, update production" },
     { href: "/admin/invitation-templates", label: "Catalog Templates", icon: Palette, desc: "Create, feature, enable templates" },
+    { href: "/admin/ticket-templates", label: "Ticket Templates", icon: Palette, desc: "Premium ticket catalogue inventory and review" },
     { href: "/admin/commerce", label: "Packages & Add-ons", icon: Package, desc: "Pricing, currencies, exchange rates" },
     { href: "/admin/music", label: "Music Library", icon: Music, desc: "Invitation audio tracks for organizers" },
     { href: "/admin/vendors", label: "Vendor Marketplace", icon: Store, desc: "Approve, verify, and manage global vendors" },
@@ -25,6 +26,9 @@ export default async function AdminDashboardPage() {
     { href: "/admin/experience", label: "Event Blueprints", icon: Sparkles, desc: "Event-type modules, entitlements, and navigation" },
     { href: "/admin/payments", label: "Payments", icon: CreditCard, desc: "Logs, webhooks, export reports" },
     { href: "/admin/celewallet", label: "CeleWallet Financial Command", icon: Shield, desc: "Double-entry ledger explorer, reconciliation & maker-checker" },
+    { href: "/admin/celepalm", label: "CelePalm consent ledger", icon: Shield, desc: "Consent records only — no biometric templates" },
+    { href: "/admin/celeme", label: "CeleMe safety reports", icon: Mail, desc: "Abuse reports without private message bodies" },
+    { href: "/admin/commercial-readiness", label: "Commercial readiness", icon: BarChart3, desc: "CeleMe, CelePay, and CelePalm evidence counts" },
     { href: "/admin/celecard", label: "CeleYou Command Center", icon: CeleYouMarkIcon, desc: "Cards, activations, invitations, entitlements" },
     { href: "/admin/integrations", label: "Integrations & API", icon: Key, desc: "Paystack, email, SMS, WhatsApp, AWS storage, and custom APIs" },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3, desc: "Revenue, funnel, best sellers" },
@@ -38,28 +42,24 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <div className="relative overflow-hidden rounded-2xl sidebar-gradient p-6 sm:p-8 text-white shadow-[0_12px_40px_rgba(15,23,42,0.4)] border border-white/10">
-        <div className="absolute inset-0 grid-pattern opacity-10" />
         <div className="relative">
-          <div className="flex items-center gap-2 mb-2">
-            <Shield className="h-4 w-4 text-gold-400" />
-            <span className="text-sm font-medium text-white/70">Invitation Business Administration</span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Admin Command Center</h1>
-          <p className="text-white/60 mt-1">Welcome, {session?.user?.name}. Control orders, templates, commerce, and content, no code required.</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]">Celeventic</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">Admin Command Center</h1>
+          <p className="mt-1 text-white">Welcome, {session?.user?.name}. Control orders, templates, commerce, and content, no code required.</p>
         </div>
       </div>
 
       <SystemHealthCard />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.totalOrders}</p><p className="text-xs text-slate-500">Total Orders</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold text-[#0B8A83]">{formatCurrency(analytics.totalRevenue)}</p><p className="text-xs text-slate-500">Revenue (GHS)</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{formatCurrency(analytics.averageOrderValue)}</p><p className="text-xs text-slate-500">Avg Order Value</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold text-amber-600">{analytics.pendingProduction}</p><p className="text-xs text-slate-500 flex items-center justify-center gap-1"><Clock className="h-3 w-3" /> Pending Production</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.paymentSuccessRate}%</p><p className="text-xs text-slate-500">Payment Success</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold capitalize">{analytics.bestPackage?.slug ?? ", "}</p><p className="text-xs text-slate-500">Best Package</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.paidOrders}</p><p className="text-xs text-slate-500">Paid Orders</p></CardContent></Card>
-        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.conversionFunnel.published}</p><p className="text-xs text-slate-500">Published Invites</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.totalOrders}</p><p className="text-xs text-slate-700">Total Orders</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold text-[#0B8A83]">{formatCurrency(analytics.totalRevenue)}</p><p className="text-xs text-slate-700">Revenue (GHS)</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{formatCurrency(analytics.averageOrderValue)}</p><p className="text-xs text-slate-700">Avg Order Value</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold text-amber-800">{analytics.pendingProduction}</p><p className="text-xs text-slate-700 flex items-center justify-center gap-1"><Clock className="h-3 w-3" /> Pending Production</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.paymentSuccessRate}%</p><p className="text-xs text-slate-700">Payment Success</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold capitalize">{analytics.bestPackage?.slug ?? ", "}</p><p className="text-xs text-slate-700">Best Package</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.paidOrders}</p><p className="text-xs text-slate-700">Paid Orders</p></CardContent></Card>
+        <Card><CardContent className="pt-5 text-center"><p className="text-3xl font-bold">{analytics.conversionFunnel.published}</p><p className="text-xs text-slate-700">Published Invites</p></CardContent></Card>
       </div>
 
       <Card>
@@ -75,7 +75,7 @@ export default async function AdminDashboardPage() {
                 <item.icon className="h-4 w-4 text-[#0B8A83]" />
                 <span className="font-medium text-sm group-hover:text-[#0B8A83]">{item.label}</span>
               </div>
-              <p className="text-xs text-slate-500">{item.desc}</p>
+              <p className="text-xs text-slate-700">{item.desc}</p>
             </Link>
           ))}
         </CardContent>

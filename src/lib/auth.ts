@@ -62,14 +62,19 @@ interface SessionUpdate {
 // Secure cookie names require HTTPS. Using them with NODE_ENV=production on
 // http://localhost breaks middleware auth (Secure cookies are not sent over HTTP).
 const useSecureCookies = process.env.NEXTAUTH_URL?.startsWith("https://") === true;
+const nextAuthUrlIsLocal =
+  Boolean(process.env.NEXTAUTH_URL) &&
+  /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(process.env.NEXTAUTH_URL!);
+// Trust Host for local preview (dev, or production-mode next start on loopback).
+// Public www production keeps NEXTAUTH_URL=https://www.celeventic.com and does not match.
+const trustLocalPreviewHost =
+  process.env.AUTH_TRUST_HOST === "true" &&
+  (process.env.NODE_ENV !== "production" || nextAuthUrlIsLocal);
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as NextAuthOptions["adapter"],
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
-  // Production uses NEXTAUTH_URL. Host and X-Forwarded-Host are not trusted.
-  ...(process.env.NODE_ENV !== "production" && process.env.AUTH_TRUST_HOST === "true"
-    ? ({ trustHost: true } as Partial<NextAuthOptions>)
-    : {}),
+  ...(trustLocalPreviewHost ? ({ trustHost: true } as Partial<NextAuthOptions>) : {}),
   cookies: useSecureCookies
     ? {
         sessionToken: {
@@ -88,6 +93,26 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
       // Phase 10.1B security hardening: never implicitly link OAuth accounts by email collision.
       allowDangerousEmailAccountLinking: false,
+    }),
+    CredentialsProvider({
+      id: "passkey",
+      name: "passkey",
+      credentials: {
+        ticket: { label: "Passkey ticket", type: "text" },
+      },
+      async authorize(credentials) {
+        const ticket = credentials?.ticket?.trim() ?? "";
+        if (!ticket) return null;
+        const { consumePasskeyLoginTicket } = await import("@/services/auth/webauthn.service");
+        const user = await consumePasskeyLoginTicket(ticket);
+        if (!user) return null;
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        };
+      },
     }),
     CredentialsProvider({
       id: "credentials",
@@ -129,24 +154,24 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async redirect({ url, baseUrl }) {
       let effective = baseUrl;
-      if (process.env.NODE_ENV !== "production") {
-        try {
-          const { headers } = await import("next/headers");
-          const h = await headers();
-          effective = localCallbackBase({
-            baseUrl,
-            host: h.get("x-forwarded-host") ?? h.get("host"),
-            protocol: h.get("x-forwarded-proto"),
-            nodeEnv: process.env.NODE_ENV ?? "development",
-          });
-        } catch {
-          effective = baseUrl;
-        }
+      // Honor SSH-forwarded Host for local bases (dev and production-mode lab preview).
+      // Public production baseUrl stays canonical via localCallbackBase.
+      try {
+        const { headers } = await import("next/headers");
+        const h = await headers();
+        effective = localCallbackBase({
+          baseUrl,
+          host: h.get("x-forwarded-host") ?? h.get("host"),
+          protocol: h.get("x-forwarded-proto"),
+          nodeEnv: process.env.NODE_ENV ?? "development",
+        });
+      } catch {
+        effective = baseUrl;
       }
       return sameOriginCallback(url, effective);
     },
     async signIn({ account, profile, user }) {
-      if (!account || account.provider === "credentials") {
+      if (!account || account.provider === "credentials" || account.provider === "passkey") {
         return true;
       }
 

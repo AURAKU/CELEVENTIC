@@ -51,6 +51,24 @@ export function CookieConsent() {
     setChecked(true);
   }, [session?.user, status]);
 
+  // Keep the homepage launcher icons above the fixed sheet (they looked "blank"
+  // when the consent bar covered the primary service row).
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (visible) {
+      root.style.setProperty("--cookie-consent-pad", "7.5rem");
+      root.classList.add("cookie-consent-open");
+    } else {
+      root.style.removeProperty("--cookie-consent-pad");
+      root.classList.remove("cookie-consent-open");
+    }
+    return () => {
+      root.style.removeProperty("--cookie-consent-pad");
+      root.classList.remove("cookie-consent-open");
+    };
+  }, [visible]);
+
   async function accept(level: "essential" | "all") {
     storageSet(CONSENT_KEY, level);
     setVisible(false);

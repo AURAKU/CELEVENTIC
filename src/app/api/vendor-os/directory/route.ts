@@ -29,6 +29,7 @@ export async function GET(req: Request) {
       pages: data.pages,
       total: data.total,
       limit: data.limit,
+      hasMore: data.hasMore,
       items: data.items.map((vendor) => ({
         ...toPublicVendorCard(vendor as unknown as Record<string, unknown>),
         rateCards: vendor.rateCards,

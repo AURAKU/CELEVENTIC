@@ -100,7 +100,10 @@ describe("first-run dashboard access", () => {
   it("leaves session enforcement and the vendor onboarding redirect in middleware", () => {
     const middleware = readFileSync(join(process.cwd(), "src/middleware.ts"), "utf8");
     assert.match(middleware, /incompleteOnboardingRedirectsToGettingStarted/);
-    assert.match(middleware, /return !!token && !token\.invalid/);
+    // Session enforcement now lives in the middleware body so unauthenticated
+    // Location headers can use localRedirectBase instead of next-auth's default.
+    assert.match(middleware, /requiresSession\(path\) && \(!token \|\| token\.invalid\)/);
+    assert.match(middleware, /authorized:\s*\(\)\s*=>\s*true/);
     assert.match(
       middleware,
       /vendorOnboardingIncomplete && path\.startsWith\("\/dashboard"\) && !path\.startsWith\("\/dashboard\/vendor-portal\/signup"\)/

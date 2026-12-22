@@ -74,6 +74,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         dressCode={event.dressCode}
         expectedGuests={event.expectedGuests}
         rsvpDeadline={event.rsvpDeadline?.toISOString() ?? null}
+        city={event.city}
+        isPublic={event.isPublic}
+        publicBillboardOverride={event.publicBillboardOverride}
       >
         {statsCard}
       </EventOverviewClient>

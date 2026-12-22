@@ -1,0 +1,19 @@
+captured_at=2026-12-18T20:40:31Z
+==== localRedirectBase ====
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ Release A checkpoint localRedirectBase
+  ✔ maps nginx→127.0.0.1 bind origin to canonical https www (1.864697ms)
+  ✔ maps loopback next origin even when Host is rewritten to localhost (0.283797ms)
+  ✔ does not follow a spoofed loopback host when next origin is already public (0.275295ms)
+  ✔ does not trust a non-canonical forwarded host when next origin is loopback (0.216386ms)
+  ✔ keeps loopback smoke origin when no public forwarded host is present (0.213351ms)
+  ✔ does not emit localhost after canonical nginx headers (0.319751ms)
+✔ Release A checkpoint localRedirectBase (5.470946ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 286.822096

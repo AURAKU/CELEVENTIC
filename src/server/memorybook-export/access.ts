@@ -55,7 +55,14 @@ export function parseAccessPolicy(value: unknown): MemoryBookAccessPolicy {
   if (mode !== "PUBLIC" && mode !== "FAMILY" && mode !== "PASSWORD" && mode !== "ADMISSION") {
     return { mode: "PASSWORD" };
   }
-  const secretHash = typeof record.secretHash === "string" ? record.secretHash : undefined;
+  // Document policy stores scrypt as passwordHash; the export mirror uses secretHash.
+  // Accept either so a reader who unlocked with the publication password can download.
+  const secretHash =
+    typeof record.secretHash === "string"
+      ? record.secretHash
+      : typeof record.passwordHash === "string"
+        ? record.passwordHash
+        : undefined;
   const admissionSecretHashes = Array.isArray(record.admissionSecretHashes)
     ? record.admissionSecretHashes.filter((item): item is string => typeof item === "string" && item.length > 0)
     : undefined;

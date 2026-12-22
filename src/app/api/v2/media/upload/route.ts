@@ -4,8 +4,14 @@ import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rate-limit";
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { validatePrivateMediaUpload } from "@/lib/ecosystem/private-media";
+import { getCeleMeVoiceConfig, validateCeleMeVoiceUpload } from "@/lib/celeme/voice-config";
+import {
+  inspectCeleMeVoiceAudio,
+  isAllowedCeleMeVoiceCodec,
+} from "@/lib/celeme/voice-duration";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +34,10 @@ export async function POST(req: NextRequest) {
   if (!isEcosystemFeatureEnabled("privateMediaVault")) {
     return NextResponse.json({ error: "Private media is not enabled" }, { status: 403 });
   }
+  const limited = await rateLimit(`celeme:media-upload:${session.user.id}`, 30, 60);
+  if (!limited.success) {
+    return NextResponse.json({ error: "Too many uploads. Wait a moment." }, { status: 429 });
+  }
 
   const form = await req.formData().catch(() => null);
   if (!form) {
@@ -36,6 +46,9 @@ export async function POST(req: NextRequest) {
 
   const file = form.get("file");
   const threadId = String(form.get("threadId") ?? "").trim() || "pending";
+  const purpose = String(form.get("purpose") ?? "").trim() || null;
+  const durationRaw = String(form.get("durationSeconds") ?? "").trim();
+  const durationSeconds = durationRaw ? Number(durationRaw) : null;
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "file is required" }, { status: 400 });
   }
@@ -47,6 +60,33 @@ export async function POST(req: NextRequest) {
   });
   if (!validation.ok) {
     return NextResponse.json({ error: validation.reason }, { status: 400 });
+  }
+
+  const voiceConfig = await getCeleMeVoiceConfig();
+  const isVoiceUpload =
+    purpose === "voice" || validation.canonicalMime.startsWith("audio/");
+  const inspection = isVoiceUpload
+    ? await inspectCeleMeVoiceAudio(buffer, validation.canonicalMime)
+    : null;
+  if (
+    isVoiceUpload &&
+    (!inspection || !isAllowedCeleMeVoiceCodec(validation.canonicalMime, inspection.codec))
+  ) {
+    return NextResponse.json(
+      { error: "This audio format is not allowed for voice messages." },
+      { status: 400 }
+    );
+  }
+  const voiceCheck = validateCeleMeVoiceUpload({
+    config: voiceConfig,
+    mimeType: validation.canonicalMime,
+    sizeBytes: buffer.byteLength,
+    durationSeconds: Number.isFinite(durationSeconds) ? durationSeconds : null,
+    measuredDurationSeconds: inspection?.durationSeconds ?? null,
+    purpose,
+  });
+  if (!voiceCheck.ok) {
+    return NextResponse.json({ error: voiceCheck.reason }, { status: 400 });
   }
 
   const assetId = randomUUID().replace(/-/g, "").slice(0, 24);
@@ -80,6 +120,11 @@ export async function POST(req: NextRequest) {
       sizeBytes: buffer.byteLength,
       sha256: validation.sha256,
       scanStatus: process.env.NODE_ENV === "production" ? "PENDING_SCAN" : "CLEAN",
+      retentionUntil:
+        (purpose === "voice" || validation.canonicalMime.startsWith("audio/")) &&
+        voiceConfig.retentionDays
+          ? new Date(Date.now() + voiceConfig.retentionDays * 24 * 60 * 60 * 1000)
+          : null,
     },
   });
 

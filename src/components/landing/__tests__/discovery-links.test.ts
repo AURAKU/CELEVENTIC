@@ -19,6 +19,11 @@ describe("Discovery tiles open the marketplace filter", () => {
     assert.equal(href("marketplace"), "/marketplace");
     assert.equal(href("vendors"), "/marketplace?listing=vendors");
     assert.equal(href("venues"), "/marketplace?category=Venues");
+    assert.equal(href("tickets"), "/tickets/catalogue");
+    assert.equal(href("invitations"), "/invitations");
+    const tickets = LANDING_DIRECTORY.find((item) => item.id === "tickets");
+    assert.equal(tickets?.availability, "public");
+    assert.equal(serviceOpenHref(tickets!, true), "/dashboard/tickets");
   });
 
   it("opens the account tools without a Soon gate", () => {
@@ -39,13 +44,20 @@ describe("Homepage launcher order", () => {
   it("keeps frequent services on the first screen and restricted services behind All services", () => {
     assert.deepEqual(
       [...HOME_PRIMARY_IDS],
-      ["celeyou", "celeme", "invitations", "tickets", "marketplace", "invitation-templates", "celepocket", "guide"]
+      ["celeyou", "invitations", "events", "studio", "tickets", "celepay", "marketplace", "celepocket"]
     );
-    assert.equal(HOME_MORE_IDS.includes("celepay"), true);
-    assert.equal(HOME_MORE_IDS.includes("memorybook"), true);
-    assert.equal(HOME_MORE_IDS.includes("studio"), true);
-    assert.equal(HOME_PRIMARY_IDS.includes("celewallet"), false);
-    assert.equal(HOME_PRIMARY_IDS.includes("celepalm"), false);
+    assert.deepEqual(
+      [...HOME_MORE_IDS],
+      ["admission", "celebusiness", "guide", "celeme", "memory", "celerewards"]
+    );
+    for (const duplicate of ["invitation-templates", "rsvp", "seating", "vendors", "products", "venues", "memorybook", "celefind"]) {
+      assert.equal((APP_LAUNCHER_IDS as readonly string[]).includes(duplicate), false);
+    }
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celepay"), true);
+    assert.equal(HOME_MORE_IDS.includes("celeme"), true);
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("studio"), true);
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celewallet"), false);
+    assert.equal((HOME_PRIMARY_IDS as readonly string[]).includes("celepalm"), false);
     const celepay = LANDING_DIRECTORY.find((item) => item.id === "celepay");
     assert.equal(celepay?.detailKey, "landing.eco_celepay_not_live");
     assert.equal(APP_LAUNCHER_IDS.length, HOME_PRIMARY_IDS.length + HOME_MORE_IDS.length);

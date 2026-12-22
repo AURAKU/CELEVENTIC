@@ -83,7 +83,7 @@ describe("CelePocket public identity", () => {
     const pocketOff = off.find((item) => item.id === "celeai");
     assert.equal(pocketOff?.label, CELEPOCKET_PRODUCT_NAME);
     assert.equal(pocketOff?.purpose, CELEPOCKET_COPY.slogan.en);
-    assert.equal(pocketOff?.availabilityLabel, "Preview gated");
+    assert.equal(pocketOff?.availabilityLabel, "Preview not enabled");
     assert.equal(pocketOff?.navigable, true);
     assert.equal(pocketOff?.href, "/dashboard/celepocket");
 

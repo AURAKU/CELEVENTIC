@@ -13,17 +13,20 @@ import {
   BellOff,
   ChevronLeft,
   Flag,
-  Mic,
   MessageSquarePlus,
   Paperclip,
-  Phone,
   Pin,
   Search,
   Send,
   ShieldBan,
   ShieldCheck,
+  Star,
   Users,
 } from "lucide-react";
+
+const MESSAGE_STAR_EMOJI = "⭐";
+const MESSAGE_PIN_EMOJI = "📌";
+const RESERVED_MESSAGE_MARKS = new Set([MESSAGE_STAR_EMOJI, MESSAGE_PIN_EMOJI]);
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { EcosystemProductIcon } from "@/components/ecosystem/ecosystem-icons";
@@ -33,6 +36,19 @@ import {
 } from "@/components/ecosystem/ecosystem-primitives";
 import { useCeleMeRealtime } from "@/hooks/use-celeme-realtime";
 import { VoiceAttachmentPlayer } from "@/components/messages/voice-attachment-player";
+import { CeleMeVoiceRecorder } from "@/components/messages/celeme-voice-recorder";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { isCelePayDraftShareBody } from "@/lib/celeme/celepay-draft-share";
+
+function localizeVoiceMessageBody(
+  body: string,
+  t: (key: string, params?: Record<string, string>) => string
+) {
+  const match = /^Voice message · (\d+)s$/.exec(body);
+  if (match) return t("ecosystem.messages_voice_body", { seconds: match[1] });
+  if (body === "(attachment)") return t("ecosystem.messages_attachment_body");
+  return body;
+}
 
 interface ThreadRow {
   threadId: string;
@@ -41,7 +57,7 @@ interface ThreadRow {
   lastMessage: string;
   lastAt: string;
   unread: number;
-  otherParty: { id: string; name: string; role: string };
+  otherParty: { id: string; name: string; role: string; avatarUrl?: string | null };
   vendorName?: string;
 }
 
@@ -50,15 +66,18 @@ interface MessageRow {
   body: string;
   createdAt: string;
   attachmentId?: string | null;
+  attachmentMimeType?: string | null;
   replyToMessageId?: string | null;
+  forwardedFromMessageId?: string | null;
   deliveredAt?: string | null;
   editedAt?: string | null;
   deletedAt?: string | null;
   isRead?: boolean;
   reactions?: Array<{ userId: string; emoji: string }>;
-  sender: { id: string; name: string; role: string };
+  sender: { id: string; name: string; role: string; avatarUrl?: string | null };
   /** Client-only optimistic state — never shown as delivered until server confirms */
   clientStatus?: "pending" | "failed" | "sent";
+  clientMessageId?: string;
 }
 
 interface ContactRow {
@@ -80,8 +99,33 @@ interface DiscoverPerson {
   messagingPolicy: string;
 }
 
+function messageDateLocale(locale: string) {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "zh") return "zh-CN";
+  return "en-GB";
+}
+
+function measureClientAudioDuration(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = new Audio();
+    const finish = (value: number | null) => {
+      audio.removeAttribute("src");
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => {
+      const duration = audio.duration;
+      finish(Number.isFinite(duration) && duration > 0 ? duration : null);
+    };
+    audio.onerror = () => finish(null);
+    audio.src = url;
+  });
+}
+
 export function MessagesClient() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const searchParams = useSearchParams();
   const initialThread = searchParams.get("thread");
   const celeMeReturnToken = searchParams.get("celemeReturn");
@@ -107,6 +151,9 @@ export function MessagesClient() {
   const [pendingAttachmentId, setPendingAttachmentId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [replyToId, setReplyToId] = useState<string | null>(null);
+  const [forwardMessageId, setForwardMessageId] = useState<string | null>(null);
+  const [shareDraftOpen, setShareDraftOpen] = useState(false);
+  const [shareDrafts, setShareDrafts] = useState<Array<{ id: string; namespace: string; amountMinor: number | null; currency: string; recipientUserId: string }>>([]);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
   const [realtimeLabel, setRealtimeLabel] = useState("");
   const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
@@ -114,10 +161,20 @@ export function MessagesClient() {
   const [groupAdminOpen, setGroupAdminOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [addMemberUserId, setAddMemberUserId] = useState("");
-  const [recording, setRecording] = useState(false);
-  const [recordSeconds, setRecordSeconds] = useState(0);
-  const [waveform, setWaveform] = useState<number[]>(() => Array.from({ length: 24 }, () => 4));
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [failedUpload, setFailedUpload] = useState<{
+    file: File;
+    options?: { purpose?: "voice"; durationSeconds?: number };
+  } | null>(null);
+  const [voiceMaxDuration, setVoiceMaxDuration] = useState(120);
+  const [voiceMaxBytes, setVoiceMaxBytes] = useState<number | undefined>(undefined);
+  const [voiceAllowedMimeTypes, setVoiceAllowedMimeTypes] = useState<string[]>([]);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [pendingVoiceFile, setPendingVoiceFile] = useState<File | null>(null);
+  const [pendingVoiceDuration, setPendingVoiceDuration] = useState<number | null>(null);
+  const [composerEpoch, setComposerEpoch] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [threadSearch, setThreadSearch] = useState("");
   const [searchHits, setSearchHits] = useState<Array<{ id: string; body: string; createdAt: string; sender: { name: string } }>>([]);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -128,9 +185,8 @@ export function MessagesClient() {
   const [peerPresence, setPeerPresence] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const recordSecondsRef = useRef(0);
   const uploadXhrRef = useRef<XMLHttpRequest | null>(null);
+  const discardUploadRef = useRef(false);
   const [returnTarget, setReturnTarget] = useState<{
     recipientHandle: string;
     recipientDisplayName: string;
@@ -202,6 +258,7 @@ export function MessagesClient() {
   }, []);
 
   const realtimeStatus = useCeleMeRealtime(true, (evt) => {
+    if (evt.eventType.startsWith("celeme.call.")) return;
     if (evt.eventType === "celeme.message.created") {
       const threadId = String(evt.payload.threadId ?? "");
       void loadThreads();
@@ -229,7 +286,11 @@ export function MessagesClient() {
             ? t("ecosystem.messages_realtime_reconnecting")
             : t("ecosystem.messages_realtime_off")
     );
-  }, [realtimeStatus, t]);
+    if (realtimeStatus === "live") {
+      void loadThreads();
+      if (activeThread) void loadThread(activeThread, 1, false);
+    }
+  }, [realtimeStatus, t, activeThread, loadThread, loadThreads]);
 
   useEffect(() => {
     if (!celeMeReturnToken) return;
@@ -256,20 +317,61 @@ export function MessagesClient() {
           setComposeOpen(true);
         } else {
           setReturnTarget(null);
-          setReturnError(data.reason ?? "This CeleYou profile message link has expired.");
+          setReturnError(localizeReturnError(data.reason));
         }
       })
       .catch(() => {
-        if (!cancelled) setReturnError("Unable to verify CeleYou profile message request.");
+        if (!cancelled) setReturnError(t("ecosystem.messages_return_verify_failed"));
       });
     return () => {
       cancelled = true;
     };
-  }, [celeMeReturnToken]);
+  }, [celeMeReturnToken, t]);
 
   useEffect(() => {
     if (activeThread) void loadThread(activeThread, 1, false);
   }, [activeThread, loadThread]);
+
+  useEffect(() => {
+    if (uploadXhrRef.current) {
+      discardUploadRef.current = true;
+      uploadXhrRef.current.abort();
+    }
+    setReply("");
+    setPendingAttachmentId(null);
+    setPendingVoiceFile(null);
+    setPendingVoiceDuration(null);
+    setReplyToId(null);
+    setFailedUpload(null);
+    setActionNotice(null);
+  }, [activeThread]);
+
+  useEffect(() => {
+    return () => {
+      if (uploadXhrRef.current) {
+        discardUploadRef.current = true;
+        uploadXhrRef.current.abort();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeThread || typeof window === "undefined") {
+      setViewportHeight(null);
+      return;
+    }
+    const viewport = window.visualViewport;
+    const update = () => setViewportHeight(Math.round(viewport?.height ?? window.innerHeight));
+    update();
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [activeThread]);
 
   useEffect(() => {
     if (!composeOpen) return;
@@ -290,57 +392,187 @@ export function MessagesClient() {
     return () => window.clearTimeout(handle);
   }, [composeOpen, discoverQuery]);
 
-  function uploadAttachment(file: File) {
-    setUploading(true);
-    setUploadProgress(0);
-    setActionNotice(null);
-    const form = new FormData();
-    form.set("file", file);
-    if (activeThread) form.set("threadId", activeThread);
-
-    const xhr = new XMLHttpRequest();
-    uploadXhrRef.current = xhr;
-    xhr.open("POST", "/api/v2/media/upload");
-    xhr.upload.onprogress = (evt) => {
-      if (!evt.lengthComputable) return;
-      setUploadProgress(Math.round((evt.loaded / evt.total) * 100));
-    };
-    xhr.onload = () => {
-      uploadXhrRef.current = null;
-      setUploading(false);
-      setUploadProgress(null);
-      try {
-        const d = JSON.parse(xhr.responseText) as {
-          success?: boolean;
-          error?: string;
-          data?: { id: string; scanStatus?: string };
-        };
-        if (xhr.status >= 400 || !d.success || !d.data?.id) {
-          setActionNotice(d.error || "Attachment upload failed");
-          setPendingAttachmentId(null);
+  useEffect(() => {
+    void fetch("/api/messages/voice-config")
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.success && typeof d.data?.maxDurationSeconds === "number") {
+          setVoiceMaxDuration(d.data.maxDurationSeconds);
+        }
+        if (d.success && typeof d.data?.maxBytes === "number") {
+          setVoiceMaxBytes(d.data.maxBytes);
+        }
+        if (d.success && Array.isArray(d.data?.allowedMimeTypes)) {
+          setVoiceAllowedMimeTypes(
+            d.data.allowedMimeTypes.filter((value: unknown): value is string => typeof value === "string")
+          );
+        }
+        if (d.success && typeof d.data?.enabled === "boolean") {
+          setVoiceEnabled(d.data.enabled);
           return;
         }
-        setPendingAttachmentId(d.data.id);
-        if (d.data.scanStatus === "PENDING_SCAN") {
-          setActionNotice("Attachment uploaded and awaiting security screening before delivery.");
+        setVoiceEnabled(false);
+      })
+      .catch(() => setVoiceEnabled(false));
+    void fetch("/api/auth/session")
+      .then((res) => res.json())
+      .then((d) => {
+        if (typeof d?.user?.id === "string") setCurrentUserId(d.user.id);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  function localizeUploadError(status: number, error?: string) {
+    if (status === 401) return t("ecosystem.messages_auth_required");
+    if (status === 429) return t("ecosystem.messages_upload_rate_limited");
+    if (error === "Voice messages are not available.") return t("ecosystem.messages_voice_unavailable");
+    if (error === "This audio format is not allowed for voice messages.") return t("ecosystem.messages_voice_format");
+    if (error === "Voice message exceeds the maximum upload size.") return t("ecosystem.messages_voice_too_large");
+    if (error === "Voice message duration is required.") return t("ecosystem.messages_voice_duration_required");
+    if (error === "Voice message duration could not be verified.") return t("ecosystem.messages_voice_duration_unverified");
+    if (error === "Voice message duration is outside the allowed limit.") return t("ecosystem.messages_voice_duration_limit");
+    if (error === "Private media is not enabled") return t("ecosystem.messages_upload_private_disabled");
+    if (
+      error === "Empty file rejected." ||
+      error === "Unrecognized or unsafe binary file signature." ||
+      error?.startsWith("Unsupported private media type:") ||
+      error?.startsWith("File exceeds maximum allowed size") ||
+      error?.startsWith("File signature")
+    ) {
+      return t("ecosystem.messages_upload_unsafe");
+    }
+    return t("ecosystem.messages_upload_failed");
+  }
+
+  function localizeSendError(status: number, error?: string, fallbackKey = "ecosystem.messages_send_failed") {
+    if (status === 401 || error === "Unauthorized") return t("ecosystem.messages_auth_required");
+    if (status === 429 || error === "Too many messages. Wait a moment and try again.") {
+      return t("ecosystem.messages_send_rate_limited");
+    }
+    if (error === "Too many forwards. Wait a moment and try again.") return t("ecosystem.messages_forward_rate_limited");
+    if (error === "Too many draft shares. Wait a moment and try again.") return t("ecosystem.messages_draft_rate_limited");
+    if (error === "You cannot message this person.") return t("ecosystem.messages_cannot_message");
+    if (error === "This person is not accepting messages.") return t("ecosystem.messages_not_accepting");
+    if (error === "Invalid or unauthorized attachment") return t("ecosystem.messages_attachment_unauthorized");
+    if (error === "You cannot open this conversation.") return t("ecosystem.messages_conversation_denied");
+    if (error === "This message cannot be forwarded.") return t("ecosystem.messages_forward_unavailable");
+    if (error === "Edit window expired (15 minutes)") return t("ecosystem.messages_edit_expired");
+    if (error === "Conversation not found") return t("ecosystem.messages_conversation_missing");
+    if (error === "Message not found") return t("ecosystem.messages_message_missing");
+    if (error === "You are not a member of this group") return t("ecosystem.messages_not_group_member");
+    if (
+      error === "Only group owners or admins can add members" ||
+      error === "Only group owners or admins can remove members" ||
+      error === "Only group owners or admins can update the group"
+    ) {
+      return t("ecosystem.messages_group_admin_only");
+    }
+    if (error === "Choose a conversation you belong to.") return t("ecosystem.messages_choose_conversation");
+    if (error === "Payment draft not found") return t("ecosystem.messages_draft_missing");
+    if (error === "This payment draft has expired") return t("ecosystem.messages_draft_expired");
+    if (error === "Share this draft in the conversation with its recipient.") {
+      return t("ecosystem.messages_draft_recipient_only");
+    }
+    if (error === "Reply target not found in this conversation") return t("ecosystem.messages_reply_missing");
+    if (error === "Only the sender can edit this message") return t("ecosystem.messages_edit_own_only");
+    if (error === "Only the sender can delete this message") return t("ecosystem.messages_delete_own_only");
+    if (error === "Group name required") return t("ecosystem.messages_group_name_required");
+    if (error === "Transfer ownership or remove members before the owner leaves") {
+      return t("ecosystem.messages_owner_leave_blocked");
+    }
+    if (error === "Lead not found") return t("ecosystem.messages_lead_missing");
+    if (error === "Not authorized for this conversation") return t("ecosystem.messages_lead_denied");
+    return t(fallbackKey);
+  }
+
+  function localizeReturnError(reason?: string) {
+    if (reason === "Return token has expired") return t("ecosystem.messages_return_expired");
+    if (
+      reason === "Malformed return token" ||
+      reason === "Invalid return token signature" ||
+      reason === "Corrupted return token payload"
+    ) {
+      return t("ecosystem.messages_return_invalid");
+    }
+    if (reason === "Invalid profile handle.") return t("ecosystem.messages_return_handle_invalid");
+    if (reason === "Profile not found.") return t("ecosystem.messages_return_profile_missing");
+    if (reason === "Profile is not publicly active.") return t("ecosystem.messages_return_profile_inactive");
+    if (reason === "This CeleYou profile does not accept public CeleMe messages.") {
+      return t("ecosystem.messages_return_profile_closed");
+    }
+    return t("ecosystem.messages_return_verify_failed");
+  }
+
+  function uploadAttachment(file: File, options?: { purpose?: "voice"; durationSeconds?: number }) {
+    return new Promise<string | null>((resolve) => {
+      setUploading(true);
+      setUploadProgress(0);
+      setActionNotice(null);
+      setFailedUpload(null);
+      const form = new FormData();
+      form.set("file", file);
+      if (activeThread) form.set("threadId", activeThread);
+      if (options?.purpose) form.set("purpose", options.purpose);
+      if (options?.durationSeconds) form.set("durationSeconds", String(options.durationSeconds));
+
+      const xhr = new XMLHttpRequest();
+      uploadXhrRef.current = xhr;
+      xhr.open("POST", "/api/v2/media/upload");
+      xhr.upload.onprogress = (evt) => {
+        if (!evt.lengthComputable) return;
+        setUploadProgress(Math.round((evt.loaded / evt.total) * 100));
+      };
+      xhr.onload = () => {
+        uploadXhrRef.current = null;
+        setUploading(false);
+        setUploadProgress(null);
+        try {
+          const d = JSON.parse(xhr.responseText) as {
+            success?: boolean;
+            error?: string;
+            data?: { id: string; scanStatus?: string };
+          };
+          if (xhr.status >= 400 || !d.success || !d.data?.id) {
+            setActionNotice(localizeUploadError(xhr.status, d.error));
+            setPendingAttachmentId(null);
+            setFailedUpload({ file, options });
+            resolve(null);
+            return;
+          }
+          setPendingAttachmentId(d.data.id);
+          setFailedUpload(null);
+          if (d.data.scanStatus === "PENDING_SCAN") {
+            setActionNotice(t("ecosystem.messages_upload_pending_scan"));
+          }
+          resolve(d.data.id);
+        } catch {
+          setActionNotice(t("ecosystem.messages_upload_invalid"));
+          resolve(null);
         }
-      } catch {
-        setActionNotice("Upload response invalid");
-      }
-    };
-    xhr.onerror = () => {
-      uploadXhrRef.current = null;
-      setUploading(false);
-      setUploadProgress(null);
-      setActionNotice("Network error uploading attachment");
-    };
-    xhr.onabort = () => {
-      uploadXhrRef.current = null;
-      setUploading(false);
-      setUploadProgress(null);
-      setActionNotice("Upload cancelled");
-    };
-    xhr.send(form);
+      };
+      xhr.onerror = () => {
+        uploadXhrRef.current = null;
+        setUploading(false);
+        setUploadProgress(null);
+        setActionNotice(t("ecosystem.messages_upload_network"));
+        setFailedUpload({ file, options });
+        resolve(null);
+      };
+      xhr.onabort = () => {
+        uploadXhrRef.current = null;
+        setUploading(false);
+        setUploadProgress(null);
+        if (discardUploadRef.current) {
+          discardUploadRef.current = false;
+          resolve(null);
+          return;
+        }
+        setActionNotice(t("ecosystem.messages_upload_cancelled"));
+        setFailedUpload({ file, options });
+        resolve(null);
+      };
+      xhr.send(form);
+    });
   }
 
   function cancelUpload() {
@@ -348,25 +580,51 @@ export function MessagesClient() {
   }
 
   async function sendReply() {
-    if (!activeThread || (!reply.trim() && !pendingAttachmentId)) return;
-    const bodyText = reply.trim() || "(attachment)";
+    if (sending) return;
+    if (!activeThread || (!reply.trim() && !pendingAttachmentId && !pendingVoiceFile)) return;
+    setSending(true);
+    let attachmentSnapshot = pendingAttachmentId;
+    const voiceFileSnapshot = pendingVoiceFile;
+    const voiceDurationSnapshot = pendingVoiceDuration;
+    if (voiceFileSnapshot && !attachmentSnapshot) {
+      const uploadedId = await uploadAttachment(voiceFileSnapshot, {
+        purpose: "voice",
+        durationSeconds: voiceDurationSnapshot ?? undefined,
+      });
+      if (!uploadedId) {
+        setSending(false);
+        return;
+      }
+      attachmentSnapshot = uploadedId;
+    }
+    if (voiceFileSnapshot) {
+      setPendingVoiceFile(null);
+      setComposerEpoch((value) => value + 1);
+    }
+    const bodyText =
+      reply.trim() ||
+      (voiceDurationSnapshot ? `Voice message · ${voiceDurationSnapshot}s` : "(attachment)");
     const optimisticId = `pending:${Date.now()}`;
+    const clientMessageId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `client-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const optimistic: MessageRow = {
       id: optimisticId,
       body: bodyText,
       createdAt: new Date().toISOString(),
-      attachmentId: pendingAttachmentId,
+      attachmentId: attachmentSnapshot,
       replyToMessageId: replyToId,
       clientStatus: "pending",
-      sender: { id: "me", name: "You", role: "USER" },
+      clientMessageId,
+      sender: { id: currentUserId ?? "me", name: t("ecosystem.messages_you"), role: "USER" },
     };
     setMessages((prev) => [...prev, optimistic]);
     setReply("");
-    const attachmentSnapshot = pendingAttachmentId;
     const replySnapshot = replyToId;
     setPendingAttachmentId(null);
+    setPendingVoiceDuration(null);
     setReplyToId(null);
-    setSending(true);
 
     const active = threads.find((t) => t.threadId === activeThread);
     try {
@@ -380,6 +638,7 @@ export function MessagesClient() {
                 leadId: active.leadId,
                 attachmentId: attachmentSnapshot ?? undefined,
                 replyToMessageId: replySnapshot ?? undefined,
+                clientMessageId,
               }
             : {
                 body: bodyText,
@@ -387,6 +646,7 @@ export function MessagesClient() {
                 recipientId: active?.otherParty.id,
                 attachmentId: attachmentSnapshot ?? undefined,
                 replyToMessageId: replySnapshot ?? undefined,
+                clientMessageId,
               }
         ),
       });
@@ -399,14 +659,64 @@ export function MessagesClient() {
         setMessages((prev) =>
           prev.map((m) => (m.id === optimisticId ? { ...m, clientStatus: "failed" as const } : m))
         );
-        setActionNotice(d.error || "Unable to send message.");
+        setActionNotice(localizeSendError(res.status, d.error));
       }
     } catch {
       setSending(false);
       setMessages((prev) =>
         prev.map((m) => (m.id === optimisticId ? { ...m, clientStatus: "failed" as const } : m))
       );
-      setActionNotice("Network error — message not delivered.");
+      setActionNotice(t("ecosystem.messages_send_network"));
+    }
+  }
+
+  async function retryFailedMessage(message: MessageRow) {
+    if (sending || !activeThread || message.clientStatus !== "failed") return;
+    setSending(true);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === message.id ? { ...m, clientStatus: "pending" as const } : m))
+    );
+    const active = threads.find((t) => t.threadId === activeThread);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          active?.leadId
+            ? {
+                body: message.body,
+                leadId: active.leadId,
+                attachmentId: message.attachmentId ?? undefined,
+                replyToMessageId: message.replyToMessageId ?? undefined,
+                clientMessageId: message.clientMessageId,
+              }
+            : {
+                body: message.body,
+                threadId: activeThread,
+                recipientId: active?.otherParty.id,
+                attachmentId: message.attachmentId ?? undefined,
+                replyToMessageId: message.replyToMessageId ?? undefined,
+                clientMessageId: message.clientMessageId,
+              }
+        ),
+      });
+      setSending(false);
+      if (res.ok) {
+        await loadThread(activeThread, 1, false);
+        await loadThreads();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setMessages((prev) =>
+          prev.map((m) => (m.id === message.id ? { ...m, clientStatus: "failed" as const } : m))
+        );
+        setActionNotice(localizeSendError(res.status, d.error));
+      }
+    } catch {
+      setSending(false);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === message.id ? { ...m, clientStatus: "failed" as const } : m))
+      );
+      setActionNotice(t("ecosystem.messages_send_network"));
     }
   }
 
@@ -440,14 +750,20 @@ export function MessagesClient() {
       .then((d) => {
         if (d.success && d.data.visible && d.data.lastSeenAt) {
           const ageMs = Date.now() - new Date(d.data.lastSeenAt).getTime();
-          setPeerPresence(ageMs < 90_000 ? "Online" : `Last seen ${new Date(d.data.lastSeenAt).toLocaleString()}`);
+          setPeerPresence(
+            ageMs < 90_000
+              ? t("ecosystem.messages_online")
+              : t("ecosystem.messages_last_seen", {
+                  time: new Date(d.data.lastSeenAt).toLocaleString(messageDateLocale(locale)),
+                })
+          );
         } else {
           setPeerPresence(null);
         }
       })
       .catch(() => setPeerPresence(null));
     void fetch("/api/messages/presence", { method: "POST" }).catch(() => undefined);
-  }, [activeThread, threads]);
+  }, [activeThread, threads, t]);
 
   async function reactTo(messageId: string, emoji: string) {
     const res = await fetch("/api/messages/react", {
@@ -456,6 +772,7 @@ export function MessagesClient() {
       body: JSON.stringify({ messageId, emoji }),
     });
     if (res.ok && activeThread) await loadThread(activeThread, 1, false);
+    else setActionNotice(t("ecosystem.messages_react_failed"));
   }
 
   async function setThreadPref(patch: { pinned?: boolean; muted?: boolean; archived?: boolean }) {
@@ -467,24 +784,74 @@ export function MessagesClient() {
     });
     setActionNotice(
       res.ok
-        ? `Conversation ${patch.pinned ? "pinned" : patch.muted ? "muted" : patch.archived ? "archived" : "updated"}.`
-        : "Unable to update conversation preferences."
+        ? t(
+            patch.pinned
+              ? "ecosystem.messages_pref_pinned"
+              : patch.muted
+                ? "ecosystem.messages_pref_muted"
+                : patch.archived
+                  ? "ecosystem.messages_pref_archived"
+                  : "ecosystem.messages_pref_updated"
+          )
+        : t("ecosystem.messages_pref_failed")
     );
   }
 
   async function softDelete(messageId: string) {
-    if (!window.confirm("Delete this message for everyone in the thread?")) return;
+    if (!window.confirm(t("ecosystem.messages_delete_confirm"))) return;
     const res = await fetch("/api/messages/message", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messageId }),
     });
     if (res.ok && activeThread) await loadThread(activeThread, 1, false);
-    else setActionNotice("Only the sender can delete within policy.");
+    else setActionNotice(t("ecosystem.messages_delete_denied"));
+  }
+
+  async function openShareDrafts() {
+    if (!activeThread) return;
+    setShareDraftOpen(true);
+    const res = await fetch("/api/v2/celepay/intents?status=DRAFT&page=1");
+    const d = await res.json().catch(() => ({}));
+    const intents = Array.isArray(d?.data?.intents) ? d.data.intents : [];
+    setShareDrafts(intents);
+  }
+
+  async function shareCelePayDraft(intentId: string) {
+    if (!activeThread) return;
+    const res = await fetch("/api/messages/share-celepay-draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId: activeThread, intentId }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_share_draft_failed"));
+      return;
+    }
+    setShareDraftOpen(false);
+    await loadThread(activeThread, 1, false);
+  }
+
+  async function forwardMessage(targetThreadId: string) {
+    if (!forwardMessageId) return;
+    const res = await fetch("/api/messages/forward", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId: forwardMessageId, targetThreadId }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_forward_failed"));
+      return;
+    }
+    setForwardMessageId(null);
+    if (targetThreadId === activeThread) await loadThread(targetThreadId, 1, false);
+    await loadThreads();
   }
 
   async function editMessage(messageId: string, current: string) {
-    const next = window.prompt("Edit message (15-minute window)", current);
+    const next = window.prompt(t("dashboard.msg_edit_prompt"), current);
     if (!next || !next.trim() || next.trim() === current) return;
     const res = await fetch("/api/messages/message", {
       method: "PATCH",
@@ -494,7 +861,7 @@ export function MessagesClient() {
     if (res.ok && activeThread) await loadThread(activeThread, 1, false);
     else {
       const d = await res.json().catch(() => ({}));
-      setActionNotice(d.error || "Edit failed");
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_edit_failed"));
     }
   }
 
@@ -509,7 +876,7 @@ export function MessagesClient() {
     const d = await res.json().catch(() => ({}));
     setSending(false);
     if (!res.ok) {
-      setActionNotice(d.error || "Unable to create group");
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_create_group_failed"));
       return;
     }
     setGroupSheetOpen(false);
@@ -519,7 +886,7 @@ export function MessagesClient() {
       ...prev,
     ]);
     setActiveThread(d.data.threadId);
-    setActionNotice(`Group “${d.data.name}” created. Add members from conversation admin.`);
+    setActionNotice(t("ecosystem.messages_group_created", { name: d.data.name }));
   }
 
   async function addGroupMember() {
@@ -536,82 +903,17 @@ export function MessagesClient() {
     });
     const d = await res.json().catch(() => ({}));
     if (res.ok) {
-      setActionNotice("Member added to group.");
+      setActionNotice(t("ecosystem.messages_member_added"));
       setAddMemberUserId("");
       setGroupAdminOpen(false);
     } else {
-      setActionNotice(d.error || "Unable to add member (owner/admin only).");
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_member_add_failed"));
     }
-  }
-
-  async function startVoiceNote() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setActionNotice("Voice notes require a browser with microphone support.");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
-      const recorder = new MediaRecorder(stream, { mimeType: mime });
-      const chunks: BlobPart[] = [];
-      const audioCtx = new AudioContext();
-      const source = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size) chunks.push(e.data);
-      };
-      recorder.onstop = () => {
-        if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-        recordTimerRef.current = null;
-        stream.getTracks().forEach((t) => t.stop());
-        void audioCtx.close();
-        setRecording(false);
-        const duration = recordSecondsRef.current;
-        recordSecondsRef.current = 0;
-        setRecordSeconds(0);
-        const blob = new Blob(chunks, { type: mime });
-        if (blob.size < 200) {
-          setActionNotice("Recording too short — hold a moment longer.");
-          return;
-        }
-        const file = new File([blob], `voice-${Date.now()}.webm`, { type: mime });
-        setActionNotice(`Voice note · ${duration}s — uploading…`);
-        uploadAttachment(file);
-      };
-      (window as unknown as { __celemeRecorder?: MediaRecorder }).__celemeRecorder = recorder;
-      recorder.start(250);
-      setRecording(true);
-      recordSecondsRef.current = 0;
-      setRecordSeconds(0);
-      recordTimerRef.current = setInterval(() => {
-        recordSecondsRef.current += 1;
-        setRecordSeconds(recordSecondsRef.current);
-        analyser.getByteFrequencyData(data);
-        const bars = Array.from({ length: 24 }, (_, i) => {
-          const v = data[i % data.length] ?? 0;
-          return Math.max(3, Math.round((v / 255) * 28));
-        });
-        setWaveform(bars);
-      }, 200);
-      setActionNotice("Recording voice note… tap Stop when finished.");
-    } catch {
-      setActionNotice("Microphone permission denied.");
-    }
-  }
-
-  function stopVoiceNote() {
-    const recorder = (window as unknown as { __celemeRecorder?: MediaRecorder }).__celemeRecorder;
-    if (recorder && recorder.state !== "inactive") recorder.stop();
-    setRecording(false);
   }
 
   async function leaveActiveGroup() {
     if (!activeThread?.startsWith("group:")) return;
-    if (!window.confirm("Leave this group? You will stop receiving new messages.")) return;
+    if (!window.confirm(t("ecosystem.messages_leave_confirm"))) return;
     const groupId = activeThread.slice("group:".length);
     const res = await fetch("/api/messages/groups", {
       method: "PATCH",
@@ -620,13 +922,13 @@ export function MessagesClient() {
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setActionNotice(d.error || "Unable to leave group");
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_leave_failed"));
       return;
     }
     setGroups((prev) => prev.filter((g) => g.id !== groupId));
     setActiveThread(null);
     await loadThreads();
-    setActionNotice("You left the group.");
+    setActionNotice(t("ecosystem.messages_left_group"));
   }
 
   async function runThreadSearch(q: string) {
@@ -655,7 +957,7 @@ export function MessagesClient() {
       setGalleryPage(Number(d.data.page ?? page));
       setGalleryOpen(true);
     } else {
-      setActionNotice(d.error || "Unable to load media gallery");
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_gallery_failed"));
     }
   }
 
@@ -674,7 +976,7 @@ export function MessagesClient() {
     setSending(false);
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setActionNotice(d.error || "Unable to start conversation.");
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_start_failed"));
       return;
     }
     const threadId = (d.data?.threadId ?? d.data?.thread_id) as string | undefined;
@@ -693,13 +995,13 @@ export function MessagesClient() {
 
   async function blockActivePeer() {
     const peer = threads.find((t) => t.threadId === activeThread)?.otherParty;
-    if (!peer || !window.confirm(`Block ${peer.name}? They will not be able to message you.`)) return;
+    if (!peer || !window.confirm(t("ecosystem.messages_block_confirm", { name: peer.name }))) return;
     const res = await fetch("/api/messages/block", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId: peer.id }),
     });
-    setActionNotice(res.ok ? `${peer.name} blocked.` : "Unable to block this user.");
+    setActionNotice(res.ok ? t("ecosystem.messages_blocked", { name: peer.name }) : t("ecosystem.messages_block_failed"));
   }
 
   async function reportActivePeer() {
@@ -712,10 +1014,10 @@ export function MessagesClient() {
         targetUserId: peer.id,
         threadId: activeThread,
         category: "other",
-        details: "Reported from CeleMe conversation",
+        details: t("ecosystem.messages_report_details"),
       }),
     });
-    setActionNotice(res.ok ? "Report submitted for review." : "Unable to submit report.");
+    setActionNotice(res.ok ? t("ecosystem.messages_report_ok") : t("ecosystem.messages_report_failed"));
   }
 
   if (loading) {
@@ -725,7 +1027,10 @@ export function MessagesClient() {
   const activeMeta = threads.find((t) => t.threadId === activeThread);
 
   return (
-    <div className={`space-y-4 ${activeThread ? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-white max-lg:p-3 max-lg:dark:bg-slate-950" : ""}`}>
+    <div
+      className={`space-y-4 ${activeThread ? "max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-40 max-lg:bg-white max-lg:p-3 max-lg:dark:bg-slate-950" : ""}`}
+      style={activeThread && viewportHeight ? { height: viewportHeight } : undefined}
+    >
       <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${activeThread ? "max-lg:hidden" : ""}`}>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-slate-900 dark:text-white">
@@ -781,11 +1086,16 @@ export function MessagesClient() {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
             <div>
               <p className="font-semibold">
-                CeleYou handoff — {returnTarget.recipientDisplayName} (@{returnTarget.recipientHandle})
+                {t("ecosystem.messages_handoff", {
+                  name: returnTarget.recipientDisplayName,
+                  handle: returnTarget.recipientHandle,
+                })}
               </p>
               <p className="text-xs text-teal-800">
-                {returnTarget.mode === "direct" ? "Direct conversation" : "Message request"} · privacy{" "}
-                <code>{returnTarget.messagingPolicy}</code>
+                {returnTarget.mode === "direct"
+                  ? t("ecosystem.messages_direct")
+                  : t("ecosystem.messages_request_mode")}{" "}
+                · {t("ecosystem.messages_privacy", { policy: returnTarget.messagingPolicy })}
               </p>
             </div>
           </div>
@@ -798,7 +1108,7 @@ export function MessagesClient() {
         </div>
       ) : null}
 
-      <div className={`grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem] ${activeThread ? "max-lg:h-[calc(100dvh-1.5rem)] max-lg:grid-rows-1" : ""}`}>
+      <div className={`grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0 lg:min-h-[28rem] ${activeThread ? "max-lg:h-full max-lg:grid-rows-1" : ""}`}>
         <Card
           className={`lg:col-span-2 flex flex-col min-h-0 ${
             activeThread ? "hidden lg:flex" : "flex"
@@ -855,26 +1165,39 @@ export function MessagesClient() {
                   />
                 </div>
               ) : (
-                threads.map((t) => (
+                threads.map((thread) => (
                   <button
-                    key={t.threadId}
+                    key={thread.threadId}
                     type="button"
-                    onClick={() => setActiveThread(t.threadId)}
+                    onClick={() => setActiveThread(thread.threadId)}
                     className={`w-full text-left p-4 hover:bg-slate-50 transition-colors touch-manipulation min-h-[44px] dark:hover:bg-slate-900 ${
-                      activeThread === t.threadId ? "bg-brand-50/50 dark:bg-teal-950/30" : ""
+                      activeThread === thread.threadId ? "bg-brand-50/50 dark:bg-teal-950/30" : ""
                     }`}
                   >
-                    <div className="flex justify-between gap-2">
-                      <p className="font-medium text-sm text-slate-900 truncate dark:text-slate-100">
-                        {t.threadId.startsWith("group:")
-                          ? groups.find((g) => g.threadId === t.threadId)?.name ??
-                            t.subject ??
-                            "Group"
-                          : t.vendorName ?? t.otherParty.name}
-                      </p>
-                      {t.unread > 0 && <Badge variant="secondary">{t.unread}</Badge>}
+                    <div className="flex items-start gap-3">
+                      <UserAvatar
+                        name={
+                          thread.threadId.startsWith("group:")
+                            ? groups.find((g) => g.threadId === thread.threadId)?.name ?? thread.subject ?? t("ecosystem.messages_group")
+                            : thread.vendorName ?? thread.otherParty.name
+                        }
+                        src={thread.threadId.startsWith("group:") ? null : thread.otherParty.avatarUrl}
+                        size={40}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex justify-between gap-2">
+                          <p className="font-medium text-sm text-slate-900 truncate dark:text-slate-100">
+                            {thread.threadId.startsWith("group:")
+                              ? groups.find((g) => g.threadId === thread.threadId)?.name ??
+                                thread.subject ??
+                                t("ecosystem.messages_group")
+                              : thread.vendorName ?? thread.otherParty.name}
+                          </p>
+                          {thread.unread > 0 && <Badge variant="secondary">{thread.unread}</Badge>}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{localizeVoiceMessageBody(thread.lastMessage, t)}</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{t.lastMessage}</p>
                   </button>
                 ))
               )}
@@ -915,8 +1238,8 @@ export function MessagesClient() {
                   ? activeThread.startsWith("group:")
                     ? groups.find((g) => g.threadId === activeThread)?.name ??
                       activeMeta?.subject ??
-                      "Group"
-                    : activeMeta?.subject ?? activeMeta?.otherParty.name ?? "Conversation"
+                      t("ecosystem.messages_group")
+                    : activeMeta?.subject ?? activeMeta?.otherParty.name ?? t("ecosystem.messages_conversation")
                   : t("ecosystem.messages_select")}
               </span>
               {peerPresence ? (
@@ -924,27 +1247,17 @@ export function MessagesClient() {
               ) : null}
               {activeThread ? (
                 <span className="flex flex-wrap items-center justify-end gap-1">
-                  <Button type="button" size="sm" variant="ghost" title="Pin" onClick={() => void setThreadPref({ pinned: true })}>
+                  <Button type="button" size="sm" variant="ghost" title={t("ecosystem.messages_pin")} onClick={() => void setThreadPref({ pinned: true })}>
                     <Pin className="h-3.5 w-3.5" />
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" title="Mute" onClick={() => void setThreadPref({ muted: true })}>
+                  <Button type="button" size="sm" variant="ghost" title={t("ecosystem.messages_mute")} onClick={() => void setThreadPref({ muted: true })}>
                     <BellOff className="h-3.5 w-3.5" />
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" title="Archive" onClick={() => void setThreadPref({ archived: true })}>
+                  <Button type="button" size="sm" variant="ghost" title={t("ecosystem.messages_archive")} onClick={() => void setThreadPref({ archived: true })}>
                     <Archive className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled
-                    title="Voice and video calls need a call server. They are not available."
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    Calls unavailable
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" title="Media gallery" onClick={() => void openGallery()}>
-                    Gallery
+                  <Button type="button" size="sm" variant="ghost" title={t("ecosystem.messages_gallery")} onClick={() => void openGallery()}>
+                    {t("ecosystem.messages_gallery")}
                   </Button>
                   {activeThread.startsWith("group:") ? (
                     <>
@@ -955,10 +1268,10 @@ export function MessagesClient() {
                         onClick={() => setGroupAdminOpen(true)}
                       >
                         <Users className="h-3.5 w-3.5" />
-                        Members
+                        {t("ecosystem.messages_members")}
                       </Button>
                       <Button type="button" size="sm" variant="outline" onClick={() => void leaveActiveGroup()}>
-                        Leave
+                        {t("ecosystem.messages_leave")}
                       </Button>
                     </>
                   ) : null}
@@ -966,11 +1279,11 @@ export function MessagesClient() {
                     <>
                       <Button type="button" size="sm" variant="outline" onClick={() => void reportActivePeer()}>
                         <Flag className="h-3.5 w-3.5" />
-                        Report
+                        {t("ecosystem.messages_report")}
                       </Button>
                       <Button type="button" size="sm" variant="outline" onClick={() => void blockActivePeer()}>
                         <ShieldBan className="h-3.5 w-3.5" />
-                        Block
+                        {t("ecosystem.messages_block")}
                       </Button>
                     </>
                   ) : null}
@@ -986,16 +1299,16 @@ export function MessagesClient() {
                     <Input
                       value={threadSearch}
                       onChange={(e) => void runThreadSearch(e.target.value)}
-                      placeholder="Search in conversation"
+                      placeholder={t("ecosystem.messages_search_thread")}
                       className="min-h-[40px] text-sm"
-                      aria-label="Search in conversation"
+                      aria-label={t("ecosystem.messages_search_thread")}
                     />
                     {searchHits.length > 0 ? (
                       <ul className="mt-1 max-h-28 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 text-[11px] dark:border-slate-700 dark:bg-slate-900">
                         {searchHits.map((h) => (
                           <li key={h.id} className="line-clamp-2">
                             <span className="font-semibold">{h.sender.name}: </span>
-                            {h.body}
+                            {localizeVoiceMessageBody(h.body, t)}
                           </li>
                         ))}
                       </ul>
@@ -1014,14 +1327,34 @@ export function MessagesClient() {
                       </Button>
                     </div>
                   )}
-                  {messages.map((m) => (
-                    <div key={m.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/60">
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
+                  {messages.map((m) => {
+                    const outgoing = Boolean(currentUserId && m.sender.id === currentUserId);
+                    return (
+                    <div
+                      key={m.id}
+                      className={`rounded-xl border p-3 ${
+                        outgoing
+                          ? "border-teal-100 bg-teal-50/70 dark:border-teal-900 dark:bg-teal-950/30"
+                          : "border-slate-100 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-900/60"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <UserAvatar name={m.sender.name} src={m.sender.avatarUrl} size={28} />
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{m.sender.name}</p>
+                      </div>
+                      {m.forwardedFromMessageId ? (
+                        <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_forwarded")}</p>
+                      ) : null}
+                      {isCelePayDraftShareBody(m.body) ? (
+                        <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_share_draft_notice")}</p>
+                      ) : null}
                       {m.replyToMessageId ? (
-                        <p className="mt-1 text-[10px] text-slate-500">Replying to a message</p>
+                        <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_replying_to")}</p>
                       ) : null}
                       <p className="text-sm text-slate-800 mt-1 whitespace-pre-wrap dark:text-slate-100">
-                        {m.deletedAt ? t("ecosystem.messages_deleted") : m.body}
+                        {m.deletedAt
+                          ? t("ecosystem.messages_deleted")
+                          : localizeVoiceMessageBody(m.body, t)}
                       </p>
                       {m.attachmentId && !m.deletedAt ? (
                         <div className="mt-2 space-y-1">
@@ -1032,17 +1365,34 @@ export function MessagesClient() {
                             className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B8A83] hover:underline"
                           >
                             <Paperclip className="h-3.5 w-3.5" />
-                            Open secure attachment
+                            {t("ecosystem.messages_open_attachment")}
                           </a>
-                          <VoiceAttachmentPlayer
-                            src={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
-                          />
+                          <a
+                            href={`/api/v2/media/${encodeURIComponent(m.attachmentId)}?download=1`}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B8A83] hover:underline"
+                          >
+                            {t("ecosystem.messages_download")}
+                          </a>
+                          {m.attachmentMimeType?.startsWith("audio/") ? (
+                            <VoiceAttachmentPlayer
+                              src={`/api/v2/media/${encodeURIComponent(m.attachmentId)}`}
+                              outgoing={Boolean(currentUserId && m.sender.id === currentUserId)}
+                            />
+                          ) : null}
                         </div>
                       ) : null}
-                      {m.reactions && m.reactions.length > 0 ? (
+                      {m.reactions?.some((r) => r.emoji === MESSAGE_PIN_EMOJI) ? (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700">
+                          <Pin className="h-3 w-3" />
+                          {t("ecosystem.messages_pin_message")}
+                        </p>
+                      ) : null}
+                      {m.reactions?.some((r) => !RESERVED_MESSAGE_MARKS.has(r.emoji)) ? (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {Object.entries(
-                            m.reactions.reduce<Record<string, number>>((acc, r) => {
+                            m.reactions
+                              .filter((r) => !RESERVED_MESSAGE_MARKS.has(r.emoji))
+                              .reduce<Record<string, number>>((acc, r) => {
                               acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
                               return acc;
                             }, {})
@@ -1059,21 +1409,33 @@ export function MessagesClient() {
                         </div>
                       ) : null}
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-                        <span>{new Date(m.createdAt).toLocaleString()}</span>
+                        <span>{new Date(m.createdAt).toLocaleString(messageDateLocale(locale))}</span>
                         {m.clientStatus === "pending" ? (
-                          <span className="font-semibold text-amber-600">· Sending…</span>
+                          <span className="font-semibold text-amber-600">· {t("ecosystem.messages_sending")}</span>
                         ) : null}
                         {m.clientStatus === "failed" ? (
-                          <span className="font-semibold text-red-600">· Not delivered</span>
+                          <>
+                            <span className="font-semibold text-red-600">· {t("ecosystem.messages_not_delivered")}</span>
+                            <button
+                              type="button"
+                              className="font-semibold text-[#0B8A83]"
+                              onClick={() => void retryFailedMessage(m)}
+                            >
+                              {t("ecosystem.messages_retry")}
+                            </button>
+                          </>
                         ) : null}
-                        {m.editedAt ? <span>· edited</span> : null}
+                        {m.editedAt ? <span>· {t("ecosystem.messages_edited")}</span> : null}
                         {!m.clientStatus && (m.deliveredAt || m.isRead) ? (
-                          <span>· {m.isRead ? "Read" : "Delivered"}</span>
+                          <span>· {m.isRead ? t("ecosystem.messages_read") : t("ecosystem.messages_delivered")}</span>
                         ) : null}
                         {!m.deletedAt ? (
                           <>
                             <button type="button" className="text-[#0B8A83]" onClick={() => setReplyToId(m.id)}>
-                              Reply
+                              {t("ecosystem.messages_reply_action")}
+                            </button>
+                            <button type="button" className="text-[#0B8A83]" onClick={() => setForwardMessageId(m.id)}>
+                              {t("ecosystem.messages_forward")}
                             </button>
                             <button type="button" onClick={() => void reactTo(m.id, "👍")}>
                               👍
@@ -1081,17 +1443,50 @@ export function MessagesClient() {
                             <button type="button" onClick={() => void reactTo(m.id, "❤️")}>
                               ❤️
                             </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 text-[#0B8A83]"
+                              onClick={() => void reactTo(m.id, MESSAGE_STAR_EMOJI)}
+                            >
+                              <Star
+                                className={`h-3 w-3 ${
+                                  m.reactions?.some(
+                                    (r) => r.emoji === MESSAGE_STAR_EMOJI && r.userId === currentUserId
+                                  )
+                                    ? "fill-current"
+                                    : ""
+                                }`}
+                              />
+                              {m.reactions?.some(
+                                (r) => r.emoji === MESSAGE_STAR_EMOJI && r.userId === currentUserId
+                              )
+                                ? t("ecosystem.messages_unstar")
+                                : t("ecosystem.messages_star")}
+                            </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 text-[#0B8A83]"
+                              onClick={() => void reactTo(m.id, MESSAGE_PIN_EMOJI)}
+                            >
+                              <Pin className="h-3 w-3" />
+                              {m.reactions?.some(
+                                (r) => r.emoji === MESSAGE_PIN_EMOJI && r.userId === currentUserId
+                              )
+                                ? t("ecosystem.messages_unpin_message")
+                                : t("ecosystem.messages_pin_message")}
+                            </button>
                             <button type="button" onClick={() => void editMessage(m.id, m.body)}>
-                              Edit
+                              {t("ecosystem.messages_edit")}
                             </button>
                             <button type="button" onClick={() => void softDelete(m.id)}>
-                              Delete
+                              {t("ecosystem.messages_delete")}
                             </button>
                           </>
                         ) : null}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </>
               ) : (
                 <EcosystemEmptyState
@@ -1111,22 +1506,10 @@ export function MessagesClient() {
                 {typingLabel ? <p className="text-[11px] text-teal-700">{typingLabel}</p> : null}
                 {replyToId ? (
                   <div className="flex items-center justify-between rounded-lg bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-800">
-                    <span>Replying to message…</span>
+                    <span>{t("ecosystem.messages_replying")}</span>
                     <button type="button" className="font-semibold text-[#0B8A83]" onClick={() => setReplyToId(null)}>
-                      Cancel
+                      {t("ecosystem.messages_cancel")}
                     </button>
-                  </div>
-                ) : null}
-                {recording ? (
-                  <div className="flex items-end gap-1 rounded-xl bg-red-50 px-3 py-2 dark:bg-red-950/30">
-                    <span className="mr-2 text-xs font-semibold text-red-700">{recordSeconds}s</span>
-                    {waveform.map((h, i) => (
-                      <span
-                        key={i}
-                        className="w-1 rounded-full bg-red-500/80"
-                        style={{ height: `${h}px` }}
-                      />
-                    ))}
                   </div>
                 ) : null}
                 {uploadProgress !== null ? (
@@ -1136,12 +1519,23 @@ export function MessagesClient() {
                     </div>
                     <span>{uploadProgress}%</span>
                     <button type="button" className="font-semibold text-red-600" onClick={cancelUpload}>
-                      Cancel
+                      {t("ecosystem.messages_cancel")}
                     </button>
                   </div>
                 ) : null}
                 {pendingAttachmentId ? (
-                  <p className="text-xs text-teal-700">Attachment ready · {pendingAttachmentId.slice(0, 8)}…</p>
+                  <p className="text-xs text-teal-700">
+                    {t("ecosystem.messages_attachment_ready", { id: pendingAttachmentId.slice(0, 8) })}
+                  </p>
+                ) : null}
+                {failedUpload && !uploading ? (
+                  <button
+                    type="button"
+                    className="self-start text-xs font-semibold text-[#0B8A83]"
+                    onClick={() => uploadAttachment(failedUpload.file, failedUpload.options)}
+                  >
+                    {t("ecosystem.messages_retry_upload")}
+                  </button>
                 ) : null}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Textarea
@@ -1157,16 +1551,42 @@ export function MessagesClient() {
                   <div className="flex gap-2 sm:flex-col">
                     <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200">
                       <Paperclip className="h-4 w-4" />
-                      {uploading ? "Uploading…" : "Attach"}
+                      {uploading ? t("ecosystem.messages_uploading") : t("ecosystem.messages_attach")}
                       <input
                         type="file"
-                        accept="image/png,image/jpeg,image/webp,application/pdf,audio/webm,audio/mpeg,audio/mp4,audio/ogg,video/mp4,video/webm"
+                        accept={[
+                          "image/png",
+                          "image/jpeg",
+                          "image/webp",
+                          "application/pdf",
+                          ...(voiceEnabled ? voiceAllowedMimeTypes : []),
+                          "video/mp4",
+                          "video/webm",
+                        ].join(",")}
                         className="sr-only"
                         disabled={uploading}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) void uploadAttachment(file);
                           e.target.value = "";
+                          if (!file) return;
+                          if (file.type.startsWith("audio/") || /\.(webm|m4a|ogg|mp3)$/i.test(file.name)) {
+                            if (!voiceEnabled) {
+                              setActionNotice(t("ecosystem.messages_voice_unavailable"));
+                              return;
+                            }
+                            void measureClientAudioDuration(file).then((duration) => {
+                              if (duration == null) {
+                                setActionNotice(t("ecosystem.messages_voice_duration_required"));
+                                return;
+                              }
+                              void uploadAttachment(file, {
+                                purpose: "voice",
+                                durationSeconds: duration,
+                              });
+                            });
+                            return;
+                          }
+                          void uploadAttachment(file);
                         }}
                       />
                     </label>
@@ -1174,22 +1594,42 @@ export function MessagesClient() {
                       type="button"
                       variant="outline"
                       className="min-h-[44px]"
-                      onClick={() => (recording ? stopVoiceNote() : void startVoiceNote())}
+                      onClick={() => void openShareDrafts()}
                     >
-                      <Mic className={`h-4 w-4 ${recording ? "text-red-600" : ""}`} />
-                      {recording ? "Stop" : "Voice"}
+                      {t("ecosystem.messages_share_draft")}
                     </Button>
                     <Button
                       type="button"
                       onClick={() => void sendReply()}
-                      disabled={sending || uploading || (!reply.trim() && !pendingAttachmentId)}
+                      disabled={sending || uploading || (!reply.trim() && !pendingAttachmentId && !pendingVoiceFile)}
                       className="shrink-0 min-h-[44px] w-full sm:w-auto"
                     >
                       <Send className="h-4 w-4" />
-                      <span className="sm:hidden ml-2">Send</span>
+                      <span className="sm:hidden ml-2">{t("ecosystem.messages_send")}</span>
                     </Button>
                   </div>
                 </div>
+                {voiceEnabled ? (
+                <CeleMeVoiceRecorder
+                  key={`${activeThread}:${composerEpoch}`}
+                  disabled={uploading || !activeThread}
+                  maxDurationSeconds={voiceMaxDuration}
+                  maxBytes={voiceMaxBytes}
+                  allowedMimeTypes={voiceAllowedMimeTypes}
+                  onPreviewReady={(file, durationSeconds) => {
+                    setPendingVoiceFile(file);
+                    setPendingVoiceDuration(durationSeconds);
+                    setPendingAttachmentId(null);
+                    setFailedUpload(null);
+                  }}
+                  onCleared={() => {
+                    setPendingVoiceFile(null);
+                    setPendingVoiceDuration(null);
+                    setPendingAttachmentId(null);
+                    setFailedUpload(null);
+                  }}
+                />
+                ) : null}
               </div>
             )}
           </CardContent>
@@ -1199,14 +1639,14 @@ export function MessagesClient() {
       <EcosystemBottomSheet
         open={groupSheetOpen}
         onClose={() => setGroupSheetOpen(false)}
-        title="Create CeleMe group"
-        description="Group chats use the same durable messaging bus. Add members after creation (owner/admin)."
+        title={t("ecosystem.messages_create_group_title")}
+        description={t("ecosystem.messages_create_group_hint")}
       >
         <div className="space-y-3">
           <Input
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
-            placeholder="Group name"
+            placeholder={t("ecosystem.messages_group_name")}
             className="min-h-[44px]"
           />
           <Button
@@ -1216,7 +1656,7 @@ export function MessagesClient() {
             onClick={() => void createGroup()}
           >
             <Users className="h-4 w-4" />
-            Create group
+            {t("ecosystem.messages_create_group_action")}
           </Button>
         </div>
       </EcosystemBottomSheet>
@@ -1224,14 +1664,14 @@ export function MessagesClient() {
       <EcosystemBottomSheet
         open={galleryOpen}
         onClose={() => setGalleryOpen(false)}
-        title="Conversation media"
-        description="Attachments shared in this thread — participant access only."
+        title={t("ecosystem.messages_gallery_title")}
+        description={t("ecosystem.messages_gallery_hint")}
       >
         <div className="max-h-72 space-y-2 overflow-y-auto">
           {galleryTotal === 0 ? (
-            <p className="text-sm text-slate-500">No media in this conversation yet.</p>
+            <p className="text-sm text-slate-500">{t("ecosystem.messages_gallery_empty")}</p>
           ) : galleryItems.length === 0 ? (
-            <p className="text-sm text-slate-500">No media on this page.</p>
+            <p className="text-sm text-slate-500">{t("ecosystem.messages_gallery_page_empty")}</p>
           ) : (
             galleryItems.map((item) => (
               <a
@@ -1250,7 +1690,7 @@ export function MessagesClient() {
         {galleryPages > 1 ? (
           <p className="mt-3 flex items-center gap-3 text-xs text-slate-500">
             <span>
-              Page {galleryPage} of {galleryPages}
+              {t("ecosystem.messages_page_of", { page: String(galleryPage), pages: String(galleryPages) })}
             </span>
             <button
               type="button"
@@ -1258,7 +1698,7 @@ export function MessagesClient() {
               disabled={galleryPage <= 1}
               onClick={() => void openGallery(galleryPage - 1)}
             >
-              Previous
+              {t("ecosystem.messages_previous")}
             </button>
             <button
               type="button"
@@ -1266,7 +1706,7 @@ export function MessagesClient() {
               disabled={galleryPage >= galleryPages}
               onClick={() => void openGallery(galleryPage + 1)}
             >
-              Next
+              {t("ecosystem.messages_next")}
             </button>
           </p>
         ) : null}
@@ -1275,8 +1715,8 @@ export function MessagesClient() {
       <EcosystemBottomSheet
         open={groupAdminOpen}
         onClose={() => setGroupAdminOpen(false)}
-        title="Group administration"
-        description="Owners and admins can add members by Celeventic user id from an existing contact."
+        title={t("ecosystem.messages_group_admin_title")}
+        description={t("ecosystem.messages_group_admin_hint")}
       >
         <div className="space-y-3">
           {contacts.length > 0 ? (
@@ -1295,12 +1735,12 @@ export function MessagesClient() {
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-slate-500">No SmartCard contacts yet — paste a user id below.</p>
+            <p className="text-xs text-slate-500">{t("ecosystem.messages_no_contacts")}</p>
           )}
           <Input
             value={addMemberUserId}
             onChange={(e) => setAddMemberUserId(e.target.value)}
-            placeholder="Member user id"
+            placeholder={t("ecosystem.messages_member_id")}
             className="min-h-[44px]"
           />
           <Button
@@ -1309,21 +1749,71 @@ export function MessagesClient() {
             disabled={!addMemberUserId.trim()}
             onClick={() => void addGroupMember()}
           >
-            Add member
+            {t("ecosystem.messages_add_member")}
           </Button>
         </div>
       </EcosystemBottomSheet>
 
       <EcosystemBottomSheet
+        open={shareDraftOpen}
+        onClose={() => setShareDraftOpen(false)}
+        title={t("ecosystem.messages_share_draft_title")}
+      >
+        {shareDrafts.length === 0 ? (
+          <p className="text-sm text-slate-500">{t("ecosystem.messages_share_draft_empty")}</p>
+        ) : (
+          <ul className="max-h-72 space-y-1 overflow-y-auto">
+            {shareDrafts.map((draft) => (
+              <li key={draft.id}>
+                <button
+                  type="button"
+                  className="flex min-h-[44px] w-full flex-col items-start rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+                  onClick={() => void shareCelePayDraft(draft.id)}
+                >
+                  <span className="font-medium">{draft.namespace}</span>
+                  <span className="text-xs text-slate-500">
+                    {draft.amountMinor == null ? "—" : `${(draft.amountMinor / 100).toFixed(2)} ${draft.currency}`}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-slate-500">{t("ecosystem.messages_share_draft_notice")}</p>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
+        open={Boolean(forwardMessageId)}
+        onClose={() => setForwardMessageId(null)}
+        title={t("ecosystem.messages_forward_to")}
+      >
+        <ul className="max-h-72 space-y-1 overflow-y-auto">
+          {threads.map((thread) => (
+            <li key={thread.threadId}>
+              <button
+                type="button"
+                className="flex min-h-[44px] w-full items-center rounded-xl px-3 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+                onClick={() => void forwardMessage(thread.threadId)}
+              >
+                {thread.threadId.startsWith("group:")
+                  ? groups.find((g) => g.threadId === thread.threadId)?.name ?? thread.subject ?? t("ecosystem.messages_group")
+                  : thread.vendorName ?? thread.otherParty.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
-        title="New CeleMe conversation"
-        description="Find people with published, discoverable CeleYou profiles. Email and phone are never searched."
+        title={t("ecosystem.messages_compose_title")}
+        description={t("ecosystem.messages_compose_hint")}
       >
         <div className="space-y-3">
           {contacts.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Your contacts</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t("ecosystem.messages_your_contacts")}</p>
               <ul className="max-h-36 space-y-1 overflow-y-auto">
                 {contacts.map((c) => (
                   <li key={c.connectionId}>
@@ -1343,7 +1833,7 @@ export function MessagesClient() {
                       className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-left text-sm hover:bg-slate-50"
                     >
                       <span className="font-medium text-slate-900">{c.displayName}</span>
-                      <span className="text-[10px] text-slate-500">{c.handle ? `@${c.handle}` : "Connected"}</span>
+                      <span className="text-[10px] text-slate-500">{c.handle ? `@${c.handle}` : t("ecosystem.messages_connected")}</span>
                     </button>
                   </li>
                 ))}
@@ -1355,11 +1845,11 @@ export function MessagesClient() {
             <Input
               value={discoverQuery}
               onChange={(e) => setDiscoverQuery(e.target.value)}
-              placeholder="Search by name, @handle or company"
+              placeholder={t("ecosystem.messages_discover_placeholder")}
               className="min-h-[44px] pl-9"
             />
           </div>
-          {discovering ? <p className="text-xs text-slate-500">Searching…</p> : null}
+          {discovering ? <p className="text-xs text-slate-500">{t("ecosystem.messages_searching")}</p> : null}
           <ul className="max-h-48 space-y-1 overflow-y-auto">
             {discoverHits.map((person) => (
               <li key={person.userId}>
@@ -1380,7 +1870,9 @@ export function MessagesClient() {
                     </span>
                   </span>
                   <Badge variant="outline" className="text-[10px] shrink-0">
-                    {person.messagingPolicy === "EVERYONE" ? "Open" : "Request"}
+                    {person.messagingPolicy === "EVERYONE"
+                      ? t("ecosystem.messages_open_policy")
+                      : t("ecosystem.messages_request_policy")}
                   </Badge>
                 </button>
               </li>
@@ -1389,12 +1881,15 @@ export function MessagesClient() {
           {composeRecipient ? (
             <div className="space-y-2 rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-medium text-slate-900">
-                To: {composeRecipient.displayName} (@{composeRecipient.handle})
+                {t("ecosystem.messages_compose_to", {
+                  name: composeRecipient.displayName,
+                  handle: composeRecipient.handle,
+                })}
               </p>
               <Textarea
                 value={composeBody}
                 onChange={(e) => setComposeBody(e.target.value)}
-                placeholder="Write your first message…"
+                placeholder={t("ecosystem.messages_first_message")}
                 rows={3}
                 className="min-h-[88px]"
               />
@@ -1405,12 +1900,12 @@ export function MessagesClient() {
                 className="min-h-[44px] w-full"
               >
                 <Send className="h-4 w-4" />
-                Send message
+                {t("ecosystem.messages_send_message")}
               </Button>
             </div>
           ) : (
             <p className="text-xs text-slate-500">
-              Select a person above to compose. Existing event and vendor threads remain in your inbox.
+              {t("ecosystem.messages_compose_select")}
             </p>
           )}
         </div>

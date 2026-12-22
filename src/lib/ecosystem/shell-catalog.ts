@@ -83,19 +83,19 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou-nfc",
     title: "NFC & accessories",
-    description: "Physical cards and encoding status",
+    description: "Cards you can tap or scan",
     webPath: "/dashboard/business-card/nfc",
   },
   {
     id: "celepay",
     title: "CelePay",
-    description: "Wallet and payments (gated)",
+    description: "Payments — practice money only until real payments are available",
     webPath: "/dashboard/celepay",
   },
   {
     id: "celeyou-palm",
     title: "CelePalm",
-    description: "Biometric feature of CeleYou. Enrollment stays gated.",
+    description: "Palm enrollment for CeleYou. Not available on every account yet.",
     webPath: "/dashboard/celeid/celepalm",
   },
   {

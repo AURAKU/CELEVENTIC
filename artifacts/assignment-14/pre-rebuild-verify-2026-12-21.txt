@@ -1,0 +1,22 @@
+=== health (HTTP) ===
+{"ok":true,"status":"healthy","timestamp":"2026-12-21T11:01:18.752Z","build":{"commit":"374a01a7d37d4f8c00cfe58e2628815a89dc5e31","shortCommit":"374a01a7d37d","buildId":"qAwRHu0suSgRofd1KSHXb","builtAt":"2026-12-19T22:11:19.363Z","startedAt":"2026-12-21T10:11:29.652Z","environment":"production","env":"production"}}
+=== A14-02 dashboard redirect (HTTPS) ===
+location: https://localhost:3000/auth/login?callbackUrl=%2Fdashboard
+=== A14-05 /venues ===
+/venues HTTP 404 redirect 
+=== A14-06 /qr/scan ===
+/qr/scan HTTP 200 redirect 
+qr_scan_invalid_link_html True
+qr_scan_dashboard_hint False
+=== A14-03 Caterers API ===
+Caterers total 0
+=== A14-18 Guide zh API ===
+['Create an Event', 'Build an Invitation']
+=== A14-07 Start Free SSR snippet ===
+white_on_white_bg False
+transparent_start_free False
+=== A14-09 legal privacy link render ===
+raw_markdown_visible False
+rendered_link True
+Done. Compare BUILD commit in /api/health to integration HEAD before claiming BUILD VERIFIED.
+STRICT: CELEVENTIC_A14_STRICT=1 CELEVENTIC_EXPECTED_COMMIT=<sha> CELEVENTIC_PREVIEW_ORIGIN=<tailnet-https> bash docs/engineering/assignment-14/post-rebuild-verify.sh

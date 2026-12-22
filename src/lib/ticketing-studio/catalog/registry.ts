@@ -1,4 +1,5 @@
 import { arenaModule } from "./arena";
+import { atelierModule } from "./atelier";
 import { cinemaModule } from "./cinema";
 import { communityModule } from "./community";
 import { eliteModule } from "./elite";
@@ -16,6 +17,7 @@ import type { CollectionModule } from "./types";
 
 /** The only list of ticket collection modules. Append a module to register a collection. */
 export const COLLECTION_MODULES: CollectionModule[] = [
+  atelierModule,
   eliteModule,
   liveModule,
   arenaModule,

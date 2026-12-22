@@ -4,14 +4,35 @@ set -euo pipefail
 # Isolated PostgreSQL 16 sandbox provisioning & migration manager for CeleWallet Phase 10.2.
 # NEVER touches production databases or SQLite dev.db.
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXTRACTED_ROOT="${SCRIPT_DIR}/../.data/pg16-root"
+if [[ -z "${PG16_BIN:-}" ]]; then
+  for candidate in \
+    /usr/lib/postgresql/16/bin \
+    /usr/local/pgsql/bin \
+    /opt/homebrew/opt/postgresql@16/bin \
+    /usr/lib/postgresql/17/bin \
+    "${EXTRACTED_ROOT}/usr/lib/postgresql/16/bin"; do
+    if [[ -x "${candidate}/initdb" ]]; then
+      PG16_BIN="${candidate}"
+      break
+    fi
+  done
+fi
 PG16_BIN="${PG16_BIN:-/opt/homebrew/opt/postgresql@16/bin}"
+if [[ -d "${EXTRACTED_ROOT}/usr/lib/postgresql/16/lib" ]]; then
+  export LD_LIBRARY_PATH="${EXTRACTED_ROOT}/usr/lib/postgresql/16/lib:${EXTRACTED_ROOT}/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+fi
 PGDATA="${CELEWALLET_PGDATA:-/tmp/celeventic-pg16-sandbox}"
 PGPORT="${CELEWALLET_PGPORT:-55432}"
 PGUSER="${CELEWALLET_PGUSER:-celewallet_dev}"
 PGDB="${CELEWALLET_PGDB:-celewallet_sandbox}"
 PGLOG="${PGDATA}/postgres.log"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MIGRATION_DIR="${SCRIPT_DIR}/../prisma/celewallet-pg/migrations"
+PGSHARE="${PG16_SHARE:-}"
+if [[ -z "${PGSHARE}" && -d "${EXTRACTED_ROOT}/usr/share/postgresql/16" ]]; then
+  PGSHARE="${EXTRACTED_ROOT}/usr/share/postgresql/16"
+fi
 
 if [[ ! -x "${PG16_BIN}/initdb" ]]; then
   echo "ERROR: PostgreSQL 16 binaries not found at ${PG16_BIN}" >&2
@@ -23,7 +44,11 @@ cmd="${1:-status}"
 ensure_init() {
   if [[ ! -f "${PGDATA}/PG_VERSION" ]]; then
     mkdir -p "${PGDATA}"
-    "${PG16_BIN}/initdb" -D "${PGDATA}" -U "${PGUSER}" --auth=trust --encoding=UTF8 --no-locale >/dev/null
+    if [[ -n "${PGSHARE}" ]]; then
+      "${PG16_BIN}/initdb" -D "${PGDATA}" -U "${PGUSER}" --auth=trust --encoding=UTF8 --no-locale -L "${PGSHARE}" >/dev/null
+    else
+      "${PG16_BIN}/initdb" -D "${PGDATA}" -U "${PGUSER}" --auth=trust --encoding=UTF8 --no-locale >/dev/null
+    fi
     cat >> "${PGDATA}/postgresql.conf" <<EOF
 listen_addresses = '127.0.0.1'
 port = ${PGPORT}

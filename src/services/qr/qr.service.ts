@@ -637,6 +637,7 @@ export class QrService {
     status: QrAdmissionStatus,
     logged: { result: QrScanResult; scan: { id: string; createdAt: Date } },
     qrCode: {
+      id: string;
       type: string;
       guest: { id: string; name: string; email: string | null } | null;
       ticket: { id: string; name: string } | null;

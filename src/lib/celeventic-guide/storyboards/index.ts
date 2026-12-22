@@ -97,7 +97,7 @@ export const HOW_CELEVENTIC_WORKS_STORYBOARD: GuideStoryboard = {
       id: "account",
       title: "Account",
       narration:
-        "CelePass, the shop, CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, and CeleRewards each have a guide. A guide says when payment, tracking, calling, or a palm match is not live.",
+        "CelePass, the shop, CeleBusiness, CelePay, CelePocket, CeleFind, CeleMe, and CeleRewards each have a guide. A guide says when payment, tracking, or a palm match is not live.",
       motionKey: "account",
       durationMs: 4600,
       captionEn: "Account. Open the product guides",

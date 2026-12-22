@@ -106,6 +106,43 @@ export class MemoryBookExportStore {
     };
   }
 
+  /**
+   * Drop the in-process mirror for one book. Published rows in the database stay.
+   * Used after a process restart is simulated, and only the database can restore the mirror.
+   */
+  forget(publicId: string): void {
+    this.books.delete(publicId.trim());
+  }
+
+  /** Drop one in-process job. A copy written to disk is unchanged. */
+  forgetJob(jobId: string): void {
+    this.jobs.delete(jobId);
+  }
+
+  /**
+   * Bytes and token hash for a READY job in this process.
+   * Does not check the download token. Callers that archive the file must still require the token later.
+   */
+  readyArchive(jobId: string): {
+    bookId: string;
+    revisionId: string;
+    profile: ExportProfileName;
+    orientation: PageOrientation;
+    downloadTokenHash: string;
+    bytes: Uint8Array;
+  } | null {
+    const job = this.jobs.get(jobId);
+    if (!job || job.status !== "READY" || !job.pdfBytes || !job.downloadTokenHash) return null;
+    return {
+      bookId: job.bookId,
+      revisionId: job.revisionId,
+      profile: job.profile,
+      orientation: job.orientation,
+      downloadTokenHash: job.downloadTokenHash,
+      bytes: new Uint8Array(job.pdfBytes),
+    };
+  }
+
   /** Snapshot frozen onto the export job. Later drafts and later publishes do not replace it. */
   getJobSnapshot(jobId: string): MemoryBookSnapshot {
     return sealPublishedSnapshot(this.requireJob(jobId).snapshot);
