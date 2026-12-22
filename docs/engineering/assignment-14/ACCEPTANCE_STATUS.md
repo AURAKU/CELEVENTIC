@@ -81,3 +81,11 @@ Prior session logged `accept.organizer@celeventic.test` successfully (`organizer
 | Release A prod hotfix | CI success on `c1c5b0f6`; **PRODUCTION VERIFIED** **NOT** |
 | Physical devices / signed-in studio matrix | **NOT DEVICE VERIFIED** |
 | Host compile / packaging extract | **BLOCKED** when swap > 2048 MiB |
+
+## Follow-up — 2026-12-22T13:55Z (preview on integration tip artifact)
+
+| Item | Value |
+|------|--------|
+| Preview BUILD | `nJPaPoDUN1DI9keYa-RsZ` / `c1e88f98dbd7` (CI `51068608824`) |
+| Integration origin | `f04a05d9` (promote script only; serving BUILD one app commit behind HEAD) |
+| STRICT | **PASS** with `CELEVENTIC_EXPECTED_COMMIT=c1e88f98dbd7fa51e217ac1909057d66aa31877d` |

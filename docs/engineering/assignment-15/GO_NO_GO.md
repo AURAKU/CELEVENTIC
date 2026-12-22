@@ -113,3 +113,18 @@ CI green and GitHub artifacts do **not** authorize a production switch. Preview 
 | Dirty paths | **~460** (WIP preserved) |
 
 **Recommendation:** still **NO-GO** for production deploy, schema migrate, or traffic switch. Preview integration path is **BUILD VERIFIED** for Assignment 14 synthetic checks only; Gate A + founder approvals still required for Release A on `:3001`.
+
+## 2026-12-22T13:55Z follow-up (origin synced + preview on c1e88f98)
+
+| Item | Evidence |
+|---|---|
+| Integration origin tip | `f04a05d9` — promote-script `json.loads` fix only vs serving preview |
+| Integration CI | [`51068608824`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51068608824) **Success** on `c1e88f98`; [`51072641818`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51072641818) **Success** on `f04a05d9` |
+| Preview `:3000` | `c1e88f98dbd7` / `nJPaPoDUN1DI9keYa-RsZ` (CI artifact from run `51068608824`) |
+| `CELEVENTIC_A14_STRICT=1` | **PASS** — use **`/api/health` commit** `c1e88f98…`, not `git HEAD`, when HEAD is script-only |
+| Production `:3001` | unchanged `998b841` / `GeUDPVA1srqOZmr7GsAjB` |
+| Live www `/dashboard` | still **307** → `https://localhost:3001/api/auth/signin?...` |
+| Release A | artifact from `c1c5b0f6` / CI `51050977483` only — **no** `:3001` deploy |
+| Git push from host | **HTTPS + `gh`** works; **`git@github.com` SSH** needs `ssh-agent` + key |
+
+**Recommendation:** unchanged **NO-GO** for production. Integration preview lane is current through **`c1e88f98` BUILD**. Next founder gate: Release A production promote (isolated artifact, rollback preserved), not integration preview merge.

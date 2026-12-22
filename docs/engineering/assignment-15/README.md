@@ -5,7 +5,7 @@
 **Branch:** `integration/post-hetzner-migration`  
 **Production deploy:** **not authorized** and **not performed**  
 **Recommendation:** **NO-GO**  
-**Refresh:** 2026-12-22T11:40Z — still **NO-GO**. **Follow-up:** 2026-12-22T12:12Z — integration + Release A CI green. **Follow-up:** 2026-12-22T13:20Z — preview promoted from CI (`b9deb0d7` / `UEhbesGLAmVUhR8N_cR18`); A14 STRICT **PASS**; `gh` authenticated; local commit `5bcefb00` (A14 docs) **ahead 1** unpushed; production www localhost redirect **OPEN**; deploy still **NO-GO**. See `GO_NO_GO.md`.
+**Refresh:** still **NO-GO** for production deploy/migrate. **Latest (2026-12-22T13:55Z):** integration origin `f04a05d9`; preview BUILD `c1e88f98` / `nJPaPoDUN1DI9keYa-RsZ`; A14 STRICT **PASS**; Release A CI artifact only; www localhost auth redirect **OPEN**. See `GO_NO_GO.md`.
 
 This assignment upgrades the existing public platform at `https://www.celeventic.com`. It does not create a replacement customer platform.
 
