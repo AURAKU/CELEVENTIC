@@ -89,3 +89,4 @@ Prior session logged `accept.organizer@celeventic.test` successfully (`organizer
 | Preview BUILD | `nJPaPoDUN1DI9keYa-RsZ` / `c1e88f98dbd7` (CI `51068608824`) |
 | Integration origin | `f04a05d9` (promote script only; serving BUILD one app commit behind HEAD) |
 | STRICT | **PASS** with `CELEVENTIC_EXPECTED_COMMIT=c1e88f98dbd7fa51e217ac1909057d66aa31877d` |
+| Tailnet HTTP smoke | See [`PREVIEW_TAILNET_HTTP_SMOKE.md`](./PREVIEW_TAILNET_HTTP_SMOKE.md) — curl **BUILD VERIFIED**; Playwright **BLOCKED** (`libnspr4`) on host |
