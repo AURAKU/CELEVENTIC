@@ -30,6 +30,18 @@ Last resort (logged): `CELEVENTIC_FOUNDER_AUTHORIZE_SKIP_MEMORY_CHECK=1` + `CELE
 
 ## 1. Build artifact (isolated dist)
 
+Prefer the **GitHub CI artifact** when swap gate REFUSE blocks host compile (integration run [`51050846598`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51050846598) on `52e048a3`):
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+gh auth login   # or GH_TOKEN + gh auth login --with-token
+export CELEVENTIC_FOUNDER_AUTHORIZE_PREVIEW_PROMOTE=1
+export CELEVENTIC_EXPECTED_COMMIT=52e048a34d64c2972708c5b336ca70d95ddbb15e
+bash docs/engineering/assignment-14/promote-github-integration-artifact-preview.sh
+```
+
+Host compile (only when `scripts/check-memory-pressure.sh` exits 0):
+
 ```bash
 cd /home/celeadmin/apps/celeventic-integration
 export CELEVENTIC_APP_ENV=preview
