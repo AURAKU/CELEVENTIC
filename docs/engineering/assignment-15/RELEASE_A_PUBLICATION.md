@@ -351,8 +351,8 @@ Sections 1–11 capture the pre-push and publication-in-progress state. After th
 | Integration origin | `52e048a34d64c2972708c5b336ca70d95ddbb15e` | VERIFIED |
 | Release A CI | [`51050977483`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51050977483) Success, 11m 37s, no skipped steps | VERIFIED |
 | Artifact | `release-a-build-c1c5b0f62091457156807c9d200b653ad54be973` · 1.3 GB · `sha256:a4ba3864ca32d817b75ef69e50042339c8cf1a9fd191a0eea230f1c56bf4c04f` | VERIFIED on GitHub; **not** downloaded here |
-| Running Release A BUILD_ID | none | BLOCKED — artifact not extracted or booted |
-| Production www unauth redirects | still `https://localhost:3001` | FAIL until authorized deploy |
-| Production deploy | not performed | **NO-GO** without Gate A |
+| Running Release A BUILD_ID | `SRlTceXfHE_Ii4LDSXcmE` on loopback `:3020` only | **STAGING VERIFIED** — see [`RELEASE_A_STAGING_EVIDENCE.md`](./RELEASE_A_STAGING_EVIDENCE.md) |
+| Production www unauth redirects | still `https://localhost:3001` on live `:3001` | **FAIL** until authorized deploy |
+| Production deploy | not performed | **NO-GO** without Gate A — prep [`RELEASE_A_GATE_A_CUTOVER_PREP.md`](./RELEASE_A_GATE_A_CUTOVER_PREP.md) |
 
-Keep `:3001` on BUILD `GeUDPVA1srqOZmr7GsAjB` until a separate founder deploy approval. The branch is published; it is not a live hotfix.
+Keep `:3001` on BUILD `GeUDPVA1srqOZmr7GsAjB` until a separate founder deploy approval. The branch is published; staging proves the hotfix; it is not a live cutover.

@@ -35,7 +35,7 @@ Memory diagnostic: [`MEMORY_DIAGNOSTIC.md`](./MEMORY_DIAGNOSTIC.md)
 
 | Gate | Decision required | Current |
 |---|---|---|
-| A | Release A authentication hotfix | Branch `c1c5b0f6` published; CI [`51050977483`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51050977483) **success**. Production deploy remains **NO-GO** — live www still 307 to localhost; Gate A not granted |
+| A | Release A authentication hotfix | Branch `c1c5b0f6` published; CI **success**; staging `:3020` www redirect **VERIFIED** — see [`RELEASE_A_STAGING_EVIDENCE.md`](./RELEASE_A_STAGING_EVIDENCE.md). Cutover checklist: [`RELEASE_A_GATE_A_CUTOVER_PREP.md`](./RELEASE_A_GATE_A_CUTOVER_PREP.md). Production **NO-GO** until Gate A |
 | B | Production migration rehearsal approval | Isolated rehearsal done; **production migrate not approved** |
 | C | Consolidated release candidate acceptance | Integration CI [`51050846598`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51050846598) **success** for `52e048a3`. Preview acceptance **BLOCKED** until the GitHub artifact is downloaded and verified |
 | D | Production traffic-switch | **Not authorized** |
