@@ -128,3 +128,14 @@ CI green and GitHub artifacts do **not** authorize a production switch. Preview 
 | Git push from host | **HTTPS + `gh`** works; **`git@github.com` SSH** needs `ssh-agent` + key |
 
 **Recommendation:** unchanged **NO-GO** for production. Integration preview lane is current through **`c1e88f98` BUILD**. Next founder gate: Release A production promote (isolated artifact, rollback preserved), not integration preview merge.
+
+## 2026-12-22T14:05Z follow-up (Release A staging on `:3020`)
+
+| Item | Evidence |
+|---|---|
+| Release A staging | BUILD `SRlTceXfHE_Ii4LDSXcmE` on `127.0.0.1:3020`; see [`RELEASE_A_STAGING_EVIDENCE.md`](./RELEASE_A_STAGING_EVIDENCE.md) |
+| Auth origin (forwarded `Host: www.celeventic.com`) | Staging **307** → `https://www.celeventic.com/auth/login` — **no localhost** |
+| Same probe on live `:3001` | Still **307** → `https://localhost:3001/api/auth/signin` |
+| Production cutover | **NOT PERFORMED** |
+
+Gate A **partial:** loopback staging verifies the hotfix behavior; founder Gate A production switch still required.
