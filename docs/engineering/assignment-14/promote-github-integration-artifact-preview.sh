@@ -4,16 +4,16 @@
 set -euo pipefail
 
 REPO="${CELEVENTIC_GITHUB_REPO:-AURAKU/CELEVENTIC}"
-RUN_ID="${CELEVENTIC_CI_RUN_ID:-51062548341}"
-EXPECTED_COMMIT="${CELEVENTIC_EXPECTED_COMMIT:-b9deb0d7d73d9e6d41fb970266592b4a0c2fedfa}"
+RUN_ID="${CELEVENTIC_CI_RUN_ID:-51068608824}"
+EXPECTED_COMMIT="${CELEVENTIC_EXPECTED_COMMIT:-c1e88f98dbd7fa51e217ac1909057d66aa31877d}"
 ARTIFACT_NAME="${CELEVENTIC_CI_ARTIFACT_NAME:-integration-build-${EXPECTED_COMMIT}}"
 # GitHub Actions UI digest (outer upload bundle). Inner runtime tarball hash is in SHA256SUMS after download.
-GITHUB_ARTIFACT_DIGEST="${CELEVENTIC_GITHUB_ARTIFACT_SHA256:-12375e997092992e628acd9679c69e24ac1ee84d5885c0c51c5fc1e22952ea01}"
+GITHUB_ARTIFACT_DIGEST="${CELEVENTIC_GITHUB_ARTIFACT_SHA256:-569dfdedf7da05083122ac6fece23a1eacf8538310f61d85d2c95a87b3e97d26}"
 EXPECTED_TARBALL_SHA256="${CELEVENTIC_CI_TARBALL_SHA256:-}"
 PREVIEW_ORIGIN="${CELEVENTIC_PREVIEW_ORIGIN:-https://celeventic-dev-01.tailb4e137.ts.net:8443}"
 PREVIEW_ROLLBACK_ENV="${CELEVENTIC_PREVIEW_ROLLBACK_ENV:-/tmp/cele-preview-env-rollback.env}"
-PREVIOUS_RUNTIME="${CELEVENTIC_PREVIEW_PREVIOUS_RUNTIME:-/home/celeadmin/apps/celeventic-preview-runtime-jWJn6bP4bPovVKDtiZUq2}"
-HTTPS_OVERLAY="${CELEVENTIC_PREVIEW_HTTPS_OVERLAY:-${PREVIOUS_RUNTIME}/runtime-integration-52e048a34d64-jWJn6bP4bPovVKDtiZUq2/preview-https-origin.env}"
+PREVIOUS_RUNTIME="${CELEVENTIC_PREVIEW_PREVIOUS_RUNTIME:-/home/celeadmin/apps/celeventic-preview-runtime-UEhbesGLAmVUhR8N_cR18}"
+HTTPS_OVERLAY="${CELEVENTIC_PREVIEW_HTTPS_OVERLAY:-${PREVIOUS_RUNTIME}/runtime-integration-b9deb0d7d73d-UEhbesGLAmVUhR8N_cR18/preview-https-origin.env}"
 DOWNLOAD_DIR="${CELEVENTIC_CI_DOWNLOAD_DIR:-/tmp/celeventic-ci-artifact-${EXPECTED_COMMIT:0:8}}"
 INTEGRATION_ROOT="${CELEVENTIC_INTEGRATION_ROOT:-/home/celeadmin/apps/celeventic-integration}"
 PROD_HEALTH="${CELEVENTIC_PROD_HEALTH_URL:-http://127.0.0.1:3001/api/health}"
@@ -180,7 +180,7 @@ curl -sS -m 12 http://127.0.0.1:3000/api/health | python3 -m json.tool
 PROD_AFTER="$(curl -sS -m 8 "$PROD_HEALTH")"
 python3 - "$PROD_BEFORE" "$PROD_AFTER" <<'PY'
 import json, sys
-before, after = sys.loads(sys.argv[1]), sys.loads(sys.argv[2])
+before, after = json.loads(sys.argv[1]), json.loads(sys.argv[2])
 if before.get("build", {}).get("buildId") != after.get("build", {}).get("buildId"):
     print("REFUSE: production BUILD_ID changed during preview promote", file=sys.stderr)
     sys.exit(9)
