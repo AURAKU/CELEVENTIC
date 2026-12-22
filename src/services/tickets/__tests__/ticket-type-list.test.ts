@@ -68,8 +68,8 @@ describe("ticket type list", () => {
     );
     const route = readFileSync(new URL("../../../app/api/tickets/route.ts", import.meta.url), "utf8");
     const get = route.slice(route.indexOf("export async function GET"), route.indexOf("export async function POST"));
-    assert.match(client, /No ticket types yet\./);
-    assert.match(client, /No ticket types on this page\./);
+    assert.match(client, /t\("dashboard\.tix_none"\)/);
+    assert.match(client, /t\("dashboard\.tix_none_page"\)/);
     assert.match(client, /ticketParams\.set\("page", String\(ticketPage\)\)/);
     assert.match(client, /setTicketPage\(returnedTicket\)/);
     assert.match(client, /onPageChange=\{setTicketPage\}/);

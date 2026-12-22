@@ -76,8 +76,8 @@ describe("promo code list", () => {
       "utf8"
     );
     const route = readFileSync(new URL("../../../app/api/tickets/promos/route.ts", import.meta.url), "utf8");
-    assert.match(client, /No promo codes yet\./);
-    assert.match(client, /No promo codes on this page\./);
+    assert.match(client, /t\("dashboard\.tix_no_promos"\)/);
+    assert.match(client, /t\("dashboard\.tix_no_promos_page"\)/);
     assert.match(client, /promoParams\.set\("page", String\(promoPage\)\)/);
     assert.match(client, /setPromoPage\(returnedPromo\)/);
     assert.match(client, /onPageChange=\{setPromoPage\}/);
