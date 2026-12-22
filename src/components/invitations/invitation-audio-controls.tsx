@@ -176,7 +176,7 @@ export function InvitationAudioControls({
   const expanded = tray === "open";
   const positionClass = embedded
     ? "absolute top-3 right-3"
-    : "fixed safe-area-inset-top safe-area-inset-right";
+    : "fixed safe-area-inset-right top-[calc(max(0.75rem,env(safe-area-inset-top,0px))+4.25rem)]";
   const chrome =
     variant === "light"
       ? "border-black/10 bg-white/70 text-slate-800"

@@ -13,6 +13,8 @@ import type { AIPlannerResponse } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeEventTypeLabel } from "@/lib/guest-search/guest-ops-i18n";
 
 type Tab = "budget" | "timeline" | "checklist" | "risks" | "recommendations";
 
@@ -26,15 +28,16 @@ interface SavedPlan {
   version: number;
 }
 
-const tabs: { id: Tab; label: string }[] = [
-  { id: "budget", label: "Budget" },
-  { id: "timeline", label: "Timeline" },
-  { id: "checklist", label: "Checklist" },
-  { id: "risks", label: "Risks" },
-  { id: "recommendations", label: "Recommendations" },
-];
+const TAB_KEYS: Record<Tab, string> = {
+  budget: "dashboard.plan_tab_budget",
+  timeline: "dashboard.plan_tab_timeline",
+  checklist: "dashboard.plan_tab_checklist",
+  risks: "dashboard.plan_tab_risks",
+  recommendations: "dashboard.plan_tab_recs",
+};
 
 export default function AIPlannerPage() {
+  const { t, locale } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const [form, setForm] = useState({ eventType: "WEDDING", expectedGuests: "100", budget: "", date: "", location: "", venue: "" });
   const [plan, setPlan] = useState<AIPlannerResponse | null>(null);
@@ -96,7 +99,7 @@ export default function AIPlannerPage() {
       setSavedPlan(data.data);
       setPlan(data.data.rawPlan as AIPlannerResponse);
     } else {
-      setError(data.error || "Failed to generate plan");
+      setError(data.error || t("dashboard.plan_fail"));
     }
     setLoading(false);
   }
@@ -106,8 +109,8 @@ export default function AIPlannerPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Event Intelligence</h1>
-        <p className="page-subtitle">Your personal event consultant, budget, timeline, risks, and recommendations.</p>
+        <h1 className="text-2xl font-bold">{t("dashboard.plan_title")}</h1>
+        <p className="page-subtitle">{t("dashboard.plan_lede")}</p>
       </div>
 
       <Card>
@@ -119,50 +122,50 @@ export default function AIPlannerPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-gold-400" /> Plan Your Event
+            <Sparkles className="h-5 w-5 text-gold-400" /> {t("dashboard.plan_form")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={(e) => { e.preventDefault(); generatePlan(!!savedPlan); }} className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Event Type</Label>
+              <Label>{t("dashboard.plan_type")}</Label>
               <Select value={form.eventType} onValueChange={(v) => setForm({ ...form, eventType: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {EVENT_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  {EVENT_TYPES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>{localizeEventTypeLabel(item.value, item.label, t)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Expected Guests</Label>
+              <Label>{t("dashboard.plan_guests")}</Label>
               <Input type="number" value={form.expectedGuests} onChange={(e) => setForm({ ...form, expectedGuests: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Budget (GHS)</Label>
+              <Label>{t("dashboard.plan_budget")}</Label>
               <Input type="number" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Event Date</Label>
+              <Label>{t("dashboard.plan_date")}</Label>
               <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Location / City</Label>
+              <Label>{t("dashboard.plan_city")}</Label>
               <Input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Venue</Label>
+              <Label>{t("dashboard.plan_venue")}</Label>
               <Input value={form.venue} onChange={(e) => setForm({ ...form, venue: e.target.value })} />
             </div>
             <div className="sm:col-span-2 flex gap-3">
               <Button type="submit" disabled={loading}>
                 <Sparkles className="h-4 w-4" />
-                {loading ? "Generating..." : savedPlan ? "Regenerate Plan" : "Generate Intelligence Plan"}
+                {loading ? t("dashboard.plan_generating") : savedPlan ? t("dashboard.plan_regenerate") : t("dashboard.plan_generate")}
               </Button>
               {savedPlan && (
                 <Button type="button" variant="outline" onClick={() => generatePlan(true)} disabled={loading}>
-                  <RefreshCw className="h-4 w-4" /> New Version
+                  <RefreshCw className="h-4 w-4" /> {t("dashboard.plan_new_version")}
                 </Button>
               )}
             </div>
@@ -176,21 +179,21 @@ export default function AIPlannerPage() {
           {savedPlan && (
             <div className="flex items-center gap-2 text-sm text-slate-500">
               <Badge variant="outline">v{savedPlan.version}</Badge>
-              <span>Saved to {eventId ? "event" : "your account"}</span>
+              <span>{eventId ? t("dashboard.plan_saved_event") : t("dashboard.plan_saved_account")}</span>
             </div>
           )}
 
           <div className="flex flex-wrap gap-2 border-b pb-2">
-            {tabs.map((t) => (
+            {(Object.keys(TAB_KEYS) as Tab[]).map((tabId) => (
               <button
-                key={t.id}
+                key={tabId}
                 type="button"
-                onClick={() => setActiveTab(t.id)}
+                onClick={() => setActiveTab(tabId)}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeTab === t.id ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  activeTab === tabId ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {t.label}
+                {t(TAB_KEYS[tabId])}
               </button>
             ))}
           </div>
@@ -198,21 +201,21 @@ export default function AIPlannerPage() {
           {activeTab === "budget" && (
             <div className="grid lg:grid-cols-2 gap-6">
               <Card>
-                <CardHeader><CardTitle className="text-base">Budget Breakdown</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">{t("dashboard.plan_breakdown")}</CardTitle></CardHeader>
                 <CardContent className="space-y-2">
                   {display.budget.map((item) => (
                     <div key={item.category} className="flex justify-between text-sm py-2 border-b">
                       <span>{item.category}</span>
-                      <span className="font-medium">{formatCurrency(item.amount)} ({item.percentage}%)</span>
+                      <span className="font-medium">{formatCurrency(item.amount, "GHS", locale)} ({item.percentage}%)</span>
                     </div>
                   ))}
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="text-base">Attendance Forecast</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">{t("dashboard.plan_forecast")}</CardTitle></CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-brand-600">{display.attendanceForecast.expected}</p>
-                  <p className="text-sm text-slate-500">expected attendees ({Math.round(display.attendanceForecast.confidence * 100)}% confidence)</p>
+                  <p className="text-sm text-slate-500">{t("dashboard.plan_confidence", { pct: Math.round(display.attendanceForecast.confidence * 100) })}</p>
                 </CardContent>
               </Card>
             </div>
@@ -220,7 +223,7 @@ export default function AIPlannerPage() {
 
           {activeTab === "timeline" && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Planning Timeline</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">{t("dashboard.plan_timeline")}</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {display.timeline.map((item) => (
                   <div key={item.task} className="flex justify-between items-start text-sm p-3 rounded-lg bg-slate-50">
@@ -237,7 +240,7 @@ export default function AIPlannerPage() {
 
           {activeTab === "checklist" && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Event Checklist</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">{t("dashboard.plan_checklist")}</CardTitle></CardHeader>
               <CardContent>
                 <ul className="space-y-2">
                   {(savedPlan?.checklistItems ?? display.checklist.map((task, i) => ({ id: `tmp-${i}`, task, status: "pending" }))).map((item) => (
@@ -285,7 +288,7 @@ export default function AIPlannerPage() {
           {activeTab === "recommendations" && (
             <div className="grid lg:grid-cols-2 gap-6">
               <Card>
-                <CardHeader><CardTitle className="text-base">Vendor Recommendations</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">{t("dashboard.plan_vendors")}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   {display.vendors.map((v) => (
                     <div key={v.category} className="text-sm p-3 rounded-lg bg-slate-50">
@@ -296,10 +299,10 @@ export default function AIPlannerPage() {
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="text-base">Marketing & Communications</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">{t("dashboard.plan_marketing")}</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Marketing Plan</p>
+                    <p className="text-xs font-semibold text-slate-500 uppercase mb-2">{t("dashboard.plan_mkt_plan")}</p>
                     <ul className="space-y-1">
                       {display.marketingPlan.map((m) => (
                         <li key={m} className="text-sm">• {m}</li>
@@ -308,7 +311,7 @@ export default function AIPlannerPage() {
                   </div>
                   {display.communicationPlan && (
                     <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Communication Schedule</p>
+                      <p className="text-xs font-semibold text-slate-500 uppercase mb-2">{t("dashboard.plan_comms")}</p>
                       {display.communicationPlan.map((c) => (
                         <div key={c.phase + c.action} className="text-sm py-1 flex justify-between">
                           <span>{c.action}</span>
@@ -319,7 +322,7 @@ export default function AIPlannerPage() {
                   )}
                   <div className="pt-2 border-t">
                     <p className="text-sm italic text-slate-700">{display.invitationWording}</p>
-                    <p className="text-xs text-slate-500 mt-2">Flyer: {display.flyerCaption}</p>
+                    <p className="text-xs text-slate-500 mt-2">{t("dashboard.plan_flyer", { caption: display.flyerCaption })}</p>
                   </div>
                 </CardContent>
               </Card>

@@ -153,7 +153,7 @@ describe("contextual help expansion §58/§62", () => {
       "utf8"
     );
     assert.match(source, /size="icon"/);
-    assert.match(source, /aria-label="Help"/);
+    assert.match(source, /guide\.ctx_help/);
     assert.match(source, /rounded-full/);
     assert.match(source, /function HelpMark/);
     assert.doesNotMatch(source, /HelpCircle/);

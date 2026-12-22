@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toMapsEmbedUrl } from "@/lib/invitation/calendar-utils";
 import { buildDirectionsUrl } from "@/lib/invitation/maps-utils";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export interface VenueMapHeritageChrome {
   surface: string;
@@ -38,10 +39,12 @@ export function VenueMapEmbed({
   compact,
   presentation = "card",
   heritage,
-  directionsLabel = "Get Directions",
+  directionsLabel,
 }: VenueMapEmbedProps) {
+  const { t } = useLocale();
+  const resolvedDirections = directionsLabel?.trim() || t("invite.directions");
   const label = [venueName, landmark].filter(Boolean).join(" · ");
-  const title = venueName?.trim() || landmark?.trim() || "Venue";
+  const title = venueName?.trim() || landmark?.trim() || t("invite.venue");
   const embedUrl = toMapsEmbedUrl(mapsLink, label || title);
   const directionsUrl = buildDirectionsUrl({ mapsLink, venueName, landmark });
   if (!embedUrl && !directionsUrl) return null;
@@ -61,8 +64,8 @@ export function VenueMapEmbed({
           <MapPin className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-sm text-slate-900">{directionsLabel}</p>
-          <p className="text-xs text-slate-500 truncate">{label || "Open in Google Maps"}</p>
+          <p className="font-semibold text-sm text-slate-900">{resolvedDirections}</p>
+          <p className="text-xs text-slate-500 truncate">{label || t("invite.maps_open")}</p>
         </div>
         <ExternalLink className="h-4 w-4 text-slate-400 shrink-0" />
       </a>
@@ -182,7 +185,7 @@ export function VenueMapEmbed({
                     }
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                    {directionsLabel}
+                    {resolvedDirections}
                   </a>
                 </div>
               )}
@@ -198,7 +201,7 @@ export function VenueMapEmbed({
                   style={{ color: accent }}
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                  {directionsLabel}
+                  {resolvedDirections}
                 </a>
               </div>
             )
@@ -214,20 +217,20 @@ export function VenueMapEmbed({
         <div className="flex items-center gap-2 min-w-0">
           <MapPin className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
           <div className="min-w-0">
-            <p className="font-semibold text-sm text-slate-900 truncate">{venueName ?? "Venue"}</p>
+            <p className="font-semibold text-sm text-slate-900 truncate">{venueName ?? t("invite.venue")}</p>
             {landmark && <p className="text-xs text-slate-500 truncate">{landmark}</p>}
           </div>
         </div>
         <Button variant="outline" size="sm" asChild className="shrink-0">
           <a href={directionsUrl ?? undefined} target="_blank" rel="noopener noreferrer">
-            Directions <ExternalLink className="h-3 w-3 ml-1" />
+            {t("invite.action_directions")} <ExternalLink className="h-3 w-3 ml-1" />
           </a>
         </Button>
       </div>
       {embedUrl && (
         <div className="relative aspect-[16/10] bg-slate-100">
           <iframe
-            title="Venue map"
+            title={t("invite.venue_map")}
             src={embedUrl}
             className="absolute inset-0 w-full h-full border-0"
             loading="lazy"

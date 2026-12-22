@@ -14,6 +14,7 @@ import {
   isFamilyHeroQrCenter,
   isOrganizerUploadedQrCenter,
 } from "@/lib/qr/qr-center-resolution";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./aurelia-editorial-wedding.module.css";
 
 type Panel = "idle" | "lens";
@@ -47,6 +48,7 @@ export function AureliaMemoryAlbum({
   uploadCta: string;
   viewCta: string;
 }) {
+  const { t } = useLocale();
   const staticPreview = useInvitationStaticPreview();
   const live = liveAlbumPaths(invitationId);
   const [origin, setOrigin] = useState("");
@@ -89,23 +91,23 @@ export function AureliaMemoryAlbum({
           <Link
             href={resolvedUpload}
             className={styles.albumQr}
-            aria-label="Scan or tap to open the lens"
+            aria-label={t("invite.album_scan_or_tap")}
             onClick={() => track("memory_upload")}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrSrc} alt={`Album QR for ${eventTitle}`} width={148} height={148} />
-            <p>Scan to open the lens</p>
+            <img src={qrSrc} alt={t("invite.album_qr_alt", { title: eventTitle })} width={148} height={148} />
+            <p>{t("invite.album_scan_lens")}</p>
           </Link>
         ) : (
           <div className={styles.albumQr}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrSrc} alt={`Album QR for ${eventTitle}`} width={148} height={148} />
-            <p>Scan to open the lens</p>
+            <img src={qrSrc} alt={t("invite.album_qr_alt", { title: eventTitle })} width={148} height={148} />
+            <p>{t("invite.album_scan_lens")}</p>
           </div>
         )
       ) : (
         <div className={styles.albumQrPlaceholder} aria-hidden={liveReady}>
-          {liveReady ? "Preparing album QR…" : "Album QR activates in the live invitation"}
+          {liveReady ? t("invite.album_preparing") : t("invite.album_qr_live")}
         </div>
       )}
 
@@ -163,7 +165,7 @@ export function AureliaMemoryAlbum({
             compact
           />
           <Link className={styles.albumStandalone} href={live.lens}>
-            Open in a new page
+            {t("invite.album_open_page")}
           </Link>
         </div>
       ) : null}

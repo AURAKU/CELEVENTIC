@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeStudioSceneTitle } from "@/lib/invitation-studio/studio-chrome-i18n";
 
 export type StudioPropCategory =
   | "look"
@@ -10,13 +12,13 @@ export type StudioPropCategory =
   | "music"
   | "template";
 
-const CATEGORIES: { id: StudioPropCategory; label: string }[] = [
-  { id: "template", label: "Template" },
-  { id: "look", label: "Look" },
-  { id: "experience", label: "Experience" },
-  { id: "motion", label: "Motion" },
-  { id: "buttons", label: "Buttons" },
-  { id: "music", label: "Music" },
+const CATEGORIES: { id: StudioPropCategory; labelKey: string }[] = [
+  { id: "template", labelKey: "istudio.cat_template" },
+  { id: "look", labelKey: "istudio.cat_look" },
+  { id: "experience", labelKey: "istudio.cat_experience" },
+  { id: "motion", labelKey: "istudio.cat_motion" },
+  { id: "buttons", labelKey: "istudio.cat_buttons" },
+  { id: "music", labelKey: "istudio.cat_music" },
 ];
 
 interface StudioPropertiesPanelProps {
@@ -32,15 +34,16 @@ export function StudioPropertiesPanel({
   children,
   selectedSceneLabel,
 }: StudioPropertiesPanelProps) {
+  const { t } = useLocale();
   return (
     <aside className="flex h-full min-h-0 w-full flex-col border-l border-slate-200/80 bg-white">
       <div className="border-b border-slate-100 px-3 py-2.5">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          Properties
+          {t("istudio.properties")}
         </p>
         {selectedSceneLabel && (
           <p className="mt-0.5 truncate text-sm font-medium text-[#0F172A]">
-            {selectedSceneLabel}
+            {localizeStudioSceneTitle(selectedSceneLabel, t)}
           </p>
         )}
       </div>
@@ -57,7 +60,7 @@ export function StudioPropertiesPanel({
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             )}
           >
-            {c.label}
+            {t(c.labelKey)}
           </button>
         ))}
       </div>

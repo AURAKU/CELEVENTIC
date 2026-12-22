@@ -9,6 +9,9 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
 import { formatCurrency } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeVendorQuoteStatus } from "@/lib/dashboard/organizer-chrome-i18n";
+import { localizeEventTypeLabel } from "@/lib/guest-search/guest-ops-i18n";
 
 interface QuoteRow {
   id: string;
@@ -21,6 +24,7 @@ interface QuoteRow {
 }
 
 export function OrganizerQuotesClient() {
+  const { t, locale } = useLocale();
   const { page, setPage, appendToParams } = usePagination(ADMIN_TABLE_LIMIT);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -53,7 +57,7 @@ export function OrganizerQuotesClient() {
       window.location.href = `/dashboard/bookings?booking=${json.data.id}`;
       return;
     }
-    alert(json.error ?? "Could not accept quote");
+    alert(json.error ?? t("dashboard.quote_accept_fail"));
     void load();
   }
 
@@ -71,37 +75,60 @@ export function OrganizerQuotesClient() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Quote Requests</h1>
-        <p className="text-slate-500 text-sm">Review vendor quotes, accept securely, and book with confidence on Celeventic.</p>
+        <h1 className="text-2xl font-bold">{t("dashboard.quote_title")}</h1>
+        <p className="text-slate-500 text-sm">{t("dashboard.quote_lede")}</p>
       </div>
 
       {loading ? (
-        <p className="text-slate-500">Loading quotes…</p>
+        <p className="text-slate-500">{t("dashboard.quote_loading")}</p>
       ) : quotes.length === 0 ? (
-        <Card><CardContent className="py-10 text-center text-slate-500">No quotes yet. Browse the <Link href="/marketplace" className="text-[#0B8A83] font-medium">Global Event Marketplace</Link> to request services.</CardContent></Card>
+        <Card>
+          <CardContent className="py-10 text-center text-slate-500">
+            {t("dashboard.quote_empty")}{" "}
+            <Link href="/marketplace" className="text-[#0B8A83] font-medium">
+              {t("dashboard.quote_market")}
+            </Link>
+          </CardContent>
+        </Card>
       ) : (
         <div className="space-y-3">
           {quotes.map((q) => {
             const version = q.versions?.[0];
             const amount = version ? Number(version.amount) : 0;
+            const title =
+              q.title && q.title !== "Service quote"
+                ? q.title
+                : q.title === "Service quote"
+                  ? t("dashboard.quote_default")
+                  : q.lead?.eventType
+                    ? localizeEventTypeLabel(q.lead.eventType, q.lead.eventType, t)
+                    : t("dashboard.quote_default");
             return (
               <Card key={q.id}>
                 <CardContent className="py-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-medium">{q.vendor?.businessName ?? "Vendor"}</p>
-                    <p className="text-sm text-slate-600">{q.title ?? q.lead?.eventType ?? "Service quote"}</p>
-                    <p className="text-xs text-slate-500">{q.lead?.location ?? "Global"} · {formatCurrency(amount)} {q.currency}</p>
+                    <p className="font-medium">{q.vendor?.businessName ?? t("dashboard.quote_vendor")}</p>
+                    <p className="text-sm text-slate-600">{title}</p>
+                    <p className="text-xs text-slate-500">
+                      {q.lead?.location ?? t("dashboard.quote_global")} · {formatCurrency(amount, "GHS", locale)} {q.currency}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline">{q.status}</Badge>
+                    <Badge variant="outline">{localizeVendorQuoteStatus(q.status, t)}</Badge>
                     {["SENT", "VIEWED", "REVISED"].includes(q.status) && (
                       <>
-                        <Button size="sm" disabled={acting === q.id} onClick={() => void acceptQuote(q.id)}>Accept</Button>
-                        <Button size="sm" variant="outline" disabled={acting === q.id} onClick={() => void declineQuote(q.id)}>Decline</Button>
+                        <Button size="sm" disabled={acting === q.id} onClick={() => void acceptQuote(q.id)}>
+                          {t("dashboard.quote_accept")}
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={acting === q.id} onClick={() => void declineQuote(q.id)}>
+                          {t("dashboard.quote_decline")}
+                        </Button>
                       </>
                     )}
                     {q.vendor?.slug && (
-                      <Button size="sm" variant="ghost" asChild><Link href={`/vendors/${q.vendor.slug}`}>Profile</Link></Button>
+                      <Button size="sm" variant="ghost" asChild>
+                        <Link href={`/vendors/${q.vendor.slug}`}>{t("dashboard.quote_profile")}</Link>
+                      </Button>
                     )}
                   </div>
                 </CardContent>

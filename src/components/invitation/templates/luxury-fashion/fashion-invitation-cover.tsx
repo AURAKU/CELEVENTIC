@@ -2,6 +2,7 @@
 
 import type { LuxuryFashionHouseConfig } from "@/lib/experience/luxury-fashion";
 import { resolveFashionLede } from "@/lib/experience/luxury-fashion";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { FashionHouseMark } from "./femmora-mark";
 import { FashionFactMark } from "./fashion-fact-marks";
 import styles from "./luxury-fashion-flagship.module.css";
@@ -41,6 +42,7 @@ export function FashionInvitationCover({
   showLede?: boolean;
   className?: string;
 }) {
+  const { t } = useLocale();
   const place = [house.locationName, house.address].filter(Boolean).join(", ");
   const Heading = headingAs;
   const lede = resolveFashionLede(house);
@@ -56,21 +58,21 @@ export function FashionInvitationCover({
         <li>
           <FashionFactMark kind="location" />
           <div>
-            <p>Location</p>
+            <p>{t("invite.fashion_fact_location")}</p>
             {place ? <strong>{place}</strong> : null}
           </div>
         </li>
         <li>
           <FashionFactMark kind="time" />
           <div>
-            <p>Time</p>
+            <p>{t("invite.fashion_fact_time")}</p>
             <strong>{house.hoursLabel}</strong>
           </div>
         </li>
         <li>
           <FashionFactMark kind="date" />
           <div>
-            <p>Date</p>
+            <p>{t("invite.fashion_fact_date")}</p>
             <strong>
               <FashionOrdinalLine text={house.datesLabel} />
             </strong>

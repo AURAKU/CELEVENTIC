@@ -2,18 +2,18 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 761,
-    "pages": 216,
-    "handlers": 545,
-    "dynamic": 259,
+    "total": 837,
+    "pages": 233,
+    "handlers": 604,
+    "dynamic": 283,
     "verified": 0,
     "bySurface": {
-      "public": 84,
-      "administrative": 157,
-      "api": 420,
-      "vendor": 22,
-      "authenticated-dashboard": 73,
-      "development": 5
+      "public": 94,
+      "administrative": 168,
+      "api": 472,
+      "vendor": 21,
+      "authenticated-dashboard": 75,
+      "development": 7
     }
   },
   "routes": [
@@ -131,6 +131,32 @@
         "GET"
       ],
       "source": "src/app/admin/celecard/new/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeme",
+      "path": "/admin/celeme",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/celeme/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celepalm",
+      "path": "/admin/celepalm",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/celepalm/page.tsx",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -339,6 +365,19 @@
         "GET"
       ],
       "source": "src/app/admin/commerce/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/commercial-readiness",
+      "path": "/admin/commercial-readiness",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/commercial-readiness/page.tsx",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -655,6 +694,32 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/admin/ticket-creative-review",
+      "path": "/admin/ticket-creative-review",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/ticket-creative-review/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/ticket-templates",
+      "path": "/admin/ticket-templates",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/ticket-templates/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/admin/translations",
       "path": "/admin/translations",
       "kind": "page",
@@ -932,6 +997,60 @@
         "GET"
       ],
       "source": "src/app/api/admin/celecard/users/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/celeme/reports",
+      "path": "/api/admin/celeme/reports",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "source": "src/app/api/admin/celeme/reports/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/celeme/settings",
+      "path": "/api/admin/celeme/settings",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "source": "src/app/api/admin/celeme/settings/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/celepalm",
+      "path": "/api/admin/celepalm",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/admin/celepalm/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/celepalm/devices",
+      "path": "/api/admin/celepalm/devices",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/admin/celepalm/devices/route.ts",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -1406,6 +1525,19 @@
         "POST"
       ],
       "source": "src/app/api/admin/commerce/seed/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/commercial-readiness",
+      "path": "/api/admin/commercial-readiness",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/admin/commercial-readiness/route.ts",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -1999,6 +2131,20 @@
         "POST"
       ],
       "source": "src/app/api/admin/return-to-admin/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/security/authorization",
+      "path": "/api/admin/security/authorization",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/admin/security/authorization/route.ts",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -3984,6 +4130,204 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/funeral-memorybook",
+      "path": "/api/funeral-memorybook",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook-export",
+      "path": "/api/funeral-memorybook-export",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook-export/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook-export/[jobId]",
+      "path": "/api/funeral-memorybook-export/[jobId]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/funeral-memorybook-export/[jobId]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook-export/[jobId]/download",
+      "path": "/api/funeral-memorybook-export/[jobId]/download",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/funeral-memorybook-export/[jobId]/download/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook-export/[jobId]/retry",
+      "path": "/api/funeral-memorybook-export/[jobId]/retry",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook-export/[jobId]/retry/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook-export/preview",
+      "path": "/api/funeral-memorybook-export/preview",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook-export/preview/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook-qr",
+      "path": "/api/funeral-memorybook-qr",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/funeral-memorybook-qr/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/[publicId]",
+      "path": "/api/funeral-memorybook/[publicId]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/funeral-memorybook/[publicId]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/[publicId]/access",
+      "path": "/api/funeral-memorybook/[publicId]/access",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook/[publicId]/access/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/[publicId]/document",
+      "path": "/api/funeral-memorybook/[publicId]/document",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook/[publicId]/document/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/[publicId]/media",
+      "path": "/api/funeral-memorybook/[publicId]/media",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook/[publicId]/media/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/[publicId]/publish",
+      "path": "/api/funeral-memorybook/[publicId]/publish",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook/[publicId]/publish/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/media",
+      "path": "/api/funeral-memorybook/media",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/funeral-memorybook/media/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/public/[publicId]",
+      "path": "/api/funeral-memorybook/public/[publicId]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/funeral-memorybook/public/[publicId]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/funeral-memorybook/revisions",
+      "path": "/api/funeral-memorybook/revisions",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/funeral-memorybook/revisions/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/funeral/candles",
       "path": "/api/funeral/candles",
       "kind": "handler",
@@ -5643,6 +5987,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/messages/forward",
+      "path": "/api/messages/forward",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/messages/forward/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/messages/groups",
       "path": "/api/messages/groups",
       "kind": "handler",
@@ -5738,6 +6095,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/messages/share-celepay-draft",
+      "path": "/api/messages/share-celepay-draft",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/messages/share-celepay-draft/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/messages/thread-prefs",
       "path": "/api/messages/thread-prefs",
       "kind": "handler",
@@ -5760,6 +6130,19 @@
         "POST"
       ],
       "source": "src/app/api/messages/typing/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/messages/voice-config",
+      "path": "/api/messages/voice-config",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/messages/voice-config/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -5879,6 +6262,45 @@
         "GET"
       ],
       "source": "src/app/api/payments/methods/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/payments/ticket-sandbox",
+      "path": "/api/payments/ticket-sandbox",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/payments/ticket-sandbox/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/payments/ticket-sandbox/[reference]",
+      "path": "/api/payments/ticket-sandbox/[reference]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/payments/ticket-sandbox/[reference]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/payments/ticket-sandbox/settle",
+      "path": "/api/payments/ticket-sandbox/settle",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/payments/ticket-sandbox/settle/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -6023,6 +6445,19 @@
         "GET"
       ],
       "source": "src/app/api/public/events/[slug]/memories/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/public/events/[slug]/promotion-qr",
+      "path": "/api/public/events/[slug]/promotion-qr",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/public/events/[slug]/promotion-qr/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -6358,6 +6793,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/scan/resolve",
+      "path": "/api/scan/resolve",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/scan/resolve/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/search",
       "path": "/api/search",
       "kind": "handler",
@@ -6539,6 +6987,19 @@
         "GET"
       ],
       "source": "src/app/api/templates/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/ticketing/export/designed",
+      "path": "/api/ticketing/export/designed",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/ticketing/export/designed/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -6765,6 +7226,32 @@
         "POST"
       ],
       "source": "src/app/api/tickets/orders/[orderId]/cancel/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/tickets/orders/[orderId]/credentials",
+      "path": "/api/tickets/orders/[orderId]/credentials",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/tickets/orders/[orderId]/credentials/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/tickets/orders/[orderId]/delivery",
+      "path": "/api/tickets/orders/[orderId]/delivery",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/tickets/orders/[orderId]/delivery/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -7270,6 +7757,32 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/v2/celepalm/activate",
+      "path": "/api/v2/celepalm/activate",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/activate/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/bind",
+      "path": "/api/v2/celepalm/bind",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/bind/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/v2/celepalm/capture",
       "path": "/api/v2/celepalm/capture",
       "kind": "handler",
@@ -7279,6 +7792,19 @@
         "POST"
       ],
       "source": "src/app/api/v2/celepalm/capture/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/confirm",
+      "path": "/api/v2/celepalm/confirm",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/v2/celepalm/confirm/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -7309,6 +7835,125 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/v2/celepalm/devices",
+      "path": "/api/v2/celepalm/devices",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/devices/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/discover",
+      "path": "/api/v2/celepalm/discover",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/discover/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/enrollment",
+      "path": "/api/v2/celepalm/enrollment",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/enrollment/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/merchant-scan",
+      "path": "/api/v2/celepalm/merchant-scan",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/merchant-scan/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/pay-discover",
+      "path": "/api/v2/celepalm/pay-discover",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/pay-discover/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/preferences",
+      "path": "/api/v2/celepalm/preferences",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/preferences/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/recognize",
+      "path": "/api/v2/celepalm/recognize",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/recognize/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/status",
+      "path": "/api/v2/celepalm/status",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/v2/celepalm/status/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/terminal-pay",
+      "path": "/api/v2/celepalm/terminal-pay",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/terminal-pay/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/v2/celepay/intents",
       "path": "/api/v2/celepay/intents",
       "kind": "handler",
@@ -7332,6 +7977,19 @@
         "POST"
       ],
       "source": "src/app/api/v2/celepay/intents/[id]/cancel/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepay/intents/[id]/pay",
+      "path": "/api/v2/celepay/intents/[id]/pay",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepay/intents/[id]/pay/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -7539,6 +8197,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/v2/celewallet/authorize/passkey",
+      "path": "/api/v2/celewallet/authorize/passkey",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celewallet/authorize/passkey/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/v2/celewallet/pin",
       "path": "/api/v2/celewallet/pin",
       "kind": "handler",
@@ -7698,6 +8369,113 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/v2/security/devices",
+      "path": "/api/v2/security/devices",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "source": "src/app/api/v2/security/devices/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/history",
+      "path": "/api/v2/security/history",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/v2/security/history/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/sessions/revoke",
+      "path": "/api/v2/security/sessions/revoke",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/security/sessions/revoke/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/webauthn/credentials",
+      "path": "/api/v2/security/webauthn/credentials",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "PATCH",
+        "DELETE"
+      ],
+      "source": "src/app/api/v2/security/webauthn/credentials/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/webauthn/login/options",
+      "path": "/api/v2/security/webauthn/login/options",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/security/webauthn/login/options/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/webauthn/login/verify",
+      "path": "/api/v2/security/webauthn/login/verify",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/security/webauthn/login/verify/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/webauthn/register/options",
+      "path": "/api/v2/security/webauthn/register/options",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/security/webauthn/register/options/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/security/webauthn/register/verify",
+      "path": "/api/v2/security/webauthn/register/verify",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/security/webauthn/register/verify/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/vendor-os/directory",
       "path": "/api/vendor-os/directory",
       "kind": "handler",
@@ -7823,7 +8601,7 @@
       "id": "handler:/api/vendor-pass/[token]",
       "path": "/api/vendor-pass/[token]",
       "kind": "handler",
-      "surface": "vendor",
+      "surface": "api",
       "dynamic": true,
       "methods": [
         "GET"
@@ -7836,7 +8614,7 @@
       "id": "handler:/api/vendor-pass/qr-image",
       "path": "/api/vendor-pass/qr-image",
       "kind": "handler",
-      "surface": "vendor",
+      "surface": "api",
       "dynamic": false,
       "methods": [
         "GET"
@@ -7849,7 +8627,7 @@
       "id": "handler:/api/vendor-passes/[id]",
       "path": "/api/vendor-passes/[id]",
       "kind": "handler",
-      "surface": "vendor",
+      "surface": "api",
       "dynamic": true,
       "methods": [
         "GET",
@@ -7864,7 +8642,7 @@
       "id": "handler:/api/vendor-passes/[id]/[action]",
       "path": "/api/vendor-passes/[id]/[action]",
       "kind": "handler",
-      "surface": "vendor",
+      "surface": "api",
       "dynamic": true,
       "methods": [
         "GET",
@@ -7899,6 +8677,71 @@
         "POST"
       ],
       "source": "src/app/api/vendors/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/vendors/[slug]/event-references",
+      "path": "/api/vendors/[slug]/event-references",
+      "kind": "handler",
+      "surface": "vendor",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/vendors/[slug]/event-references/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/vendors/[slug]/portfolio",
+      "path": "/api/vendors/[slug]/portfolio",
+      "kind": "handler",
+      "surface": "vendor",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/vendors/[slug]/portfolio/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/vendors/[slug]/rate-cards",
+      "path": "/api/vendors/[slug]/rate-cards",
+      "kind": "handler",
+      "surface": "vendor",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/vendors/[slug]/rate-cards/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/vendors/[slug]/reviews",
+      "path": "/api/vendors/[slug]/reviews",
+      "kind": "handler",
+      "surface": "vendor",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/vendors/[slug]/reviews/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/vendors/[slug]/services",
+      "path": "/api/vendors/[slug]/services",
+      "kind": "handler",
+      "surface": "vendor",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/vendors/[slug]/services/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -9062,6 +9905,32 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/dashboard/tickets/manage",
+      "path": "/dashboard/tickets/manage",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/tickets/manage/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/tickets/preview/[id]",
+      "path": "/dashboard/tickets/preview/[id]",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/tickets/preview/[id]/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/dashboard/vendor-portal",
       "path": "/dashboard/vendor-portal",
       "kind": "page",
@@ -9166,6 +10035,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/dev/icon-proposals",
+      "path": "/dev/icon-proposals",
+      "kind": "page",
+      "surface": "development",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dev/icon-proposals/page.tsx",
+      "authExpectation": "development",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/dev/icon-system",
       "path": "/dev/icon-system",
       "kind": "page",
@@ -9201,6 +10083,19 @@
         "GET"
       ],
       "source": "src/app/dev/seraphine-champagne-wedding/page.tsx",
+      "authExpectation": "development",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/ticket-preview-review",
+      "path": "/dev/ticket-preview-review",
+      "kind": "page",
+      "surface": "development",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dev/ticket-preview-review/page.tsx",
       "authExpectation": "development",
       "acceptance": "not_verified"
     },
@@ -9816,6 +10711,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/memorybook/[publicId]",
+      "path": "/memorybook/[publicId]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/memorybook/[publicId]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/n/[token]",
       "path": "/n/[token]",
       "kind": "page",
@@ -9838,6 +10746,19 @@
         "GET"
       ],
       "source": "src/app/organizers/[slug]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/palm",
+      "path": "/palm",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/palm/page.tsx",
       "authExpectation": "public",
       "acceptance": "not_verified"
     },
@@ -9959,6 +10880,32 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/studio/memorybook",
+      "path": "/studio/memorybook",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/studio/memorybook/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/studio/memorybook/[publicId]",
+      "path": "/studio/memorybook/[publicId]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/studio/memorybook/[publicId]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/tap/[code]",
       "path": "/tap/[code]",
       "kind": "page",
@@ -9994,6 +10941,58 @@
         "GET"
       ],
       "source": "src/app/thank-you/[eventToken]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/catalogue",
+      "path": "/tickets/catalogue",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/tickets/catalogue/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/catalogue/preview/[id]",
+      "path": "/tickets/catalogue/preview/[id]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/tickets/catalogue/preview/[id]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/checkout/[reference]",
+      "path": "/tickets/checkout/[reference]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/tickets/checkout/[reference]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/guest",
+      "path": "/tickets/guest",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/tickets/guest/page.tsx",
       "authExpectation": "public",
       "acceptance": "not_verified"
     },
@@ -10080,26 +11079,26 @@
       "id": "page:/vendor-pass",
       "path": "/vendor-pass",
       "kind": "page",
-      "surface": "vendor",
+      "surface": "public",
       "dynamic": false,
       "methods": [
         "GET"
       ],
       "source": "src/app/vendor-pass/page.tsx",
-      "authExpectation": "authenticated",
+      "authExpectation": "public",
       "acceptance": "not_verified"
     },
     {
       "id": "page:/vendor-pass/[token]",
       "path": "/vendor-pass/[token]",
       "kind": "page",
-      "surface": "vendor",
+      "surface": "public",
       "dynamic": true,
       "methods": [
         "GET"
       ],
       "source": "src/app/vendor-pass/[token]/page.tsx",
-      "authExpectation": "authenticated",
+      "authExpectation": "public",
       "acceptance": "not_verified"
     },
     {

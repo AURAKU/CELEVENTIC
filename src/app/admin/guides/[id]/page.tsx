@@ -8,10 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/layout/page-header";
 import { parseJsonStringArray } from "@/lib/celeventic-guide/sanitize";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGuideRoleLabel } from "@/lib/celeventic-guide/guide-chrome-i18n";
+import { localizeAdminGuideStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 
 type StepForm = { title: string; body: string; stepType: string; sortOrder: number };
 
 export default function AdminGuideEditPage() {
+  const { t } = useLocale();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -113,34 +117,34 @@ export default function AdminGuideEditPage() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        setError("The guide could not be saved.");
+        setError(t("dashboard.admin_guide_save_failed"));
         return;
       }
       router.refresh();
     } catch {
-      setError("The guide could not be saved.");
+      setError(t("dashboard.admin_guide_save_failed"));
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async () => {
-    if (!window.confirm("Delete this guide? This cannot be undone.")) return;
+    if (!window.confirm(t("dashboard.admin_guide_delete_confirm"))) return;
     setError(null);
     const res = await fetch(`/api/admin/guides/${params.id}`, { method: "DELETE" });
     if (!res.ok) {
-      setError("The guide could not be deleted.");
+      setError(t("dashboard.admin_guide_delete_failed"));
       return;
     }
     router.push("/admin/guides");
   };
 
-  if (loading) return <p className="text-sm text-slate-500 p-6" role="status">Loading…</p>;
-  if (missing) return <p className="text-sm text-rose-700 p-6" role="alert">This guide could not be found.</p>;
+  if (loading) return <p className="text-sm text-slate-500 p-6" role="status">{t("dashboard.admin_guides_loading")}</p>;
+  if (missing) return <p className="text-sm text-rose-700 p-6" role="alert">{t("dashboard.admin_guide_missing")}</p>;
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <PageHeader title="Edit guide" subtitle={form.slug} />
+      <PageHeader title={t("dashboard.admin_guide_edit_title")} subtitle={form.slug} />
       {error ? (
         <p role="alert" className="text-sm text-rose-700">
           {error}
@@ -148,63 +152,63 @@ export default function AdminGuideEditPage() {
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={save} disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+          {saving ? t("dashboard.admin_guide_saving") : t("common.save")}
         </Button>
         <Button type="button" variant="outline" onClick={() => void remove()}>
-          Delete
+          {t("dashboard.admin_guides_delete")}
         </Button>
         <Button type="button" variant="outline" asChild>
           <Link href={`/guide/${form.slug}`} target="_blank">
-            Preview
+            {t("dashboard.admin_guide_preview")}
           </Link>
         </Button>
         <Button type="button" variant="ghost" asChild>
-          <Link href="/admin/guides">Back</Link>
+          <Link href="/admin/guides">{t("dashboard.admin_guide_back")}</Link>
         </Button>
       </div>
 
-      <Field label="Title">
+      <Field label={t("dashboard.admin_guides_title_col")}>
         <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       </Field>
-      <Field label="Slug">
+      <Field label={t("dashboard.admin_guide_slug")}>
         <Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
       </Field>
-      <Field label="Summary">
+      <Field label={t("dashboard.admin_guide_summary")}>
         <Textarea value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} rows={3} />
       </Field>
-      <Field label="Body">
+      <Field label={t("dashboard.admin_guide_body")}>
         <Textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={5} />
       </Field>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Role">
+        <Field label={t("dashboard.admin_guides_role")}>
           <select
             className="w-full rounded-md border border-slate-200 px-3 py-2"
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
           >
-            {["GUEST", "ORGANIZER", "VENDOR", "SCANNER", "ADMIN"].map((r) => (
-              <option key={r} value={r}>
-                {r}
+            {["GUEST", "ORGANIZER", "VENDOR", "SCANNER", "ADMIN"].map((role) => (
+              <option key={role} value={role}>
+                {localizeGuideRoleLabel(role, t)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Category">
+        <Field label={t("dashboard.admin_guide_category")}>
           <Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
         </Field>
-        <Field label="Status">
+        <Field label={t("dashboard.admin_guides_status")}>
           <select
             className="w-full rounded-md border border-slate-200 px-3 py-2"
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
           >
-            <option value="DRAFT">DRAFT</option>
-            <option value="PUBLISHED">PUBLISHED</option>
-            <option value="ARCHIVED">ARCHIVED</option>
+            <option value="DRAFT">{localizeAdminGuideStatus("DRAFT", t)}</option>
+            <option value="PUBLISHED">{localizeAdminGuideStatus("PUBLISHED", t)}</option>
+            <option value="ARCHIVED">{localizeAdminGuideStatus("ARCHIVED", t)}</option>
           </select>
         </Field>
-        <Field label="Sort order">
+        <Field label={t("dashboard.admin_guide_sort")}>
           <Input
             type="number"
             value={form.sortOrder}
@@ -215,7 +219,7 @@ export default function AdminGuideEditPage() {
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
-        Featured
+        {t("dashboard.admin_guide_featured")}
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input
@@ -223,46 +227,46 @@ export default function AdminGuideEditPage() {
           checked={form.adminOnly}
           onChange={(e) => setForm({ ...form, adminOnly: e.target.checked })}
         />
-        Admin only (never public)
+        {t("dashboard.admin_guide_admin_only")}
       </label>
 
-      <Field label="Poster URL">
+      <Field label={t("dashboard.admin_guide_poster")}>
         <Input value={form.posterUrl} onChange={(e) => setForm({ ...form, posterUrl: e.target.value })} />
       </Field>
-      <Field label="Video URL (optional. Leave empty until recorded)">
+      <Field label={t("dashboard.admin_guide_video")}>
         <Input value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} />
       </Field>
-      <Field label="Captions EN URL">
+      <Field label={t("dashboard.admin_guide_captions_en")}>
         <Input value={form.captionsEnUrl} onChange={(e) => setForm({ ...form, captionsEnUrl: e.target.value })} />
       </Field>
-      <Field label="Captions FR URL">
+      <Field label={t("dashboard.admin_guide_captions_fr")}>
         <Input value={form.captionsFrUrl} onChange={(e) => setForm({ ...form, captionsFrUrl: e.target.value })} />
       </Field>
-      <Field label="Storyboard key">
+      <Field label={t("dashboard.admin_guide_storyboard")}>
         <Input value={form.storyboardKey} onChange={(e) => setForm({ ...form, storyboardKey: e.target.value })} />
       </Field>
-      <Field label="Transcript">
+      <Field label={t("dashboard.admin_guide_transcript")}>
         <Textarea value={form.transcript} onChange={(e) => setForm({ ...form, transcript: e.target.value })} rows={4} />
       </Field>
-      <Field label="Synonyms (comma-separated)">
+      <Field label={t("dashboard.admin_guide_synonyms")}>
         <Input value={form.synonyms} onChange={(e) => setForm({ ...form, synonyms: e.target.value })} />
       </Field>
-      <Field label="Related slugs (comma-separated)">
+      <Field label={t("dashboard.admin_guide_related")}>
         <Input value={form.relatedSlugs} onChange={(e) => setForm({ ...form, relatedSlugs: e.target.value })} />
       </Field>
-      <Field label="Context routes (comma-separated)">
+      <Field label={t("dashboard.admin_guide_routes")}>
         <Input value={form.contextRoutes} onChange={(e) => setForm({ ...form, contextRoutes: e.target.value })} />
       </Field>
-      <Field label="OG title">
+      <Field label={t("dashboard.admin_guide_og_title")}>
         <Input value={form.ogTitle} onChange={(e) => setForm({ ...form, ogTitle: e.target.value })} />
       </Field>
-      <Field label="OG description">
+      <Field label={t("dashboard.admin_guide_og_desc")}>
         <Textarea value={form.ogDescription} onChange={(e) => setForm({ ...form, ogDescription: e.target.value })} rows={2} />
       </Field>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold">Steps</h3>
+          <h3 className="font-semibold">{t("dashboard.admin_guides_steps", { n: form.steps.length })}</h3>
           <Button
             type="button"
             size="sm"
@@ -270,11 +274,11 @@ export default function AdminGuideEditPage() {
             onClick={() =>
               setForm({
                 ...form,
-                steps: [...form.steps, { title: "New step", body: "", stepType: "motion", sortOrder: form.steps.length }],
+                steps: [...form.steps, { title: t("dashboard.admin_guide_new_step"), body: "", stepType: "motion", sortOrder: form.steps.length }],
               })
             }
           >
-            Add step
+            {t("dashboard.admin_guide_add_step")}
           </Button>
         </div>
         {form.steps.map((step, i) => (
@@ -286,7 +290,7 @@ export default function AdminGuideEditPage() {
                 steps[i] = { ...step, title: e.target.value };
                 setForm({ ...form, steps });
               }}
-              placeholder="Step title"
+              placeholder={t("dashboard.admin_guide_step_title")}
             />
             <Textarea
               value={step.body}
@@ -307,10 +311,10 @@ export default function AdminGuideEditPage() {
                   setForm({ ...form, steps });
                 }}
               >
-                <option value="motion">motion</option>
-                <option value="tip">tip</option>
-                <option value="warning">warning</option>
-                <option value="checklist">checklist</option>
+                <option value="motion">{t("dashboard.admin_guides_motion")}</option>
+                <option value="tip">{t("dashboard.admin_guide_step_tip")}</option>
+                <option value="warning">{t("dashboard.admin_guide_step_warning")}</option>
+                <option value="checklist">{t("dashboard.admin_guide_step_checklist")}</option>
               </select>
               <Button
                 type="button"
@@ -318,7 +322,7 @@ export default function AdminGuideEditPage() {
                 variant="ghost"
                 onClick={() => setForm({ ...form, steps: form.steps.filter((_, j) => j !== i) })}
               >
-                Remove
+                {t("dashboard.admin_guide_remove")}
               </Button>
             </div>
           </div>

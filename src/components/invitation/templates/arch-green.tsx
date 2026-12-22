@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import type { InvitationRenderProps } from "@/types/invitation-design";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { VineBorder } from "../shared/invitation-ornaments";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function ArchGreenTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
   const showCardQr = Boolean(qrDataUrl) && !entryPass;
 

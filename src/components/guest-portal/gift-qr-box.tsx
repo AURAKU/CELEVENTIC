@@ -2,6 +2,7 @@
 
 import { Gift } from "lucide-react";
 import { BrandedQrImage } from "@/components/qr/branded-qr-image";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface GiftQrBoxProps {
   qrDataUrl?: string | null;
@@ -17,9 +18,14 @@ export function GiftQrBox({
   qrToken,
   registryUrl,
   accentColor = "#D4A63A",
-  caption = "Scan for gift registry & contributions",
+  caption,
   variant = "light",
 }: GiftQrBoxProps) {
+  const { t } = useLocale();
+  const resolvedCaption =
+    !caption || caption === "Scan for gift registry & contributions"
+      ? t("invite.gift_qr_caption")
+      : caption;
   if (!qrDataUrl && !registryUrl) return null;
 
   const dark = variant === "dark";
@@ -41,8 +47,8 @@ export function GiftQrBox({
         >
           <Gift className="h-6 w-6" />
         </div>
-        <h3 className={`font-display font-bold mb-1 ${dark ? "text-white" : "text-slate-900"}`}>Gift & Contributions</h3>
-        <p className={`text-xs mb-4 ${dark ? "text-white/65" : "text-slate-600"}`}>{caption}</p>
+        <h3 className={`font-display font-bold mb-1 ${dark ? "text-white" : "text-slate-900"}`}>{t("invite.gifts_contributions")}</h3>
+        <p className={`text-xs mb-4 ${dark ? "text-white/65" : "text-slate-600"}`}>{resolvedCaption}</p>
         {qrDataUrl && (
           <div className="flex justify-center">
             <div className="rounded-xl bg-white p-3 shadow-inner inline-block">
@@ -58,7 +64,7 @@ export function GiftQrBox({
             className="mt-4 inline-block text-sm font-semibold underline"
             style={{ color: accentColor }}
           >
-            Open gift registry
+            {t("invite.gift_registry_open")}
           </a>
         )}
       </div>

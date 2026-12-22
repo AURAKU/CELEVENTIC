@@ -5,7 +5,9 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CeleYouUsernameField } from "@/components/digital-business-card/celeyou-username-field";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { getCeleYouShareOrigin } from "@/lib/app-url";
+import { localizeCeleYouUsernameCopy } from "@/lib/dashboard/organizer-chrome-i18n";
 
 type Identity = {
   displayName: string;
@@ -20,6 +22,7 @@ type Identity = {
 };
 
 export function CeleYouUsernameSettings({ displayName }: { displayName: string }) {
+  const { t } = useLocale();
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [username, setUsername] = useState("");
   const [primaryCardId, setPrimaryCardId] = useState("");
@@ -66,11 +69,11 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
     setSaving(false);
     if (res.status === 409 && json.needsConfirm) {
       setConfirming(true);
-      setError(json.error ?? "Confirm this username change.");
+      setError(localizeCeleYouUsernameCopy(json.error ?? "Confirm this username change.", t));
       return;
     }
     if (!res.ok) {
-      setError(json.error ?? "Could not save that username.");
+      setError(localizeCeleYouUsernameCopy(json.error ?? "Could not save that username.", t));
       return;
     }
     setConfirming(false);
@@ -80,7 +83,7 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
       const next = ((await refreshed.json()) as { data?: Identity }).data;
       if (next) setIdentity(next);
     }
-    setMessage("Username saved. QR and NFC links stay the same.");
+    setMessage(t("dashboard.cyu_saved"));
   }
 
   async function savePrimary() {
@@ -95,7 +98,7 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
     const json = (await res.json().catch(() => ({}))) as { error?: string; data?: Identity };
     setSaving(false);
     if (!res.ok) {
-      setError(json.error ?? "Could not set the primary card.");
+      setError(localizeCeleYouUsernameCopy(json.error ?? "Could not set the primary card.", t));
       return;
     }
     const refreshed = await fetch(`/api/digital-business-cards/username?cardPage=${cardPage}`);
@@ -108,17 +111,14 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
     } else if (json.data) {
       setIdentity(json.data);
     }
-    setMessage("Primary public card updated.");
+    setMessage(t("dashboard.cyu_primary_ok"));
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>CeleYou username</CardTitle>
-        <CardDescription>
-          Your display name can match other people. Your username is unique. Changing it moves
-          celeventic.com/u/yourname. Permanent card links, QR codes, and NFC tags keep working.
-        </CardDescription>
+        <CardTitle>{t("dashboard.cyu_title")}</CardTitle>
+        <CardDescription>{t("dashboard.cyu_lede")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <CeleYouUsernameField
@@ -134,7 +134,7 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
         {identity?.cards.length ? (
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="celeyou-primary-card">
-              Primary public card
+              {t("dashboard.cyu_primary")}
             </label>
             <select
               id="celeyou-primary-card"
@@ -150,12 +150,17 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
               ))}
             </select>
             <p className="text-xs text-slate-500">
-              /u/{identity.username || "yourname"} opens this card. Other cards stay independently shareable.
+              {t("dashboard.cyu_opens", {
+                username: identity.username || t("dashboard.cyu_yourname"),
+              })}
             </p>
             {(identity.cardPages ?? 1) > 1 ? (
               <p className="flex items-center gap-3 text-xs text-slate-500">
                 <span>
-                  Page {identity.cardPage ?? cardPage} of {identity.cardPages}
+                  {t("dashboard.cyu_page", {
+                    page: identity.cardPage ?? cardPage,
+                    pages: identity.cardPages ?? 1,
+                  })}
                 </span>
                 <button
                   type="button"
@@ -163,7 +168,7 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
                   disabled={(identity.cardPage ?? cardPage) <= 1}
                   onClick={() => setCardPage((current) => Math.max(1, current - 1))}
                 >
-                  Previous
+                  {t("dashboard.cyu_prev")}
                 </button>
                 <button
                   type="button"
@@ -171,7 +176,7 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
                   disabled={(identity.cardPage ?? cardPage) >= (identity.cardPages ?? 1)}
                   onClick={() => setCardPage((current) => current + 1)}
                 >
-                  Next
+                  {t("dashboard.cyu_next")}
                 </button>
               </p>
             ) : null}
@@ -184,11 +189,17 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
             disabled={saving || username.trim().length < 3}
             onClick={() => void save(confirming)}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : confirming ? "Confirm new username" : "Save username"}
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : confirming ? (
+              t("dashboard.cyu_confirm")
+            ) : (
+              t("dashboard.cyu_save")
+            )}
           </Button>
           {identity?.cards.length ? (
             <Button type="button" variant="outline" disabled={saving || !primaryCardId} onClick={() => void savePrimary()}>
-              Save primary card
+              {t("dashboard.cyu_save_primary")}
             </Button>
           ) : null}
         </div>

@@ -16,22 +16,25 @@ import {
 } from "@/components/invitation/experience3/modules/feature-strips";
 import { Experience3SectionReveal } from "@/components/invitation/experience3/modules/section-reveal";
 import { IX3_CORPORATE_GALA } from "@/lib/invitation/studio3/expanded-definitions";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import styles from "./experience3-shell.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function Ix3CorporateGalaTemplate(props: InvitationRendererProps) {
-  const date = formatInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
-  const timeLabel = date.time || "Evening";
+  const { t } = useLocale();
+  const date = useInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
+  const timeLabel = date.time || localizeIx3Default("Evening", t);
   const host = props.event.hostName;
 
   const agenda = [
-    { time: timeLabel, item: "Reception & welcome" },
-    { time: "Programme", item: props.event.title },
-    host ? { time: "Hosted by", item: host } : null,
+    { time: timeLabel, item: localizeIx3Default("Reception & welcome", t) },
+    { time: localizeIx3Default("Programme", t), item: props.event.title },
+    host ? { time: localizeIx3Default("Hosted by", t), item: host } : null,
     props.event.venueName
-      ? { time: "Venue", item: [props.event.venueName, props.event.landmark].filter(Boolean).join(" · ") }
+      ? { time: localizeIx3Default("Venue", t), item: [props.event.venueName, props.event.landmark].filter(Boolean).join(" · ") }
       : null,
-    props.event.dressCode ? { time: "Attire", item: props.event.dressCode } : null,
+    props.event.dressCode ? { time: localizeIx3Default("Attire", t), item: props.event.dressCode } : null,
   ].filter(Boolean) as Array<{ time: string; item: string }>;
 
   return (
@@ -42,15 +45,15 @@ export function Ix3CorporateGalaTemplate(props: InvitationRendererProps) {
       composition="gala"
       frameMode="folio"
       headline={props.event.title}
-      kicker="Black-tie evening"
-      welcomeEyebrow="Guest of honour"
-      welcomeLede="Your presence is requested for an evening of recognition."
+      kicker={localizeIx3Default("Black-tie evening", t)}
+      welcomeEyebrow={localizeIx3Default("Guest of honour", t)}
+      welcomeLede={localizeIx3Default("Your presence is requested for an evening of recognition.", t)}
       hideDefaultMeta
       heroMode="center"
       customHero={
         <div style={{ display: "grid", gap: "0.5rem", justifyItems: "center", textAlign: "center" }}>
           <p className={styles.eyebrow} style={{ color: "rgba(201,162,39,0.92)" }}>
-            Black-tie evening
+            {localizeIx3Default("Black-tie evening", t)}
           </p>
           <h1
             className={styles.title}
@@ -74,14 +77,14 @@ export function Ix3CorporateGalaTemplate(props: InvitationRendererProps) {
       <Experience3SectionReveal>
         <Experience3PlaceCard
           tone="dark"
-          guestLabel={props.guestName?.trim() ? props.guestName : "Guest of honour"}
+          guestLabel={props.guestName?.trim() ? props.guestName : localizeIx3Default("Guest of honour", t)}
           eventLabel={props.event.title}
         />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
         <Experience3ChipRow
           tone="dark"
-          chips={["Black tie", "Recognition", "Reception", "Programme"]}
+          chips={[localizeIx3Default("Black tie", t), localizeIx3Default("Recognition", t), localizeIx3Default("Reception", t), localizeIx3Default("Programme", t)]}
         />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
@@ -91,20 +94,20 @@ export function Ix3CorporateGalaTemplate(props: InvitationRendererProps) {
         <Experience3AgendaTable rows={agenda} tone="dark" heading="Evening programme" />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={2}>
-        <section aria-label="Gala briefing">
+        <section aria-label={localizeIx3Default("Gala briefing", t)}>
           <p
             className={styles.note}
             style={{ letterSpacing: "0.08em", textTransform: "uppercase", fontSize: "0.72rem" }}
           >
             {props.invitation.message ||
-              "Recognition, conversation, and refined hospitality—an executive evening with quiet authority."}
+              localizeIx3Default("Recognition, conversation, and refined hospitality—an executive evening with quiet authority.", t)}
           </p>
         </section>
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={2}>
         <Experience3VenuePanel
           tone="dark"
-          heading="Arrival"
+          heading={localizeIx3Default("Arrival", t)}
           venue={props.event.venueName}
           landmark={props.event.landmark}
           dressCode={props.event.dressCode}

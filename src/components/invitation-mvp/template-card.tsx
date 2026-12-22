@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +9,8 @@ import type { CatalogTemplate } from "@/lib/invitation-mvp/catalogue";
 import { withoutCatalogDashes } from "@/lib/invitation-mvp/catalog-public-copy";
 import { getLayoutSignatureFeatures } from "@/lib/invitation/layout-template-signatures";
 import { resolveOrderEventType } from "@/lib/invitation/catalog-event-type";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeCinematicTagline } from "@/lib/dashboard/organizer-chrome-i18n";
 
 interface TemplateCardProps {
   template: CatalogTemplate;
@@ -28,6 +32,7 @@ const FEATURE_ICONS: Record<string, string> = {
 };
 
 export function TemplateCard({ template, showActions = true, packageSlug }: TemplateCardProps) {
+  const { t } = useLocale();
   const signatureFeatures =
     getLayoutSignatureFeatures(template.layoutSlug) ?? template.features;
   // Studio 2.0 paged templates open the real viewer in preview mode.
@@ -41,7 +46,7 @@ export function TemplateCard({ template, showActions = true, packageSlug }: Temp
     ? `/invitations/create/start?template=${encodeURIComponent(template.slug)}&package=${encodeURIComponent(packageSlug)}&eventType=${encodeURIComponent(eventType)}`
     : detailHref;
   const name = withoutCatalogDashes(template.name);
-  const description = withoutCatalogDashes(template.description);
+  const description = localizeCinematicTagline(withoutCatalogDashes(template.description), t);
   const style = withoutCatalogDashes(template.style);
 
   return (

@@ -11,6 +11,7 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { formatCurrency } from "@/lib/utils";
 import { usePagination } from "@/hooks/use-pagination";
 import { isStudioUnlocked, isLiveInvitation } from "@/lib/invitation/studio-access";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface OrderRow {
   id: string;
@@ -31,6 +32,7 @@ function isAdminRole(role?: string | null) {
 }
 
 export function MyInvitationsPanel() {
+  const { t } = useLocale();
   const { data: session } = useSession();
   const isAdmin = isAdminRole(session?.user?.role);
   const { page, setPage, appendToParams } = usePagination(10);
@@ -67,13 +69,11 @@ export function MyInvitationsPanel() {
 
   async function handleDelete(order: OrderRow) {
     if (!isAdmin) return;
-    const label = order.eventTitle ?? order.template?.name ?? "this invitation";
-    const liveNote = isLiveInvitation(order)
-      ? " This removes the live guest link and published Studio invitation."
-      : "";
+    const label = order.eventTitle ?? order.template?.name ?? t("dashboard.store_this_invitation");
+    const liveNote = isLiveInvitation(order) ? t("dashboard.store_confirm_live") : "";
     if (
       !window.confirm(
-        `Permanently delete "${label}" from the Invitation Store?${liveNote} This cannot be undone.`
+        t("dashboard.store_confirm", { name: label, live: liveNote })
       )
     ) {
       return;
@@ -88,12 +88,12 @@ export function MyInvitationsPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to delete invitation order");
+        throw new Error(data.error || t("dashboard.store_delete_failed"));
       }
 
       setOrders((prev) => prev.filter((row) => row.id !== order.id));
       setTotal((prev) => Math.max(0, prev - 1));
-      setFeedback({ type: "ok", message: `"${label}" permanently deleted.` });
+      setFeedback({ type: "ok", message: t("dashboard.store_deleted", { name: label }) });
 
       // Reload when the current page may be empty after the removal.
       if (orders.length <= 1 && page > 1) {
@@ -104,7 +104,7 @@ export function MyInvitationsPanel() {
     } catch (err) {
       setFeedback({
         type: "err",
-        message: err instanceof Error ? err.message : "Delete failed",
+        message: err instanceof Error ? err.message : t("dashboard.store_delete_error"),
       });
     } finally {
       setDeletingId(null);
@@ -122,11 +122,11 @@ export function MyInvitationsPanel() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">Invitation Store</h2>
-          <p className="text-slate-500 mt-1 text-sm">Track orders, payments, RSVP links, and production status.</p>
+          <h2 className="font-display text-xl font-bold text-slate-900">{t("dashboard.store_title")}</h2>
+          <p className="text-slate-500 mt-1 text-sm">{t("dashboard.store_lede")}</p>
         </div>
         <Button asChild className="bg-[#0B8A83] hover:bg-[#097068]">
-          <Link href="/invitations/catalogue"><Plus className="h-4 w-4" /> New Invitation</Link>
+          <Link href="/invitations/catalogue"><Plus className="h-4 w-4" /> {t("dashboard.store_new")}</Link>
         </Button>
       </div>
 
@@ -144,12 +144,12 @@ export function MyInvitationsPanel() {
       )}
 
       {loading ? (
-        <p className="text-slate-500">Loading...</p>
+        <p className="text-slate-500">{t("common.loading")}</p>
       ) : orders.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center">
-            <p className="text-slate-500">No invitation orders yet.</p>
-            <Button className="mt-4" asChild><Link href="/invitations">Browse Invitation Store</Link></Button>
+            <p className="text-slate-500">{t("dashboard.store_empty")}</p>
+            <Button className="mt-4" asChild><Link href="/invitations">{t("dashboard.store_browse")}</Link></Button>
           </CardContent>
         </Card>
       ) : (
@@ -161,49 +161,49 @@ export function MyInvitationsPanel() {
                 <Card key={order.id}>
                   <CardHeader className="flex flex-row items-start justify-between gap-4">
                     <div>
-                      <CardTitle className="text-lg">{order.eventTitle ?? order.template?.name ?? "Your Invitation"}</CardTitle>
+                      <CardTitle className="text-lg">{order.eventTitle ?? order.template?.name ?? t("dashboard.studio_your_invitation")}</CardTitle>
                       <p className="text-sm text-slate-500 mt-1">{order.template?.name ?? ", "} · {order.package?.name ?? ", "}</p>
                     </div>
                     <Badge variant={statusColor(order.status) as "success" | "secondary" | "outline"}>{order.status}</Badge>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex flex-wrap gap-4 text-sm text-slate-600">
-                      <span>Production: <strong>{order.productionStatus}</strong></span>
-                      <span>Total: <strong>{formatCurrency(Number(order.totalAmountGhs))}</strong></span>
-                      {order.payment && <span>Payment: <strong>{order.payment.status}</strong></span>}
+                      <span>{t("dashboard.store_production")} <strong>{order.productionStatus}</strong></span>
+                      <span>{t("dashboard.store_total")} <strong>{formatCurrency(Number(order.totalAmountGhs))}</strong></span>
+                      {order.payment && <span>{t("dashboard.store_payment")} <strong>{order.payment.status}</strong></span>}
                     </div>
                     {order.shareUrl && (
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" onClick={() => copyUrl(order.shareUrl!, order.id)}>
                           {copied === order.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                          Copy Link
+                          {t("dashboard.store_copy")}
                         </Button>
                         <Button size="sm" variant="outline" asChild>
                           <a href={order.shareUrl} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="h-4 w-4" /> View
+                            <ExternalLink className="h-4 w-4" /> {t("invite.place_list_view")}
                           </a>
                         </Button>
                       </div>
                     )}
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" asChild>
-                        <Link href={`/dashboard/my-invitations/${order.id}`}>Production Tracker</Link>
+                        <Link href={`/dashboard/my-invitations/${order.id}`}>{t("dashboard.store_tracker")}</Link>
                       </Button>
                       {isStudioUnlocked(order.status) ? (
                         <>
                           <Button size="sm" asChild>
                             <Link href={`/invitations/create/${order.id}/studio`}>
-                              {isLiveInvitation(order) ? "Edit Live Invitation" : "Open Studio"}
+                              {isLiveInvitation(order) ? t("dashboard.store_edit_live") : t("dashboard.store_open_studio")}
                             </Link>
                           </Button>
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/invitations/create/${order.id}/details`}>Edit Details</Link>
+                            <Link href={`/invitations/create/${order.id}/details`}>{t("dashboard.store_edit_details")}</Link>
                           </Button>
                         </>
                       ) : (
                         order.status === "DRAFT" && (
                           <Button size="sm" asChild>
-                            <Link href={`/invitations/create/${order.id}/details`}>Continue Editing</Link>
+                            <Link href={`/invitations/create/${order.id}/details`}>{t("dashboard.store_continue")}</Link>
                           </Button>
                         )
                       )}
@@ -220,13 +220,13 @@ export function MyInvitationsPanel() {
                           ) : (
                             <Trash2 className="h-4 w-4" />
                           )}
-                          {deleting ? "Deleting…" : "Delete"}
+                          {deleting ? t("dashboard.store_deleting") : t("common.delete")}
                         </Button>
                       )}
                     </div>
                     {isLiveInvitation(order) && (
                       <p className="text-xs text-slate-500">
-                        Published, saved changes appear on the guest link right away.
+                        {t("dashboard.store_live_note")}
                       </p>
                     )}
                   </CardContent>

@@ -1,5 +1,9 @@
 "use client";
 
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Heading } from "@/lib/invitation/ix3-heading-i18n";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
+
 type TimelineBeat = {
   label: string;
   detail: string;
@@ -17,15 +21,17 @@ export function Experience3EssentialsTimeline({
   heading = "Programme",
   tone = "light",
 }: EssentialsTimelineProps) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Heading(heading, "invite.ix3_programme", t);
   if (!beats.length) return null;
 
-  const muted = tone === "dark" ? "#a8a29e" : "#78716c";
+  const muted = tone === "dark" ? "#a8a29e" : "#6b645e";
   const fg = tone === "dark" ? "#f5f5f4" : "#1c1917";
   const border = tone === "dark" ? "rgba(231,229,228,0.18)" : "rgba(138,106,61,0.28)";
   const accent = "var(--ix3-accent, currentColor)";
 
   return (
-    <section aria-label={heading}>
+    <section aria-label={resolvedHeading}>
       <p
         style={{
           fontFamily: "var(--ix3-eyebrow, ui-sans-serif, system-ui, sans-serif)",
@@ -36,7 +42,7 @@ export function Experience3EssentialsTimeline({
           marginBottom: "0.95rem",
         }}
       >
-        {heading}
+        {resolvedHeading}
       </p>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.95rem" }}>
         {beats.map((beat, index) => (
@@ -77,7 +83,7 @@ export function Experience3EssentialsTimeline({
                   color: muted,
                 }}
               >
-                {beat.label}
+                {localizeIx3Default(beat.label, t)}
               </div>
               <div
                 style={{

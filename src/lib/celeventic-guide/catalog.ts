@@ -324,6 +324,7 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/add-guests.svg",
     steps: steps(
       ["Open Guests", "From your event, open the guest list."],
+      ["Review RSVP", "Open RSVP to see Accept, Decline, Maybe, and guests who have not replied. Use No response only when you want the unanswered list."],
       ["Add a guest", "Enter name, contacts, and tags."],
       ["Invite", "Send invitation links when the design is ready."]
     ),

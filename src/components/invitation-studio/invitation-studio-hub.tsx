@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeCinematicTagline } from "@/lib/dashboard/organizer-chrome-i18n";
+import { localizeStudioSceneTitle } from "@/lib/invitation-studio/studio-chrome-i18n";
 import {
   forwardRef,
   useCallback,
@@ -144,12 +147,12 @@ import { STUDIO_BUTTON_ACTION_OPTIONS } from "@/lib/experience-engine/action-reg
 import type { StudioSnapshot } from "@/lib/invitation-studio/studio-history";
 
 const ORNAMENT_OPTIONS = [
-  { id: "gold-frame", label: "Gold frame" },
-  { id: "vine", label: "Vine arch" },
-  { id: "lace", label: "Lace overlay" },
-  { id: "floral", label: "Floral border" },
-  { id: "hexagon", label: "Hexagon frame" },
-  { id: "none", label: "None" },
+  { id: "gold-frame", labelKey: "istudio.ornament_gold" },
+  { id: "vine", labelKey: "istudio.ornament_vine" },
+  { id: "lace", labelKey: "istudio.ornament_lace" },
+  { id: "floral", labelKey: "istudio.ornament_floral" },
+  { id: "hexagon", labelKey: "istudio.ornament_hexagon" },
+  { id: "none", labelKey: "istudio.none" },
 ] as const;
 
 /** Heading/body live-bind to `--font-display` / `--font-sans` (scoped to the invite viewport), * registered FontIds only, so the studio pick always resolves to an already-loaded next/font.
@@ -163,44 +166,44 @@ const OPENING_CATEGORIES = [
   "instant",
 ] as const;
 
-const OUTRO_OPTIONS: { id: OutroExperienceId; label: string }[] = [
-  { id: "thank-you-fade", label: "Thank you fade" },
-  { id: "fireworks", label: "Fireworks" },
-  { id: "lanterns", label: "Floating lanterns" },
-  { id: "butterflies", label: "Butterflies" },
-  { id: "rose-petals", label: "Rose petals" },
-  { id: "golden-sparkles", label: "Golden sparkles" },
-  { id: "closing-curtain", label: "Closing curtain" },
-  { id: "memory-slideshow", label: "Memory slideshow" },
-  { id: "final-quote", label: "Final quote" },
-  { id: "see-you-soon", label: "See you soon" },
-  { id: "upload-memories", label: "Upload memories" },
-  { id: "seal-reform", label: "Seal reform" },
-  { id: "credits-page", label: "Credits page" },
-  { id: "candle-legacy", label: "Candle legacy" },
-  { id: "none", label: "None" },
+const OUTRO_OPTIONS: { id: OutroExperienceId; labelKey: string }[] = [
+  { id: "thank-you-fade", labelKey: "istudio.outro_thank_you" },
+  { id: "fireworks", labelKey: "istudio.outro_fireworks" },
+  { id: "lanterns", labelKey: "istudio.outro_lanterns" },
+  { id: "butterflies", labelKey: "istudio.outro_butterflies" },
+  { id: "rose-petals", labelKey: "istudio.outro_petals" },
+  { id: "golden-sparkles", labelKey: "istudio.outro_sparkles" },
+  { id: "closing-curtain", labelKey: "istudio.outro_curtain" },
+  { id: "memory-slideshow", labelKey: "istudio.outro_slideshow" },
+  { id: "final-quote", labelKey: "istudio.outro_quote" },
+  { id: "see-you-soon", labelKey: "istudio.outro_soon" },
+  { id: "upload-memories", labelKey: "istudio.outro_upload" },
+  { id: "seal-reform", labelKey: "istudio.outro_seal" },
+  { id: "credits-page", labelKey: "istudio.outro_credits" },
+  { id: "candle-legacy", labelKey: "istudio.outro_candle" },
+  { id: "none", labelKey: "istudio.none" },
 ];
 
-const SCENE_TRANSITIONS: { id: SceneTransitionId; label: string }[] = [
-  { id: "fade", label: "Fade" },
-  { id: "slide", label: "Slide" },
-  { id: "curtain", label: "Curtain" },
-  { id: "door", label: "Door" },
-  { id: "book", label: "Book page" },
-  { id: "sparkle", label: "Sparkle" },
+const SCENE_TRANSITIONS: { id: SceneTransitionId; labelKey: string }[] = [
+  { id: "fade", labelKey: "istudio.trans_fade" },
+  { id: "slide", labelKey: "istudio.trans_slide" },
+  { id: "curtain", labelKey: "istudio.trans_curtain" },
+  { id: "door", labelKey: "istudio.trans_door" },
+  { id: "book", labelKey: "istudio.trans_book" },
+  { id: "sparkle", labelKey: "istudio.trans_sparkle" },
 ];
 
-const PACING_OPTIONS: { id: ExperiencePacing; label: string }[] = [
-  { id: "slow", label: "Slow · cinematic" },
-  { id: "medium", label: "Medium · balanced" },
-  { id: "fast", label: "Fast · energetic" },
+const PACING_OPTIONS: { id: ExperiencePacing; labelKey: string }[] = [
+  { id: "slow", labelKey: "istudio.pace_slow" },
+  { id: "medium", labelKey: "istudio.pace_medium" },
+  { id: "fast", labelKey: "istudio.pace_fast" },
 ];
 
 const ANIMATION_OPTIONS = [
-  { id: "fade", label: "Gentle fade" },
-  { id: "ken-burns", label: "Ken Burns zoom" },
-  { id: "parallax", label: "Parallax drift" },
-  { id: "none", label: "Static" },
+  { id: "fade", labelKey: "istudio.anim_fade" },
+  { id: "ken-burns", labelKey: "istudio.anim_ken" },
+  { id: "parallax", labelKey: "istudio.anim_parallax" },
+  { id: "none", labelKey: "istudio.anim_static" },
 ] as const;
 
 function formatHeroLayoutLabel(id: HeroLayoutId): string {
@@ -288,6 +291,7 @@ export const InvitationStudioHub = forwardRef<
   },
   ref
 ) {
+  const { t } = useLocale();
   const [device, setDeviceState] = useState<StudioDevice>(() => {
     if (typeof window === "undefined") return "mobile";
     const stored = window.sessionStorage.getItem(STUDIO_DEVICE_STORAGE_KEY);
@@ -568,7 +572,7 @@ export const InvitationStudioHub = forwardRef<
         orderId={orderId}
       />
     ) : (
-      <p className="text-xs text-slate-500">Media uploads are unavailable for this package.</p>
+      <p className="text-xs text-slate-500">{t("istudio.media_unavailable")}</p>
     );
 
   return (
@@ -628,9 +632,9 @@ export const InvitationStudioHub = forwardRef<
         >
           {mobileSheet === "props" && (
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2 lg:hidden">
-              <p className="text-sm font-semibold">Properties</p>
+              <p className="text-sm font-semibold">{t("istudio.properties")}</p>
               <Button type="button" size="sm" variant="ghost" onClick={() => setMobileSheet(null)}>
-                Done
+                {t("istudio.done")}
               </Button>
             </div>
           )}
@@ -643,13 +647,11 @@ export const InvitationStudioHub = forwardRef<
               <>
                 {pagedThemeIds.length > 0 && (
                   <PropSection
-                    title="Theme (Studio 2.0)"
+                    title={t("istudio.theme_studio")}
                     icon={<Palette className="h-4 w-4 text-[#D4A63A]" />}
                     accent
                   >
-                    <p className="text-xs text-slate-500">
-                      Instant re-skin, colors, fonts, motifs, and motion swap together.
-                    </p>
+                    <p className="text-xs text-slate-500">{t("istudio.theme_lede")}</p>
                     <div className="flex flex-wrap gap-2">
                       {pagedThemeIds.map((id) => {
                         const theme = getInvitationTheme(id);
@@ -683,7 +685,7 @@ export const InvitationStudioHub = forwardRef<
                 )}
 
                 <PropSection
-                  title="Template & reveal"
+                  title={t("istudio.template_reveal")}
                   icon={<Layout className="h-4 w-4 text-[#0B8A83]" />}
                 >
                   <div className="grid gap-2">
@@ -702,12 +704,12 @@ export const InvitationStudioHub = forwardRef<
                           className={`mb-1.5 h-8 rounded-lg bg-gradient-to-br ${p.preview.gradient}`}
                         />
                         <p className="text-sm font-medium">{p.name}</p>
-                        <p className="text-[11px] text-slate-500 line-clamp-2">{p.description}</p>
+                        <p className="text-[11px] text-slate-500 line-clamp-2">{localizeCinematicTagline(p.description, t)}</p>
                       </button>
                     ))}
                   </div>
                   <div className="space-y-1">
-                    <Label>Opening experience</Label>
+                    <Label>{t("istudio.opening")}</Label>
                     <Select
                       value={activeOpening}
                       onValueChange={(v) => setOpeningExperience(v as OpeningExperienceId)}
@@ -725,7 +727,7 @@ export const InvitationStudioHub = forwardRef<
                           return (
                             <div key={cat}>
                               <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                {cat}
+                                {t(`istudio.cat_${cat}`)}
                               </p>
                               {items.map((o) => (
                                 <SelectItem key={o.id} value={o.id}>
@@ -749,12 +751,12 @@ export const InvitationStudioHub = forwardRef<
               <>
                 {activeScene && (
                   <PropSection
-                    title={`Scene · ${activeScene.title}`}
+                    title={t("istudio.scene_prefix", { title: localizeStudioSceneTitle(activeScene.title, t) })}
                     icon={<Layers className="h-4 w-4 text-[#0B8A83]" />}
                     accent
                   >
                     <div className="space-y-1">
-                      <Label>Section title</Label>
+                      <Label>{t("istudio.section_title")}</Label>
                       <Input
                         value={activeScene.title}
                         onChange={(e) => patchActiveScene({ title: e.target.value })}
@@ -762,19 +764,16 @@ export const InvitationStudioHub = forwardRef<
                     </div>
                     {activeScene.tabId === "custom" ? (
                       <div className="space-y-1">
-                        <Label>Section body</Label>
+                        <Label>{t("istudio.section_body")}</Label>
                         <Textarea
                           value={activeScene.body ?? ""}
                           onChange={(e) => patchActiveScene({ body: e.target.value })}
                           rows={4}
-                          placeholder="Write the guest-facing content for this custom section…"
+                          placeholder={t("istudio.section_body_ph")}
                         />
                       </div>
                     ) : (
-                      <p className="text-[11px] text-slate-500">
-                        Hub section content comes from Details / Sections editor. Hide or reorder
-                        this scene from the left panel, preview updates live.
-                      </p>
+                      <p className="text-[11px] text-slate-500">{t("istudio.scene_content_lede")}</p>
                     )}
                     <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
                       <input
@@ -786,29 +785,29 @@ export const InvitationStudioHub = forwardRef<
                         }
                         className="rounded border-slate-300"
                       />
-                      Visible to guests
+                      {t("istudio.visible_guests")}
                     </label>
                   </PropSection>
                 )}
                 <PropSection
-                  title="Experience DNA V2"
+                  title={t("istudio.dna_title")}
                   icon={<Layers className="h-4 w-4 text-[#0B8A83]" />}
                   accent
                 >
                   <p className="text-xs text-slate-600">
-                    Each template ships with unique creative DNA.
+                    {t("istudio.dna_lede")}
                     {dna ? (
                       <span className="mt-1 block font-medium text-[#0B8A83]">
-                        Active:{" "}
-                        {collections.find((c) => c.id === dna.collectionId)?.label ??
-                          dna.collectionId}{" "}
-                        · {formatHeroLayoutLabel(dna.heroLayout)}
+                        {t("istudio.dna_active", {
+                          name: `${collections.find((c) => c.id === dna.collectionId)?.label ??
+                            dna.collectionId} · ${formatHeroLayoutLabel(dna.heroLayout)}`,
+                        })}
                       </span>
                     ) : null}
                   </p>
                   <div className="grid gap-3">
                     <div className="space-y-1">
-                      <Label>Collection</Label>
+                      <Label>{t("istudio.collection")}</Label>
                       <Select
                         value={experience.collectionId ?? dna.collectionId ?? ""}
                         onValueChange={(v) =>
@@ -818,7 +817,7 @@ export const InvitationStudioHub = forwardRef<
                         }
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Collection" />
+                          <SelectValue placeholder={t("istudio.collection")} />
                         </SelectTrigger>
                         <SelectContent className="max-h-60">
                           {collections.map((c) => (
@@ -830,7 +829,7 @@ export const InvitationStudioHub = forwardRef<
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label>Hero layout</Label>
+                      <Label>{t("istudio.hero_layout")}</Label>
                       <Select
                         value={experience.heroLayout ?? dna.heroLayout ?? "classic-centered"}
                         onValueChange={(v) =>
@@ -850,7 +849,7 @@ export const InvitationStudioHub = forwardRef<
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label>Typography pack</Label>
+                      <Label>{t("istudio.type_pack")}</Label>
                       <Select
                         value={
                           (experience.typographyPackId as TypographyCategoryId) ??
@@ -872,7 +871,7 @@ export const InvitationStudioHub = forwardRef<
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label>Background atmosphere</Label>
+                      <Label>{t("istudio.atmosphere")}</Label>
                       <Select
                         value={
                           (experience.backgroundPackId as BackgroundTypeId) ??
@@ -894,7 +893,7 @@ export const InvitationStudioHub = forwardRef<
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label>Emotional pacing</Label>
+                      <Label>{t("istudio.pacing")}</Label>
                       <Select
                         value={experience.pacing ?? dna.pacing ?? "medium"}
                         onValueChange={(v) =>
@@ -907,7 +906,7 @@ export const InvitationStudioHub = forwardRef<
                         <SelectContent>
                           {PACING_OPTIONS.map((p) => (
                             <SelectItem key={p.id} value={p.id}>
-                              {p.label}
+                              {t(p.labelKey)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -920,16 +919,16 @@ export const InvitationStudioHub = forwardRef<
                     size="sm"
                     onClick={applyExperienceDNAFromTemplate}
                   >
-                    Reset to template DNA
+                    {t("istudio.reset_dna")}
                   </Button>
                 </PropSection>
 
                 <PropSection
-                  title="Experience theme"
+                  title={t("istudio.experience_theme")}
                   icon={<Sparkles className="h-4 w-4 text-[#D4A63A]" />}
                 >
                   <div className="space-y-1">
-                    <Label>One-click theme generator</Label>
+                    <Label>{t("istudio.theme_generator")}</Label>
                     <Select
                       value={experience.themePresetId ?? ""}
                       onValueChange={(v) => {
@@ -956,7 +955,7 @@ export const InvitationStudioHub = forwardRef<
                       }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Choose a theme…" />
+                        <SelectValue placeholder={t("istudio.choose_theme")} />
                       </SelectTrigger>
                       <SelectContent>
                         {EXPERIENCE_THEME_PRESETS.map((p) => (
@@ -970,7 +969,7 @@ export const InvitationStudioHub = forwardRef<
                 </PropSection>
 
                 <PropSection
-                  title="Cinematic intro"
+                  title={t("istudio.cinematic_intro")}
                   icon={<Sparkles className="h-4 w-4 text-[#0B8A83]" />}
                 >
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
@@ -982,11 +981,11 @@ export const InvitationStudioHub = forwardRef<
                       }
                       className="rounded border-slate-300"
                     />
-                    Show Celeventic logo intro
+                    {t("istudio.show_logo_intro")}
                   </label>
                   <div className="grid gap-3">
                     <div className="space-y-1">
-                      <Label>Intro duration</Label>
+                      <Label>{t("istudio.intro_duration")}</Label>
                       <Select
                         value={String(experience.introDurationSec ?? 3)}
                         onValueChange={(v) =>
@@ -1003,14 +1002,14 @@ export const InvitationStudioHub = forwardRef<
                         <SelectContent>
                           {INTRO_DURATION_OPTIONS.map((d) => (
                             <SelectItem key={d} value={String(d)}>
-                              {d} seconds
+                              {t("istudio.seconds", { n: d })}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label>Intro style</Label>
+                      <Label>{t("istudio.intro_style")}</Label>
                       <Select
                         value={experience.introVariant ?? "auto"}
                         onValueChange={(v) =>
@@ -1026,7 +1025,7 @@ export const InvitationStudioHub = forwardRef<
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="auto">Auto (match template)</SelectItem>
+                          <SelectItem value="auto">{t("istudio.intro_auto")}</SelectItem>
                           {INTRO_VARIANT_OPTIONS.map((v) => (
                             <SelectItem key={v.id} value={v.id}>
                               {v.label}
@@ -1039,11 +1038,11 @@ export const InvitationStudioHub = forwardRef<
                 </PropSection>
 
                 <PropSection
-                  title="Living environment"
+                  title={t("istudio.living_env")}
                   icon={<Wind className="h-4 w-4 text-[#0B8A83]" />}
                 >
                   <div className="space-y-1">
-                    <Label>Particle environment</Label>
+                    <Label>{t("istudio.particles")}</Label>
                     <Select
                       value={experience.environment ?? "none"}
                       onValueChange={(v) =>
@@ -1065,7 +1064,7 @@ export const InvitationStudioHub = forwardRef<
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Particle density</Label>
+                    <Label>{t("istudio.particle_density")}</Label>
                     <Select
                       value={experience.environmentIntensity ?? "medium"}
                       onValueChange={(v) =>
@@ -1079,15 +1078,15 @@ export const InvitationStudioHub = forwardRef<
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        <SelectItem value="light">Light</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="heavy">Heavy</SelectItem>
+                        <SelectItem value="none">{t("istudio.density_none")}</SelectItem>
+                        <SelectItem value="light">{t("istudio.density_light")}</SelectItem>
+                        <SelectItem value="medium">{t("istudio.density_medium")}</SelectItem>
+                        <SelectItem value="heavy">{t("istudio.density_heavy")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Hub navigation</Label>
+                    <Label>{t("istudio.hub_nav")}</Label>
                     <Select
                       value={experience.hubMode ?? "scroll"}
                       onValueChange={(v) =>
@@ -1098,18 +1097,18 @@ export const InvitationStudioHub = forwardRef<
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="scroll">Scroll with tabs</SelectItem>
-                        <SelectItem value="tabs">Tab sections</SelectItem>
-                        <SelectItem value="journey">Chapter journey</SelectItem>
-                        <SelectItem value="storybook">Celeventic storybook</SelectItem>
+                        <SelectItem value="scroll">{t("istudio.hub_scroll")}</SelectItem>
+                        <SelectItem value="tabs">{t("istudio.hub_tabs")}</SelectItem>
+                        <SelectItem value="journey">{t("istudio.hub_journey")}</SelectItem>
+                        <SelectItem value="storybook">{t("istudio.hub_storybook")}</SelectItem>
                         {(design.theme || design.blueprintId) && (
-                          <SelectItem value="paged">Paged pages (new)</SelectItem>
+                          <SelectItem value="paged">{t("istudio.hub_paged")}</SelectItem>
                         )}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Countdown style</Label>
+                    <Label>{t("istudio.countdown_style")}</Label>
                     <Select
                       value={experience.countdownStyle ?? "classic"}
                       onValueChange={(v) =>
@@ -1122,16 +1121,16 @@ export const InvitationStudioHub = forwardRef<
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="classic">Classic</SelectItem>
-                        <SelectItem value="flip">Flip clock</SelectItem>
-                        <SelectItem value="luxury">Luxury</SelectItem>
-                        <SelectItem value="ring">Countdown ring</SelectItem>
-                        <SelectItem value="circular">Circular</SelectItem>
-                        <SelectItem value="minimal">Minimal</SelectItem>
-                        <SelectItem value="glass">Glass</SelectItem>
-                        <SelectItem value="gold-royal">Gold royal</SelectItem>
-                        <SelectItem value="card-3d">3D cards</SelectItem>
-                        <SelectItem value="linen">Linen editorial (TM)</SelectItem>
+                        <SelectItem value="classic">{t("istudio.count_classic")}</SelectItem>
+                        <SelectItem value="flip">{t("istudio.count_flip")}</SelectItem>
+                        <SelectItem value="luxury">{t("istudio.count_luxury")}</SelectItem>
+                        <SelectItem value="ring">{t("istudio.count_ring")}</SelectItem>
+                        <SelectItem value="circular">{t("istudio.count_circular")}</SelectItem>
+                        <SelectItem value="minimal">{t("istudio.count_minimal")}</SelectItem>
+                        <SelectItem value="glass">{t("istudio.count_glass")}</SelectItem>
+                        <SelectItem value="gold-royal">{t("istudio.count_gold")}</SelectItem>
+                        <SelectItem value="card-3d">{t("istudio.count_3d")}</SelectItem>
+                        <SelectItem value="linen">{t("istudio.count_linen")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1164,7 +1163,7 @@ export const InvitationStudioHub = forwardRef<
                 />
 
                 <PropSection
-                  title="Colors"
+                  title={t("istudio.colors")}
                   icon={<Palette className="h-4 w-4 text-[#0B8A83]" />}
                 >
                   <div className="grid grid-cols-2 gap-3">
@@ -1172,7 +1171,7 @@ export const InvitationStudioHub = forwardRef<
                       ["primary", "secondary", "accent", "background", "text"] as const
                     ).map((key) => (
                       <div key={key} className="space-y-1">
-                        <Label className="text-xs capitalize">{key}</Label>
+                        <Label className="text-xs">{t(`istudio.color_${key}`)}</Label>
                         <div className="flex gap-2">
                           <input
                             type="color"
@@ -1192,11 +1191,11 @@ export const InvitationStudioHub = forwardRef<
                 </PropSection>
 
                 <PropSection
-                  title="Frame & ornament"
+                  title={t("istudio.frame_ornament")}
                   icon={<Sparkles className="h-4 w-4 text-[#0B8A83]" />}
                 >
                   <div className="space-y-1">
-                    <Label>Decorative frame</Label>
+                    <Label>{t("istudio.decorative_frame")}</Label>
                     <Select
                       value={design.ornament ?? "none"}
                       onValueChange={(v) =>
@@ -1213,7 +1212,7 @@ export const InvitationStudioHub = forwardRef<
                       <SelectContent>
                         {ORNAMENT_OPTIONS.map((o) => (
                           <SelectItem key={o.id} value={o.id}>
-                            {o.label}
+                            {t(o.labelKey)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1222,14 +1221,10 @@ export const InvitationStudioHub = forwardRef<
                 </PropSection>
 
                 <PropSection
-                  title="Font pairing"
+                  title={t("istudio.font_pairing")}
                   icon={<Type className="h-4 w-4 text-[#0B8A83]" />}
                 >
-                  <p className="text-[11px] text-slate-500">
-                    One-click font presets, inspired by the Traditional Marriage thank-you card
-                    (tracked serif eyebrow, sweeping script, readable serif body). Applies to
-                    headings, script, body, and the thank-you section together.
-                  </p>
+                  <p className="text-[11px] text-slate-500">{t("istudio.font_pairing_lede")}</p>
                   <div className="grid gap-2.5">
                     {INVITATION_FONT_PRESETS.map((preset) => {
                       const isActive = (design.fonts?.presetId ?? "with-gratitude") === preset.id;
@@ -1254,7 +1249,7 @@ export const InvitationStudioHub = forwardRef<
                             </span>
                             {isActive && (
                               <span className="text-[10px] font-medium text-[#0B8A83]">
-                                Applied
+                                {t("istudio.applied")}
                               </span>
                             )}
                           </div>
@@ -1262,7 +1257,7 @@ export const InvitationStudioHub = forwardRef<
                             className="mt-0.5 text-xl leading-none text-[#1f2937]"
                             style={{ fontFamily: FONT_STACKS[preset.scriptFont] }}
                           >
-                            Thank you
+                            {t("istudio.thank_you_preview")}
                           </p>
                           <p
                             className="mt-1 text-xs leading-snug text-slate-600"
@@ -1277,18 +1272,14 @@ export const InvitationStudioHub = forwardRef<
                 </PropSection>
 
                 <PropSection
-                  title="Typography"
+                  title={t("istudio.typography")}
                   icon={<Type className="h-4 w-4 text-[#0B8A83]" />}
                 >
-                  <p className="text-[11px] text-slate-500">
-                    Fine-tune individual roles. Heading &amp; body apply live across the invite;
-                    script drives the Traditional Marriage thank-you title and lands on other
-                    templates progressively.
-                  </p>
+                  <p className="text-[11px] text-slate-500">{t("istudio.typography_lede")}</p>
                   <div className="grid gap-3">
                     {(["heading", "script", "body"] as const).map((role) => (
                       <div key={role} className="space-y-1">
-                        <Label className="text-xs capitalize">{role}</Label>
+                        <Label className="text-xs">{t(`istudio.${role}`)}</Label>
                         <Select
                           value={design.fonts?.[role] ?? "cormorant"}
                           onValueChange={(v) =>
@@ -1315,7 +1306,7 @@ export const InvitationStudioHub = forwardRef<
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <Label className="text-xs">Heading</Label>
+                      <Label className="text-xs">{t("istudio.heading")}</Label>
                       <Input
                         type="number"
                         value={studio.headingSize ?? 28}
@@ -1325,7 +1316,7 @@ export const InvitationStudioHub = forwardRef<
                       />
                     </div>
                     <div>
-                      <Label className="text-xs">Script</Label>
+                      <Label className="text-xs">{t("istudio.script")}</Label>
                       <Input
                         type="number"
                         value={studio.scriptSize ?? 22}
@@ -1335,7 +1326,7 @@ export const InvitationStudioHub = forwardRef<
                       />
                     </div>
                     <div>
-                      <Label className="text-xs">Body</Label>
+                      <Label className="text-xs">{t("istudio.body")}</Label>
                       <Input
                         type="number"
                         value={studio.bodySize ?? 14}
@@ -1351,11 +1342,11 @@ export const InvitationStudioHub = forwardRef<
 
             {propCategory === "motion" && (
               <PropSection
-                title="Motion & outro"
+                title={t("istudio.motion_outro")}
                 icon={<Sparkles className="h-4 w-4 text-[#D4A63A]" />}
               >
                 <div className="space-y-1">
-                  <Label>Photo animation</Label>
+                  <Label>{t("istudio.photo_animation")}</Label>
                   <Select
                     value={design.animation ?? "fade"}
                     onValueChange={(v) =>
@@ -1368,14 +1359,14 @@ export const InvitationStudioHub = forwardRef<
                     <SelectContent>
                       {ANIMATION_OPTIONS.map((o) => (
                         <SelectItem key={o.id} value={o.id}>
-                          {o.label}
+                          {t(o.labelKey)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Parallax intensity</Label>
+                  <Label>{t("istudio.parallax")}</Label>
                   <Select
                     value={experience.parallaxIntensity ?? (design.animation === "parallax" ? "moderate" : "none")}
                     onValueChange={(v) => {
@@ -1400,16 +1391,16 @@ export const InvitationStudioHub = forwardRef<
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      <SelectItem value="subtle">Subtle</SelectItem>
-                      <SelectItem value="moderate">Moderate</SelectItem>
-                      <SelectItem value="cinematic">Cinematic</SelectItem>
-                      <SelectItem value="interactive">Interactive</SelectItem>
+                      <SelectItem value="none">{t("istudio.none")}</SelectItem>
+                      <SelectItem value="subtle">{t("istudio.parallax_subtle")}</SelectItem>
+                      <SelectItem value="moderate">{t("istudio.parallax_moderate")}</SelectItem>
+                      <SelectItem value="cinematic">{t("istudio.parallax_cinematic")}</SelectItem>
+                      <SelectItem value="interactive">{t("istudio.parallax_interactive")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Scene transitions</Label>
+                  <Label>{t("istudio.scene_transitions")}</Label>
                   <Select
                     value={experience.sceneTransition ?? "fade"}
                     onValueChange={(v) =>
@@ -1422,14 +1413,14 @@ export const InvitationStudioHub = forwardRef<
                     <SelectContent>
                       {SCENE_TRANSITIONS.map((o) => (
                         <SelectItem key={o.id} value={o.id}>
-                          {o.label}
+                          {t(o.labelKey)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Outro experience</Label>
+                  <Label>{t("istudio.outro")}</Label>
                   <Select
                     value={experience.outroExperience ?? "thank-you-fade"}
                     onValueChange={(v) =>
@@ -1444,14 +1435,14 @@ export const InvitationStudioHub = forwardRef<
                         !isWeddingEventType(eventType) || WEDDING_ALLOWED_OUTROS.has(o.id)
                       ).map((o) => (
                         <SelectItem key={o.id} value={o.id}>
-                          {o.label}
+                          {t(o.labelKey)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Thank you message</Label>
+                  <Label>{t("istudio.thank_you")}</Label>
                   <Textarea
                     rows={4}
                     value={experience.thankYouMessage ?? ""}
@@ -1461,15 +1452,13 @@ export const InvitationStudioHub = forwardRef<
                         experienceCustomized: true,
                       })
                     }
-                    placeholder="Your presence is a blessing. We are deeply honoured to share this sacred day with you."
+                    placeholder={t("istudio.thank_you_ph")}
                   />
-                  <p className="text-[11px] text-slate-500">
-                    Shown in the invitation Thank You section (WITH GRATITUDE). Guests see this read-only.
-                  </p>
+                  <p className="text-[11px] text-slate-500">{t("istudio.thank_you_lede")}</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <Label className="text-xs">Eyebrow font (“WITH GRATITUDE”)</Label>
+                    <Label className="text-xs">{t("istudio.eyebrow_font")}</Label>
                     <Select
                       value={experience.thankYouEyebrowFontFamily ?? "cormorant"}
                       onValueChange={(v) =>
@@ -1492,7 +1481,7 @@ export const InvitationStudioHub = forwardRef<
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Script font (“Thank you”)</Label>
+                    <Label className="text-xs">{t("istudio.script_font")}</Label>
                     <Select
                       value={experience.thankYouScriptFontFamily ?? "great-vibes"}
                       onValueChange={(v) =>
@@ -1515,7 +1504,7 @@ export const InvitationStudioHub = forwardRef<
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Body font (message)</Label>
+                    <Label className="text-xs">{t("istudio.body_font")}</Label>
                     <Select
                       value={experience.thankYouFontFamily ?? "cormorant"}
                       onValueChange={(v) =>
@@ -1547,7 +1536,7 @@ export const InvitationStudioHub = forwardRef<
                       ),
                     }}
                   >
-                    With gratitude
+                    {t("istudio.with_gratitude")}
                   </p>
                   <p
                     className="text-2xl leading-none text-[#5C3D2E]"
@@ -1557,7 +1546,7 @@ export const InvitationStudioHub = forwardRef<
                       ),
                     }}
                   >
-                    Thank you
+                    {t("istudio.thank_you_preview")}
                   </p>
                   {experience.thankYouMessage?.trim() ? (
                     <p
@@ -1581,18 +1570,18 @@ export const InvitationStudioHub = forwardRef<
                     }
                     className="rounded border-slate-300"
                   />
-                  Sound effects during reveal
+                  {t("istudio.sound_effects")}
                 </label>
               </PropSection>
             )}
 
             {propCategory === "buttons" && (
               <PropSection
-                title="Buttons & RSVP"
+                title={t("istudio.buttons_rsvp")}
                 icon={<MousePointer className="h-4 w-4 text-[#0B8A83]" />}
               >
                 <div className="space-y-1">
-                  <Label>Button style</Label>
+                  <Label>{t("istudio.button_style")}</Label>
                   <Select
                     value={studio.buttonStyle ?? "gold"}
                     onValueChange={(v) =>
@@ -1612,7 +1601,7 @@ export const InvitationStudioHub = forwardRef<
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Button position</Label>
+                  <Label>{t("istudio.button_position")}</Label>
                   <Select
                     value={studio.buttonPosition ?? "center"}
                     onValueChange={(v) =>
@@ -1634,25 +1623,23 @@ export const InvitationStudioHub = forwardRef<
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>RSVP button label</Label>
+                  <Label>{t("istudio.rsvp_label")}</Label>
                   <Input
                     value={studio.rsvpLabel ?? "RSVP Now"}
                     onChange={(e) => patchStudio({ rsvpLabel: e.target.value })}
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-2">
-                  <p className="text-[11px] text-slate-500">
-                    Actions map through the Action Registry, preview suppresses real RSVP & payments.
-                  </p>
+                  <p className="text-[11px] text-slate-500">{t("istudio.actions_lede")}</p>
                   {(
                     [
-                      ["primary", "Primary action"],
-                      ["secondary", "Secondary action"],
-                      ["tertiary", "Tertiary action"],
+                      ["primary", "istudio.action_primary"],
+                      ["secondary", "istudio.action_secondary"],
+                      ["tertiary", "istudio.action_tertiary"],
                     ] as const
                   ).map(([key, label]) => (
                     <div key={key} className="space-y-1">
-                      <Label className="text-xs">{label}</Label>
+                      <Label className="text-xs">{t(label)}</Label>
                       <Select
                         value={experience.buttonActions?.[key] ?? (key === "primary" ? "rsvp" : key === "secondary" ? "calendar" : "share")}
                         onValueChange={(v) =>
@@ -1681,15 +1668,15 @@ export const InvitationStudioHub = forwardRef<
                   ))}
                 </div>
                 <div className="space-y-1">
-                  <Label>Secondary button label</Label>
+                  <Label>{t("istudio.secondary_label")}</Label>
                   <Input
                     value={studio.secondaryLabel ?? ""}
                     onChange={(e) => patchStudio({ secondaryLabel: e.target.value })}
-                    placeholder="Add to calendar"
+                    placeholder={t("istudio.calendar_ph")}
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Intro line</Label>
+                  <Label>{t("istudio.intro_line")}</Label>
                   <Input
                     value={design.introText ?? ""}
                     onChange={(e) => patchDesign({ introText: e.target.value })}
@@ -1697,7 +1684,7 @@ export const InvitationStudioHub = forwardRef<
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Gallery slideshow style</Label>
+                  <Label>{t("istudio.slideshow_style")}</Label>
                   <Select
                     value={(experience.slideshowStyle as SlideshowStyleId) ?? "fade-carousel"}
                     onValueChange={(v) =>
@@ -1723,7 +1710,7 @@ export const InvitationStudioHub = forwardRef<
                     onChange={(e) => patchStudio({ fullScreen: e.target.checked })}
                     className="rounded border-slate-300"
                   />
-                  Full-screen immersive guest view
+                  {t("istudio.fullscreen")}
                 </label>
                 {design.layout === "traditional-marriage-ceremony" && (
                   <VisionBoardStudioPanel
@@ -1819,15 +1806,12 @@ export const InvitationStudioHub = forwardRef<
 
             {propCategory === "music" && (
               <PropSection
-                title="Background music"
+                title={t("istudio.background_music")}
                 icon={<Music className="h-4 w-4 text-[#0B8A83]" />}
               >
                 {(featureFlags.audioLibrary || featureFlags.audioUpload) && onMusicChange ? (
                   <>
-                    <p className="text-xs text-slate-500">
-                      Library or upload only, trim the clip guests hear. Tap the live preview
-                      to test.
-                    </p>
+                    <p className="text-xs text-slate-500">{t("istudio.music_lede")}</p>
                     <MusicPreferenceEditor
                       value={musicSelection ?? null}
                       onChange={onMusicChange}
@@ -1835,9 +1819,7 @@ export const InvitationStudioHub = forwardRef<
                     />
                   </>
                 ) : (
-                  <p className="text-xs text-slate-500">
-                    Music editing is not enabled for this package.
-                  </p>
+                  <p className="text-xs text-slate-500">{t("istudio.music_disabled")}</p>
                 )}
               </PropSection>
             )}
@@ -1857,7 +1839,7 @@ export const InvitationStudioHub = forwardRef<
             setMobileSheet("scenes");
           }}
         >
-          Scenes
+          {t("istudio.scenes")}
         </Button>
         <Button
           type="button"
@@ -1869,7 +1851,7 @@ export const InvitationStudioHub = forwardRef<
             setMobileSheet("assets");
           }}
         >
-          Assets
+          {t("istudio.assets")}
         </Button>
         <Button
           type="button"
@@ -1878,7 +1860,7 @@ export const InvitationStudioHub = forwardRef<
           className="flex-1"
           onClick={() => setMobileSheet("props")}
         >
-          Edit
+          {t("istudio.edit")}
         </Button>
       </div>
 
@@ -1891,16 +1873,16 @@ export const InvitationStudioHub = forwardRef<
           <button
             type="button"
             className="flex-1"
-            aria-label="Close panel"
+            aria-label={t("istudio.close_panel")}
             onClick={() => setMobileSheet(null)}
           />
           <div className="max-h-[78dvh] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <p className="text-sm font-semibold text-[#0F172A]">
-                {mobileSheet === "assets" ? "Assets" : "Scenes"}
+                {mobileSheet === "assets" ? t("istudio.assets") : t("istudio.scenes")}
               </p>
               <Button type="button" size="sm" variant="ghost" onClick={() => setMobileSheet(null)}>
-                Done
+                {t("istudio.done")}
               </Button>
             </div>
             <div className="max-h-[calc(78dvh-3.25rem)] overflow-y-auto">
@@ -1932,7 +1914,7 @@ export const InvitationStudioHub = forwardRef<
         <button
           type="button"
           className="fixed inset-0 z-[70] bg-black/40 lg:hidden"
-          aria-label="Close properties"
+          aria-label={t("istudio.close_properties")}
           onClick={() => setMobileSheet(null)}
         />
       )}

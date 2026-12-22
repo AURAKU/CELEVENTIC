@@ -10,6 +10,7 @@ import { ImageCropDialog } from "@/components/media/image-crop-dialog";
 import { UploadedMedia } from "@/components/media/uploaded-media";
 import { readImageDimensions, CROP_PRESETS } from "@/lib/image/crop-utils";
 import { ALLOWED_VIDEO_EXTENSIONS } from "@/lib/video/constants";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 type MediaRole = InvitationMediaAsset["role"];
 
@@ -72,13 +73,14 @@ async function pollVideoAsset(pollUrl: string): Promise<VideoAssetStatusPayload>
         durationSeconds: null,
         width: null,
         height: null,
-        failureReason: "Video is taking longer than expected to process. It will finish in the background, check back shortly.",
+        failureReason: "VIDEO_SLOW",
       };
     }
   }
 }
 
 export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspired", disabled }: MediaUploaderProps) {
+  const { t } = useLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -102,7 +104,7 @@ export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspi
       const res = await fetch("/api/invitations/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Upload failed");
+        setError(data.error || t("dashboard.studio_upload_failed"));
         return null;
       }
       return data.data as {
@@ -125,7 +127,7 @@ export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspi
         };
       };
     },
-    [buildMode]
+    [buildMode, t]
   );
 
   async function handleFiles(files: FileList | null) {
@@ -140,7 +142,7 @@ export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspi
           setCropName(file.name);
           setCropSrc(url);
         } catch {
-          setError("Could not read image.");
+          setError(t("dashboard.studio_image_unreadable"));
         }
         return;
       }
@@ -177,7 +179,7 @@ export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspi
           };
         } else {
           newAssets.splice(placeholderIndex, 1);
-          setError(finalState.failureReason ?? "Video processing failed.");
+          setError(finalState.failureReason === "VIDEO_SLOW" ? t("dashboard.studio_video_slow") : (finalState.failureReason ?? t("dashboard.studio_video_failed")));
         }
         onChange([...newAssets]);
         continue;
@@ -295,17 +297,17 @@ export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspi
           <Upload className="h-8 w-8 mx-auto text-slate-400" />
         )}
         <p className="text-sm font-medium mt-2">
-          {analyzing ? "Analyzing colors & style..." : uploading ? "Uploading..." : "Upload from device"}
+          {analyzing ? t("dashboard.studio_analyzing") : uploading ? t("dashboard.studio_uploading") : t("dashboard.studio_upload_device")}
         </p>
         <p className="text-xs page-subtitle">
-          Import image, PDF, or video, crop images before upload · Celeventic extracts inspiration
+          {t("dashboard.studio_upload_lede")}
         </p>
       </div>
 
       {lastConcept && (
         <div className="rounded-lg bg-brand-50 border border-brand-200 p-3 text-xs text-brand-800 flex items-start gap-2">
           <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>Inspiration applied: <strong>{lastConcept}</strong></span>
+          <span>{t("dashboard.studio_inspiration_applied", { name: lastConcept })}</span>
         </div>
       )}
 
@@ -332,7 +334,7 @@ export function MediaUploader({ assets, onChange, onAnalysis, buildMode = "inspi
                 <p className="truncate font-medium">{a.name ?? a.type}</p>
                 <p className="text-xs text-slate-500 capitalize">
                   {a.role} · {a.type}
-                  {a.type === "video" && a.status === "PROCESSING" ? " · Processing…" : ""}
+                  {a.type === "video" && a.status === "PROCESSING" ? ` · ${t("dashboard.studio_processing")}` : ""}
                 </p>
               </div>
               <Button type="button" size="icon" variant="ghost" onClick={() => removeAsset(i)}>

@@ -183,9 +183,9 @@ export function RecentEventsList({
                   <div className="interactive-row">
                     <Link
                       href={`/dashboard/events/${event.id}`}
-                      className="min-w-0 flex-1 group"
+                      className="min-w-[12rem] flex-1 group"
                     >
-                      <p className="font-semibold text-slate-900 group-hover:text-brand-700 transition-colors">
+                      <p className="font-semibold text-slate-900 group-hover:text-brand-700 transition-colors break-words">
                         {event.title}
                       </p>
                       <p className="text-sm text-slate-500">{formatDate(startDateValue(event.startDate))}</p>

@@ -240,7 +240,7 @@ export function QrAdmissionClient() {
       if (!eventId) return;
       const pkg = getOfflinePackage(eventId);
       if (!pkg) {
-        setError("No offline package. Connect once to download guest passes for this event.");
+        setError(t("qr_admission.qr_no_offline"));
         playScanFeedback(false);
         return;
       }
@@ -262,20 +262,20 @@ export function QrAdmissionClient() {
             ? "already_checked_in"
             : "invalid";
 
-      const eventTitle = selectedEventTitle ?? "this event";
+      const eventTitle = selectedEventTitle ?? t("qr_admission.qr_this_event");
       const name = validation.name;
       let feedback: string;
       if (status === "valid") {
         feedback = name
-          ? `Welcome, ${name}! You are admitted to ${eventTitle}. Enjoy the celebration.`
-          : `Welcome! You are admitted to ${eventTitle}.`;
+          ? t("qr_admission.qr_welcome_named", { name, event: eventTitle })
+          : t("qr_admission.qr_welcome", { event: eventTitle });
       } else if (status === "already_checked_in") {
         feedback = name
-          ? `${name} was already admitted. This scan was not counted again.`
-          : "This guest was already admitted. This scan was not counted again.";
+          ? t("qr_admission.qr_already_named", { name })
+          : t("qr_admission.qr_already");
       } else {
         feedback =
-          "No matching pass in the offline package for this event. Confirm the QR is for this celebration, or refresh the offline pack while online.";
+          t("qr_admission.qr_offline_miss");
       }
 
       setResult({
@@ -292,7 +292,7 @@ export function QrAdmissionClient() {
         setLiveScanCount((c) => c + 1);
       }
     },
-    [eventId, selectedEventTitle]
+    [eventId, selectedEventTitle, t]
   );
 
   const performCheckIn = useCallback(
@@ -345,10 +345,10 @@ export function QrAdmissionClient() {
       } catch {
         // Network failure mid-request, fall back to offline admit
         if (getOfflinePackage(eventId)) {
-          setError("Network failed, admitting from offline package.");
+          setError(t("qr_admission.qr_network_offline"));
           performOfflineCheckIn(trimmed);
         } else {
-          setError("Check-in failed. Download offline package while online to keep the gate moving.");
+          setError(t("qr_admission.qr_checkin_failed"));
           playScanFeedback(false);
         }
       } finally {
@@ -390,28 +390,28 @@ export function QrAdmissionClient() {
         setResult({
           status: "invalid",
           selectedEventTitle,
-          feedback: "This is not a Celeventic admission QR code.",
+          feedback: t("qr_admission.qr_not_admission"),
         });
-        setError("This is not a Celeventic admission QR code.");
+        setError(t("qr_admission.qr_not_admission"));
         playScanFeedback(false);
         return;
       }
       void performCheckIn(trimmed);
     },
-    [performCheckIn, selectedEventTitle]
+    [performCheckIn, selectedEventTitle, t]
   );
 
   async function resetAdmission(scope: "guest" | "event", guestId?: string) {
     if (!eventId) return;
     if (scope === "event") {
       const ok = window.confirm(
-        "Reset ALL guest admissions for this event?\n\nEveryone can be scanned again like first entry.\nEvent Companion locks for all until re-admit.\nInvite links start from the invitation intro again."
+        t("qr_admission.qr_reset_all")
       );
       if (!ok) return;
     } else if (scope === "guest") {
       if (!guestId) return;
       const ok = window.confirm(
-        "Reset this guest's admission?\n\nUse when they left and need to re-enter.\n• QR / code works again like first entry\n• Event Companion locks\n• Their invite link starts from the invitation intro"
+        t("qr_admission.qr_reset_guest")
       );
       if (!ok) return;
     }
@@ -428,7 +428,7 @@ export function QrAdmissionClient() {
         });
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error ?? "Reset failed");
+          setError(data.error ?? t("qr_admission.qr_reset_failed"));
           return;
         }
       }
@@ -441,7 +441,7 @@ export function QrAdmissionClient() {
         await loadEventData(historyPage);
       }
     } catch {
-      setError("Reset failed");
+      setError(t("qr_admission.qr_reset_failed"));
     } finally {
       setResetting(false);
     }
@@ -463,7 +463,7 @@ export function QrAdmissionClient() {
     setError("");
     setResult(null);
     setScanningImage(true);
-    setLastImageName(file.name || "QR image");
+    setLastImageName(file.name || t("qr_admission.qr_image"));
     try {
       const text = await scanQrFromFile(file);
       handleUnifiedScan(text);
@@ -471,7 +471,7 @@ export function QrAdmissionClient() {
       const message =
         err instanceof QrImageScanError
           ? err.message
-          : "Could not read a QR code from this image. Try a clearer photo or the 4-digit gate code.";
+          : t("qr_admission.qr_unreadable");
       setError(message);
       setResult({
         status: "not_found",
@@ -504,9 +504,9 @@ export function QrAdmissionClient() {
       invalid: t("qr_admission.result_invalid"),
       expired: t("qr_admission.result_expired"),
       not_found: t("qr_admission.result_not_found"),
-      revoked: "Revoked",
-      refunded: "Refunded",
-      cancelled: "Cancelled",
+      revoked: t("qr_admission.qr_revoked"),
+      refunded: t("qr_admission.qr_refunded"),
+      cancelled: t("qr_admission.qr_cancelled"),
     };
     return (
       map[status as Exclude<ScanStatus, "valid" | "already_checked_in" | "wrong_event" | "wrong_pass">] ??
@@ -547,7 +547,7 @@ export function QrAdmissionClient() {
           {[
             { label: t("qr_admission.stats_total"), value: stats.totalPasses, icon: QrCode },
             { label: t("qr_admission.stats_checked_in"), value: stats.checkedIn, icon: CheckCircle2 },
-            { label: "Live scans", value: liveScanCount, icon: CheckCircle2 },
+            { label: t("qr_admission.qr_live_scans"), value: liveScanCount, icon: CheckCircle2 },
             { label: t("qr_admission.stats_pending"), value: stats.pending, icon: Clock },
             { label: t("qr_admission.stats_invalid"), value: stats.invalidAttempts, icon: XCircle },
             { label: t("qr_admission.stats_rate"), value: `${stats.checkInRate}%`, icon: AlertTriangle },
@@ -566,15 +566,15 @@ export function QrAdmissionClient() {
       <div className="flex flex-wrap items-center gap-2">
         {isOnline ? (
           <Badge variant="success" className="gap-1">
-            <Wifi className="h-3 w-3" /> Online
+            <Wifi className="h-3 w-3" /> {t("qr_admission.qr_online")}
           </Badge>
         ) : (
           <Badge variant="warning" className="gap-1">
-            <WifiOff className="h-3 w-3" /> Offline admit active
+            <WifiOff className="h-3 w-3" /> {t("qr_admission.qr_offline_admit")}
           </Badge>
         )}
         <Link href="/dashboard/qr" className="text-xs text-slate-500 hover:text-brand-600 ml-auto">
-          Offline package tools →
+          {t("qr_admission.qr_offline_tools")}
         </Link>
       </div>
 
@@ -584,11 +584,11 @@ export function QrAdmissionClient() {
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Gate / entrance</Label>
-              <Input value={gate} onChange={(e) => setGate(e.target.value)} placeholder="Main entrance" />
+              <Label>{t("qr_admission.qr_gate")}</Label>
+              <Input value={gate} onChange={(e) => setGate(e.target.value)} placeholder={t("qr_admission.qr_gate_ph")} />
             </div>
             <div className="space-y-1.5">
-              <Label>Pass type</Label>
+              <Label>{t("qr_admission.qr_pass_type")}</Label>
               <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -632,11 +632,10 @@ export function QrAdmissionClient() {
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Camera className="h-4 w-4 text-brand-600" />
-              Admission scanner
+              {t("qr_admission.qr_scanner_title")}
             </CardTitle>
             <p className="text-xs text-slate-500">
-              One camera for Guest Entry Pass QR codes and legacy guest QR / tickets. Toggle screen
-              pass mode when scanning phones. Use torch in low light when your device supports it.
+              {t("qr_admission.qr_scanner_lede")}
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -648,7 +647,7 @@ export function QrAdmissionClient() {
                 className="gap-1.5"
               >
                 <Camera className="h-4 w-4" />
-                {cameraOpen ? "Stop camera" : "Open camera"}
+                {cameraOpen ? t("qr_admission.qr_stop_camera") : t("qr_admission.qr_open_camera")}
               </Button>
               <Button
                 type="button"
@@ -658,7 +657,7 @@ export function QrAdmissionClient() {
                 onClick={() => document.getElementById("qr-admission-file-input")?.click()}
               >
                 <Upload className="h-4 w-4" />
-                Upload QR image
+                {t("qr_admission.qr_upload")}
               </Button>
               <input
                 id="qr-admission-file-input"
@@ -695,13 +694,13 @@ export function QrAdmissionClient() {
               />
               <p className="text-sm font-medium text-slate-700">
                 {scanningImage
-                  ? `Scanning ${lastImageName || "image"}…`
+                  ? t("qr_admission.qr_scanning", { name: lastImageName || t("qr_admission.qr_image") })
                   : dragOver
-                    ? "Drop to scan & admit"
-                    : "Drag & drop QR image here"}
+                    ? t("qr_admission.qr_drop")
+                    : t("qr_admission.qr_dropzone")}
               </p>
               <p className="text-xs text-slate-500 mt-1">
-                PNG, JPG, or WebP · validates against the selected event
+                {t("qr_admission.qr_formats")}
               </p>
             </div>
 
@@ -754,19 +753,18 @@ export function QrAdmissionClient() {
                 value={manualToken}
                 onChange={(e) => setManualToken(e.target.value.trim())}
                 inputMode="numeric"
-                placeholder="4/6-digit code, token, or verify URL"
+                placeholder={t("qr_admission.qr_manual_ph")}
                 disabled={processing}
               />
               <p className="text-xs text-slate-500">
-                Entry-pass codes and QR tokens admit through the secure gate first. Legacy guest
-                4-digit codes and verify URLs fall through to the same server check-in path.
+                {t("qr_admission.qr_manual_lede")}
               </p>
               <Button
                 className="w-full min-h-[44px] touch-manipulation"
                 disabled={!eventId || !manualToken.trim() || processing}
                 onClick={() => handleUnifiedScan(manualToken)}
               >
-                {processing ? "Checking in…" : "Verify & check in"}
+                {processing ? t("qr_admission.qr_checking") : t("qr_admission.qr_verify")}
               </Button>
             </CardContent>
           </Card>
@@ -805,7 +803,7 @@ export function QrAdmissionClient() {
             {!eventId ? (
               <p className="text-sm text-slate-500 text-center py-8">{t("qr_admission.no_event")}</p>
             ) : loadingScans ? (
-              <p className="text-sm text-slate-500 text-center py-8">Loading…</p>
+              <p className="text-sm text-slate-500 text-center py-8">{t("qr_admission.qr_loading")}</p>
             ) : recentScans.length === 0 ? (
               <p className="text-sm text-slate-500 text-center py-8">
                 {scanSearchDebounced
@@ -817,15 +815,19 @@ export function QrAdmissionClient() {
                 {recentScans.map((scan) => {
                   const meta = [
                     scan.passType,
-                    scan.code ? `Code ${scan.code}` : null,
+                    scan.code ? t("qr_admission.qr_code_label", { code: scan.code }) : null,
                     scan.gate,
-                    scan.entryCycle && scan.entryCycle > 1 ? `Entry #${scan.entryCycle}` : null,
-                    scan.quantity > 1 ? `${scan.quantity} people` : null,
+                    scan.entryCycle && scan.entryCycle > 1 ? t("qr_admission.qr_entry_cycle", { n: scan.entryCycle }) : null,
+                    scan.quantity > 1 ? t("qr_admission.qr_people", { n: scan.quantity }) : null,
                   ].filter(Boolean) as string[];
                   const trail = [
-                    scan.scannerName ? `by ${scan.scannerName}` : null,
-                    SCAN_CHANNEL_LABELS[scan.channel ?? ""] ?? scan.channel,
-                    scan.offline ? "captured offline" : null,
+                    scan.scannerName ? t("qr_admission.qr_by", { name: scan.scannerName }) : null,
+                    scan.channel === "qr" ? t("qr_admission.qr_channel_qr")
+                      : scan.channel === "manual_code" ? t("qr_admission.qr_channel_manual")
+                      : scan.channel === "dashboard" ? t("qr_admission.qr_channel_dashboard")
+                      : scan.channel === "offline" ? t("qr_admission.qr_channel_offline")
+                      : SCAN_CHANNEL_LABELS[scan.channel ?? ""] ?? scan.channel,
+                    scan.offline ? t("qr_admission.qr_offline_captured") : null,
                   ].filter(Boolean) as string[];
 
                   return (
@@ -874,7 +876,7 @@ export function QrAdmissionClient() {
                             onClick={() => void resetAdmission("guest", scan.guestId!)}
                           >
                             <RotateCcw className="h-3 w-3" />
-                            Reset admission
+                            {t("qr_admission.qr_reset")}
                           </Button>
                         )}
                       </div>

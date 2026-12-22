@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react";
 import { trackInviteEvent } from "@/lib/analytics/invite-events";
 import { BRAND_LOGO_ALT, BRAND_LOGO_MARK } from "@/lib/brand/constants";
 import type { PageRenderContext } from "@/lib/invite-blueprints/blueprint-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /** Guest Event Guide help article when this event has no published guide yet. */
 const EVENT_GUIDE_FALLBACK_HREF = "/guide/event-guide-guest";
@@ -17,6 +18,7 @@ const EVENT_GUIDE_FALLBACK_HREF = "/guide/event-guide-guest";
  * Brand mark opens the Event Guide (published for this event when available).
  */
 export function ViralFooterBlock({ context }: { context: PageRenderContext }) {
+  const { t } = useLocale();
   const { templateSlug, invitation, category, eventGuideUrl, design } = context;
   const viralFooterEnabled = design.experience?.viralFooterEnabled;
   const showCreateCta = category !== "funeral" && viralFooterEnabled !== false;
@@ -60,15 +62,15 @@ export function ViralFooterBlock({ context }: { context: PageRenderContext }) {
       {showCreateCta && (
         <a href={createHref} className="inv-btn inv-btn-primary" onClick={trackCreateClick}>
           <Sparkles size={17} aria-hidden />
-          Create your own invitation
+          {t("invite.paged_create_own")}
         </a>
       )}
       <a
         href={guideHref}
         className="inv-brand-seal"
         onClick={trackGuideClick}
-        aria-label={`Powered by Celeventic. Open Event Guide`}
-        title="Open Event Guide"
+        aria-label={t("invite.paged_powered_aria")}
+        title={t("invite.paged_open_event_guide")}
       >
         <span className="inv-brand-seal-mark">
           <Image
@@ -80,7 +82,7 @@ export function ViralFooterBlock({ context }: { context: PageRenderContext }) {
             sizes="56px"
           />
         </span>
-        <span className="inv-brand-seal-powered">Powered By CELEVENTIC</span>
+        <span className="inv-brand-seal-powered">{t("invite.paged_powered_by")}</span>
       </a>
     </div>
   );

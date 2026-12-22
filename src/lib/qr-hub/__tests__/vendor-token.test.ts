@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+if (
+  !process.env.VENDOR_ACCESS_SECRET &&
+  !process.env.ADMISSION_PASS_SECRET &&
+  !process.env.NEXTAUTH_SECRET
+) {
+  process.env.VENDOR_ACCESS_SECRET = "celeventic-test-vendor-access";
+}
+
 import {
   generateVendorManualCode,
   hashVendorToken,

@@ -1,4 +1,6 @@
 import { CELEVENTIC_GUIDE_CATALOG } from "@/lib/celeventic-guide/catalog";
+import { guestGuideLocalizedHay } from "@/lib/celeventic-guide/guest-guide-search";
+import type { AppLocale } from "@/lib/i18n/constants";
 import { START_HERE_JOURNEYS } from "@/lib/celeventic-guide/journeys";
 import {
   GUEST_JOURNEY_STAGES,
@@ -118,10 +120,12 @@ export function looksOffTopic(message: string): boolean {
 
 function tokenize(text: string): string[] {
   return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^a-z0-9\s/-]/g, " ")
+    .replace(/[^\p{L}\p{N}\s/-]/gu, " ")
     .split(/\s+/)
-    .filter((t) => t.length > 2);
+    .filter((t) => t.length > 2 || /[\u4e00-\u9fff]/.test(t));
 }
 
 export type RetrievalHit = {
@@ -134,7 +138,7 @@ export type RetrievalHit = {
 };
 
 /** Lightweight local retrieval over the guide catalog (no LLM). */
-export function retrieveGuideTopics(message: string, limit = 4): RetrievalHit[] {
+export function retrieveGuideTopics(message: string, limit = 4, locale?: AppLocale | null): RetrievalHit[] {
   const tokens = tokenize(message);
   if (tokens.length === 0) return [];
 
@@ -147,6 +151,7 @@ export function retrieveGuideTopics(message: string, limit = 4): RetrievalHit[] 
       g.body ?? "",
       ...(g.synonyms ?? []),
       ...(g.steps?.map((s) => `${s.title} ${s.body}`) ?? []),
+      guestGuideLocalizedHay(g.slug, locale),
     ]
       .join(" ")
       .toLowerCase();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
 
 function parts(ms: number) {
@@ -28,6 +29,7 @@ export function FashionLaunchCountdown({
   afterKicker?: string;
   endedLabel?: string;
 }) {
+  const { t } = useLocale();
   const start = Number.isNaN(Date.parse(startAtIso)) ? null : Date.parse(startAtIso);
   const end = endAtIso && !Number.isNaN(Date.parse(endAtIso)) ? Date.parse(endAtIso) : null;
   const [now, setNow] = useState<number | null>(null);
@@ -57,10 +59,10 @@ export function FashionLaunchCountdown({
         <div className={styles.countdown} aria-live="polite">
           {(
             [
-              ["Days", value.days],
-              ["Hours", value.hours],
-              ["Minutes", value.minutes],
-              ["Seconds", value.seconds],
+              [t("invite.fashion_days"), value.days],
+              [t("invite.fashion_hours"), value.hours],
+              [t("invite.fashion_minutes"), value.minutes],
+              [t("invite.fashion_seconds"), value.seconds],
             ] as const
           ).map(([label, n]) => (
             <div key={label} className={styles.cell}>

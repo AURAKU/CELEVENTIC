@@ -565,6 +565,14 @@ html.cookie-consent-open body {
     touch-action: pan-y pinch-zoom;
   }
 
+  /* Live invites are position:fixed, so body cookie padding never lifts RSVP. */
+  html.cookie-consent-open .invite-viewport-live,
+  html.cookie-consent-open .invite-viewport-live .inv-paged-scroll,
+  html.cookie-consent-open .invite-viewport-live [data-inv-scroller] {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--cookie-consent-pad, 7.5rem));
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--cookie-consent-pad, 7.5rem));
+  }
+
   /* Every live template board, paged or continuous. Arm immediately after open. */
   .invite-viewport-live .inv-paged-scroll,
   .invite-viewport-live [data-inv-scroller] {
@@ -1447,6 +1455,8 @@ button.onboarding-intent-tile .onboarding-intent-tile__body {
  * to slate-700. Dark gradients, navy panels, and surfaces that flip with
  * dark: keep light type. White text below full opacity is made solid so it
  * still reads on the lightest stop of a dark gradient.
+ * Dashboard headings / captions hardcoded as text-slate-900/600 (and deep
+ * brand-800 ghosts) are remapped under prefers-color-scheme: dark below.
  */
 @media (prefers-color-scheme: light) {
   .bg-mesh p.text-slate-400,
@@ -1515,12 +1525,42 @@ body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(
   color: #e2e8f0;
 }
 
+/*
+ * Dashboard canvas dark ink.
+ * Pages often hardcode light-mode slate (text-slate-900 / 600) and deep brand
+ * (text-brand-800) without dark: variants. On --shell-canvas (#0b1220) those
+ * become invisible. Remap canvas utilities to shell tokens; keep dark ink on
+ * light cards that stay white in dark mode.
+ */
 @media (prefers-color-scheme: dark) {
-  .bg-dashboard :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
-    color: #cbd5e1;
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
+    .text-slate-900,
+    .text-slate-800,
+    .text-slate-700,
+    .text-black
+  ):not(svg) {
+    color: var(--shell-text);
   }
 
-  .bg-dashboard :is(
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
+    .text-slate-600,
+    .text-slate-500,
+    .text-slate-400,
+    .text-muted-foreground
+  ):not(svg) {
+    color: var(--shell-text-muted);
+  }
+
+  /* Ghost / back links: brand-800 (#064842) vanishes on navy — lift to brand teal. */
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
+    .text-brand-900,
+    .text-brand-800,
+    .text-brand-700
+  ):not(svg) {
+    color: #0fa8a0;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
     .bg-white,
     .bg-white\/95,
     .bg-white\/90,
@@ -1530,11 +1570,66 @@ body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(
     .bg-slate-50,
     .bg-ivory,
     .card-premium
-  ) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  ):where(.text-slate-900, .text-slate-800, .text-slate-700, .text-black):not(svg),
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-black):not(svg) {
+    color: #0f172a;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :where(
+    .text-slate-600,
+    .text-slate-500,
+    .text-slate-400,
+    .text-muted-foreground
+  ):not(svg) {
     color: #334155;
   }
 
-  .bg-dashboard :is(
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ):where(.text-brand-900, .text-brand-800, .text-brand-700):not(svg),
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :where(.text-brand-900, .text-brand-800, .text-brand-700):not(svg) {
+    color: #075a54;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
     .dark\:bg-slate-950,
     .dark\:bg-slate-900,
     .dark\:bg-slate-800,
@@ -1548,8 +1643,28 @@ body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(
     .bg-gradient-brand,
     .bg-gradient-cta,
     .glass-dark
-  ) :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-muted-foreground):not(svg) {
+  ) :where(
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    .text-muted-foreground
+  ):not(svg) {
     color: #e2e8f0;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .dark\:bg-slate-950,
+    .dark\:bg-slate-900,
+    .dark\:bg-slate-800,
+    .from-slate-900,
+    .from-slate-950,
+    .sidebar-gradient,
+    .bg-gradient-hero,
+    .bg-gradient-brand,
+    .bg-gradient-cta,
+    .glass-dark
+  ) :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-black):not(svg) {
+    color: #f8fafc;
   }
 }
 

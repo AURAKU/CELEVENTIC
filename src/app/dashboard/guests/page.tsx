@@ -13,30 +13,50 @@ import { QuickCreateCard } from "@/components/guest-search/quick-create-card";
 import { AdmissionIdentityAuditPanel } from "@/components/guest-search/admission-identity-audit-panel";
 import { VendorTeamPassesPanel } from "@/components/vendor-pass/vendor-team-passes-panel";
 import type { SearchResultCard } from "@/lib/guest-search/types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 const CRM_STATUSES = ["INVITED", "OPENED", "ACCEPTED", "DECLINED", "MAYBE", "CHECKED_IN"] as const;
 
 /** Same wording as invite Accept / Decline / Maybe action buttons. */
-function guestListStatusLabel(key: string): string {
+function guestListStatusLabel(key: string, t: (key: string) => string): string {
   switch (key) {
     case "all":
-      return "All people";
+      return t("dashboard.crm_all_people");
     case "ACCEPTED":
-      return "Accept";
+      return t("dashboard.crm_accept");
     case "DECLINED":
-      return "Decline";
+      return t("dashboard.crm_decline");
     case "MAYBE":
-      return "Maybe";
+      return t("dashboard.crm_maybe");
     case "CHECKED_IN":
-      return "Checked in";
+      return t("dashboard.crm_checked_in");
     case "NO_RESPONSE":
-      return "No response";
+      return t("dashboard.crm_no_response");
     case "INVITED":
-      return "Invited";
+      return t("dashboard.crm_invited");
     case "OPENED":
-      return "Opened";
+      return t("dashboard.crm_opened");
     default:
       return key.replaceAll("_", " ");
+  }
+}
+
+function guestListStatusHint(key: string, t: (key: string) => string): string | undefined {
+  switch (key) {
+    case "all":
+      return t("dashboard.crm_hint_all");
+    case "ACCEPTED":
+      return t("dashboard.crm_hint_accept");
+    case "DECLINED":
+      return t("dashboard.crm_hint_decline");
+    case "MAYBE":
+      return t("dashboard.crm_hint_maybe");
+    case "NO_RESPONSE":
+      return t("dashboard.crm_hint_none");
+    case "CHECKED_IN":
+      return t("dashboard.crm_hint_checked");
+    default:
+      return undefined;
   }
 }
 
@@ -46,15 +66,21 @@ function guestListStatusLabel(key: string): string {
  * Add Guest creates a personalised invitation. The same GuestResultCard list
  * (browse + search) is where organisers and admins edit or delete afterwards.
  */
+function GuestsLoading() {
+  const { t } = useLocale();
+  return <p className="text-slate-500 py-12 text-center">{t("dashboard.crm_loading")}</p>;
+}
+
 export default function GuestsPage() {
   return (
-    <Suspense fallback={<p className="text-slate-500 py-12 text-center">Loading guests…</p>}>
+    <Suspense fallback={<GuestsLoading />}>
       <GuestsPageInner />
     </Suspense>
   );
 }
 
 function GuestsPageInner() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const [stats, setStats] = useState({ counts: {} as Record<string, number>, total: 0, noResponse: 0 });
@@ -70,7 +96,7 @@ function GuestsPageInner() {
   useEffect(() => {
     const focus = searchParams.get("focus");
     if (focus === "rsvp") {
-      setFilter("NO_RESPONSE");
+      setFilter("all");
       setCrmTab("guests");
     }
   }, [searchParams]);
@@ -91,8 +117,7 @@ function GuestsPageInner() {
 
   useEffect(() => {
     setRecentlyCreated([]);
-    const focus = searchParams.get("focus");
-    setFilter(focus === "rsvp" ? "NO_RESPONSE" : "all");
+    setFilter("all");
     setResetError("");
     setRefreshToken((token) => token + 1);
   }, [eventId, searchParams]);
@@ -121,9 +146,7 @@ function GuestsPageInner() {
 
   async function resetAllAdmissions() {
     if (!eventId) return;
-    const ok = window.confirm(
-      "Reset ALL invitation admissions for this event?\n\nEveryone can be scanned again like first entry.\nEvent Companion locks for all until re-admit.\nInvite links start from the invitation intro again."
-    );
+    const ok = window.confirm(t("dashboard.crm_reset_confirm"));
     if (!ok) return;
     setResettingAll(true);
     setResetError("");
@@ -135,12 +158,12 @@ function GuestsPageInner() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setResetError(data.error ?? "Could not reset all admissions.");
+        setResetError(data.error ?? t("dashboard.crm_reset_failed"));
         return;
       }
       bumpList();
     } catch {
-      setResetError("Could not reach the server.");
+      setResetError(t("dashboard.crm_server"));
     } finally {
       setResettingAll(false);
     }
@@ -150,9 +173,9 @@ function GuestsPageInner() {
     <div className="mx-auto w-full min-w-0 max-w-full space-y-5 sm:space-y-6" data-tour="guest-list">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold sm:text-2xl">Guest CRM</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">{t("dashboard.crm_title")}</h1>
           <p className="page-subtitle mt-1 max-w-2xl text-sm sm:text-base">
-            Select an event to manage only that celebration&apos;s guests, never mixed with another list.
+            {t("dashboard.crm_lede")}
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end" data-tour="guest-invite">
@@ -166,14 +189,14 @@ function GuestsPageInner() {
               }}
             >
               <Shield className="h-4 w-4 shrink-0" />
-              Generate Vendor Pass
+              {t("dashboard.crm_vendor_pass")}
             </Button>
           )}
           {eventId && (
             <Button asChild variant="outline" className="w-full justify-center sm:w-auto">
               <a href={`/api/events/${encodeURIComponent(eventId)}/rsvp-export`}>
                 <Download className="h-4 w-4 shrink-0" />
-                Download RSVP list
+                {t("dashboard.crm_export")}
               </a>
             </Button>
           )}
@@ -185,7 +208,7 @@ function GuestsPageInner() {
               onClick={() => setAuditOpen(true)}
             >
               <QrCode className="h-4 w-4 shrink-0" />
-              Missing QR &amp; Codes
+              {t("dashboard.crm_missing")}
             </Button>
           )}
           {eventId && (
@@ -197,7 +220,7 @@ function GuestsPageInner() {
               onClick={() => void resetAllAdmissions()}
             >
               <RotateCcw className="h-4 w-4 shrink-0" />
-              {resettingAll ? "Resetting…" : "Reset all admissions"}
+              {resettingAll ? t("dashboard.crm_resetting") : t("dashboard.crm_reset_all")}
             </Button>
           )}
           <Button asChild variant="outline" className="w-full justify-center sm:w-auto">
@@ -208,7 +231,7 @@ function GuestsPageInner() {
                   : "/dashboard/guests/import"
               }
             >
-              <Upload className="h-4 w-4 shrink-0" /> Bulk import
+              <Upload className="h-4 w-4 shrink-0" /> {t("dashboard.crm_bulk")}
             </Link>
           </Button>
         </div>
@@ -222,7 +245,7 @@ function GuestsPageInner() {
             variant={crmTab === "guests" ? "default" : "outline"}
             onClick={() => setCrmTab("guests")}
           >
-            Guest invitations
+            {t("dashboard.crm_tab_guests")}
           </Button>
           <Button
             type="button"
@@ -230,7 +253,7 @@ function GuestsPageInner() {
             variant={crmTab === "vendors" ? "default" : "outline"}
             onClick={() => setCrmTab("vendors")}
           >
-            Vendor &amp; Team Passes
+            {t("dashboard.crm_tab_vendors")}
           </Button>
         </div>
       ) : null}
@@ -286,21 +309,7 @@ function GuestsPageInner() {
                     key={s.key}
                     type="button"
                     onClick={() => setFilter(s.key)}
-                    title={
-                      s.key === "all"
-                        ? "Expected people including plus-ones / admission allowance"
-                        : s.key === "ACCEPTED"
-                          ? "Guests who tapped Accept on the invitation"
-                          : s.key === "DECLINED"
-                            ? "Guests who tapped Decline on the invitation"
-                            : s.key === "MAYBE"
-                              ? "Guests who tapped Maybe on the invitation"
-                              : s.key === "NO_RESPONSE"
-                                ? "Invited guests who have not replied yet"
-                                : s.key === "CHECKED_IN"
-                                  ? "People admitted at the gate (including partial party arrivals)"
-                                  : undefined
-                    }
+                    title={guestListStatusHint(s.key, t)}
                     className={`min-w-0 rounded-xl border p-2.5 text-center text-xs transition-colors sm:p-3 ${
                       filter === s.key
                         ? "border-[#0B8A83] bg-[#0B8A83]/10"
@@ -314,7 +323,7 @@ function GuestsPageInner() {
                   >
                     <p className="text-base font-bold tabular-nums sm:text-lg">{s.count}</p>
                     <p className="mt-0.5 leading-tight text-slate-500">
-                      {guestListStatusLabel(s.key)}
+                      {guestListStatusLabel(s.key, t)}
                     </p>
                   </button>
                 ))}

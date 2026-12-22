@@ -14,8 +14,11 @@ export function isOpenHostInvitation(input: {
   guests: Array<{ name: string }>;
 }): boolean {
   if (input.isGeneralPass) return false;
+  // A personal card named after its guest stays closed even when the guest name
+  // contains words such as "wedding". Shared ceremony links still stay open.
+  if (input.guests.some((guest) => nameKey(guest.name) === nameKey(input.name))) return false;
   if (looksLikeEventTitle(input.name)) return true;
   if (nameKey(input.name) === nameKey(input.eventTitle)) return true;
   if (input.guests.length === 0) return true;
-  return !input.guests.some((guest) => nameKey(guest.name) === nameKey(input.name));
+  return true;
 }

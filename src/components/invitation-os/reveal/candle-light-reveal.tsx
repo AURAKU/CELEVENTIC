@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { RevealKeyboardFallback } from "@/components/experience/reveal-accessibility";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface CandleLightRevealProps {
   guestName?: string;
@@ -21,6 +22,7 @@ export function CandleLightReveal({
   hostName,
   onComplete,
 }: CandleLightRevealProps) {
+  const { t } = useLocale();
   const [lit, setLit] = useState(false);
 
   function light() {
@@ -97,14 +99,14 @@ export function CandleLightReveal({
             {eventTitle}
           </h1>
           {guestName && (
-            <p className="text-stone-400 text-sm mt-2">Remembering with {guestName}</p>
+            <p className="text-stone-400 text-sm mt-2">{t("invite.reveal_remembering", { name: guestName })}</p>
           )}
           {hostName && (
-            <p className="text-amber-200/40 text-xs mt-3">Hosted by {hostName}</p>
+            <p className="text-amber-200/40 text-xs mt-3">{t("invite.hosted_by", { name: hostName })}</p>
           )}
           {!lit && (
             <p className="text-stone-500 text-xs mt-8 tracking-wide">
-              Tap the candle to light · Enter or Space
+              {t("invite.reveal_tap_candle")}
             </p>
           )}
           {lit && (

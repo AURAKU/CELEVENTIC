@@ -4,6 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeCalendarAccountStatus,
+  localizeCalendarKind,
+  localizeCalendarProvider,
+} from "@/lib/dashboard/organizer-chrome-i18n";
 
 type Item = {
   id: string;
@@ -14,7 +20,14 @@ type Item = {
   location: string | null;
 };
 
+function dateLocale(locale: string) {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "zh") return "zh-CN";
+  return "en-GB";
+}
+
 export function CalendarClient() {
+  const { t, locale } = useLocale();
   const [view, setView] = useState<"day" | "week" | "month" | "year">("week");
   const [items, setItems] = useState<Item[]>([]);
   const [page, setPage] = useState(1);
@@ -24,6 +37,7 @@ export function CalendarClient() {
   const [status, setStatus] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<Array<{ provider: string; status: string }>>([]);
   const [busy, setBusy] = useState(false);
+  const intlLocale = dateLocale(locale);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/v2/celepocket/calendar?view=${view}&page=${page}`);
@@ -69,17 +83,20 @@ export function CalendarClient() {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Failed");
+      setStatus(d.error || t("dashboard.pkt_cal_failed"));
       return;
     }
     setStatus(
       d.data.conflictCount
-        ? `Created with ${d.data.conflictCount} conflict(s)`
-        : "Created"
+        ? t("dashboard.pkt_cal_created_conflicts", { n: d.data.conflictCount })
+        : t("dashboard.pkt_cal_created")
     );
     setTitle("");
     await load();
   }
+
+  const viewLabel = (value: "day" | "week" | "month" | "year") =>
+    t(`dashboard.pkt_cal_${value}`);
 
   return (
     <div className="space-y-4">
@@ -95,35 +112,35 @@ export function CalendarClient() {
               setPage(1);
             }}
           >
-            {v}
+            {viewLabel(v)}
           </Button>
         ))}
       </div>
 
       <section className="space-y-2 rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-        <Label>New appointment title</Label>
+        <Label>{t("dashboard.pkt_cal_new")}</Label>
         <Input className="min-h-[44px]" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Button
           className="min-h-[44px] w-full"
           disabled={busy || title.trim().length < 1}
           onClick={() => void create()}
         >
-          Add (next hour)
+          {t("dashboard.pkt_cal_add")}
         </Button>
       </section>
 
       <ul className="space-y-2">
         {total === 0 ? (
-          <li className="text-sm text-slate-500">No events in this {view} view.</li>
+          <li className="text-sm text-slate-500">{t("dashboard.pkt_cal_empty_view", { view: viewLabel(view) })}</li>
         ) : items.length === 0 ? (
-          <li className="text-sm text-slate-500">No events on this page.</li>
+          <li className="text-sm text-slate-500">{t("dashboard.pkt_cal_empty_page")}</li>
         ) : (
-          items.map((i) => (
-            <li key={i.id} className="rounded-2xl border border-slate-200 p-3 text-sm dark:border-slate-800">
-              <p className="font-semibold">{i.title}</p>
+          items.map((item) => (
+            <li key={item.id} className="rounded-2xl border border-slate-200 p-3 text-sm dark:border-slate-800">
+              <p className="font-semibold">{item.title}</p>
               <p className="text-xs text-slate-500">
-                {i.kind} · {new Date(i.startsAt).toLocaleString()} –{" "}
-                {new Date(i.endsAt).toLocaleTimeString()}
+                {localizeCalendarKind(item.kind, t)} · {new Date(item.startsAt).toLocaleString(intlLocale)} –{" "}
+                {new Date(item.endsAt).toLocaleTimeString(intlLocale)}
               </p>
             </li>
           ))
@@ -132,7 +149,7 @@ export function CalendarClient() {
       {pages > 1 ? (
         <p className="flex items-center gap-3 text-sm text-slate-600">
           <span>
-            Page {page} of {pages}
+            {t("dashboard.pkt_cal_page", { page, pages })}
           </span>
           <button
             type="button"
@@ -140,7 +157,7 @@ export function CalendarClient() {
             disabled={page <= 1}
             onClick={() => setPage((current) => Math.max(1, current - 1))}
           >
-            Previous
+            {t("dashboard.pkt_cal_prev")}
           </button>
           <button
             type="button"
@@ -148,16 +165,16 @@ export function CalendarClient() {
             disabled={page >= pages}
             onClick={() => setPage((current) => current + 1)}
           >
-            Next
+            {t("dashboard.pkt_cal_next")}
           </button>
         </p>
       ) : null}
 
       <section className="rounded-2xl border border-dashed border-slate-200 p-3 text-xs dark:border-slate-700">
-        <p className="font-semibold">Provider accounts</p>
-        {accounts.map((a) => (
-          <p key={a.provider}>
-            {a.provider}: {a.status}
+        <p className="font-semibold">{t("dashboard.pkt_cal_accounts")}</p>
+        {accounts.map((account) => (
+          <p key={account.provider}>
+            {localizeCalendarProvider(account.provider, t)}: {localizeCalendarAccountStatus(account.status, t)}
           </p>
         ))}
       </section>

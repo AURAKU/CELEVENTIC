@@ -23,6 +23,12 @@ import type {
 } from "@/lib/guest-search/types";
 import { getClientAppUrl, isLocalHost, sanitizePublicUrl } from "@/lib/app-url";
 import { copyText } from "@/lib/clipboard";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeAllowanceHint,
+  localizeDescribeAllowance,
+  localizePartyTypeLabel,
+} from "@/lib/guest-search/guest-crm-i18n";
 
 /** Absolute invite URL safe for copy/WhatsApp/email, never localhost on live. */
 function publicInviteUrl(url: string): string {
@@ -47,6 +53,7 @@ interface QuickCreateCardProps {
 const PREVIEW_DEBOUNCE_MS = 350;
 
 export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCardProps) {
+  const { t } = useLocale();
   const [name, setName] = useState("");
   const [partySize, setPartySize] = useState(1);
   const [allowanceTouched, setAllowanceTouched] = useState(false);
@@ -118,9 +125,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
   async function submit(acknowledgeDuplicates: boolean) {
     if (!eventId) return;
     if (duplicates.length > 0 && !acknowledgeDuplicates) {
-      setError(
-        "This name is already on the list. Adjust the name if this is someone else, or tick the confirmation below to create a separate invitation."
-      );
+      setError(t("dashboard.crm_duplicate_block"));
       return;
     }
     setSubmitting(true);
@@ -144,14 +149,11 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
       if (res.status === 409) {
         setDuplicates(json.duplicates ?? []);
         setConfirmDifferentPerson(false);
-        setError(
-          json.error ??
-            "This guest may already be on the list. Adjust the name, or confirm they are a different person."
-        );
+        setError(json.error ?? t("dashboard.crm_duplicate_maybe"));
         return;
       }
       if (!res.ok) {
-        setError(json.error ?? "Could not create the invitation.");
+        setError(json.error ?? t("dashboard.crm_create_failed"));
         return;
       }
 
@@ -166,7 +168,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
       }
       reset();
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      setError(t("dashboard.crm_server_retry"));
     } finally {
       setSubmitting(false);
     }
@@ -183,10 +185,10 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
     <Card className="min-w-0 overflow-hidden">
       <CardHeader className="px-4 pt-4 sm:px-6 sm:pt-6">
         <CardTitle className="flex items-center gap-2 text-base">
-          <UserPlus className="h-4 w-4 shrink-0" /> Add Guest
+          <UserPlus className="h-4 w-4 shrink-0" /> {t("dashboard.crm_add_guest")}
         </CardTitle>
         <p className="text-xs text-slate-500">
-          Creates a personalised invitation with a share link, entry pass and place card.
+          {t("dashboard.crm_add_lede")}
         </p>
       </CardHeader>
 
@@ -195,8 +197,8 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
           <div className="space-y-2">
             <p className="flex items-center gap-2 text-sm font-semibold text-brand-800">
               <Check className="h-4 w-4" />
-              {createdCard.name} is invited
-              {linkCopied ? " · link copied" : ""}
+              {t("dashboard.crm_invited_named", { name: createdCard.name })}
+              {linkCopied ? ` · ${t("dashboard.crm_link_copied")}` : ""}
             </p>
             <GuestResultCard
               eventId={eventId!}
@@ -217,7 +219,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
           className="space-y-4"
         >
           <div className="space-y-1">
-            <Label htmlFor="quick-name">Guest or invitation name *</Label>
+            <Label htmlFor="quick-name">{t("dashboard.crm_name_required")}</Label>
             <Input
               id="quick-name"
               ref={nameRef}
@@ -226,7 +228,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
                 setName(e.target.value);
                 setConfirmDifferentPerson(false);
               }}
-              placeholder="Mr Kofi Obuah"
+              placeholder={t("dashboard.crm_name_placeholder")}
               autoComplete="off"
               disabled={!eventId}
               required
@@ -240,7 +242,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
               setPartySize(next);
             }}
             disabled={!eventId}
-            hint={preview?.hint ?? suggestion.hint}
+            hint={localizeAllowanceHint(preview?.hint ?? suggestion.hint, t)}
             needsConfirmation={
               preview ? !preview.allowanceConfirmed : !suggestion.confirmed
             }
@@ -248,7 +250,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="quick-phone">Phone number, optional</Label>
+              <Label htmlFor="quick-phone">{t("dashboard.crm_phone_optional")}</Label>
               <Input
                 id="quick-phone"
                 value={phone}
@@ -259,7 +261,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
                 disabled={!eventId}
               />
               {preview?.normalizedPhone && (
-                <p className="text-xs text-slate-500">Will be saved as {preview.normalizedPhone}</p>
+                <p className="text-xs text-slate-500">{t("dashboard.crm_phone_saved", { phone: preview.normalizedPhone })}</p>
               )}
               {preview?.phoneWarning && (
                 <p className="text-xs text-amber-600">{preview.phoneWarning}</p>
@@ -267,7 +269,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="quick-email">Email address, optional</Label>
+              <Label htmlFor="quick-email">{t("dashboard.crm_email_optional")}</Label>
               <Input
                 id="quick-email"
                 type="email"
@@ -286,7 +288,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
           {duplicates.length > 0 && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
               <p className="flex items-center gap-2 text-sm font-semibold text-amber-800">
-                <AlertTriangle className="h-4 w-4" /> Name already on this event
+                <AlertTriangle className="h-4 w-4" /> {t("dashboard.crm_duplicate_title")}
               </p>
               <ul className="mt-1.5 space-y-1 text-xs text-amber-700">
                 {duplicates.slice(0, 4).map((duplicate) => (
@@ -294,9 +296,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
                 ))}
               </ul>
               <p className="mt-2 text-xs text-amber-800">
-                If this is a different person, add a distinguishing detail to the name
-                (for example &quot;Kofi Mensah (Kumasi)&quot;), or find and edit the existing
-                guest instead of minting a second invitation.
+                {t("dashboard.crm_duplicate_help")}
               </p>
               <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-amber-900">
                 <input
@@ -306,7 +306,7 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
                   onChange={(e) => setConfirmDifferentPerson(e.target.checked)}
                 />
                 <span>
-                  This is a different person. Create a separate invitation anyway
+                  {t("dashboard.crm_duplicate_confirm")}
                 </span>
               </label>
             </div>
@@ -315,18 +315,18 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
           {previewOpen && preview && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
               <p className="flex items-center gap-2 font-semibold text-slate-700">
-                <Sparkles className="h-3.5 w-3.5" /> {preview.displayName || "None"}
+                <Sparkles className="h-3.5 w-3.5" /> {preview.displayName || t("dashboard.crm_none")}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge variant="outline">
-                  Admits {preview.partySize} {preview.partySize === 1 ? "person" : "people"}
+                  {localizeDescribeAllowance(preview.partySize, t)}
                 </Badge>
-                <Badge variant="outline">{preview.partyType.replace("_", " ").toLowerCase()}</Badge>
-                <Badge variant="outline">Entry pass + place card</Badge>
+                <Badge variant="outline">{localizePartyTypeLabel(preview.partyType, t)}</Badge>
+                <Badge variant="outline">{t("dashboard.crm_entry_place")}</Badge>
               </div>
               {preview.memberNames.length > 0 && (
                 <p className="mt-2 text-xs text-slate-500">
-                  Party members: {preview.memberNames.join(", ")}
+                  {t("dashboard.crm_party_members", { names: preview.memberNames.join(", ") })}
                 </p>
               )}
             </div>
@@ -341,14 +341,14 @@ export function QuickCreateCard({ eventId, onCreated, onChanged }: QuickCreateCa
               onClick={() => setPreviewOpen((open) => !open)}
               disabled={!preview}
             >
-              <Eye className="h-4 w-4" /> {previewOpen ? "Hide preview" : "Preview"}
+              <Eye className="h-4 w-4" /> {previewOpen ? t("dashboard.crm_hide_preview") : t("dashboard.studio_preview")}
             </Button>
             <Button type="submit" disabled={!canSubmit} className="flex-1 sm:flex-none">
               {submitting
-                ? "Creating…"
+                ? t("dashboard.crm_creating")
                 : needsAcknowledgement
-                  ? "Create separate invitation"
-                  : "Add guest"}
+                  ? t("dashboard.crm_create_separate")
+                  : t("dashboard.crm_add_guest_short")}
             </Button>
           </div>
         </form>

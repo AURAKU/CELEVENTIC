@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type GuideEmbedMode = "modal" | "drawer" | "inline" | "page";
 
@@ -19,7 +20,7 @@ export function GuideEmbed({
   mode = "inline",
   open: openProp,
   onOpenChange,
-  triggerLabel = "Learn how",
+  triggerLabel,
   className,
   children,
 }: {
@@ -37,6 +38,8 @@ export function GuideEmbed({
   const setOpen = onOpenChange ?? setInternalOpen;
   const titleId = useId();
   const href = `/guide/${slug}`;
+  const { t } = useLocale();
+  const resolvedTrigger = triggerLabel ?? t("guide.embed_learn");
 
   useEffect(() => {
     if (open) trackGuideEvent("guide_context_help", { slug, embed: mode });
@@ -45,7 +48,7 @@ export function GuideEmbed({
   if (mode === "page") {
     return (
       <Link href={href} className={cn("text-brand-700 hover:underline text-sm font-medium", className)}>
-        {triggerLabel}
+        {resolvedTrigger}
       </Link>
     );
   }
@@ -54,10 +57,10 @@ export function GuideEmbed({
     return (
       <div className={cn("rounded-2xl border border-slate-200 bg-white/80 p-4", className)}>
         <p className="text-xs uppercase tracking-wider text-brand-700 font-semibold">Celeventic Guide</p>
-        <p className="mt-1 font-medium text-slate-900">{title ?? triggerLabel}</p>
+        <p className="mt-1 font-medium text-slate-900">{title ?? resolvedTrigger}</p>
         {children}
         <Button asChild variant="secondary" size="sm" className="mt-3">
-          <Link href={href}>{triggerLabel}</Link>
+          <Link href={href}>{resolvedTrigger}</Link>
         </Button>
       </div>
     );
@@ -72,7 +75,7 @@ export function GuideEmbed({
         className={className}
         onClick={() => setOpen(true)}
       >
-        {triggerLabel}
+        {resolvedTrigger}
       </Button>
       {open && (
         <div
@@ -85,7 +88,7 @@ export function GuideEmbed({
           <button
             type="button"
             className="absolute inset-0 bg-slate-900/40"
-            aria-label="Close guide"
+            aria-label={t("guide.embed_close")}
             onClick={() => setOpen(false)}
           />
           <div
@@ -103,7 +106,7 @@ export function GuideEmbed({
               <div>
                 <p className="text-xs uppercase tracking-wider text-brand-700 font-semibold">Celeventic Guide</p>
                 <h2 id={titleId} className="font-display text-lg font-semibold text-slate-900">
-                  {title ?? triggerLabel}
+                  {title ?? resolvedTrigger}
                 </h2>
               </div>
               <button
@@ -118,11 +121,11 @@ export function GuideEmbed({
             <div className="p-4 overflow-y-auto max-h-[calc(85vh-4rem)]">
               {children ?? (
                 <p className="text-sm text-slate-600">
-                  Open the full tutorial for step-by-step help, captions, and walkthrough.
+                  {t("guide.embed_fallback")}
                 </p>
               )}
               <Button asChild className="mt-4 w-full">
-                <Link href={href}>Open full tutorial</Link>
+                <Link href={href}>{t("guide.embed_open_full")}</Link>
               </Button>
             </div>
           </div>

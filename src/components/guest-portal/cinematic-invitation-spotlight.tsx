@@ -21,7 +21,7 @@ import type { EventExperienceConfig, HubTabId } from "@/lib/experience/experienc
 import { DEFAULT_HUB_TABS } from "@/lib/experience/experience-types";
 import { enabledTabsFromScenes } from "@/lib/invitation-studio/studio-scenes";
 import { layerZIndexMap } from "@/lib/invitation-studio/studio-layers";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { cn } from "@/lib/utils";
 import { INVITE_SECTION_EVENT } from "@/lib/invitation/invite-section";
 import { InviteViewportShell } from "@/components/invitation/invite-viewport-shell";
@@ -39,6 +39,7 @@ import { GuestHelpChip } from "@/components/celeventic-guide/guest-contextual-he
 import { InviteGuestHelpFab } from "@/components/celeventic-guide/guest-quick-actions";
 import { mergeFashionHouse, resolveFashionHouse } from "@/lib/experience/luxury-fashion";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 interface CinematicInvitationSpotlightProps extends PremiumInviteExperienceProps {
   backgroundImageUrl?: string | null;
@@ -117,7 +118,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
   const textColor = colors?.text ?? "#F5F0E6";
   const bg = colors?.background ?? "#0a0a0a";
   const { name1, name2 } = parseCoupleNames(displayEvent.title, displayEvent.hostName);
-  const dateParts = formatInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
+  const dateParts = useInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
   const environmentId = props.experienceConfig?.environment ?? "none";
   const countdownStyle = props.experienceConfig?.countdownStyle ?? "classic";
   const sceneTransition = props.experienceConfig?.sceneTransition ?? "fade";
@@ -175,7 +176,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
       layoutId={heroLayout}
       name1={name1}
       name2={name2}
-      intro={props.design.introText ?? "You are invited"}
+      intro={props.design.introText ?? t("invite.you_are_invited")}
       dateLine={`${String(dateParts.day).padStart(2, "0")} · ${dateParts.monthShort.toUpperCase()} · ${dateParts.year}`}
       time={dateParts.time}
       colors={colors}
@@ -199,12 +200,12 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
         content: (
           <div className="text-center px-8 max-w-md mx-auto">
             <p className="text-xs uppercase tracking-[0.35em] mb-4" style={{ color: accent }}>
-              Welcome
+              {t("invite.welcome_kicker")}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold" style={{ color: colors?.primary ?? textColor }}>
               {t("invite.welcome", { name: props.guestName })}
             </h2>
-            <p className="mt-4 text-sm inv-muted-on-dark">Hosted by {displayEvent.hostName}</p>
+            <p className="mt-4 text-sm inv-muted-on-dark">{t("invite.hosted_by", { name: displayEvent.hostName })}</p>
           </div>
         ),
       });
@@ -343,11 +344,11 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
         content: (
           <div className="max-w-sm mx-auto px-6 w-full text-center space-y-3">
             <p className="text-xs uppercase tracking-[0.35em]" style={{ color: accent }}>
-              {props.giftTitle ?? "Send a Gift"}
+              {props.giftTitle ?? t("invite.send_gift")}
             </p>
             <Button variant="outline" size="sm" asChild className="border-white/30 text-white hover:bg-white/10">
               <a href={props.giftUrl} target="_blank" rel="noopener noreferrer">
-                {props.giftCtaLabel ?? "Send a Gift"}
+                {props.giftCtaLabel ?? t("invite.send_gift")}
               </a>
             </Button>
           </div>
@@ -434,7 +435,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
                   mode="pass"
                   allowFullscreen
                   guestName={props.guestName ?? undefined}
-                  caption="Show at the gate"
+                  caption={t("invite.show_at_gate")}
                   showDownload={false}
                 />
                 {props.admissionManualCode && (
@@ -444,9 +445,9 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
             )}
             {showSeatPass && props.seatQrDataUrl && props.seatLookupUrl && (
               <>
-                <BrandedQrImage src={props.seatQrDataUrl} size={140} showDownload={false} caption="Your seat" />
+                <BrandedQrImage src={props.seatQrDataUrl} size={140} showDownload={false} caption={t("invite.your_seat")} />
                 <Button variant="outline" size="sm" asChild className="border-white/30 text-white hover:bg-white/10">
-                  <a href={props.seatLookupUrl} target="_blank" rel="noopener noreferrer">Find my seat</a>
+                  <a href={props.seatLookupUrl} target="_blank" rel="noopener noreferrer">{t("invite.find_seat")}</a>
                 </Button>
               </>
             )}
@@ -469,7 +470,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
       content: (
         <div className="max-w-md mx-auto px-8 text-center space-y-6">
           <p className="text-xs uppercase tracking-[0.35em]" style={{ color: secondary }}>
-            With love
+            {t("invite.with_love")}
           </p>
           <p
             className="font-display text-xl sm:text-2xl leading-relaxed opacity-95 whitespace-pre-line"
@@ -480,7 +481,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
             }}
           >
             {props.experienceConfig?.thankYouMessage ??
-              "Thank you for being part of our celebration. We cannot wait to share this moment with you."}
+              t("invite.thank_you_celebration")}
           </p>
           <div className="flex flex-wrap gap-3 justify-center pt-4">
             <CalendarActionsMenu
@@ -627,8 +628,8 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
         >
           {!staticPreview && current?.id !== "rsvp" ? (
             <>
-              <button type="button" aria-label="Previous" className="absolute left-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={prev} />
-              <button type="button" aria-label="Next" className="absolute right-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={next} />
+              <button type="button" aria-label={t("invite.previous")} className="absolute left-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={prev} />
+              <button type="button" aria-label={t("invite.next")} className="absolute right-0 top-0 bottom-0 w-12 z-20" style={{ touchAction: "pan-y" }} onClick={next} />
             </>
           ) : null}
 
@@ -652,7 +653,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
               type="button"
               onClick={() => setPaused((p) => !p)}
               className="absolute safe-area-inset-bottom right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md touch-manipulation"
-              aria-label={paused ? "Play" : "Pause"}
+              aria-label={paused ? t("invite.play") : t("invite.pause")}
             >
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
             </button>
@@ -673,6 +674,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
                 variant="dark-chips"
                 compact
                 loadingKey={props.portalActionLoadingKey}
+                shareCopied={props.shareCopied}
                 onRun={props.onPortalAction}
                 error={props.portalActionError}
               />
@@ -691,7 +693,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
               <button
                 key={s.id}
                 type="button"
-                aria-label={`Scene ${i + 1}`}
+                aria-label={t("invite.scene_n", { n: i + 1 })}
                 onClick={() => setIndex(i)}
                 className={cn(
                   "h-1 rounded-full transition-all duration-300 touch-manipulation",
@@ -702,7 +704,7 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
           </div>
           {staticPreview ? null : (
             <div className="flex items-center justify-center gap-4 text-white/70">
-              <button type="button" onClick={prev} className="p-2 touch-manipulation hover:text-white" aria-label="Previous scene">
+              <button type="button" onClick={prev} className="p-2 touch-manipulation hover:text-white" aria-label={t("invite.previous_scene")}>
                 <ChevronLeft className="h-5 w-5" />
               </button>
               {showRsvp ? (
@@ -722,10 +724,10 @@ export function CinematicInvitationSpotlight(props: CinematicInvitationSpotlight
                     });
                   }}
                 >
-                  Reply
+                  {t("invite.reply")}
                 </button>
               ) : null}
-              <button type="button" onClick={next} className="p-2 touch-manipulation hover:text-white" aria-label="Next scene">
+              <button type="button" onClick={next} className="p-2 touch-manipulation hover:text-white" aria-label={t("invite.next_scene")}>
                 <ChevronRight className="h-5 w-5" />
               </button>
             </div>

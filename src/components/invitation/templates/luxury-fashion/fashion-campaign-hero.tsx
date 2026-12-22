@@ -15,6 +15,7 @@ import { FashionFilmScene, type FashionFilmHandle } from "./fashion-film-scene";
 import { FashionLaunchCountdown } from "./fashion-launch-countdown";
 import { FashionMapsPreview } from "./fashion-maps-preview";
 import { FashionLocationActions } from "./luxury-location-scene";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
 
 function FashionOrdinalLine({ text }: { text: string }) {
@@ -70,6 +71,7 @@ export function FashionCampaignHero({
   filmRef?: Ref<FashionFilmHandle>;
   calendar?: ReactNode;
 }) {
+  const { t } = useLocale();
   const filmOpen = filmRevealed ?? storePreviewOpen;
   const lede = resolveFashionLede(house);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
@@ -119,7 +121,7 @@ export function FashionCampaignHero({
             <li id="fashion-location">
               <FashionFactMark kind="location" />
               <div>
-                <p>Location</p>
+                <p>{t("invite.fashion_fact_location")}</p>
                 {place ? <strong>{place}</strong> : null}
                 {chapters.mapsCta ? (
                   <FashionMapsPreview
@@ -142,7 +144,7 @@ export function FashionCampaignHero({
               <li>
                 <FashionFactMark kind="time" />
                 <div>
-                  <p>Time</p>
+                  <p>{t("invite.fashion_fact_time")}</p>
                   <strong>{house.hoursLabel}</strong>
                 </div>
               </li>
@@ -151,7 +153,7 @@ export function FashionCampaignHero({
               <li>
                 <FashionFactMark kind="date" />
                 <div>
-                  <p>Date</p>
+                  <p>{t("invite.fashion_fact_date")}</p>
                   <strong>
                     <FashionOrdinalLine text={house.datesLabel} />
                   </strong>
@@ -186,7 +188,7 @@ export function FashionCampaignHero({
             inert={!filmOpen ? true : undefined}
           >
             <div className={styles.campaignFilmInner}>
-              <p className={styles.kicker}>{house.filmChapterTitle || "Store preview"}</p>
+              <p className={styles.kicker}>{house.filmChapterTitle || t("invite.fashion_store_preview")}</p>
               <FashionFilmScene
                 ref={filmRef}
                 src={filmSrc}

@@ -3,6 +3,7 @@
 import { Bell } from "lucide-react";
 import type { CalendarEventInput } from "@/lib/invitation/calendar-utils";
 import { SetReminderButton } from "@/components/guest-portal/set-reminder-button";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface CalendarActionsMenuProps {
   event: CalendarEventInput;
@@ -18,6 +19,7 @@ export function CalendarActionsMenu({
   secondaryColor = "#D4A63A",
   variant = "button",
 }: CalendarActionsMenuProps) {
+  const { t } = useLocale();
   if (variant === "card") {
     return (
       <div className="inv-3d-card w-full p-4 rounded-2xl border border-white/20 bg-white/95 shadow-lg">
@@ -29,8 +31,8 @@ export function CalendarActionsMenu({
             <Bell className="h-5 w-5" />
           </div>
           <div>
-            <p className="font-semibold text-sm text-slate-900">Save the Date</p>
-            <p className="text-xs text-slate-500">Smart calendar reminder</p>
+            <p className="font-semibold text-sm text-slate-900">{t("invite.save_the_date")}</p>
+            <p className="text-xs text-slate-500">{t("invite.calendar_smart")}</p>
           </div>
         </div>
         <SetReminderButton

@@ -4,6 +4,7 @@ import {
   isDevLoopbackOrigin,
   isCanonicalPublicOrigin,
   isProductionPublicClass,
+  previewOriginMatchesConfigured,
 } from "@/lib/app-url";
 import { sha256Hex } from "@/lib/crypto/sha256-hex";
 
@@ -63,7 +64,13 @@ export function passwordMeetsResetPolicy(password: string): boolean {
 export function approvedPasswordResetOrigin(origin: string, nodeEnv?: string): string {
   if (isProductionPublicClass(nodeEnv)) return CANONICAL_PUBLIC_ORIGIN;
   const trimmed = origin.trim().replace(/\/$/, "");
-  if (isCanonicalPublicOrigin(trimmed) || isDevLoopbackOrigin(trimmed)) return trimmed;
+  if (
+    isCanonicalPublicOrigin(trimmed) ||
+    isDevLoopbackOrigin(trimmed) ||
+    previewOriginMatchesConfigured(trimmed)
+  ) {
+    return trimmed;
+  }
   throw new Error("Refusing to email a password reset link on an unapproved host.");
 }
 

@@ -234,7 +234,7 @@ export class GuestWishService {
         where: { id: invitationId, eventId: input.eventId },
         select: { id: true },
       });
-      if (!inv) invitationId = undefined;
+      if (!inv) throw new Error("Invitation not found for this event");
     }
 
     let guestId = input.guestId;
@@ -247,7 +247,7 @@ export class GuestWishService {
         },
         select: { id: true },
       });
-      if (!guest) guestId = undefined;
+      if (!guest) throw new Error("Guest not found for this event");
     }
 
     if (input.avatarUrl) {

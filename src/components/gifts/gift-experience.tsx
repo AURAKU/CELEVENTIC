@@ -7,6 +7,13 @@ import type { GiftThemeCssVars } from "@/lib/gifts/gift-theme";
 import { formatMinor, MoneyError, toMinorUnits } from "@/lib/gifts/money";
 import { detectMethodFromPhone } from "@/lib/gifts/gift-providers";
 import { GiftNetworkLogo } from "@/components/gifts/gift-network-logo";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  giftMoneyLocale,
+  localizeGiftCampaign,
+  localizeGiftMethodLabel,
+  localizeGiftRuntimeMessage,
+} from "@/lib/gifts/gift-i18n";
 
 /**
  * The guest gifting flow.
@@ -45,6 +52,9 @@ export function GiftExperience({
   guestToken,
   companionReturnUrl,
 }: Props) {
+  const { t, locale } = useLocale();
+  const moneyLocale = giftMoneyLocale(locale);
+  const localizedCampaign = useMemo(() => localizeGiftCampaign(campaign, t), [campaign, t]);
   const [step, setStep] = useState<Step>("landing");
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState("");
@@ -93,13 +103,17 @@ export function GiftExperience({
   const amountError = useMemo(() => {
     if (amountMinor === null) return null;
     if (amountMinor < campaign.minAmountMinor) {
-      return `The minimum gift is ${formatMinor(campaign.minAmountMinor, campaign.currency)}`;
+      return t("gift.min_gift", {
+        amount: formatMinor(campaign.minAmountMinor, campaign.currency, { locale: moneyLocale }),
+      });
     }
     if (campaign.maxAmountMinor && amountMinor > campaign.maxAmountMinor) {
-      return `The maximum gift is ${formatMinor(campaign.maxAmountMinor, campaign.currency)}`;
+      return t("gift.max_gift", {
+        amount: formatMinor(campaign.maxAmountMinor, campaign.currency, { locale: moneyLocale }),
+      });
     }
     return null;
-  }, [amountMinor, campaign.minAmountMinor, campaign.maxAmountMinor, campaign.currency]);
+  }, [amountMinor, campaign.minAmountMinor, campaign.maxAmountMinor, campaign.currency, moneyLocale, t]);
 
   const detailsValid =
     (!campaign.requireGuestName || isAnonymous || guestName.trim().length > 1) &&
@@ -129,7 +143,7 @@ export function GiftExperience({
 
       const payload = await res.json();
       if (!res.ok) {
-        setError(payload.error ?? "We could not start this gift. Please try again.");
+        setError(payload.error ?? t("gift.start_failed"));
         setSubmitting(false);
         return;
       }
@@ -139,7 +153,7 @@ export function GiftExperience({
       setStep("redirecting");
       window.location.href = payload.data.authorizationUrl;
     } catch {
-      setError("Network problem. Please check your connection and try again.");
+      setError(t("gift.network"));
       setSubmitting(false);
     }
   }
@@ -162,12 +176,12 @@ export function GiftExperience({
 
         <section className="mt-8 flex-1">
           {closed ? (
-            <ClosedNotice reason={campaign.closedReason} />
+            <ClosedNotice reason={localizedCampaign.closedReason} />
           ) : step === "landing" ? (
-            <LandingStep campaign={campaign} onStart={() => goTo("amount")} />
+            <LandingStep campaign={localizedCampaign} onStart={() => goTo("amount")} />
           ) : step === "amount" ? (
             <AmountStep
-              campaign={campaign}
+              campaign={localizedCampaign}
               amountMinor={amountMinor}
               customAmount={customAmount}
               amountError={amountError}
@@ -182,7 +196,7 @@ export function GiftExperience({
             />
           ) : step === "details" ? (
             <DetailsStep
-              campaign={campaign}
+              campaign={localizedCampaign}
               guestName={guestName}
               guestPhone={guestPhone}
               guestMessage={guestMessage}
@@ -211,10 +225,10 @@ export function GiftExperience({
             />
           ) : step === "confirm" ? (
             <ConfirmStep
-              campaign={campaign}
+              campaign={localizedCampaign}
               amountMinor={amountMinor}
               method={visibleMethods.find((m) => m.id === method) ?? null}
-              guestName={isAnonymous ? "Anonymous" : guestName}
+              guestName={isAnonymous ? t("gift.anonymous") : guestName}
               submitting={submitting}
               onSubmit={submit}
               onBack={back}
@@ -232,7 +246,7 @@ export function GiftExperience({
                 color: "#b91c1c",
               }}
             >
-              {error}
+              {localizeGiftRuntimeMessage(error, t)}
             </p>
           )}
         </section>
@@ -243,11 +257,11 @@ export function GiftExperience({
         >
           <span className="inline-flex items-center gap-1.5">
             <Lock className="h-3 w-3" aria-hidden />
-            {campaign.privacyNote}
+            {localizedCampaign.privacyNote}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3 w-3" aria-hidden />
-            Payments are processed securely by Paystack.
+            {t("gift.paystack_secure")}
           </span>
         </footer>
       </div>
@@ -256,12 +270,13 @@ export function GiftExperience({
 }
 
 function ClosedNotice({ reason }: { reason: string | null }) {
+  const { t } = useLocale();
   return (
     <div className="gift-card gift-step-enter p-8 text-center">
       <Gift className="mx-auto h-8 w-8" style={{ color: "var(--gift-color-accent)" }} aria-hidden />
-      <p className="gift-display mt-4 text-xl">Gifting has closed</p>
+      <p className="gift-display mt-4 text-xl">{t("gift.closed_title")}</p>
       <p className="mt-2 text-sm" style={{ color: "var(--gift-color-ink-muted)" }}>
-        {reason ?? "Thank you for thinking of the celebrants."}
+        {reason ?? t("gift.closed_thanks")}
       </p>
     </div>
   );
@@ -274,6 +289,7 @@ function LandingStep({
   campaign: PublicGiftCampaignView;
   onStart: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="gift-step-enter text-center">
       <div
@@ -300,11 +316,11 @@ function LandingStep({
         className="mt-4 text-xs font-semibold uppercase tracking-[0.16em]"
         style={{ color: "var(--gift-color-accent)" }}
       >
-        Entirely optional · Securely processed
+        {t("gift.companion_optional")}
       </p>
 
       <button type="button" onClick={onStart} className="gift-cta mt-8 w-full px-6 py-4 text-sm font-medium tracking-wide">
-        Continue
+        {t("common.continue")}
       </button>
     </div>
   );
@@ -329,6 +345,8 @@ function AmountStep({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const { t, locale } = useLocale();
+  const moneyLocale = giftMoneyLocale(locale);
   const canContinue = amountMinor !== null && !amountError;
 
   return (
@@ -345,7 +363,7 @@ function AmountStep({
             aria-pressed={amountMinor === value && !customAmount}
             className="gift-chip px-4 py-4 text-sm font-medium"
           >
-            {formatMinor(value, campaign.currency, { withSymbol: false })}
+            {formatMinor(value, campaign.currency, { withSymbol: false, locale: moneyLocale })}
           </button>
         ))}
       </div>
@@ -353,7 +371,7 @@ function AmountStep({
       {campaign.allowCustomAmount && (
         <div className="mt-5">
           <label htmlFor="gift-custom-amount" className="text-xs uppercase tracking-[0.18em]" style={{ color: "var(--gift-color-ink-muted)" }}>
-            Or enter your own
+            {t("gift.or_own")}
           </label>
           <div className="mt-2 flex items-center gap-2">
             <span className="text-sm" style={{ color: "var(--gift-color-ink-muted)" }}>
@@ -388,7 +406,7 @@ function AmountStep({
         onClick={onNext}
         className="gift-cta mt-6 flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-medium"
       >
-        Continue
+        {t("common.continue")}
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
     </div>
@@ -419,18 +437,19 @@ function DetailsStep({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="gift-card gift-step-enter p-6">
-      <StepHeading title="Who is this gift from?" step={2} onBack={onBack} />
+      <StepHeading title={t("gift.who_from")} step={2} onBack={onBack} />
       <p className="mt-2 text-sm" style={{ color: "var(--gift-color-ink-muted)" }}>
-        Share your name only if you would like the hosts to know who the gift is from.
+        {t("gift.share_name")}
       </p>
 
       <div className="mt-5 space-y-4">
         {!isAnonymous && (
           <Field
             id="gift-name"
-            label={campaign.requireGuestName ? "Your name" : "Your name (optional)"}
+            label={campaign.requireGuestName ? t("gift.your_name") : t("gift.name_optional")}
             value={guestName}
             onChange={(v) => onChange({ guestName: v })}
             autoComplete="name"
@@ -439,12 +458,12 @@ function DetailsStep({
 
         <Field
           id="gift-phone"
-          label="Mobile money number"
+          label={t("gift.mobile_number")}
           type="tel"
           value={guestPhone}
           onChange={(v) => onChange({ guestPhone: v })}
           autoComplete="tel"
-          hint="We use this to pick the right network for you."
+          hint={t("gift.phone_hint")}
         />
 
         {campaign.allowGuestMessage && (
@@ -481,7 +500,7 @@ function DetailsStep({
               className="h-4 w-4"
               style={{ accentColor: "var(--gift-color-accent)" }}
             />
-            Send this gift anonymously
+            {t("gift.anonymous_send")}
           </label>
         )}
       </div>
@@ -492,14 +511,12 @@ function DetailsStep({
         onClick={onNext}
         className="gift-cta mt-6 flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-medium"
       >
-        Continue
+        {t("common.continue")}
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
       {!valid && (
         <p className="mt-3 text-center text-xs" style={{ color: "var(--gift-color-ink-muted)" }}>
-          {campaign.requireGuestContact
-            ? "Add a mobile money number so we can send your receipt."
-            : "Tell the host who this gift is from."}
+          {campaign.requireGuestContact ? t("gift.need_receipt_phone") : t("gift.need_from")}
         </p>
       )}
     </div>
@@ -519,9 +536,10 @@ function MethodStep({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="gift-card gift-step-enter p-6">
-      <StepHeading title="How would you like to pay?" step={3} onBack={onBack} />
+      <StepHeading title={t("gift.how_pay")} step={3} onBack={onBack} />
 
       <div className="mt-5 space-y-3">
         {methods.map((m) => (
@@ -536,10 +554,10 @@ function MethodStep({
             <span className="flex items-center gap-3">
               <GiftNetworkLogo methodId={m.id} className="h-9 w-9 shrink-0 rounded-[0.55rem] bg-white object-contain" />
               <span>
-                <span className="font-medium">{m.label}</span>
+                <span className="font-medium">{localizeGiftMethodLabel(m.id, m.label, t)}</span>
                 {m.aka && (
                   <span className="ml-2 text-xs" style={{ color: "var(--gift-color-ink-muted)" }}>
-                    formerly {m.aka}
+                    {t("gift.formerly", { name: m.aka })}
                   </span>
                 )}
               </span>
@@ -561,7 +579,7 @@ function MethodStep({
         onClick={onNext}
         className="gift-cta mt-6 flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-medium"
       >
-        Continue
+        {t("common.continue")}
         <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
     </div>
@@ -585,18 +603,23 @@ function ConfirmStep({
   onSubmit: () => void;
   onBack: () => void;
 }) {
+  const { t, locale } = useLocale();
   return (
     <div className="gift-card gift-step-enter p-6">
-      <StepHeading title="Confirm your gift" step={4} onBack={onBack} />
+      <StepHeading title={t("gift.confirm_gift")} step={4} onBack={onBack} />
 
       <dl className="mt-5 space-y-3 text-sm">
-        <Row label="Gift amount">
+        <Row label={t("gift.gift_amount")}>
           <span className="gift-display text-lg">
-            {amountMinor !== null ? formatMinor(amountMinor, campaign.currency) : ", "}
+            {amountMinor !== null
+              ? formatMinor(amountMinor, campaign.currency, { locale: giftMoneyLocale(locale) })
+              : ", "}
           </span>
         </Row>
-        <Row label="From">{guestName || "A guest"}</Row>
-        <Row label="Via">{method?.label ?? "None"}</Row>
+        <Row label={t("gift.from")}>{guestName || t("gift.a_guest")}</Row>
+        <Row label={t("gift.via")}>
+          {method ? localizeGiftMethodLabel(method.id, method.label, t) : t("gift.none")}
+        </Row>
       </dl>
 
       <div className="gift-rule my-6" />
@@ -610,7 +633,7 @@ function ConfirmStep({
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            Preparing your gift…
+            {t("gift.preparing")}
           </>
         ) : (
           <>
@@ -621,14 +644,14 @@ function ConfirmStep({
       </button>
 
       <p className="mt-4 text-center text-xs" style={{ color: "var(--gift-color-ink-muted)" }}>
-        You will approve this on your phone or card. Nothing is taken until you
-        authorise it.
+        {t("gift.authorize_note")}
       </p>
     </div>
   );
 }
 
 function RedirectingStep() {
+  const { t } = useLocale();
   return (
     <div className="gift-card gift-step-enter p-10 text-center">
       <Loader2
@@ -636,9 +659,9 @@ function RedirectingStep() {
         style={{ color: "var(--gift-color-accent)" }}
         aria-hidden
       />
-      <p className="gift-display mt-5 text-lg">Opening a secure gift screen…</p>
+      <p className="gift-display mt-5 text-lg">{t("gift.opening_secure")}</p>
       <p className="mt-2 text-sm" style={{ color: "var(--gift-color-ink-muted)" }}>
-        Please don&apos;t close this page.
+        {t("gift.dont_close")}
       </p>
     </div>
   );
@@ -653,12 +676,13 @@ function StepHeading({
   step: number;
   onBack: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="flex items-start gap-3">
       <button
         type="button"
         onClick={onBack}
-        aria-label="Go back"
+        aria-label={t("gift.go_back")}
         className="mt-0.5 rounded-full p-1.5"
         style={{ color: "var(--gift-color-ink-muted)" }}
       >
@@ -666,7 +690,7 @@ function StepHeading({
       </button>
       <div>
         <p className="text-[11px] uppercase tracking-[0.28em]" style={{ color: "var(--gift-color-ink-muted)" }}>
-          Step {step} of 4
+          {t("gift.step_n", { step })}
         </p>
         <h2 className="gift-display mt-1 text-lg">{title}</h2>
       </div>

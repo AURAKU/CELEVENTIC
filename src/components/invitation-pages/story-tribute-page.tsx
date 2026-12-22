@@ -5,10 +5,12 @@ import { MotifGlyph } from "./motif-glyph";
 import { EntranceReveal } from "@/components/motion/entrance-reveal";
 import { resolveDeceasedName } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { InvitePageProps } from "@/lib/invite-blueprints/blueprint-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /** Couple story (wedding) or obituary/biography (funeral). */
 export function StoryTributePage({ context, page }: InvitePageProps) {
   const { event, theme, category } = context;
+  const { t } = useLocale();
   const isFuneral = category === "funeral";
   if (!event.description) return null;
 
@@ -21,11 +23,11 @@ export function StoryTributePage({ context, page }: InvitePageProps) {
           <EntranceReveal>
             <div className="inv-memorial-panel-header">
               <MotifGlyph glyphId={theme.motif.placements.coverTop} size={44} />
-              <p className="inv-eyebrow">In loving memory</p>
-              <h2 className="inv-heading">A life beautifully lived</h2>
+              <p className="inv-eyebrow">{t("invite.story_loving_memory")}</p>
+              <h2 className="inv-heading">{t("invite.story_life_lived")}</h2>
               {deceasedName && (
                 <p className="inv-memorial-honour">
-                  <span className="inv-memorial-honour-lead">Remembering</span>
+                  <span className="inv-memorial-honour-lead">{t("invite.story_remembering")}</span>
                   <span className="inv-memorial-name inv-memorial-name--hero">{deceasedName}</span>
                 </p>
               )}
@@ -37,11 +39,13 @@ export function StoryTributePage({ context, page }: InvitePageProps) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={event.coverImageUrl}
-                  alt={`Portrait of ${deceasedName ?? "the deceased"}`}
+                  alt={t("invite.story_portrait_of", {
+                    name: deceasedName ?? t("invite.paged_the_deceased"),
+                  })}
                   loading="lazy"
                   decoding="async"
                 />
-                <figcaption className="inv-eyebrow">Forever in our hearts</figcaption>
+                <figcaption className="inv-eyebrow">{t("invite.story_forever_hearts")}</figcaption>
               </figure>
             </EntranceReveal>
           )}
@@ -57,15 +61,15 @@ export function StoryTributePage({ context, page }: InvitePageProps) {
       ) : (
         <>
           <EntranceReveal>
-            <p className="inv-eyebrow">Our story</p>
-            <h2 className="inv-heading">How it began</h2>
+            <p className="inv-eyebrow">{t("invite.story_our_story")}</p>
+            <h2 className="inv-heading">{t("invite.story_how_began")}</h2>
           </EntranceReveal>
           {event.coverImageUrl && (
             <EntranceReveal delay={0.08}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={event.coverImageUrl}
-                alt="Photo"
+                alt={t("invite.story_photo")}
                 loading="lazy"
                 decoding="async"
                 style={{

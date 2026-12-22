@@ -8,6 +8,7 @@ export interface InvitationFeatureDockProps {
   actions: ResolvedGuestAction[];
   accentColor?: string;
   loadingKey?: InvitationActionKey | null;
+  shareCopied?: boolean;
   onRun: (action: ResolvedGuestAction) => void;
   error?: string | null;
   compact?: boolean;
@@ -21,6 +22,7 @@ export function InvitationFeatureDock(props: InvitationFeatureDockProps) {
       variant="rail"
       compact={props.compact}
       loadingKey={props.loadingKey}
+      shareCopied={props.shareCopied}
       onRun={props.onRun}
       error={props.error}
     />

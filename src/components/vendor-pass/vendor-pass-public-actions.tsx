@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, Link2, Mail, Printer } from "lucide-react";
 import { ensureSingleShareUrl, openWhatsAppShare } from "@/lib/invitation/whatsapp-share";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /** Official-style WhatsApp glyph so share actions are instantly recognizable. */
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -31,6 +32,7 @@ export function VendorPassPublicActions({
   admissionCode?: string;
   publicToken: string;
 }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
 
   const pageUrl =
@@ -38,10 +40,15 @@ export function VendorPassPublicActions({
       ? window.location.href
       : `/vendor-pass/${encodeURIComponent(publicToken)}`;
   const shareText = ensureSingleShareUrl(
-    `${title}\n${vendorName}\nOpen your pass:`,
+    `${title}\n${vendorName}\n${t("dashboard.vp_share_open")}`,
     pageUrl
   );
-  const mailBody = `Your Celeventic vendor access pass for ${eventTitle ?? "the event"}.\n\nPass: ${title}\nVendor: ${vendorName}\n\nOpen your pass: ${pageUrl}`;
+  const mailBody = t("dashboard.vp_mail_body", {
+    event: eventTitle ?? t("dashboard.vp_mail_event_fallback"),
+    title,
+    vendor: vendorName,
+    url: pageUrl,
+  });
 
   const cardDownloadHref = `/api/vendor-pass/qr-image?${new URLSearchParams({
     publicToken,
@@ -74,22 +81,22 @@ export function VendorPassPublicActions({
     <div className="mb-5 flex flex-wrap gap-2 print:hidden">
       <a className={btn} href={cardDownloadHref} download>
         <Download className="h-4 w-4" aria-hidden />
-        Download access card
+        {t("dashboard.vp_download_card")}
       </a>
       <a className={btn} href={qrDownloadHref} download>
         <Download className="h-4 w-4" aria-hidden />
-        Download QR
+        {t("dashboard.vp_download_qr")}
       </a>
       <button type="button" className={btn} onClick={() => window.print()}>
         <Printer className="h-4 w-4" aria-hidden />
-        Print / PDF
+        {t("dashboard.vp_print_pdf")}
       </button>
       <a
         className={btn}
-        href={`mailto:?subject=${encodeURIComponent(`${title} · Celeventic Vendor Pass`)}&body=${encodeURIComponent(mailBody)}`}
+        href={`mailto:?subject=${encodeURIComponent(t("dashboard.vp_mail_subject", { title }))}&body=${encodeURIComponent(mailBody)}`}
       >
         <Mail className="h-4 w-4" aria-hidden />
-        Email
+        {t("dashboard.vp_email_action")}
       </a>
       <button
         type="button"
@@ -104,7 +111,7 @@ export function VendorPassPublicActions({
       </button>
       <button type="button" className={btn} onClick={() => void copyLink()}>
         <Link2 className="h-4 w-4" aria-hidden />
-        {copied ? "Copied" : "Copy link"}
+        {copied ? t("invite.action_copied") : t("dashboard.audit_copy_link")}
       </button>
     </div>
   );

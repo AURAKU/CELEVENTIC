@@ -7,23 +7,25 @@ import { trackInviteEvent } from "@/lib/analytics/invite-events";
 import { resolveDeceasedName } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { PageRenderContext } from "@/lib/invite-blueprints/blueprint-types";
 import type { CalendarEventInput } from "@/lib/invitation/calendar-utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
-function buildCalendarEvent(context: PageRenderContext): CalendarEventInput | null {
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+function buildCalendarEvent(context: PageRenderContext, t: Translate): CalendarEventInput | null {
   const { event, category } = context;
   if (!event.startDateRaw) return null;
 
   const isFuneral = category === "funeral";
   const deceased = isFuneral ? resolveDeceasedName(event) : null;
-  const title = isFuneral
-    ? `Funeral service: ${deceased || event.title}`
-    : event.title;
+  const honouree = deceased || event.title;
+  const title = isFuneral ? t("invite.paged_funeral_cal_title", { name: honouree }) : event.title;
 
   const descriptionParts = [
     isFuneral
-      ? `Memorial service for ${deceased || event.title}. Please arrive with time for the programme.`
+      ? t("invite.paged_funeral_cal_desc", { name: honouree })
       : event.description?.trim() || undefined,
-    event.venueName ? `Venue: ${event.venueName}` : null,
-    event.landmark ? `Landmark: ${event.landmark}` : null,
+    event.venueName ? t("invite.paged_cal_venue", { venue: event.venueName }) : null,
+    event.landmark ? t("invite.paged_cal_landmark", { landmark: event.landmark }) : null,
   ].filter(Boolean) as string[];
 
   // Remind the day before, 2h before, and 30m before for funerals.
@@ -46,8 +48,9 @@ function buildCalendarEvent(context: PageRenderContext): CalendarEventInput | nu
 export function AddToCalendarBlock({ context }: { context: PageRenderContext }) {
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const { invitation, guestId, category } = context;
+  const { t } = useLocale();
 
-  const calendarEvent = useMemo(() => buildCalendarEvent(context), [context]);
+  const calendarEvent = useMemo(() => buildCalendarEvent(context, t), [context, t]);
 
   if (!calendarEvent) return null;
   const reminder = calendarEvent;
@@ -72,7 +75,7 @@ export function AddToCalendarBlock({ context }: { context: PageRenderContext }) 
     }
   }
 
-  const label = category === "funeral" ? "Save service date" : "Add to calendar";
+  const label = category === "funeral" ? t("invite.paged_save_service_date") : t("invite.paged_add_to_calendar");
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -91,11 +94,11 @@ export function AddToCalendarBlock({ context }: { context: PageRenderContext }) 
           <CalendarPlus size={17} aria-hidden />
         )}
         {status === "loading"
-          ? "Saving reminder…"
+          ? t("invite.paged_saving_reminder")
           : status === "done"
-            ? "Reminder saved"
+            ? t("invite.paged_reminder_saved")
             : status === "error"
-              ? "Try again"
+              ? t("invite.paged_try_again")
               : label}
       </button>
     </div>

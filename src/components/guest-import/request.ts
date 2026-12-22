@@ -12,6 +12,10 @@
  * non-technical organiser can act on.
  */
 
+import { parseLocaleCookie, LOCALE_COOKIE_NAME } from "@/lib/i18n/locale-cookie";
+import { localizeClientCatalogMessage } from "@/lib/guest-search/guest-ops-i18n";
+import { buildStaticMessageDictionaries } from "@/lib/i18n/static-messages";
+
 export type RequestResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string; status: number };
@@ -34,6 +38,19 @@ interface ApiEnvelope<T> {
   error?: string;
 }
 
+let cachedDictionaries: ReturnType<typeof buildStaticMessageDictionaries> | null = null;
+
+function localizeClientError(message: string): string {
+  if (typeof document === "undefined") return message;
+  const cookie = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${LOCALE_COOKIE_NAME}=`))
+    ?.slice(LOCALE_COOKIE_NAME.length + 1);
+  const locale = parseLocaleCookie(cookie);
+  cachedDictionaries ??= buildStaticMessageDictionaries();
+  return localizeClientCatalogMessage(message, locale, cachedDictionaries);
+}
+
 export async function requestJson<T>(
   input: string,
   init?: RequestInit
@@ -45,7 +62,7 @@ export async function requestJson<T>(
     return {
       ok: false,
       status: 0,
-      error: "Could not reach the server. Check your connection and try again.",
+      error: localizeClientError("Could not reach the server. Check your connection and try again."),
     };
   }
 
@@ -65,10 +82,11 @@ export async function requestJson<T>(
     return {
       ok: false,
       status: response.status,
-      error:
+      error: localizeClientError(
         payload?.error ??
-        STATUS_FALLBACKS[response.status] ??
-        `Something went wrong (${response.status}). Try again.`,
+          STATUS_FALLBACKS[response.status] ??
+          `Something went wrong (${response.status}). Try again.`
+      ),
     };
   }
 

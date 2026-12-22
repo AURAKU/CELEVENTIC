@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function MerchantStoreClient() {
+  const { t } = useLocale();
   const [merchant, setMerchant] = useState<Record<string, unknown> | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [merchantKind, setMerchantKind] = useState<"INDIVIDUAL" | "BUSINESS">("INDIVIDUAL");
@@ -53,10 +55,10 @@ export function MerchantStoreClient() {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Registration failed");
+      setStatus(d.error || t("dashboard.mkt_reg_failed"));
       return;
     }
-    setStatus("Merchant registered.");
+    setStatus(t("dashboard.mkt_registered"));
     await load();
   }
 
@@ -80,10 +82,10 @@ export function MerchantStoreClient() {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Save failed");
+      setStatus(d.error || t("dashboard.mkt_save_failed"));
       return;
     }
-    setStatus(publish ? "Store published." : "Draft saved.");
+    setStatus(publish ? t("dashboard.mkt_published") : t("dashboard.mkt_draft_saved"));
     await load();
   }
 
@@ -93,9 +95,9 @@ export function MerchantStoreClient() {
     <div className="space-y-4">
       {!merchant ? (
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-          <p className="text-sm font-semibold">Become a seller</p>
+          <p className="text-sm font-semibold">{t("dashboard.mkt_become")}</p>
           <div className="space-y-1.5">
-            <Label>Display name</Label>
+            <Label>{t("dashboard.mkt_display_name")}</Label>
             <Input className="min-h-[44px]" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </div>
           <select
@@ -103,11 +105,11 @@ export function MerchantStoreClient() {
             value={merchantKind}
             onChange={(e) => setMerchantKind(e.target.value as "INDIVIDUAL" | "BUSINESS")}
           >
-            <option value="INDIVIDUAL">Individual</option>
-            <option value="BUSINESS">Business</option>
+            <option value="INDIVIDUAL">{t("dashboard.mkt_individual")}</option>
+            <option value="BUSINESS">{t("dashboard.mkt_business")}</option>
           </select>
           <Button className="min-h-[44px] w-full" disabled={busy || displayName.length < 2} onClick={() => void register()}>
-            Register merchant
+            {t("dashboard.mkt_register")}
           </Button>
         </section>
       ) : (
@@ -117,18 +119,18 @@ export function MerchantStoreClient() {
             <Badge variant="outline">{String(merchant.verificationStatus)}</Badge>
           </div>
           <p className="text-xs text-slate-500">
-            Verification badges on the public store only appear when records show verified — never self-claimed.
+            {t("dashboard.mkt_verify_note")}
           </p>
           <div className="space-y-1.5">
-            <Label>Store name</Label>
+            <Label>{t("dashboard.mkt_store_name")}</Label>
             <Input className="min-h-[44px]" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Tagline</Label>
+            <Label>{t("dashboard.mkt_tagline")}</Label>
             <Input className="min-h-[44px]" value={tagline} onChange={(e) => setTagline(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Description</Label>
+            <Label>{t("dashboard.mkt_description")}</Label>
             <textarea
               className="min-h-[88px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
               value={description}
@@ -136,34 +138,34 @@ export function MerchantStoreClient() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Category</Label>
+            <Label>{t("dashboard.mkt_category")}</Label>
             <Input className="min-h-[44px]" value={category} onChange={(e) => setCategory(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Logo URL (from upload control)</Label>
+            <Label>{t("dashboard.mkt_logo_url")}</Label>
             <Input className="min-h-[44px]" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" />
           </div>
           <div className="space-y-1.5">
-            <Label>Banner URL (from upload control)</Label>
+            <Label>{t("dashboard.mkt_banner_url")}</Label>
             <Input className="min-h-[44px]" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://…" />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button className="min-h-[44px]" disabled={busy || name.length < 2} onClick={() => void saveStore(false)}>
-              Save draft
+              {t("dashboard.mkt_save_draft")}
             </Button>
             <Button className="min-h-[44px]" disabled={busy || name.length < 2} onClick={() => void saveStore(true)}>
-              Publish store
+              {t("dashboard.mkt_publish_store")}
             </Button>
           </div>
           {storefront?.slug ? (
             <Button asChild variant="outline" className="min-h-[44px] w-full">
               <Link href={`/store/${storefront.slug}`}>
-                Open public storefront ({storefront.publishStatus})
+                {t("dashboard.mkt_open_public", { status: storefront.publishStatus ?? "" })}
               </Link>
             </Button>
           ) : null}
           <Button asChild variant="ghost" className="min-h-[44px] w-full">
-            <Link href="/dashboard/messages">Open CeleMe business inbox</Link>
+            <Link href="/dashboard/messages">{t("dashboard.mkt_inbox")}</Link>
           </Button>
         </section>
       )}

@@ -1,6 +1,9 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Heading } from "@/lib/invitation/ix3-heading-i18n";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 type Tone = "light" | "dark" | "solemn";
 
@@ -8,8 +11,8 @@ const toneColors = (tone: Tone) =>
   tone === "dark"
     ? { fg: "#f5f5f4", muted: "#a8a29e", line: "rgba(245,245,244,0.18)", chip: "rgba(245,245,244,0.08)" }
     : tone === "solemn"
-      ? { fg: "#292524", muted: "#78716c", line: "rgba(87,83,78,0.22)", chip: "rgba(87,83,78,0.06)" }
-      : { fg: "#1c1917", muted: "#78716c", line: "rgba(28,25,23,0.12)", chip: "rgba(28,25,23,0.04)" };
+      ? { fg: "#292524", muted: "#6b645e", line: "rgba(87,83,78,0.22)", chip: "rgba(87,83,78,0.06)" }
+      : { fg: "#1c1917", muted: "#6b645e", line: "rgba(28,25,23,0.12)", chip: "rgba(28,25,23,0.04)" };
 
 export function Experience3OrnamentRule({
   tone = "light",
@@ -43,10 +46,11 @@ export function Experience3ChipRow({
   chips: string[];
   tone?: Tone;
 }) {
+  const { t } = useLocale();
   const c = toneColors(tone);
   if (!chips.length) return null;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }} aria-label="Highlights">
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }} aria-label={localizeIx3Default("Highlights", t)}>
       {chips.map((chip) => (
         <span
           key={chip}
@@ -61,7 +65,7 @@ export function Experience3ChipRow({
             textTransform: "uppercase",
           }}
         >
-          {chip}
+          {localizeIx3Default(chip, t)}
         </span>
       ))}
     </div>
@@ -79,6 +83,7 @@ export function Experience3TicketStub({
   meta: string;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
   const c = toneColors(tone);
   return (
     <div
@@ -90,13 +95,13 @@ export function Experience3TicketStub({
         display: "grid",
         gap: "0.55rem",
       }}
-      aria-label="Admission stub"
+      aria-label={localizeIx3Default("Admission stub", t)}
     >
       <p style={{ margin: 0, fontSize: "0.65rem", letterSpacing: "0.28em", textTransform: "uppercase", color: c.muted }}>
-        Admit one
+        {localizeIx3Default("Admit one", t)}
       </p>
       <p style={{ margin: 0, fontSize: "1.2rem", color: c.fg, letterSpacing: "0.04em", fontWeight: 600 }}>{title}</p>
-      <p style={{ margin: 0, fontSize: "0.85rem", color: c.muted }}>{subtitle}</p>
+      <p style={{ margin: 0, fontSize: "0.85rem", color: c.muted }}>{localizeIx3Default(subtitle, t)}</p>
       <p style={{ margin: 0, fontSize: "0.75rem", color: c.fg }}>{meta}</p>
     </div>
   );
@@ -111,10 +116,12 @@ export function Experience3AgendaTable({
   tone?: Tone;
   heading?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Heading(heading, "invite.ix3_programme", t);
   const c = toneColors(tone);
   if (!rows.length) return null;
   return (
-    <section aria-label={heading}>
+    <section aria-label={resolvedHeading}>
       <p
         style={{
           margin: "0 0 0.85rem",
@@ -124,7 +131,7 @@ export function Experience3AgendaTable({
           color: c.muted,
         }}
       >
-        {heading}
+        {resolvedHeading}
       </p>
       <div style={{ display: "grid", gap: "0.65rem" }}>
         {rows.map((row) => (
@@ -138,8 +145,8 @@ export function Experience3AgendaTable({
               paddingTop: "0.7rem",
             }}
           >
-            <span style={{ color: c.muted, fontSize: "0.78rem", letterSpacing: "0.08em" }}>{row.time}</span>
-            <span style={{ color: c.fg, fontSize: "0.95rem" }}>{row.item}</span>
+            <span style={{ color: c.muted, fontSize: "0.78rem", letterSpacing: "0.08em" }}>{localizeIx3Default(row.time, t)}</span>
+            <span style={{ color: c.fg, fontSize: "0.95rem" }}>{localizeIx3Default(row.item, t)}</span>
           </div>
         ))}
       </div>
@@ -192,6 +199,7 @@ export function Experience3DiplomaFrame({
   lede: string;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
   const c = toneColors(tone);
   const frame: CSSProperties = {
     border: `2px solid ${c.line}`,
@@ -202,14 +210,14 @@ export function Experience3DiplomaFrame({
     background: c.chip,
   };
   return (
-    <section style={frame} aria-label="Commencement citation">
+    <section style={frame} aria-label={localizeIx3Default("Commencement citation", t)}>
       <p style={{ margin: 0, fontSize: "0.62rem", letterSpacing: "0.32em", textTransform: "uppercase", color: c.muted }}>
-        With academic distinction
+        {localizeIx3Default("With academic distinction", t)}
       </p>
       <p style={{ margin: "0.75rem 0 0.4rem", fontSize: "1.45rem", color: c.fg, fontFamily: "Georgia, serif" }}>
         {title}
       </p>
-      <p style={{ margin: 0, fontSize: "0.95rem", color: c.muted, lineHeight: 1.65 }}>{lede}</p>
+      <p style={{ margin: 0, fontSize: "0.95rem", color: c.muted, lineHeight: 1.65 }}>{localizeIx3Default(lede, t)}</p>
     </section>
   );
 }
@@ -223,10 +231,11 @@ export function Experience3CoupleCard({
   name2?: string | null;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
   const c = toneColors(tone);
   return (
     <section
-      aria-label="Couple"
+      aria-label={localizeIx3Default("Couple", t)}
       style={{
         textAlign: "center",
         display: "grid",
@@ -235,7 +244,7 @@ export function Experience3CoupleCard({
       }}
     >
       <p style={{ margin: 0, fontSize: "0.65rem", letterSpacing: "0.32em", textTransform: "uppercase", color: c.muted }}>
-        The couple
+        {localizeIx3Default("The couple", t)}
       </p>
       <p style={{ margin: 0, fontSize: "1.55rem", color: c.fg, fontFamily: "Georgia, serif", fontStyle: "italic" }}>
         {name2 ? `${name1} & ${name2}` : name1}
@@ -249,7 +258,7 @@ export function Experience3VenuePanel({
   landmark,
   dressCode,
   tone = "light",
-  heading = "Gathering",
+  heading,
 }: {
   venue?: string | null;
   landmark?: string | null;
@@ -257,12 +266,14 @@ export function Experience3VenuePanel({
   tone?: Tone;
   heading?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Heading(heading, "invite.ix3_where", t);
   const c = toneColors(tone);
   const place = [venue, landmark].filter(Boolean).join(" · ");
   if (!place && !dressCode) return null;
   return (
     <section
-      aria-label={heading}
+      aria-label={resolvedHeading}
       style={{
         display: "grid",
         gap: "0.85rem",
@@ -272,12 +283,12 @@ export function Experience3VenuePanel({
       }}
     >
       <p style={{ margin: 0, fontSize: "0.65rem", letterSpacing: "0.28em", textTransform: "uppercase", color: c.muted }}>
-        {heading}
+        {resolvedHeading}
       </p>
       {place ? <p style={{ margin: 0, color: c.fg, fontSize: "1.05rem", lineHeight: 1.5 }}>{place}</p> : null}
       {dressCode ? (
         <p style={{ margin: 0, color: c.muted, fontSize: "0.92rem" }}>
-          Dress code · {dressCode}
+          {t("invite.dress_code")} · {dressCode}
         </p>
       ) : null}
     </section>
@@ -293,10 +304,12 @@ export function Experience3LineupList({
   tone?: Tone;
   heading?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Heading(heading, "invite.ix3_lineup", t);
   const c = toneColors(tone);
   if (!items.length) return null;
   return (
-    <section aria-label={heading}>
+    <section aria-label={resolvedHeading}>
       <p
         style={{
           margin: "0 0 0.85rem",
@@ -306,7 +319,7 @@ export function Experience3LineupList({
           color: c.muted,
         }}
       >
-        {heading}
+        {resolvedHeading}
       </p>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.55rem" }}>
         {items.map((item, index) => (
@@ -342,10 +355,13 @@ export function Experience3BlessingSeal({
   lede?: string;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
+  const resolvedLede =
+    lede === "Two families · one ceremony" ? t("invite.ix3_families_lede") : localizeIx3Default(lede, t);
   const c = toneColors(tone);
   return (
     <section
-      aria-label="Ceremonial seal"
+      aria-label={t("invite.ix3_blessing_aria")}
       data-testid="ix3-blessing-seal"
       style={{
         display: "grid",
@@ -374,7 +390,7 @@ export function Experience3BlessingSeal({
         {mark}
       </p>
       <p style={{ margin: 0, color: c.muted, fontSize: "0.78rem", letterSpacing: "0.18em", textTransform: "uppercase" }}>
-        {lede}
+        {resolvedLede}
       </p>
     </section>
   );
@@ -390,10 +406,12 @@ export function Experience3ToastList({
   tone?: Tone;
   heading?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Heading(heading, "invite.ix3_toasts", t);
   const c = toneColors(tone);
   if (!items.length) return null;
   return (
-    <section aria-label={heading} data-testid="ix3-toast-list">
+    <section aria-label={resolvedHeading} data-testid="ix3-toast-list">
       <p
         style={{
           margin: "0 0 0.75rem",
@@ -403,7 +421,7 @@ export function Experience3ToastList({
           color: c.muted,
         }}
       >
-        {heading}
+        {resolvedHeading}
       </p>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.55rem" }}>
         {items.map((item) => (
@@ -421,7 +439,7 @@ export function Experience3ToastList({
             <span aria-hidden style={{ color: c.muted }}>
               ✦
             </span>
-            <span>{item}</span>
+            <span>{localizeIx3Default(item, t)}</span>
           </li>
         ))}
       </ul>
@@ -439,10 +457,11 @@ export function Experience3PlaceCard({
   eventLabel: string;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
   const c = toneColors(tone);
   return (
     <section
-      aria-label="Place card"
+      aria-label={localizeIx3Default("Place card", t)}
       data-testid="ix3-place-card"
       style={{
         display: "grid",
@@ -455,7 +474,7 @@ export function Experience3PlaceCard({
       }}
     >
       <p style={{ margin: 0, fontSize: "0.62rem", letterSpacing: "0.36em", textTransform: "uppercase", color: c.muted }}>
-        {guestLabel}
+        {localizeIx3Default(guestLabel, t)}
       </p>
       <p
         style={{
@@ -484,10 +503,12 @@ export function Experience3CeremonyChapters({
   tone?: Tone;
   heading?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Default(heading, t);
   const c = toneColors(tone);
   if (!chapters.length) return null;
   return (
-    <section aria-label={heading} data-testid="ix3-ceremony-chapters">
+    <section aria-label={resolvedHeading} data-testid="ix3-ceremony-chapters">
       <p
         style={{
           margin: "0 0 0.85rem",
@@ -497,7 +518,7 @@ export function Experience3CeremonyChapters({
           color: c.muted,
         }}
       >
-        {heading}
+        {resolvedHeading}
       </p>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.85rem" }}>
         {chapters.map((chapter, index) => (
@@ -524,9 +545,9 @@ export function Experience3CeremonyChapters({
                   marginBottom: "0.25rem",
                 }}
               >
-                {chapter.title}
+                {localizeIx3Default(chapter.title, t)}
               </span>
-              <span style={{ color: c.muted, fontSize: "0.9rem", lineHeight: 1.5 }}>{chapter.detail}</span>
+              <span style={{ color: c.muted, fontSize: "0.9rem", lineHeight: 1.5 }}>{localizeIx3Default(chapter.detail, t)}</span>
             </span>
           </li>
         ))}
@@ -545,10 +566,12 @@ export function Experience3AchievementStrip({
   tone?: Tone;
   heading?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedHeading = localizeIx3Default(heading, t);
   const c = toneColors(tone);
   if (!items.length) return null;
   return (
-    <section aria-label={heading} data-testid="ix3-achievement-strip">
+    <section aria-label={resolvedHeading} data-testid="ix3-achievement-strip">
       <p
         style={{
           margin: "0 0 0.75rem",
@@ -558,7 +581,7 @@ export function Experience3AchievementStrip({
           color: c.muted,
         }}
       >
-        {heading}
+        {resolvedHeading}
       </p>
       <div style={{ display: "grid", gap: "0.55rem" }}>
         {items.map((item) => (
@@ -574,7 +597,7 @@ export function Experience3AchievementStrip({
               lineHeight: 1.45,
             }}
           >
-            {item}
+            {localizeIx3Default(item, t)}
           </p>
         ))}
       </div>
@@ -592,10 +615,11 @@ export function Experience3StageCue({
   stage: string;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
   const c = toneColors(tone);
   return (
     <section
-      aria-label="Stage cues"
+      aria-label={localizeIx3Default("Stage cues", t)}
       data-testid="ix3-stage-cue"
       style={{
         display: "grid",
@@ -617,7 +641,7 @@ export function Experience3StageCue({
           }}
         >
           <p style={{ margin: 0, fontSize: "0.62rem", letterSpacing: "0.28em", textTransform: "uppercase", color: c.muted }}>
-            {row.label}
+            {localizeIx3Default(row.label, t)}
           </p>
           <p style={{ margin: "0.4rem 0 0", color: c.fg, fontSize: "0.92rem", lineHeight: 1.4 }}>{row.value}</p>
         </div>

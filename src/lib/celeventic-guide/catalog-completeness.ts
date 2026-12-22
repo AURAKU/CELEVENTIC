@@ -237,7 +237,8 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     steps: steps(
       ["Open QR Hub", "Select your event."],
       ["Generate identities", "Create guest and vendor pass QRs."],
-      ["Share or print", "Distribute Event Guide and admission QRs."]
+      ["Share or print", "Distribute Event Guide and admission QRs."],
+      ["Platform QR logo", "The default QR logo and size are administrator settings. Reading or changing them requires an authorized admin session."]
     ),
   },
   {
@@ -678,7 +679,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     slug: "celeme",
     title: "CeleMe",
     summary: "Profiles, messages, and voice notes.",
-    body: "CeleMe is the profile and inbox. Signed-in people can open conversations they belong to. You can record a voice message, preview it, and send it as a persisted conversation message. End-to-end encryption is not claimed. Administrators can review safety reports without opening private message bodies.",
+    body: "CeleMe is the profile and inbox. Signed-in people can open conversations they belong to. You can record a voice message, preview it, and send it as a persisted conversation message. Stored attachments stay unavailable until security screening marks them clean. End-to-end encryption is not claimed. Administrators can review safety reports without opening private message bodies.",
     role: "GUEST",
     category: "COMMUNICATIONS",
     status: "PUBLISHED",
@@ -692,7 +693,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
       ["Open messages", "The inbox is at Messages after you sign in."],
       ["Write to someone you may contact", "Send only where the product allows the conversation. Blocking, reporting, mute, pin, and archive stay on the conversation you belong to."],
       ["Forward a message", "Forward copies a message you can already read into another conversation you belong to. It does not send the original private thread."],
-      ["Voice messages", "Hold or tap the microphone to record. Preview the recording, then send it. The other person can play it after it is stored. You can reply, forward, react, star, pin, or download a message you are allowed to keep."],
+      ["Voice messages", "Hold or tap the microphone to record. Preview the recording, then send it. The other person can play the stored recording after security screening marks it clean. You can reply, forward, react, star, pin, or download a message you are allowed to keep."],
       ["Payments in chat", "You can share a CelePay draft into the recipient conversation. The draft does not move money. A chat message never authorizes a payment."]
     ),
   },

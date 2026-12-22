@@ -124,9 +124,13 @@ export async function generateMetadata({
   if (
     !invitation ||
     invitation.status === "EXPIRED" ||
-    invitation.status === "DRAFT" ||
     invitation.event.status === "CANCELLED"
   ) {
+    // Resolve the missing/unavailable invite before the branded loading shell
+    // streams, so guests and monitors receive HTTP 404 with the recovery page.
+    notFound();
+  }
+  if (invitation.status === "DRAFT") {
     return EXPIRED_INVITE_METADATA;
   }
 

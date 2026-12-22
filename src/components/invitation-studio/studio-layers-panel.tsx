@@ -6,6 +6,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { StudioLayer } from "@/lib/invitation-studio/studio-layers";
 import { SNAP_GUIDES, reorderLayers, type SnapGuideId } from "@/lib/invitation-studio/studio-layers";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeStudioLayerLabel,
+  localizeStudioSnapLabel,
+} from "@/lib/invitation-studio/studio-chrome-i18n";
 
 interface StudioLayersPanelProps {
   layers: StudioLayer[];
@@ -20,6 +25,8 @@ export function StudioLayersPanel({
   onLayersChange,
   onSnapGuideChange,
 }: StudioLayersPanelProps) {
+  const { t } = useLocale();
+
   function move(index: number, dir: -1 | 1) {
     onLayersChange(reorderLayers(layers, index, index + dir));
   }
@@ -31,15 +38,12 @@ export function StudioLayersPanel({
   return (
     <section className="rounded-2xl border bg-white p-5 space-y-4">
       <h3 className="font-semibold flex items-center gap-2 text-[#0F172A]">
-        <Move className="h-4 w-4 text-[#0B8A83]" /> Layers
+        <Move className="h-4 w-4 text-[#0B8A83]" /> {t("istudio.layers")}
       </h3>
-      <p className="text-xs text-slate-500">
-        Reorder stacks layers front-to-back on the live invite. Hide layers guests should not see.
-        Use snap guides for canvas alignment.
-      </p>
+      <p className="text-xs text-slate-500">{t("istudio.layers_lede")}</p>
       <div className="space-y-1">
         <Label className="flex items-center gap-1.5 text-xs">
-          <Crosshair className="h-3.5 w-3.5" /> Snap guide
+          <Crosshair className="h-3.5 w-3.5" /> {t("istudio.snap_guide")}
         </Label>
         <Select
           value={snapGuideId ?? "none"}
@@ -47,9 +51,9 @@ export function StudioLayersPanel({
         >
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None</SelectItem>
+            <SelectItem value="none">{t("istudio.none")}</SelectItem>
             {SNAP_GUIDES.map((g) => (
-              <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>
+              <SelectItem key={g.id} value={g.id}>{localizeStudioSnapLabel(g.label, t)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -68,7 +72,7 @@ export function StudioLayersPanel({
                 disabled={index === 0}
                 className="p-0.5 text-slate-400 disabled:opacity-30"
                 onClick={() => move(index, -1)}
-                aria-label="Move layer up"
+                aria-label={t("istudio.move_layer_up")}
               >
                 <ChevronUp className="h-3 w-3" />
               </button>
@@ -77,12 +81,12 @@ export function StudioLayersPanel({
                 disabled={index === layers.length - 1}
                 className="p-0.5 text-slate-400 disabled:opacity-30"
                 onClick={() => move(index, 1)}
-                aria-label="Move layer down"
+                aria-label={t("istudio.move_layer_down")}
               >
                 <ChevronDown className="h-3 w-3" />
               </button>
             </div>
-            <span className="flex-1 font-medium text-slate-700">{layer.label}</span>
+            <span className="flex-1 font-medium text-slate-700">{localizeStudioLayerLabel(layer.label, t)}</span>
             <Button type="button" size="sm" variant="ghost" onClick={() => toggle(layer.id)}>
               {layer.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
             </Button>

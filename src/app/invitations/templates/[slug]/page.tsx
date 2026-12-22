@@ -22,6 +22,9 @@ import {
   resolveAureliaShareOgImageForInvitation,
   shareOgImageToOpenGraph,
 } from "@/lib/social/share-image";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { resolveTranslation } from "@/lib/i18n/translate";
+import { localizeCinematicTagline } from "@/lib/dashboard/organizer-chrome-i18n";
 
 export async function generateMetadata({
   params,
@@ -37,8 +40,11 @@ export async function generateMetadata({
     catalogSlug: template.slug,
     layoutSlug: template.layoutSlug,
   });
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    resolveTranslation(key, locale, messages[locale], params);
   const title = `${template.name} · ${APP_NAME}`;
-  const description = template.description;
+  const description = localizeCinematicTagline(template.description, t);
   return {
     title,
     description,
@@ -73,6 +79,9 @@ export default async function TemplateDetailPage({
   const eventType = resolveOrderEventType(template.category, eventTypeParam);
   const allowedEventTypes = new Set(eventTypesForCatalogCategory(template.category));
   const eventTypeChoices = EVENT_TYPES.filter((et) => allowedEventTypes.has(et.value));
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    resolveTranslation(key, locale, messages[locale], params);
   const packages = await catalogService.getActivePackages(eventType).catch(() => getCatalogInvitationPackages());
 
   return (
@@ -87,7 +96,7 @@ export default async function TemplateDetailPage({
             <div>
               <Badge className="mb-3">{template.category}</Badge>
               <h1 className="font-display text-3xl font-bold text-[#0F172A]">{template.name}</h1>
-              <p className="mt-3 text-slate-600">{template.description}</p>
+              <p className="mt-3 text-slate-600">{localizeCinematicTagline(template.description, t)}</p>
               <p className="text-sm text-slate-400 mt-2">{template.style} style</p>
               <ul className="mt-6 space-y-2">
                 {template.features.map((f) => (

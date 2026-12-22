@@ -17,6 +17,9 @@ import { Store, MessageSquare, ExternalLink, Send, Calendar, Users, Package, Clo
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeEventTypeLabel } from "@/lib/guest-search/guest-ops-i18n";
+import { localizeBookingStatus, localizeVendorLeadStatus, localizeVendorQuoteStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 
 interface VendorMediaItem {
   id: string;
@@ -37,6 +40,7 @@ const SECTION_TO_TAB: Record<string, string> = {
 };
 
 export default function VendorPortalClient() {
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const sectionParam = searchParams.get("section");
@@ -261,15 +265,15 @@ export default function VendorPortalClient() {
     }
   }
 
-  if (loading) return <p className="text-slate-500 py-12 text-center">Loading...</p>;
+  if (loading) return <p className="text-slate-500 py-12 text-center">{t("dashboard.vpo_loading")}</p>;
 
   if (!vendor) {
     return (
       <div className="text-center py-16 space-y-4">
         <Store className="h-12 w-12 mx-auto text-[#0B8A83]" />
-        <h1 className="text-2xl font-bold">Vendor Portal</h1>
-        <p className="text-slate-500">Create your free vendor profile to start receiving leads.</p>
-        <Button asChild className="bg-[#0B8A83]"><Link href="/dashboard/vendor-portal/signup">Get Started Free</Link></Button>
+        <h1 className="text-2xl font-bold">{t("dashboard.vpo_heading")}</h1>
+        <p className="text-slate-500">{t("dashboard.vpo_create")}</p>
+        <Button asChild className="bg-[#0B8A83]"><Link href="/dashboard/vendor-portal/signup">{t("dashboard.vp_start")}</Link></Button>
       </div>
     );
   }
@@ -280,41 +284,41 @@ export default function VendorPortalClient() {
   const leadsList = (
     <div className="space-y-3">
       {leadTotal === 0 ? (
-        <p className="text-slate-500 text-sm">No leads yet. Share your profile to get enquiries.</p>
+        <p className="text-slate-500 text-sm">{t("dashboard.vp_no_leads")}</p>
       ) : leads.length === 0 ? (
-        <p className="text-slate-500 text-sm">No leads on this page.</p>
+        <p className="text-slate-500 text-sm">{t("dashboard.vp_leads_page_empty")}</p>
       ) : leads.map((l) => (
         <div key={l.id} className={`rounded-lg border p-3 text-sm space-y-2 ${highlightLead === l.id ? "border-brand-400 bg-brand-50/30" : ""}`}>
           <div className="flex justify-between items-start gap-2">
             <div>
-              <p className="font-medium">{l.contactName ?? "Organizer"}</p>
-              <p className="text-xs text-slate-500">{l.eventType ?? "Event enquiry"}</p>
+              <p className="font-medium">{l.contactName ?? t("dashboard.vp_organizer")}</p>
+              <p className="text-xs text-slate-500">{l.eventType ? localizeEventTypeLabel(l.eventType, l.eventType.replace(/_/g, " "), t) : t("dashboard.vp_enquiry")}</p>
               {l.message && <p className="text-xs text-slate-600 mt-1">{l.message}</p>}
             </div>
-            <Badge variant="outline">{l.status}</Badge>
+            <Badge variant="outline">{localizeVendorLeadStatus(l.status, t)}</Badge>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" asChild>
-              <Link href={`/dashboard/messages?thread=${encodeURIComponent(`lead:${l.id}`)}`}>Open thread</Link>
+              <Link href={`/dashboard/messages?thread=${encodeURIComponent(`lead:${l.id}`)}`}>{t("dashboard.vp_open_thread")}</Link>
             </Button>
             <Button size="sm" variant="outline" onClick={() => setReplyLead(replyLead === l.id ? null : l.id)}>
-              Quick reply
+              {t("dashboard.vp_quick_reply")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setQuoteLead(quoteLead === l.id ? null : l.id)}>
-              <Receipt className="h-3.5 w-3.5 mr-1" /> Send quote
+              <Receipt className="h-3.5 w-3.5 mr-1" /> {t("dashboard.vp_send_quote")}
             </Button>
           </div>
           {quoteLead === l.id && (
             <div className="border-t pt-2 space-y-2">
-              <div><Label className="text-xs">Quote title</Label><Input value={quoteForm.title} onChange={(e) => setQuoteForm((f) => ({ ...f, title: e.target.value }))} placeholder="Wedding photography package" /></div>
-              <div><Label className="text-xs">Amount (GHS)</Label><Input type="number" value={quoteForm.amount} onChange={(e) => setQuoteForm((f) => ({ ...f, amount: e.target.value }))} /></div>
-              <Textarea value={quoteForm.description} onChange={(e) => setQuoteForm((f) => ({ ...f, description: e.target.value }))} rows={2} placeholder="What's included…" />
-              <Button size="sm" onClick={() => void sendQuote(l.id)} disabled={quoteSending}>Send quote</Button>
+              <div><Label className="text-xs">{t("dashboard.vp_quote_title")}</Label><Input value={quoteForm.title} onChange={(e) => setQuoteForm((f) => ({ ...f, title: e.target.value }))} placeholder={t("dashboard.vp_quote_title_ph")} /></div>
+              <div><Label className="text-xs">{t("dashboard.vp_amount")}</Label><Input type="number" value={quoteForm.amount} onChange={(e) => setQuoteForm((f) => ({ ...f, amount: e.target.value }))} /></div>
+              <Textarea value={quoteForm.description} onChange={(e) => setQuoteForm((f) => ({ ...f, description: e.target.value }))} rows={2} placeholder={t("dashboard.vp_included")} />
+              <Button size="sm" onClick={() => void sendQuote(l.id)} disabled={quoteSending}>{t("dashboard.vp_send_quote")}</Button>
             </div>
           )}
           {replyLead === l.id && (
             <div className="flex gap-2 pt-1">
-              <Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={2} placeholder="Reply to organizer…" className="resize-none" />
+              <Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={2} placeholder={t("dashboard.vp_reply_ph")} className="resize-none" />
               <Button size="sm" onClick={() => sendReply(l.id)} disabled={sending || !reply.trim()}>
                 <Send className="h-4 w-4" />
               </Button>
@@ -353,40 +357,40 @@ export default function VendorPortalClient() {
           )}
           <div>
             <h1 className="text-2xl font-bold">{vendor.businessName}</h1>
-            <p className="page-subtitle">Vendor Portal · {vendor.plan?.name ?? "Free Plan"}</p>
+            <p className="page-subtitle">{t("dashboard.vp_portal_plan", { plan: vendor.plan?.name === "Free Plan" || !vendor.plan?.name ? t("dashboard.vp_free_plan") : vendor.plan.name })}</p>
           </div>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" asChild>
-            <Link href="/dashboard/messages"><MessageSquare className="h-4 w-4" /> Messages</Link>
+            <Link href="/dashboard/messages"><MessageSquare className="h-4 w-4" /> {t("dashboard.vp_messages")}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href={`/vendors/${vendor.slug}`} target="_blank"><ExternalLink className="h-4 w-4" /> View Public Profile</Link>
+            <Link href={`/vendors/${vendor.slug}`} target="_blank"><ExternalLink className="h-4 w-4" /> {t("dashboard.vp_public")}</Link>
           </Button>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList className="flex flex-wrap h-auto gap-1">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="portfolio">Portfolio</TabsTrigger>
-          <TabsTrigger value="bookings">Bookings</TabsTrigger>
-          <TabsTrigger value="quotes">Quotes</TabsTrigger>
-          <TabsTrigger value="clients">Clients</TabsTrigger>
-          <TabsTrigger value="services">Services</TabsTrigger>
-          <TabsTrigger value="availability">Availability</TabsTrigger>
-          <TabsTrigger value="reviews">Reviews</TabsTrigger>
+          <TabsTrigger value="overview">{t("dashboard.vp_tab_overview")}</TabsTrigger>
+          <TabsTrigger value="portfolio">{t("dashboard.vp_tab_portfolio")}</TabsTrigger>
+          <TabsTrigger value="bookings">{t("dashboard.vp_tab_bookings")}</TabsTrigger>
+          <TabsTrigger value="quotes">{t("dashboard.vp_tab_quotes")}</TabsTrigger>
+          <TabsTrigger value="clients">{t("dashboard.vp_tab_clients")}</TabsTrigger>
+          <TabsTrigger value="services">{t("dashboard.vp_tab_services")}</TabsTrigger>
+          <TabsTrigger value="availability">{t("dashboard.vp_tab_availability")}</TabsTrigger>
+          <TabsTrigger value="reviews">{t("dashboard.vp_tab_reviews")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4 space-y-4">
           <Card>
-            <CardHeader><CardTitle className="text-base">Profile photo</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t("dashboard.vp_photo")}</CardTitle></CardHeader>
             <CardContent>
               <VendorProfilePhotoUpload
                 profileImage={vendor.profileImage}
                 onUpdated={(url) => setVendor((v) => (v ? { ...v, profileImage: url } : v))}
               />
-              <p className="text-xs text-slate-500 mt-3">Shown on the vendor marketplace and your public profile page.</p>
+              <p className="text-xs text-slate-500 mt-3">{t("dashboard.vp_photo_hint")}</p>
             </CardContent>
           </Card>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -394,14 +398,14 @@ export default function VendorPortalClient() {
               <CardContent className="pt-5 text-center">
                 <MessageSquare className="h-5 w-5 mx-auto text-[#D4A63A] mb-1" />
                 <p className="text-2xl font-bold">{leads.filter((l) => l.status === "NEW").length}</p>
-                <p className="text-xs text-slate-500">New Leads</p>
+                <p className="text-xs text-slate-500">{t("dashboard.vp_new_leads")}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-5">
                 <div className="flex justify-between text-xs text-slate-500 mb-1">
-                  <span>Portfolio Images</span>
-                  <span>{usage ? `${usage.usage.images}/${usage.limits.imageLimit}` : "None"}</span>
+                  <span>{t("dashboard.vp_portfolio_images")}</span>
+                  <span>{usage ? `${usage.usage.images}/${usage.limits.imageLimit}` : t("dashboard.vp_none")}</span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div className="h-full bg-[#0B8A83] rounded-full transition-all" style={{ width: `${Math.min(imagePct, 100)}%` }} />
@@ -410,18 +414,18 @@ export default function VendorPortalClient() {
             </Card>
           </div>
           <Card>
-            <CardHeader><CardTitle className="text-base">Quick actions</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t("dashboard.vp_quick")}</CardTitle></CardHeader>
             <CardContent className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => handleTabChange("portfolio")}>Upload portfolio</Button>
-              <Button variant="outline" size="sm" onClick={() => handleTabChange("bookings")}>View bookings</Button>
-              <Button variant="outline" size="sm" asChild><Link href={`/vendors/${vendor.slug}`} target="_blank">Edit public profile</Link></Button>
+              <Button variant="outline" size="sm" onClick={() => handleTabChange("portfolio")}>{t("dashboard.vp_upload_portfolio")}</Button>
+              <Button variant="outline" size="sm" onClick={() => handleTabChange("bookings")}>{t("dashboard.vp_view_bookings")}</Button>
+              <Button variant="outline" size="sm" asChild><Link href={`/vendors/${vendor.slug}`} target="_blank">{t("dashboard.vp_edit_public")}</Link></Button>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="portfolio" className="mt-4 space-y-4">
           <Card>
-            <CardHeader><CardTitle className="text-base">Upload Portfolio</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t("dashboard.vp_upload_title")}</CardTitle></CardHeader>
             <CardContent>
               <VendorPortfolioUpload
                 onUploaded={() => {
@@ -429,18 +433,18 @@ export default function VendorPortalClient() {
                   void loadPortfolioMedia(10_000);
                 }}
               />
-              <p className="text-xs text-slate-500 mt-3">Images up to 10MB · Videos up to 25MB</p>
+              <p className="text-xs text-slate-500 mt-3">{t("dashboard.vp_upload_limits")}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-base">Your Portfolio</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t("dashboard.vp_your_portfolio")}</CardTitle></CardHeader>
             <CardContent>
               {!mediaLoaded ? (
-                <p className="text-sm text-slate-500">Loading portfolio…</p>
+                <p className="text-sm text-slate-500">{t("dashboard.vp_portfolio_loading")}</p>
               ) : mediaTotal === 0 ? (
-                <p className="text-sm text-slate-500">No portfolio media yet, upload photos or videos above.</p>
+                <p className="text-sm text-slate-500">{t("dashboard.vp_portfolio_empty")}</p>
               ) : portfolioMedia.length === 0 ? (
-                <p className="text-sm text-slate-500">No portfolio media on this page.</p>
+                <p className="text-sm text-slate-500">{t("dashboard.vp_portfolio_page_empty")}</p>
               ) : (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -448,7 +452,7 @@ export default function VendorPortalClient() {
                       <div key={m.id} className="relative rounded-lg border overflow-hidden aspect-square bg-slate-100">
                         <UploadedMedia
                           src={m.url}
-                          alt={m.caption ?? "Portfolio item"}
+                          alt={m.caption ?? t("dashboard.vp_item")}
                           className="w-full h-full object-cover"
                           video={m.type === "video"}
                           controls={m.type === "video"}
@@ -461,7 +465,7 @@ export default function VendorPortalClient() {
                           className="absolute top-1.5 right-1.5 h-7 w-7 opacity-90"
                           onClick={() => void deletePortfolioMedia(m.id)}
                           disabled={deletingMediaId === m.id}
-                          aria-label="Remove"
+                          aria-label={t("dashboard.vp_remove")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -471,7 +475,7 @@ export default function VendorPortalClient() {
                   {mediaPages > 1 ? (
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs text-slate-500">
-                        Page {mediaPage} of {mediaPages}
+                        {t("dashboard.vp_page_of", { page: mediaPage, pages: mediaPages })}
                       </p>
                       <div className="flex gap-1">
                         <Button
@@ -481,7 +485,7 @@ export default function VendorPortalClient() {
                           disabled={mediaPage <= 1}
                           onClick={() => void loadPortfolioMedia(mediaPage - 1)}
                         >
-                          Previous
+                          {t("dashboard.vp_prev")}
                         </Button>
                         <Button
                           type="button"
@@ -490,7 +494,7 @@ export default function VendorPortalClient() {
                           disabled={mediaPage >= mediaPages}
                           onClick={() => void loadPortfolioMedia(mediaPage + 1)}
                         >
-                          Next
+                          {t("dashboard.vp_next")}
                         </Button>
                       </div>
                     </div>
@@ -503,25 +507,25 @@ export default function VendorPortalClient() {
 
         <TabsContent value="bookings" className="mt-4 space-y-4">
           <Card>
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Calendar className="h-4 w-4" /> Active Bookings</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Calendar className="h-4 w-4" /> {t("dashboard.vp_active_bookings")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {bookingTotal === 0 ? (
-                <p className="text-slate-500 text-sm">No confirmed bookings yet. Send quotes from the Quotes tab.</p>
+                <p className="text-slate-500 text-sm">{t("dashboard.vp_no_bookings")}</p>
               ) : (
                 <>
                   {bookings.length === 0 ? (
-                    <p className="text-slate-500 text-sm">No bookings on this page.</p>
+                    <p className="text-slate-500 text-sm">{t("dashboard.vp_bookings_page_empty")}</p>
                   ) : null}
                   {bookings.map((b) => (
                     <div key={b.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
                       <div>
-                        <p className="font-medium">{b.serviceName ?? "Booking"}</p>
-                        <p className="text-xs text-slate-500">{b.organizer?.name ?? "Organizer"}</p>
+                        <p className="font-medium">{b.serviceName ?? t("dashboard.vp_booking")}</p>
+                        <p className="text-xs text-slate-500">{b.organizer?.name ?? t("dashboard.vp_organizer")}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline">{b.status}</Badge>
+                        <Badge variant="outline">{localizeBookingStatus(b.status, t)}</Badge>
                         {["DEPOSIT_PAID", "CONFIRMED", "IN_PROGRESS"].includes(b.status) && (
-                          <Button size="sm" variant="outline" onClick={() => void markDelivered(b.id)}>Mark delivered</Button>
+                          <Button size="sm" variant="outline" onClick={() => void markDelivered(b.id)}>{t("dashboard.vp_mark_delivered")}</Button>
                         )}
                       </div>
                     </div>
@@ -538,7 +542,7 @@ export default function VendorPortalClient() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><MessageSquare className="h-4 w-4" /> Leads & Enquiries</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><MessageSquare className="h-4 w-4" /> {t("dashboard.vp_leads")}</CardTitle></CardHeader>
             <CardContent>{leadsList}</CardContent>
           </Card>
         </TabsContent>
@@ -547,26 +551,26 @@ export default function VendorPortalClient() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Receipt className="h-4 w-4" /> Sent Quotes
+                <Receipt className="h-4 w-4" /> {t("dashboard.vp_sent_quotes")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {quoteTotal === 0 ? (
-                <p className="text-sm text-slate-500">No quotes yet. Open a lead under Bookings to send one.</p>
+                <p className="text-sm text-slate-500">{t("dashboard.vp_no_quotes")}</p>
               ) : (
                 <>
                   {quotes.length === 0 ? (
-                    <p className="text-sm text-slate-500">No quotes on this page.</p>
+                    <p className="text-sm text-slate-500">{t("dashboard.vp_quotes_page_empty")}</p>
                   ) : null}
                   {quotes.map((q) => (
                     <div key={q.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
                       <div>
                         <p className="font-medium">{q.title}</p>
-                        <p className="text-xs text-slate-500">{q.lead?.contactName ?? "Lead"}</p>
+                        <p className="text-xs text-slate-500">{q.lead?.contactName ?? t("dashboard.vp_lead")}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold">{q.amount}</span>
-                        <Badge variant="outline">{q.status}</Badge>
+                        <Badge variant="outline">{localizeVendorQuoteStatus(q.status, t)}</Badge>
                       </div>
                     </div>
                   ))}
@@ -583,12 +587,12 @@ export default function VendorPortalClient() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Create from a lead</CardTitle>
+              <CardTitle className="text-base">{t("dashboard.vp_from_lead")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="text-sm text-slate-600">Quotes start from an enquiry. Open Bookings → Leads to reply and send a quote.</p>
+              <p className="text-sm text-slate-600">{t("dashboard.vp_from_lead_hint")}</p>
               <Button variant="outline" size="sm" onClick={() => handleTabChange("bookings")}>
-                Open leads
+                {t("dashboard.vp_open_leads")}
               </Button>
             </CardContent>
           </Card>
@@ -596,9 +600,9 @@ export default function VendorPortalClient() {
 
         <TabsContent value="clients" className="mt-4">
           <Card>
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Users className="h-4 w-4" /> Clients</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Users className="h-4 w-4" /> {t("dashboard.vp_tab_clients")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-slate-600">Organizers who enquired through your profile appear here and in Messages.</p>
+              <p className="text-sm text-slate-600">{t("dashboard.vp_clients_hint")}</p>
               {leadsList}
             </CardContent>
           </Card>
@@ -606,30 +610,30 @@ export default function VendorPortalClient() {
 
         <TabsContent value="services" className="mt-4">
           <Card>
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Package className="h-4 w-4" /> Services</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Package className="h-4 w-4" /> {t("dashboard.vp_tab_services")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-slate-600">Manage your service packages and pricing on your public vendor profile.</p>
-              <Button asChild><Link href={`/vendors/${vendor.slug}`} target="_blank">Edit services on public profile</Link></Button>
+              <p className="text-sm text-slate-600">{t("dashboard.vp_services_hint")}</p>
+              <Button asChild><Link href={`/vendors/${vendor.slug}`} target="_blank">{t("dashboard.vp_edit_services")}</Link></Button>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="availability" className="mt-4">
           <Card>
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Clock className="h-4 w-4" /> Availability</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Clock className="h-4 w-4" /> {t("dashboard.vp_tab_availability")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-slate-600">Share your availability with organizers via Messages when they enquire. Calendar booking sync is coming soon.</p>
-              <Button variant="outline" asChild><Link href="/dashboard/messages">Open Messages</Link></Button>
+              <p className="text-sm text-slate-600">{t("dashboard.vp_avail_hint")}</p>
+              <Button variant="outline" asChild><Link href="/dashboard/messages">{t("dashboard.vp_open_messages")}</Link></Button>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="reviews" className="mt-4">
           <Card>
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Star className="h-4 w-4" /> Reviews</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Star className="h-4 w-4" /> {t("dashboard.vp_tab_reviews")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-slate-600">Reviews from organizers appear on your public profile after events are completed.</p>
-              <Button variant="outline" asChild><Link href={`/vendors/${vendor.slug}`} target="_blank">View public reviews</Link></Button>
+              <p className="text-sm text-slate-600">{t("dashboard.vp_reviews_hint")}</p>
+              <Button variant="outline" asChild><Link href={`/vendors/${vendor.slug}`} target="_blank">{t("dashboard.vp_public_reviews")}</Link></Button>
             </CardContent>
           </Card>
         </TabsContent>

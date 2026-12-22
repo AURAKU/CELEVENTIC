@@ -129,9 +129,11 @@ export function Logo({
     return <span className={cn("inline-flex shrink-0", className)}>{content}</span>;
   }
 
+  // Brand mark always returns to the public landing page — never dashboard/admin deep links.
   return (
     <Link
       href="/"
+      prefetch
       suppressHydrationWarning
       className={cn(
         "inline-flex group shrink-0 focus:outline-none",
@@ -139,7 +141,8 @@ export function Logo({
         "rounded-[1.35rem]",
         className
       )}
-      aria-label={APP_NAME}
+      aria-label={`${APP_NAME} home`}
+      title={APP_NAME}
     >
       {content}
     </Link>

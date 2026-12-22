@@ -7,16 +7,16 @@ import { CountdownBlock } from "./blocks/countdown-block";
 import { ViralFooterBlock } from "./blocks/viral-footer-block";
 import type { InvitePageProps } from "@/lib/invite-blueprints/blueprint-types";
 import { resolveThankYouFontStack } from "@/lib/invitation-theme/fonts";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /** Page 10, thank-you + countdown + the always-on viral footer. */
 export function ClosingPage({ context, page }: InvitePageProps) {
   const { theme, category, design } = context;
+  const { t } = useLocale();
   const isFuneral = category === "funeral";
   const thankYou =
     design.experience?.thankYouMessage ??
-    (isFuneral
-      ? "The family is grateful for your love, prayers, and support."
-      : "We can't wait to celebrate with you.");
+    (isFuneral ? t("invite.close_funeral_thanks") : t("invite.close_celebrate"));
   const thankYouFont = resolveThankYouFontStack(
     design.experience?.thankYouFontFamily
   );
@@ -27,8 +27,8 @@ export function ClosingPage({ context, page }: InvitePageProps) {
         <div className="inv-memorial-panel inv-closing-panel w-full">
           <EntranceReveal>
             <MotifGlyph glyphId={theme.motif.placements.coverTop} size={44} />
-            <p className="inv-script">With gratitude</p>
-            <h2 className="inv-heading inv-memorial-title">Thank you for being present</h2>
+            <p className="inv-script">{t("invite.close_gratitude")}</p>
+            <h2 className="inv-heading inv-memorial-title">{t("invite.close_thank_present")}</h2>
           </EntranceReveal>
           <EntranceReveal delay={0.08}>
             <p
@@ -52,7 +52,7 @@ export function ClosingPage({ context, page }: InvitePageProps) {
         <>
           <EntranceReveal>
             <MotifGlyph glyphId={theme.motif.placements.coverTop} size={48} />
-            <p className="inv-script">Thank you</p>
+            <p className="inv-script">{t("invite.close_thank_you")}</p>
           </EntranceReveal>
           <EntranceReveal delay={0.08}>
             <p

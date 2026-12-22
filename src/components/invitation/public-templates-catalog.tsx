@@ -4,6 +4,20 @@ import { useMemo, useState } from "react";
 import { Filter } from "lucide-react";
 import { LiveCatalogTemplateGrid } from "@/components/invitation/live-template-catalog-grid";
 import type { CatalogTemplate, InvitationCategory } from "@/lib/invitation-mvp/catalogue";
+import { useLocale } from "@/components/i18n/locale-provider";
+
+const CATEGORY_KEYS: Record<InvitationCategory, string> = {
+  Wedding: "catalog.cat_wedding",
+  Engagement: "catalog.cat_wedding",
+  Birthday: "catalog.cat_birthday",
+  Funeral: "catalog.cat_funeral",
+  Church: "catalog.cat_church",
+  Corporate: "catalog.cat_corporate",
+  Lunch: "catalog.cat_lunch",
+  Conference: "catalog.cat_conference",
+  Concert: "catalog.cat_concert",
+  "Private Event": "catalog.cat_private",
+};
 
 const ALL = "all" as const;
 
@@ -26,6 +40,7 @@ function categoriesPresent(templates: CatalogTemplate[]): InvitationCategory[] {
 }
 
 export function PublicTemplatesCatalog({ templates }: { templates: CatalogTemplate[] }) {
+  const { t } = useLocale();
   const [eventFilter, setEventFilter] = useState<EventFilter>(ALL);
   const eventOptions = useMemo(() => categoriesPresent(templates), [templates]);
 
@@ -40,16 +55,16 @@ export function PublicTemplatesCatalog({ templates }: { templates: CatalogTempla
         <div className="flex items-center gap-2 mb-3 justify-center sm:justify-start">
           <Filter className="h-4 w-4 text-[#0B8A83]" aria-hidden />
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-            Filter by event
+            {t("catalog.filter_by")}
           </p>
         </div>
         <div
           className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin"
           role="toolbar"
-          aria-label="Filter templates by event type"
+          aria-label={t("catalog.filter_aria")}
         >
           <FilterChip
-            label="All events"
+            label={t("catalog.all_events")}
             count={templates.length}
             active={eventFilter === ALL}
             onClick={() => setEventFilter(ALL)}
@@ -59,7 +74,7 @@ export function PublicTemplatesCatalog({ templates }: { templates: CatalogTempla
             return (
               <FilterChip
                 key={category}
-                label={category}
+                label={t(CATEGORY_KEYS[category])}
                 count={count}
                 active={eventFilter === category}
                 onClick={() => setEventFilter(category)}
@@ -68,9 +83,20 @@ export function PublicTemplatesCatalog({ templates }: { templates: CatalogTempla
           })}
         </div>
         <p className="mt-3 text-center sm:text-left text-sm text-slate-500">
-          Showing {filtered.length} of {templates.length} template
-          {templates.length === 1 ? "" : "s"}
-          {eventFilter !== ALL ? ` · ${eventFilter}` : ""}
+          {t(
+            templates.length === 1
+              ? eventFilter !== ALL
+                ? "catalog.showing_one_filtered"
+                : "catalog.showing_one"
+              : eventFilter !== ALL
+                ? "catalog.showing_filtered"
+                : "catalog.showing",
+            {
+              shown: filtered.length,
+              total: templates.length,
+              filter: eventFilter === ALL ? "" : t(CATEGORY_KEYS[eventFilter]),
+            }
+          )}
         </p>
       </div>
 
@@ -78,14 +104,14 @@ export function PublicTemplatesCatalog({ templates }: { templates: CatalogTempla
         <LiveCatalogTemplateGrid templates={filtered} />
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 px-6 py-16 text-center">
-          <p className="font-semibold text-slate-900">No templates for this event type yet</p>
-          <p className="mt-2 text-sm text-slate-500">Try another filter or view all events.</p>
+          <p className="font-semibold text-slate-900">{t("catalog.none_title")}</p>
+          <p className="mt-2 text-sm text-slate-500">{t("catalog.none_body")}</p>
           <button
             type="button"
             onClick={() => setEventFilter(ALL)}
             className="mt-4 text-sm font-semibold text-[#0B8A83] hover:underline"
           >
-            Show all events
+            {t("catalog.show_all")}
           </button>
         </div>
       )}

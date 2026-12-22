@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeVenueFeatureLabel } from "@/lib/dashboard/organizer-chrome-i18n";
 import { Lock, Minus, Plus, RotateCcw, Trash2, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +37,7 @@ export function VenueFeatureInspector({
   className,
   variant = "drawer",
 }: VenueFeatureInspectorProps) {
+  const { t } = useLocale();
   const preset = venueFeaturePreset(element.kind);
   const accent = element.color?.trim() || preset.color;
   const [nameDraft, setNameDraft] = useState(element.label);
@@ -112,8 +115,16 @@ export function VenueFeatureInspector({
       )}
     >
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Venue feature</CardTitle>
-        <p className="text-xs capitalize text-slate-500">{element.kind.replace(/_/g, " ")}</p>
+        <CardTitle className="text-base">{t("dashboard.vf_title")}</CardTitle>
+        <p className="text-xs capitalize text-slate-500">
+          {element.kind === "custom"
+            ? t("dashboard.vf_custom")
+            : element.kind === "label"
+              ? t("dashboard.vf_label")
+              : element.kind === "pillar"
+                ? t("dashboard.vf_pillar")
+                : localizeVenueFeatureLabel(preset.label, t)}
+        </p>
       </CardHeader>
       <CardContent className="space-y-3">
         <div
@@ -122,14 +133,14 @@ export function VenueFeatureInspector({
         >
           <VenueFeatureVisual
             kind={element.kind}
-            label={element.label}
+            label={localizeVenueFeatureLabel(element.label, t)}
             color={accent}
             variant="inspector"
           />
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`venue-label-${element.id}`}>Name</Label>
+          <Label htmlFor={`venue-label-${element.id}`}>{t("dashboard.vf_name")}</Label>
           <Input
             id={`venue-label-${element.id}`}
             value={nameDraft}
@@ -146,7 +157,7 @@ export function VenueFeatureInspector({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`venue-kind-${element.id}`}>Feature type</Label>
+          <Label htmlFor={`venue-kind-${element.id}`}>{t("dashboard.vf_type")}</Label>
           <select
             id={`venue-kind-${element.id}`}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -165,17 +176,17 @@ export function VenueFeatureInspector({
           >
             {VENUE_FEATURE_PRESETS.map((preset) => (
               <option key={preset.kind} value={preset.kind}>
-                {preset.label}
+                {localizeVenueFeatureLabel(preset.label, t)}
               </option>
             ))}
-            <option value="custom">Custom</option>
-            <option value="label">Label</option>
-            <option value="pillar">Pillar</option>
+            <option value="custom">{t("dashboard.vf_custom")}</option>
+            <option value="label">{t("dashboard.vf_label")}</option>
+            <option value="pillar">{t("dashboard.vf_pillar")}</option>
           </select>
         </div>
 
         <div className="space-y-2">
-          <Label>Size</Label>
+          <Label>{t("dashboard.vf_size")}</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -184,9 +195,9 @@ export function VenueFeatureInspector({
               disabled={previewMode || element.locked}
               className="gap-1"
               onClick={() => scaleBy(0.85)}
-              title="Decrease size"
+              title={t("dashboard.vf_decrease")}
             >
-              <Minus className="h-3.5 w-3.5" /> Smaller
+              <Minus className="h-3.5 w-3.5" /> {t("dashboard.vf_smaller")}
             </Button>
             <Button
               type="button"
@@ -195,9 +206,9 @@ export function VenueFeatureInspector({
               disabled={previewMode || element.locked}
               className="gap-1"
               onClick={() => scaleBy(1.15)}
-              title="Increase size"
+              title={t("dashboard.vf_increase")}
             >
-              <Plus className="h-3.5 w-3.5" /> Larger
+              <Plus className="h-3.5 w-3.5" /> {t("dashboard.vf_larger")}
             </Button>
             <Button
               type="button"
@@ -206,15 +217,15 @@ export function VenueFeatureInspector({
               disabled={previewMode || element.locked}
               className="gap-1 text-slate-600"
               onClick={() => onUpdate({ width: preset.width, height: preset.height })}
-              title="Reset to default size"
+              title={t("dashboard.vf_reset_size")}
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset
+              <RotateCcw className="h-3.5 w-3.5" /> {t("dashboard.vf_reset")}
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <Label htmlFor={`venue-w-${element.id}`} className="text-[11px] text-slate-500">
-                Width
+                {t("dashboard.vf_width")}
               </Label>
               <Input
                 id={`venue-w-${element.id}`}
@@ -235,7 +246,7 @@ export function VenueFeatureInspector({
             </div>
             <div className="space-y-1">
               <Label htmlFor={`venue-h-${element.id}`} className="text-[11px] text-slate-500">
-                Height
+                {t("dashboard.vf_height")}
               </Label>
               <Input
                 id={`venue-h-${element.id}`}
@@ -258,7 +269,7 @@ export function VenueFeatureInspector({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`venue-rot-${element.id}`}>Rotation ({Math.round(rotationDraft)}°)</Label>
+          <Label htmlFor={`venue-rot-${element.id}`}>{t("dashboard.vf_rotation", { deg: Math.round(rotationDraft) })}</Label>
           <Input
             id={`venue-rot-${element.id}`}
             type="range"
@@ -276,7 +287,7 @@ export function VenueFeatureInspector({
         </div>
 
         <div className="space-y-1.5">
-          <Label>Colour</Label>
+          <Label>{t("dashboard.zone_colour")}</Label>
           <div className="flex flex-wrap gap-1.5">
             {VENUE_FEATURE_COLOR_PRESETS.map((swatch) => {
               const active = accent.toLowerCase() === swatch.toLowerCase();
@@ -286,7 +297,7 @@ export function VenueFeatureInspector({
                   type="button"
                   disabled={previewMode || element.locked}
                   title={swatch}
-                  aria-label={`Set colour ${swatch}`}
+                  aria-label={t("dashboard.vf_set_colour", { swatch })}
                   className={cn(
                     "h-7 w-7 rounded-full border-2 transition",
                     active
@@ -309,13 +320,13 @@ export function VenueFeatureInspector({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`venue-notes-${element.id}`}>Notes</Label>
+          <Label htmlFor={`venue-notes-${element.id}`}>{t("dashboard.insp_notes")}</Label>
           <textarea
             id={`venue-notes-${element.id}`}
             value={notesDraft}
             disabled={previewMode}
             rows={2}
-            placeholder="e.g. Near west door · power outlet needed"
+            placeholder={t("dashboard.vf_notes_ph")}
             className="flex min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             onChange={(event) => setNotesDraft(event.target.value)}
             onBlur={commitNotes}
@@ -332,7 +343,7 @@ export function VenueFeatureInspector({
             onClick={() => onUpdate({ locked: !element.locked })}
           >
             {element.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-            {element.locked ? "Unlock" : "Lock"}
+            {element.locked ? t("dashboard.vf_unlock") : t("dashboard.vf_lock")}
           </Button>
           <Button
             type="button"
@@ -342,13 +353,11 @@ export function VenueFeatureInspector({
             className="gap-1.5"
             onClick={onDelete}
           >
-            <Trash2 className="h-3.5 w-3.5" /> Delete
+            <Trash2 className="h-3.5 w-3.5" /> {t("dashboard.seat_delete")}
           </Button>
         </div>
         <p className="text-[11px] leading-relaxed text-slate-500">
-          Drag on the canvas to rearrange. Use the top rotation handle for a full 360° spin (or ±15° /
-          Shift ±90° / [ ] keys), and the corner handle to resize. Locked features stay put until
-          unlocked.
+          {t("dashboard.vf_help")}
         </p>
       </CardContent>
     </Card>

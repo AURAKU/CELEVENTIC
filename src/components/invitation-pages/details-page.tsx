@@ -7,7 +7,6 @@ import { EntranceReveal } from "@/components/motion/entrance-reveal";
 import { AddToCalendarBlock } from "./blocks/add-to-calendar-block";
 import { MemorialMapPreview } from "./memorial-map-preview";
 import { scrollToInvitePage } from "@/components/invitation-paged/use-active-page";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import {
   buildFuneralProgramme,
   formatFuneralDateLine,
@@ -16,6 +15,10 @@ import {
 } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { InvitePageProps } from "@/lib/invite-blueprints/blueprint-types";
 import { buildDirectionsUrl } from "@/lib/invitation/maps-utils";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { formatInvitationDateParts } from "@/lib/invitation-templates";
+import { localizeFuneralProgramme } from "@/lib/invite-blueprints/funeral-page-i18n";
 
 type DetailCard = {
   id: string;
@@ -43,47 +46,52 @@ function resolveFuneralKeyTime(
 
 export function DetailsPage({ context, page }: InvitePageProps) {
   const { event, theme, category, invitation } = context;
+  const { locale, t } = useLocale();
   const isFuneral = category === "funeral";
-  const dateParts = event.startDateRaw ? formatInvitationDateParts(event.startDateRaw) : null;
+  const formattedDate = useInvitationDateParts(event.startDateRaw ?? "");
+  const dateParts = event.startDateRaw ? formattedDate : null;
   const deceasedName = isFuneral ? resolveDeceasedName(event) : null;
   const hostedProgramme = isFuneral
     ? funeralProgrammeFromSchedule(context.design.experience?.scheduleItems ?? [])
     : [];
   const programme = isFuneral
-    ? hostedProgramme.length > 0
-      ? hostedProgramme
-      : buildFuneralProgramme(event, dateParts)
+    ? localizeFuneralProgramme(
+        hostedProgramme.length > 0
+          ? hostedProgramme
+          : buildFuneralProgramme(event, dateParts, locale),
+        t
+      )
     : [];
 
   const cards: DetailCard[] = [];
-  const dateLine = formatFuneralDateLine(dateParts, event.startDate);
+  const dateLine = formatFuneralDateLine(dateParts, event.startDate, locale);
   if (dateLine) {
-    cards.push({ id: "date", label: "Date", value: dateLine, icon: Calendar });
+    cards.push({ id: "date", label: t("invite.paged_date"), value: dateLine, icon: Calendar });
   }
   if (dateParts?.time) {
-    cards.push({ id: "time", label: "Time", value: dateParts.time, icon: Clock });
+    cards.push({ id: "time", label: t("invite.paged_time"), value: dateParts.time, icon: Clock });
   }
   if (event.venueName) {
-    cards.push({ id: "venue", label: "Venue", value: event.venueName, icon: MapPin });
+    cards.push({ id: "venue", label: t("invite.paged_venue"), value: event.venueName, icon: MapPin });
   }
   if (event.dressCode) {
-    cards.push({ id: "dress", label: "Dress code", value: event.dressCode, icon: Shirt });
+    cards.push({ id: "dress", label: t("invite.paged_dress_code"), value: event.dressCode, icon: Shirt });
   }
   if (!isFuneral && event.hostName) {
-    cards.push({ id: "host", label: "Hosted by", value: event.hostName, icon: Users });
+    cards.push({ id: "host", label: t("invite.paged_hosted_by"), value: event.hostName, icon: Users });
   }
 
   if (isFuneral) {
     const keyTime = resolveFuneralKeyTime(dateParts, programme);
     const keyFacts: DetailCard[] = [];
     if (dateLine) {
-      keyFacts.push({ id: "date", label: "When", value: dateLine, icon: Calendar });
+      keyFacts.push({ id: "date", label: t("invite.paged_when"), value: dateLine, icon: Calendar });
     }
     if (keyTime) {
-      keyFacts.push({ id: "time", label: "Time", value: keyTime, icon: Clock });
+      keyFacts.push({ id: "time", label: t("invite.paged_time"), value: keyTime, icon: Clock });
     }
     if (event.venueName) {
-      keyFacts.push({ id: "venue", label: "Where", value: event.venueName, icon: MapPin });
+      keyFacts.push({ id: "venue", label: t("invite.paged_where"), value: event.venueName, icon: MapPin });
     }
     const venueDirectionsUrl = buildDirectionsUrl({
       mapsLink: event.mapsLink,
@@ -98,10 +106,10 @@ export function DetailsPage({ context, page }: InvitePageProps) {
           <EntranceReveal>
             <div className="inv-memorial-panel-header">
               <MotifGlyph glyphId={theme.motif.placements.coverTop} size={44} />
-              <p className="inv-eyebrow">Funeral arrangements</p>
-              <h2 className="inv-display inv-memorial-title">Programme</h2>
+              <p className="inv-eyebrow">{t("invite.funeral_arrangements")}</p>
+              <h2 className="inv-display inv-memorial-title">{t("invite.funeral_programme_title")}</h2>
               <p className="inv-memorial-honour">
-                <span className="inv-memorial-honour-lead">In honour of</span>
+                <span className="inv-memorial-honour-lead">{t("invite.funeral_in_honour")}</span>
                 <span className="inv-memorial-name inv-memorial-name--hero">{deceasedName}</span>
               </p>
             </div>
@@ -109,7 +117,7 @@ export function DetailsPage({ context, page }: InvitePageProps) {
 
           {keyFacts.length > 0 && (
             <EntranceReveal delay={0.05} className="w-full">
-              <div className="inv-key-facts" role="group" aria-label="Date, time and venue">
+              <div className="inv-key-facts" role="group" aria-label={t("invite.funeral_key_facts_aria")}>
                 <dl className="inv-key-facts-list">
                   {keyFacts.map((fact) => {
                     const Icon = fact.icon;
@@ -133,7 +141,7 @@ export function DetailsPage({ context, page }: InvitePageProps) {
                             href={venueDirectionsUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`Get directions to ${fact.value} in Google Maps`}
+                            aria-label={t("invite.funeral_directions_aria", { venue: fact.value })}
                           />
                         ) : null}
                       </div>
@@ -145,8 +153,8 @@ export function DetailsPage({ context, page }: InvitePageProps) {
           )}
 
           <EntranceReveal delay={0.1} className="w-full">
-            <p className="inv-eyebrow inv-programme-section-label">Order of service</p>
-            <ol className="inv-programme-timeline" aria-label="Funeral programme">
+            <p className="inv-eyebrow inv-programme-section-label">{t("invite.funeral_order_of_service")}</p>
+            <ol className="inv-programme-timeline" aria-label={t("invite.funeral_programme_aria")}>
               {programme.map((step, index) => (
                 <li key={step.id} className="inv-programme-step">
                   <span className="inv-programme-marker" aria-hidden>
@@ -204,7 +212,7 @@ export function DetailsPage({ context, page }: InvitePageProps) {
           {event.contactPhone && (
             <EntranceReveal delay={0.18}>
               <p className="inv-body inv-muted inv-memorial-contact">
-                Family contact:{" "}
+                {t("invite.funeral_family_contact")}{" "}
                 <a href={`tel:${event.contactPhone.replace(/\s+/g, "")}`} className="inv-link">
                   {event.contactPhone}
                 </a>
@@ -223,7 +231,7 @@ export function DetailsPage({ context, page }: InvitePageProps) {
                 className="inv-btn inv-btn-secondary"
                 onClick={() => scrollToInvitePage("venue")}
               >
-                View venue & map
+                {t("invite.funeral_view_venue_map")}
               </button>
               <MemorialMapPreview
                 mapsLink={event.mapsLink}
@@ -235,7 +243,7 @@ export function DetailsPage({ context, page }: InvitePageProps) {
                 className="inv-btn inv-btn-primary"
                 onClick={() => scrollToInvitePage("rsvp")}
               >
-                Confirm attendance
+                {t("invite.paged_confirm_attendance")}
               </button>
             </div>
           </EntranceReveal>
@@ -251,8 +259,8 @@ export function DetailsPage({ context, page }: InvitePageProps) {
   return (
     <PageFrame pageId={page.id} label={page.label} altSurface>
       <EntranceReveal>
-        <p className="inv-eyebrow">The details</p>
-        <h2 className="inv-heading">When & where</h2>
+        <p className="inv-eyebrow">{t("invite.paged_the_details")}</p>
+        <h2 className="inv-heading">{t("invite.paged_when_where")}</h2>
       </EntranceReveal>
       <EntranceReveal delay={0.08} className="w-full">
         <dl className="inv-detail-cards">

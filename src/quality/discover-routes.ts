@@ -53,6 +53,9 @@ function toPath(appDir: string, file: string): string {
 
 function surfaceFor(path: string): RouteSurface {
   if (path.startsWith("/admin") || path.startsWith("/api/admin")) return "administrative";
+  if (path === "/vendor-pass" || path.startsWith("/vendor-pass/") || path.startsWith("/api/vendor-pass")) {
+    return path.startsWith("/api/") ? "api" : "public";
+  }
   if (
     path.startsWith("/vendor") ||
     path.startsWith("/api/vendor") ||

@@ -63,7 +63,7 @@ export type MemorialNameCardLines = {
 /** Age in whole years from a memorial lifespan string (e.g. "1953 to 2026" → 73). */
 export function resolveMemorialAgeYears(years?: string | null): number | null {
   if (!years) return null;
-  const match = years.match(/(\d{4})\s*[–\-—]\s*(\d{4})/);
+  const match = years.match(/(\d{4})\s*(?:to|[–\-—])\s*(\d{4})/i);
   if (!match) return null;
   const birth = Number(match[1]);
   const death = Number(match[2]);
@@ -205,10 +205,14 @@ function dayWithOrdinal(day: number): string {
 }
 
 function formatFuneralProgrammeDate(
-  dateParts: ReturnType<typeof formatInvitationDateParts> | null
+  dateParts: ReturnType<typeof formatInvitationDateParts> | null,
+  locale = "en"
 ): string {
   if (!dateParts || typeof dateParts.day !== "number" || typeof dateParts.year !== "number") {
     return "Date to be announced";
+  }
+  if (locale !== "en") {
+    return `${dateParts.weekday} ${dateParts.day} ${dateParts.month} ${dateParts.year}`;
   }
   return `${dateParts.weekday} ${dayWithOrdinal(dateParts.day)} ${dateParts.month}, ${dateParts.year}`;
 }
@@ -227,7 +231,8 @@ function resolveIntermentPlace(event: InvitationEventData): string {
 
 function thanksgivingDateLine(
   startRaw: string | undefined,
-  serviceDateLine: string
+  serviceDateLine: string,
+  locale = "en"
 ): string {
   if (!startRaw) return "Sunday following the funeral rites";
   const start = new Date(startRaw);
@@ -237,8 +242,8 @@ function thanksgivingDateLine(
   const day = thanks.getUTCDay(); // 0 Sun … 5 Fri
   const daysUntilSunday = day === 0 ? 0 : 7 - day;
   thanks.setUTCDate(thanks.getUTCDate() + daysUntilSunday);
-  const parts = formatInvitationDateParts(thanks.toISOString());
-  return formatFuneralProgrammeDate(parts);
+  const parts = formatInvitationDateParts(thanks.toISOString(), locale);
+  return formatFuneralProgrammeDate(parts, locale);
 }
 
 function programmeDetailLine(date: string, place: string, time?: string): string {
@@ -290,12 +295,13 @@ export function funeralProgrammeFromSchedule(
  */
 export function buildFuneralProgramme(
   event: InvitationEventData,
-  dateParts: ReturnType<typeof formatInvitationDateParts> | null
+  dateParts: ReturnType<typeof formatInvitationDateParts> | null,
+  locale = "en"
 ): FuneralProgrammeStep[] {
   const venue = event.venueName?.trim() || "Service venue";
-  const serviceDate = formatFuneralProgrammeDate(dateParts);
+  const serviceDate = formatFuneralProgrammeDate(dateParts, locale);
   const intermentPlace = resolveIntermentPlace(event);
-  const thanksgiving = thanksgivingDateLine(event.startDateRaw, serviceDate);
+  const thanksgiving = thanksgivingDateLine(event.startDateRaw, serviceDate, locale);
 
   const layingTime = "4:30am to 9:00am";
   const ritesTime = "1:00pm to 6:00pm";
@@ -342,9 +348,13 @@ export function buildFuneralProgramme(
 
 export function formatFuneralDateLine(
   dateParts: ReturnType<typeof formatInvitationDateParts> | null,
-  fallback?: string | null
+  fallback?: string | null,
+  locale = "en"
 ): string | null {
   if (dateParts) {
+    if (locale !== "en") {
+      return `${dateParts.weekday} ${dateParts.day} ${dateParts.month} ${dateParts.year}`;
+    }
     return `${dateParts.weekday}, ${dateParts.month} ${dateParts.day}, ${dateParts.year}`;
   }
   return fallback?.trim() || null;

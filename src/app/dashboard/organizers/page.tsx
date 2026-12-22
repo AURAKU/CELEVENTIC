@@ -11,8 +11,10 @@ import { Search, Star, MapPin, CheckCircle } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export default function FindOrganizersPage() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [organizers, setOrganizers] = useState<Record<string, unknown>[]>([]);
@@ -47,13 +49,13 @@ export default function FindOrganizersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Find an Organizer</h1>
-        <p className="text-slate-500">Search professional event organizers and invite them to your event</p>
+        <h1 className="text-2xl font-bold">{t("dashboard.org_title")}</h1>
+        <p className="text-slate-500">{t("dashboard.org_lede")}</p>
       </div>
 
       <div className="flex gap-2 max-w-xl">
         <Input
-          placeholder="Name, company, location, specialty..."
+          placeholder={t("dashboard.org_search_ph")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void search(true)}
@@ -97,14 +99,14 @@ export default function FindOrganizersPage() {
                     <Star className="h-4 w-4 text-gold-500" />
                     {Number(org.rating).toFixed(1)}
                   </span>
-                  <Badge variant="outline">{org.completedEventsCount} events</Badge>
+                  <Badge variant="outline">{t("dashboard.org_events", { n: org.completedEventsCount })}</Badge>
                 </div>
                 <div className="flex gap-2 pt-2">
                   <Button size="sm" asChild>
-                    <Link href={`/organizers/${org.slug}`}>View profile</Link>
+                    <Link href={`/organizers/${org.slug}`}>{t("dashboard.org_profile")}</Link>
                   </Button>
                   <Button size="sm" variant="outline" asChild>
-                    <Link href={`/dashboard/messages?to=${org.user.username ?? org.slug}`}>Message</Link>
+                    <Link href={`/dashboard/messages?to=${org.user.username ?? org.slug}`}>{t("dashboard.org_message")}</Link>
                   </Button>
                 </div>
               </CardContent>

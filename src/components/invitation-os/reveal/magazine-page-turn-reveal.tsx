@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { RevealKeyboardFallback } from "@/components/experience/reveal-accessibility";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface MagazinePageTurnRevealProps {
   guestName?: string;
@@ -20,6 +21,7 @@ export function MagazinePageTurnReveal({
   hostName,
   onComplete,
 }: MagazinePageTurnRevealProps) {
+  const { t } = useLocale();
   const [turned, setTurned] = useState(false);
   const [dragX, setDragX] = useState(0);
 
@@ -103,11 +105,11 @@ export function MagazinePageTurnReveal({
               }}
             >
               <p className="text-[10px] uppercase tracking-[0.3em] text-slate-500 mb-3">
-                Inside
+                {t("invite.reveal_inside")}
               </p>
               <p className="font-display text-xl text-slate-900 text-center">{eventTitle}</p>
               {hostName && (
-                <p className="text-slate-500 text-xs mt-3">Hosted by {hostName}</p>
+                <p className="text-slate-500 text-xs mt-3">{t("invite.hosted_by", { name: hostName })}</p>
               )}
             </div>
           </motion.button>
@@ -115,7 +117,7 @@ export function MagazinePageTurnReveal({
 
         {!turned && (
           <p className="text-slate-500 text-xs tracking-wide">
-            Swipe or tap the cover · Enter to turn the page
+            {t("invite.reveal_swipe_cover")}
           </p>
         )}
         {turned && (
@@ -124,7 +126,7 @@ export function MagazinePageTurnReveal({
             animate={{ opacity: 1, y: 0 }}
             className="text-slate-300 text-sm"
           >
-            Opening the story…
+            {t("invite.reveal_opening_story")}
           </motion.p>
         )}
       </div>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { prisma } from "@/lib/prisma";
 import { ticketOfferService } from "@/services/tickets/ticket-offer.service";
+import { writeIssuanceEntitled } from "@/lib/tickets/sales-activation";
 
 describe("TIX-1 ticket offers", () => {
   it("creates typed offers, publishes inventory, blocks sold-to-draft", async () => {
@@ -30,6 +31,11 @@ describe("TIX-1 ticket offers", () => {
     });
     assert.equal(offer.inventoryState, "DRAFT");
     assert.equal(offer.offerClass, "EARLY_BIRD");
+
+    await prisma.ticket.update({
+      where: { id: offer.id },
+      data: { eligibilityJson: writeIssuanceEntitled(offer.eligibilityJson, true) },
+    });
 
     const onSale = await ticketOfferService.setInventoryState(offer.id, "ON_SALE");
     assert.equal(onSale.inventoryState, "ON_SALE");

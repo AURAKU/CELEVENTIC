@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminSession } from "@/lib/require-admin";
 import { qrBrandingService } from "@/services/qr/qr-branding.service";
 import { storeUploadFile } from "@/lib/uploads/file-storage";
 import { parseQrLogoSize } from "@/lib/qr/qr-constants";
-import type { UserRole } from "@prisma/client";
 
 export async function GET() {
+  const session = await requireAdminSession();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const [url, logoSize] = await Promise.all([
     qrBrandingService.getAdminDefaultLogoUrl(),
     qrBrandingService.getAdminDefaultLogoSize(),
@@ -16,10 +16,8 @@ export async function GET() {
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id || !isAdminRole(session.user.role as UserRole)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const session = await requireAdminSession();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const contentType = req.headers.get("content-type") ?? "";
 

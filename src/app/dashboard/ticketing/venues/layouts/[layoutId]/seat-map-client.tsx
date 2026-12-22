@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeLayoutStatus,
+  localizeZoneKind,
+} from "@/lib/dashboard/organizer-chrome-i18n";
 
 type Seat = {
   id: string;
@@ -23,7 +28,14 @@ type Section = {
   seats: Seat[];
 };
 
+function dateLocale(locale: string) {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "zh") return "zh-CN";
+  return "en-GB";
+}
+
 export function SeatMapClient({ layoutId }: { layoutId: string }) {
+  const { t, locale } = useLocale();
   const [sections, setSections] = useState<Section[]>([]);
   const [meta, setMeta] = useState<{ name: string; status: string; version: number } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -82,12 +94,12 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Reservation failed");
+      setStatus(d.error || t("dashboard.tix_reserve_fail"));
       await load();
       return;
     }
     setExpiresAt(d.data.expiresAt);
-    setStatus(`Held ${selected.length} seat(s) · TTL ${d.data.ttlSeconds}s`);
+    setStatus(t("dashboard.tix_held", { n: selected.length, ttl: d.data.ttlSeconds }));
     setSelected([]);
     await load();
   }
@@ -104,11 +116,11 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Release failed");
+      setStatus(d.error || t("dashboard.tix_release_fail"));
       await load();
       return;
     }
-    setStatus(`Released ${d.data.released} hold(s). No payment was taken or refunded.`);
+    setStatus(t("dashboard.tix_released", { n: d.data.released }));
     setReleaseSelected([]);
     await load();
   }
@@ -117,18 +129,18 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
     <div className="space-y-4">
       {meta ? (
         <p className="text-sm text-slate-600">
-          {meta.name} · {meta.status} · v{meta.version}
+          {meta.name} · {localizeLayoutStatus(meta.status, t)} · v{meta.version}
         </p>
       ) : null}
 
       {sections.map((sec) => (
         <section key={sec.id} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
           <p className="mb-2 text-sm font-semibold">
-            {sec.name} ({sec.zoneKind})
+            {sec.name} ({localizeZoneKind(sec.zoneKind, t)})
             {sec.priceZone ? ` · ${sec.priceZone}` : ""}
           </p>
           {sec.zoneKind === "STANDING" ? (
-            <p className="text-xs text-slate-500">Standing / GA zone — capacity managed via ticket offers</p>
+            <p className="text-xs text-slate-500">{t("dashboard.tix_standing")}</p>
           ) : (
             <div className="space-y-2 overflow-x-auto">
               {sec.rows.map((row) => {
@@ -157,7 +169,7 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
                         <button
                           key={seat.id}
                           type="button"
-                          title={`${seat.label}${seat.accessible ? " accessible" : ""}`}
+                          title={`${seat.label}${seat.accessible ? ` ${t("dashboard.tix_accessible")}` : ""}`}
                           disabled={seat.status !== "AVAILABLE" && seat.status !== "HELD"}
                           onClick={() => toggle(seat.id, seat.status)}
                           className={`h-8 min-w-[32px] rounded-md px-1 text-[10px] font-semibold ${color}`}
@@ -179,7 +191,7 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
         disabled={busy || selected.length === 0}
         onClick={() => void reserve()}
       >
-        Hold {selected.length || ""} seat(s)
+        {t("dashboard.tix_hold_n", { n: selected.length || "" })}
       </Button>
       <Button
         className="min-h-[44px] w-full"
@@ -187,14 +199,16 @@ export function SeatMapClient({ layoutId }: { layoutId: string }) {
         disabled={busy || releaseSelected.length === 0}
         onClick={() => void releaseHeld()}
       >
-        Release {releaseSelected.length || ""} held seat(s)
+        {t("dashboard.tix_release_n", { n: releaseSelected.length || "" })}
       </Button>
       {expiresAt ? (
-        <p className="text-xs text-slate-500">Hold expires {new Date(expiresAt).toLocaleTimeString()}</p>
+        <p className="text-xs text-slate-500">
+          {t("dashboard.tix_hold_expires", { time: new Date(expiresAt).toLocaleTimeString(dateLocale(locale)) })}
+        </p>
       ) : null}
       {status ? <p className="text-sm text-slate-600">{status}</p> : null}
       <p className="text-[11px] text-slate-400">
-        A hold expires on its own. Releasing it early returns an unsold seat. This screen does not take payment or issue a refund.
+        {t("dashboard.tix_hold_note")}
       </p>
     </div>
   );

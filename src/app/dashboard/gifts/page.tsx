@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import { GiftWalletClient } from "@/components/gifts/gift-wallet-client";
+import { dashboardPageMetadata } from "@/lib/i18n/dashboard-metadata";
 
-export const metadata: Metadata = {
-  title: "Gift Wallet",
-};
+export async function generateMetadata() {
+  return dashboardPageMetadata("dashboard.giftw_title", "dashboard.giftw_lede");
+}
 
 export default function GiftsPage() {
   return <GiftWalletClient />;

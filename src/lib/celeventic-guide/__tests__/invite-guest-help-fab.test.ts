@@ -12,10 +12,10 @@ test("every live invitation portal path mounts the glass Guide chip", () => {
   assert.doesNotMatch(portal, /!props\.embedded && \(\s*<InviteGuestHelpFab/);
   assert.match(cinematic, /<InviteGuestHelpFab \/>/);
   assert.match(fab, /useState\(true\)/);
-  assert.match(fab, /aria-label="Show guide"/);
+  assert.match(fab, /guide\.fab_show/);
   assert.match(fab, /BRAND_LOGO_MARK/);
   assert.match(fab, /object-\[50%_18%\]/);
   assert.match(fab, /scale-\[1\.9\]/);
   assert.match(fab, /pointer-events-none fixed z-\[80\]/);
-  assert.match(fab, /APP_NAME\} Guide. Learn how to navigate the invitation/);
+  assert.match(fab, /guide\.fab_learn/);
 });

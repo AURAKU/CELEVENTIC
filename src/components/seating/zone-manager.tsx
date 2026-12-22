@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeSeatingZoneName } from "@/lib/dashboard/organizer-chrome-i18n";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +32,7 @@ export type ZoneManagerProps = {
 export function ZoneManager({
   zones,
   previewMode = false,
-  title = "Zones",
+  title,
   hint,
   activeZoneId,
   onSelect,
@@ -39,6 +41,8 @@ export function ZoneManager({
   onDelete,
   className,
 }: ZoneManagerProps) {
+  const { t } = useLocale();
+  const resolvedTitle = title ?? t("dashboard.seat_zones");
   const [creating, setCreating] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftColor, setDraftColor] = useState<string>(VENUE_FEATURE_COLOR_PRESETS[0]!);
@@ -82,7 +86,7 @@ export function ZoneManager({
     <div className={cn("space-y-3", className)}>
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{resolvedTitle}</p>
           {hint && <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{hint}</p>}
         </div>
         <Button
@@ -96,19 +100,19 @@ export function ZoneManager({
             setEditingId(null);
           }}
         >
-          <Plus className="h-3.5 w-3.5" /> New zone
+          <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_new_zone")}
         </Button>
       </div>
 
       {creating && (
         <div className="space-y-2 rounded-xl border border-[#0B8A83]/25 bg-[#0B8A83]/5 p-3">
           <div className="space-y-1">
-            <Label htmlFor="zone-create-name">Zone name</Label>
+            <Label htmlFor="zone-create-name">{t("dashboard.zone_name")}</Label>
             <Input
               id="zone-create-name"
               value={draftName}
               disabled={previewMode}
-              placeholder="e.g. Reserved front"
+              placeholder={t("dashboard.zone_ph")}
               autoFocus
               onChange={(event) => setDraftName(event.target.value)}
               onKeyDown={(event) => {
@@ -127,10 +131,10 @@ export function ZoneManager({
           />
           <div className="flex gap-2">
             <Button type="button" size="sm" className="bg-[#0B8A83]" disabled={previewMode} onClick={submitCreate}>
-              <Check className="h-3.5 w-3.5" /> Save zone
+              <Check className="h-3.5 w-3.5" /> {t("dashboard.zone_save")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={resetCreate}>
-              <X className="h-3.5 w-3.5" /> Cancel
+              <X className="h-3.5 w-3.5" /> {t("dashboard.zone_cancel")}
             </Button>
           </div>
         </div>
@@ -139,7 +143,7 @@ export function ZoneManager({
       <div className="space-y-1.5">
         {zones.length === 0 && !creating && (
           <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-500">
-            No zones yet. Create one for reserved, family, or special guest blocks.
+            {t("dashboard.zone_empty")}
           </p>
         )}
         {zones.map((zone) => {
@@ -167,10 +171,10 @@ export function ZoneManager({
                 <ColorSwatches value={editColor} disabled={previewMode} onChange={setEditColor} />
                 <div className="flex gap-2">
                   <Button type="button" size="sm" className="bg-[#0B8A83]" onClick={submitEdit}>
-                    <Check className="h-3.5 w-3.5" /> Update
+                    <Check className="h-3.5 w-3.5" /> {t("dashboard.zone_update")}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>
-                    Cancel
+                    {t("dashboard.zone_cancel")}
                   </Button>
                 </div>
               </div>
@@ -192,7 +196,7 @@ export function ZoneManager({
                 className="min-w-0 flex-1 text-left"
                 disabled={previewMode}
                 onClick={() => onSelect?.(zone.id)}
-                title={onSelect ? `Use ${zone.name}` : zone.name}
+                title={onSelect ? t("dashboard.zone_use", { name: localizeSeatingZoneName(zone.name, t) }) : localizeSeatingZoneName(zone.name, t)}
               >
                 <span className="inline-flex items-center gap-2 truncate text-sm font-medium">
                   {!active && (
@@ -201,7 +205,7 @@ export function ZoneManager({
                       style={{ background: zone.color }}
                     />
                   )}
-                  {zone.name}
+                  {localizeSeatingZoneName(zone.name, t)}
                 </span>
               </button>
               <Button
@@ -210,7 +214,7 @@ export function ZoneManager({
                 variant="ghost"
                 className={cn("h-7 w-7 shrink-0", active && "text-white hover:bg-white/15 hover:text-white")}
                 disabled={previewMode}
-                title="Edit zone"
+                title={t("dashboard.zone_edit")}
                 onClick={() => {
                   setEditingId(zone.id);
                   setCreating(false);
@@ -229,10 +233,10 @@ export function ZoneManager({
                   active ? "text-white hover:bg-white/15 hover:text-white" : "text-rose-600 hover:bg-rose-50"
                 )}
                 disabled={previewMode}
-                title="Delete zone"
+                title={t("dashboard.zone_delete")}
                 onClick={() => {
                   const ok = window.confirm(
-                    `Delete zone “${zone.name}”? Rows using it will lose this highlight.`
+                    t("dashboard.zone_delete_confirm", { name: localizeSeatingZoneName(zone.name, t) })
                   );
                   if (ok) onDelete(zone.id);
                 }}
@@ -256,9 +260,10 @@ function ColorSwatches({
   disabled?: boolean;
   onChange: (color: string) => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="space-y-1.5">
-      <Label className="text-[11px] text-slate-500">Colour</Label>
+      <Label className="text-[11px] text-slate-500">{t("dashboard.zone_colour")}</Label>
       <div className="flex flex-wrap gap-1.5">
         {VENUE_FEATURE_COLOR_PRESETS.map((swatch) => {
           const active = value.toLowerCase() === swatch.toLowerCase();
@@ -267,7 +272,7 @@ function ColorSwatches({
               key={swatch}
               type="button"
               disabled={disabled}
-              aria-label={`Colour ${swatch}`}
+              aria-label={t("dashboard.zone_colour_aria", { swatch })}
               className={cn(
                 "h-6 w-6 rounded-full border-2 transition",
                 active ? "scale-110 border-slate-900" : "border-white ring-1 ring-slate-200"

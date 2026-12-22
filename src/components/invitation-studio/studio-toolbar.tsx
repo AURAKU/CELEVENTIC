@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import type { StudioSaveStatus } from "@/hooks/use-studio-autosave";
 import { StudioVersionsMenu } from "@/components/invitation-studio/studio-versions-menu";
 import type { StudioSnapshot } from "@/lib/invitation-studio/studio-history";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type StudioDevice = "mobile" | "tablet" | "desktop";
 
@@ -39,20 +40,30 @@ interface StudioToolbarProps {
   onRestoreVersion?: (id: string) => void;
 }
 
-function statusLabel(status: StudioSaveStatus, lastSavedAt?: Date | null): string {
+function statusLabel(
+  status: StudioSaveStatus,
+  lastSavedAt: Date | null | undefined,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  locale: string
+): string {
   switch (status) {
     case "saving":
-      return "Saving…";
+      return t("istudio.saving");
     case "saved":
       return lastSavedAt
-        ? `Saved ${lastSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-        : "Saved";
+        ? t("istudio.saved_at", {
+            time: lastSavedAt.toLocaleTimeString(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GB", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          })
+        : t("istudio.saved");
     case "dirty":
-      return "Unsaved changes";
+      return t("istudio.unsaved");
     case "error":
-      return "Save failed, retry";
+      return t("istudio.save_retry");
     default:
-      return "Ready";
+      return t("istudio.ready");
   }
 }
 
@@ -73,6 +84,7 @@ export function StudioToolbar({
   onSaveVersion,
   onRestoreVersion,
 }: StudioToolbarProps) {
+  const { t, locale } = useLocale();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 py-2 backdrop-blur-md">
       <div className="flex items-center gap-1">
@@ -82,8 +94,8 @@ export function StudioToolbar({
           variant="ghost"
           disabled={!canUndo}
           onClick={onUndo}
-          aria-label="Undo"
-          title="Undo"
+          aria-label={t("istudio.undo")}
+          title={t("istudio.undo")}
         >
           <Undo2 className="h-4 w-4" />
         </Button>
@@ -93,8 +105,8 @@ export function StudioToolbar({
           variant="ghost"
           disabled={!canRedo}
           onClick={onRedo}
-          aria-label="Redo"
-          title="Redo"
+          aria-label={t("istudio.redo")}
+          title={t("istudio.redo")}
         >
           <Redo2 className="h-4 w-4" />
         </Button>
@@ -123,35 +135,38 @@ export function StudioToolbar({
           ) : (
             <CheckCircle2 className="h-3 w-3" />
           )}
-          {statusLabel(saveStatus, lastSavedAt)}
+          {statusLabel(saveStatus, lastSavedAt, t, locale)}
         </div>
       </div>
 
       <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
         {(
           [
-            { id: "mobile" as const, icon: Smartphone, label: "Phone" },
-            { id: "tablet" as const, icon: Tablet, label: "Tablet" },
-            { id: "desktop" as const, icon: Monitor, label: "Desktop" },
+            { id: "mobile" as const, icon: Smartphone, labelKey: "istudio.phone" },
+            { id: "tablet" as const, icon: Tablet, labelKey: "istudio.tablet" },
+            { id: "desktop" as const, icon: Monitor, labelKey: "istudio.desktop" },
           ] as const
-        ).map(({ id, icon: Icon, label }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onDeviceChange(id)}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-              device === id
-                ? "bg-white text-[#0B8A83] shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
-            )}
-            aria-pressed={device === id}
-            title={label}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{label}</span>
-          </button>
-        ))}
+        ).map(({ id, icon: Icon, labelKey }) => {
+          const label = t(labelKey);
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onDeviceChange(id)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                device === id
+                  ? "bg-white text-[#0B8A83] shadow-sm"
+                  : "text-slate-500 hover:text-slate-800"
+              )}
+              aria-pressed={device === id}
+              title={label}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex items-center gap-1.5">
@@ -163,11 +178,11 @@ export function StudioToolbar({
           disabled={saving || saveStatus === "saving"}
         >
           <Save className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Save</span>
+          <span className="hidden sm:inline">{t("istudio.save")}</span>
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onPreview}>
           <Eye className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Preview</span>
+          <span className="hidden sm:inline">{t("istudio.preview")}</span>
         </Button>
         <Button
           type="button"
@@ -176,7 +191,7 @@ export function StudioToolbar({
           onClick={onPublishCheck}
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
-          Publish check
+          {t("istudio.publish_check")}
         </Button>
       </div>
     </div>

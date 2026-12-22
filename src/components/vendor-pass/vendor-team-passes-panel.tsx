@@ -32,6 +32,14 @@ import { customerShareOrigin } from "@/lib/app-url";
 import { buildVendorTeamPassUrl } from "@/lib/vendor-pass/token-format";
 import { VendorEntryLog } from "@/components/vendor-pass/vendor-entry-log";
 import { ensureSingleShareUrl, openWhatsAppShare } from "@/lib/invitation/whatsapp-share";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeVendorAccessLabel,
+  localizeVendorAccessOption,
+  localizeVendorMode,
+  localizeVendorStatus,
+  localizeVendorTypeLabel,
+} from "@/lib/guest-search/guest-ops-i18n";
 
 type VendorPassRow = {
   id: string;
@@ -143,7 +151,7 @@ function resolvePassHref(row: Pick<VendorPassRow, "publicToken" | "passUrl">): s
 }
 
 /** Prefer a short operator message over raw Prisma / SQLite stack text. */
-function vendorPassErrorMessage(raw: unknown, fallback: string): string {
+function vendorPassErrorMessage(raw: unknown, fallback: string, tablesMessage?: string): string {
   const text =
     typeof raw === "string"
       ? raw
@@ -151,7 +159,7 @@ function vendorPassErrorMessage(raw: unknown, fallback: string): string {
         ? String((raw as { message?: unknown }).message ?? "")
         : "";
   if (/vendor_team_passes|does not exist in the current database/i.test(text)) {
-    return "Vendor pass tables are missing from this database. Run Prisma migrations (vendor_team_passes), then refresh.";
+    return tablesMessage ?? "Vendor pass tables are missing from this database. Run Prisma migrations (vendor_team_passes), then refresh.";
   }
   const trimmed = text.trim();
   if (!trimmed) return fallback;
@@ -167,6 +175,7 @@ export function VendorTeamPassesPanel({
   eventId: string;
   openCreateDefault?: boolean;
 }) {
+  const { t } = useLocale();
   const [rows, setRows] = useState<VendorPassRow[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -233,7 +242,7 @@ export function VendorTeamPassesPanel({
         });
         const json = await res.json();
         if (!res.ok) {
-          setError(vendorPassErrorMessage(json.error, "Could not load vendor passes"));
+          setError(vendorPassErrorMessage(json.error, t("dashboard.vp_load_failed"), t("dashboard.vp_tables")));
           return;
         }
         setRows(json.data.items ?? []);
@@ -241,12 +250,12 @@ export function VendorTeamPassesPanel({
         setPages(json.data.pages ?? 1);
         setTotal(json.data.total ?? 0);
       } catch {
-        setError("Could not reach the server.");
+        setError(t("dashboard.crm_server"));
       } finally {
         setLoading(false);
       }
     },
-    [eventId, page, q]
+    [eventId, page, q, t]
   );
 
   const loadPassTypes = useCallback(async () => {
@@ -290,7 +299,7 @@ export function VendorTeamPassesPanel({
   async function addPassType() {
     const label = newTypeLabel.trim();
     if (label.length < 2) {
-      setTypeError("Enter a pass type name (at least 2 characters).");
+      setTypeError(t("dashboard.vp_type_short"));
       return;
     }
     setTypeBusy(true);
@@ -303,15 +312,15 @@ export function VendorTeamPassesPanel({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setTypeError(vendorPassErrorMessage(json.error, "Could not add pass type"));
+        setTypeError(vendorPassErrorMessage(json.error, t("dashboard.vp_type_add_failed"), t("dashboard.vp_tables")));
         return;
       }
       setNewTypeLabel("");
       await loadPassTypes();
       if (json.data?.value) setForm((f) => ({ ...f, passType: json.data.value }));
-      setNotice(`Pass type "${json.data?.label ?? label}" added.`);
+      setNotice(t("dashboard.vp_type_added", { label: json.data?.label ?? label }));
     } catch {
-      setTypeError("Could not reach the server.");
+      setTypeError(t("dashboard.crm_server"));
     } finally {
       setTypeBusy(false);
     }
@@ -328,12 +337,12 @@ export function VendorTeamPassesPanel({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setTypeError(vendorPassErrorMessage(json.error, "Could not restore pass type"));
+        setTypeError(vendorPassErrorMessage(json.error, t("dashboard.vp_type_restore_failed"), t("dashboard.vp_tables")));
         return;
       }
       await loadPassTypes();
     } catch {
-      setTypeError("Could not reach the server.");
+      setTypeError(t("dashboard.crm_server"));
     } finally {
       setTypeBusy(false);
     }
@@ -345,8 +354,8 @@ export function VendorTeamPassesPanel({
    * confirmation when passes would be affected.
    */
   async function removePassType(option: VendorPassTypeOption) {
-    const verb = option.deletable ? "Delete" : "Hide";
-    if (!window.confirm(`${verb} the "${option.label}" pass type for this event?`)) return;
+    const verb = option.deletable ? t("common.delete") : t("dashboard.vp_hide");
+    if (!window.confirm(t("dashboard.vp_remove_confirm", { verb, label: option.source === "SYSTEM" ? localizeVendorTypeLabel(option.key, option.label, t) : option.label }))) return;
 
     setTypeBusy(true);
     setTypeError("");
@@ -361,13 +370,13 @@ export function VendorTeamPassesPanel({
         json = await res.json().catch(() => ({}));
       }
       if (!res.ok) {
-        setTypeError(vendorPassErrorMessage(json.error, "Could not remove pass type"));
+        setTypeError(vendorPassErrorMessage(json.error, t("dashboard.vp_type_remove_failed"), t("dashboard.vp_tables")));
         return;
       }
       await loadPassTypes();
-      setNotice(json.data?.message ?? "Pass type removed.");
+      setNotice(json.data?.message ?? t("dashboard.vp_type_removed"));
     } catch {
-      setTypeError("Could not reach the server.");
+      setTypeError(t("dashboard.crm_server"));
     } finally {
       setTypeBusy(false);
     }
@@ -402,7 +411,7 @@ export function VendorTeamPassesPanel({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(vendorPassErrorMessage(json.error, "Could not create pass"));
+        setError(vendorPassErrorMessage(json.error, t("dashboard.vp_create_failed"), t("dashboard.vp_tables")));
         return;
       }
       setCreating(false);
@@ -429,7 +438,7 @@ export function VendorTeamPassesPanel({
         window.open(resolvePassHref(json.data), "_blank");
       }
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBusy(false);
     }
@@ -451,21 +460,21 @@ export function VendorTeamPassesPanel({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json?.success === false) {
-        setError(vendorPassErrorMessage(json?.error, "Could not log this entry"));
+        setError(vendorPassErrorMessage(json?.error, t("dashboard.vp_log_failed"), t("dashboard.vp_tables")));
         return;
       }
-      setNotice(`Entry logged for ${row.title}.`);
+      setNotice(t("dashboard.vp_entry_logged", { title: row.title }));
       setLogReload((prev) => ({ ...prev, [row.id]: (prev[row.id] ?? 0) + 1 }));
       await load(page);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setAdmittingId(null);
     }
   }
 
   async function revoke(id: string) {
-    if (!window.confirm("Revoke this vendor pass? Scanners will reject it.")) return;
+    if (!window.confirm(t("dashboard.vp_revoke_confirm"))) return;
     const res = await fetch(`/api/vendor-passes/${id}/revoke`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -473,10 +482,10 @@ export function VendorTeamPassesPanel({
     });
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      setError(json.error ?? "Revoke failed");
+      setError(json.error ?? t("dashboard.vp_revoke_failed"));
       return;
     }
-    setNotice("Pass revoked. Scanners will reject it.");
+    setNotice(t("dashboard.vp_revoked"));
     await load(page);
   }
 
@@ -510,7 +519,7 @@ export function VendorTeamPassesPanel({
     const title = editForm.title.trim();
     const vendorName = editForm.vendorName.trim();
     if (title.length < 2 || vendorName.length < 2) {
-      setError("Pass title and vendor name need at least 2 characters.");
+      setError(t("dashboard.vp_need_names"));
       return;
     }
 
@@ -521,7 +530,7 @@ export function VendorTeamPassesPanel({
 
     if (confirmCapacityChange) {
       const ok = window.confirm(
-        `Capacity change after admissions (${row!.admittedCount} already in this entry). Continue?`
+        t("dashboard.vp_capacity_confirm", { n: row!.admittedCount })
       );
       if (!ok) return;
     }
@@ -560,14 +569,14 @@ export function VendorTeamPassesPanel({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(vendorPassErrorMessage(json.error, "Could not save vendor pass"));
+        setError(vendorPassErrorMessage(json.error, t("dashboard.vp_save_failed"), t("dashboard.vp_tables")));
         return;
       }
-      setNotice(`Updated “${title}”.`);
+      setNotice(t("dashboard.vp_updated", { title }));
       cancelEdit();
       await load(page);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setEditBusy(false);
     }
@@ -579,11 +588,7 @@ export function VendorTeamPassesPanel({
    * invalid and the pass leaves this list.
    */
   async function deletePass(row: VendorPassRow) {
-    const hardMsg =
-      `Permanently delete “${row.title}”?\n\n` +
-      `The pass QR and access code will stop working immediately.\n` +
-      `This cannot be undone.`;
-    if (!window.confirm(hardMsg)) return;
+    if (!window.confirm(t("dashboard.vp_delete_confirm", { title: row.title }))) return;
 
     setDeletingId(row.id);
     setError("");
@@ -597,12 +602,7 @@ export function VendorTeamPassesPanel({
       let json = await res.json().catch(() => ({}));
 
       if (!res.ok && (json?.code === "HAS_ADMISSION_HISTORY" || /admission history/i.test(String(json.error ?? "")))) {
-        const archiveOk = window.confirm(
-          `“${row.title}” has admission history, so it cannot be permanently deleted.\n\n` +
-            `Archive it instead?\n` +
-            `The QR and access code will stop working, and the pass will leave this list.\n` +
-            `Entry history is kept for your records.`
-        );
+        const archiveOk = window.confirm(t("dashboard.vp_archive_confirm", { title: row.title }));
         if (!archiveOk) return;
         res = await fetch(`/api/vendor-passes/${encodeURIComponent(row.id)}`, {
           method: "DELETE",
@@ -611,24 +611,24 @@ export function VendorTeamPassesPanel({
         });
         json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setError(vendorPassErrorMessage(json.error, "Could not archive vendor pass"));
+          setError(vendorPassErrorMessage(json.error, t("dashboard.vp_archive_failed"), t("dashboard.vp_tables")));
           return;
         }
         if (editingId === row.id) cancelEdit();
-        setNotice(`Archived “${row.title}”. The QR no longer works.`);
+        setNotice(t("dashboard.vp_archived", { title: row.title }));
         await load(page);
         return;
       }
 
       if (!res.ok) {
-        setError(vendorPassErrorMessage(json.error, "Could not delete vendor pass"));
+        setError(vendorPassErrorMessage(json.error, t("dashboard.vp_delete_failed"), t("dashboard.vp_tables")));
         return;
       }
       if (editingId === row.id) cancelEdit();
-      setNotice(`Deleted “${row.title}”. The QR no longer works.`);
+      setNotice(t("dashboard.vp_deleted", { title: row.title }));
       await load(page);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setDeletingId(null);
     }
@@ -638,9 +638,9 @@ export function VendorTeamPassesPanel({
     <section className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Vendor &amp; Team Passes</h2>
+          <h2 className="text-lg font-bold text-slate-900">{t("dashboard.vp_heading")}</h2>
           <p className="text-sm text-slate-600">
-            Separate from guest invitations. Shared team QR admits up to the configured capacity.
+            {t("dashboard.vp_lede")}
           </p>
         </div>
         <Button
@@ -650,7 +650,7 @@ export function VendorTeamPassesPanel({
             setCreating(true);
           }}
         >
-          <Plus className="h-4 w-4" /> Generate Vendor Pass
+          <Plus className="h-4 w-4" /> {t("dashboard.crm_vendor_pass")}
         </Button>
       </div>
 
@@ -668,10 +668,10 @@ export function VendorTeamPassesPanel({
 
       {creating && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h3 className="font-bold text-slate-900">New vendor / team pass</h3>
+          <h3 className="font-bold text-slate-900">{t("dashboard.vp_new")}</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Pass title</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_title")}</span>
               <Input
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
@@ -679,7 +679,7 @@ export function VendorTeamPassesPanel({
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Vendor / team name</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_vendor")}</span>
               <Input
                 value={form.vendorName}
                 onChange={(e) => setForm((f) => ({ ...f, vendorName: e.target.value }))}
@@ -687,17 +687,17 @@ export function VendorTeamPassesPanel({
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Contact person name</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_contact")}</span>
               <Input
                 value={form.contactName}
                 onChange={(e) => setForm((f) => ({ ...f, contactName: e.target.value }))}
-                placeholder="Full name"
+                placeholder={t("dashboard.vp_full_name")}
               />
             </label>
             <div className="text-sm">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="font-medium" htmlFor="vendor-pass-type">
-                  Pass type
+                  {t("dashboard.vp_pass_type")}
                 </label>
                 <button
                   type="button"
@@ -705,7 +705,7 @@ export function VendorTeamPassesPanel({
                   onClick={() => setManagingTypes((open) => !open)}
                 >
                   <Settings2 className="h-3.5 w-3.5" />
-                  {managingTypes ? "Done" : "Manage types"}
+                  {managingTypes ? t("common.done") : t("dashboard.vp_manage")}
                 </button>
               </div>
               <select
@@ -716,7 +716,7 @@ export function VendorTeamPassesPanel({
               >
                 {passTypes.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {opt.source === "SYSTEM" ? localizeVendorTypeLabel(opt.key, opt.label, t) : opt.label}
                   </option>
                 ))}
               </select>
@@ -724,10 +724,9 @@ export function VendorTeamPassesPanel({
 
             {managingTypes && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
-                <p className="text-sm font-medium text-slate-900">Pass types for this event</p>
+                <p className="text-sm font-medium text-slate-900">{t("dashboard.vp_types_event")}</p>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Add your own types (Catering, Security, DJ crew…). Removing a type never
-                  affects passes already issued. They keep their printed label.
+                  {t("dashboard.vp_types_help")}
                 </p>
 
                 {typeError && (
@@ -740,7 +739,7 @@ export function VendorTeamPassesPanel({
                   <Input
                     value={newTypeLabel}
                     onChange={(e) => setNewTypeLabel(e.target.value)}
-                    placeholder="New pass type (e.g. Catering)"
+                    placeholder={t("dashboard.vp_new_type")}
                     maxLength={60}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
@@ -751,7 +750,7 @@ export function VendorTeamPassesPanel({
                   />
                   <Button type="button" size="sm" disabled={typeBusy} onClick={() => void addPassType()}>
                     {typeBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                    Add type
+                    {t("dashboard.vp_add_type")}
                   </Button>
                 </div>
 
@@ -761,18 +760,18 @@ export function VendorTeamPassesPanel({
                       key={opt.value}
                       className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-1 text-xs text-slate-700"
                     >
-                      <span>{opt.label}</span>
+                      <span>{opt.source === "SYSTEM" ? localizeVendorTypeLabel(opt.key, opt.label, t) : opt.label}</span>
                       {opt.source === "CUSTOM" && (typeUsage[opt.key] ?? 0) > 0 && (
-                        <span className="text-slate-400">· {typeUsage[opt.key]} in use</span>
+                        <span className="text-slate-400">{t("dashboard.vp_in_use", { n: typeUsage[opt.key] })}</span>
                       )}
                       <button
                         type="button"
                         disabled={typeBusy}
-                        aria-label={`${opt.deletable ? "Delete" : "Hide"} ${opt.label}`}
+                        aria-label={`${opt.deletable ? t("common.delete") : t("dashboard.vp_hide")} ${opt.source === "SYSTEM" ? localizeVendorTypeLabel(opt.key, opt.label, t) : opt.label}`}
                         title={
                           opt.deletable
-                            ? "Delete this custom pass type"
-                            : "Built-in type. Hide it for this event"
+                            ? t("dashboard.vp_delete_type")
+                            : t("dashboard.vp_hide_type")
                         }
                         className="rounded-full p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                         onClick={() => void removePassType(opt)}
@@ -785,7 +784,7 @@ export function VendorTeamPassesPanel({
 
                 {hiddenTypes.length > 0 && (
                   <div className="mt-3">
-                    <p className="text-xs font-medium text-slate-600">Hidden built-in types</p>
+                    <p className="text-xs font-medium text-slate-600">{t("dashboard.vp_hidden")}</p>
                     <ul className="mt-1.5 flex flex-wrap gap-1.5">
                       {hiddenTypes.map((hidden) => (
                         <li key={hidden.key}>
@@ -795,7 +794,7 @@ export function VendorTeamPassesPanel({
                             className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 py-1 pl-3 pr-2 text-xs text-slate-500 hover:border-brand-400 hover:text-brand-700 disabled:opacity-50"
                             onClick={() => void restorePassType(hidden.key)}
                           >
-                            {hidden.label}
+                            {localizeVendorTypeLabel(hidden.key, hidden.label, t)}
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>
                         </li>
@@ -806,21 +805,21 @@ export function VendorTeamPassesPanel({
               </div>
             )}
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Phone (optional)</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_phone")}</span>
               <Input
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Email (optional)</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_email")}</span>
               <Input
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
               />
             </label>
             <fieldset className="sm:col-span-2">
-              <legend className="mb-2 text-sm font-medium">Pass mode</legend>
+              <legend className="mb-2 text-sm font-medium">{t("dashboard.vp_mode")}</legend>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -828,7 +827,7 @@ export function VendorTeamPassesPanel({
                   variant={form.passMode === "INDIVIDUAL" ? "default" : "outline"}
                   onClick={() => setForm((f) => ({ ...f, passMode: "INDIVIDUAL", teamCapacity: 1 }))}
                 >
-                  Individual · 1 person
+                  {t("dashboard.vp_individual")}
                 </Button>
                 <Button
                   type="button"
@@ -842,13 +841,13 @@ export function VendorTeamPassesPanel({
                     }))
                   }
                 >
-                  Team · 2+ people
+                  {t("dashboard.vp_team")}
                 </Button>
               </div>
             </fieldset>
             {form.passMode === "TEAM" && (
               <label className="text-sm">
-                <span className="mb-1 block font-medium">Number of people (capacity)</span>
+                <span className="mb-1 block font-medium">{t("dashboard.vp_capacity")}</span>
                 <Input
                   type="number"
                   min={2}
@@ -861,19 +860,19 @@ export function VendorTeamPassesPanel({
               </label>
             )}
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Entry mode</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_entry_mode")}</span>
               <select
                 className="h-10 w-full rounded-md border border-slate-200 px-3"
                 value={form.entryMode}
                 onChange={(e) => setForm((f) => ({ ...f, entryMode: e.target.value }))}
               >
-                <option value="INDIVIDUAL_ENTRY">Individual team entry (1 per scan)</option>
-                <option value="SELECT_QUANTITY">Select quantity at gate</option>
-                <option value="ADMIT_FULL_TEAM">Admit full team (confirm)</option>
+                <option value="INDIVIDUAL_ENTRY">{t("dashboard.vp_entry_one")}</option>
+                <option value="SELECT_QUANTITY">{t("dashboard.vp_entry_qty")}</option>
+                <option value="ADMIT_FULL_TEAM">{t("dashboard.vp_entry_full")}</option>
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Access mode</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_access_mode")}</span>
               <select
                 className="h-10 w-full rounded-md border border-slate-200 px-3"
                 value={form.reentryPolicy}
@@ -881,17 +880,17 @@ export function VendorTeamPassesPanel({
               >
                 {VENDOR_ACCESS_MODE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {localizeVendorAccessOption(opt.value, t)?.label ?? opt.label}
                   </option>
                 ))}
               </select>
               <span className="mt-1 block text-xs text-slate-500">
-                {VENDOR_ACCESS_MODE_OPTIONS.find((o) => o.value === form.reentryPolicy)?.hint ?? ""}
+                {localizeVendorAccessOption(form.reentryPolicy, t)?.hint ?? VENDOR_ACCESS_MODE_OPTIONS.find((o) => o.value === form.reentryPolicy)?.hint ?? ""}
               </span>
             </label>
             {form.reentryPolicy === "CUSTOM" && (
               <label className="text-sm">
-                <span className="mb-1 block font-medium">Re-entries allowed</span>
+                <span className="mb-1 block font-medium">{t("dashboard.vp_reentry")}</span>
                 <Input
                   type="number"
                   min={1}
@@ -904,16 +903,16 @@ export function VendorTeamPassesPanel({
               </label>
             )}
             <label className="text-sm sm:col-span-2">
-              <span className="mb-1 block font-medium">Optional named members (one per line)</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_members")}</span>
               <textarea
                 className="min-h-20 w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                 value={form.memberNames}
                 onChange={(e) => setForm((f) => ({ ...f, memberNames: e.target.value }))}
-                placeholder="Optional. Leave blank for shared team identity"
+                placeholder={t("dashboard.vp_members_ph")}
               />
             </label>
             <label className="text-sm sm:col-span-2">
-              <span className="mb-1 block font-medium">Notes for security</span>
+              <span className="mb-1 block font-medium">{t("dashboard.vp_notes")}</span>
               <Input
                 value={form.notes}
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
@@ -923,10 +922,10 @@ export function VendorTeamPassesPanel({
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" disabled={busy} onClick={() => void createPass()}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shield className="h-4 w-4" />}
-              Create pass
+              {t("dashboard.vp_create")}
             </Button>
             <Button type="button" variant="outline" onClick={() => setCreating(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         </div>
@@ -942,10 +941,10 @@ export function VendorTeamPassesPanel({
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search title, vendor, code, contact…"
+          placeholder={t("dashboard.vp_search_ph")}
         />
         <Button type="submit" variant="outline">
-          Search
+          {t("dashboard.vp_search")}
         </Button>
         <Button type="button" variant="ghost" onClick={() => void load(page)}>
           <RefreshCw className="h-4 w-4" />
@@ -954,10 +953,10 @@ export function VendorTeamPassesPanel({
 
       <div className="space-y-2">
         {loading && !rows.length ? (
-          <p className="py-8 text-center text-sm text-slate-500">Loading vendor passes…</p>
+          <p className="py-8 text-center text-sm text-slate-500">{t("dashboard.vp_loading")}</p>
         ) : !rows.length ? (
           <p className="rounded-xl border border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
-            No vendor or team passes yet. Guest invitations stay on the Guests list.
+            {t("dashboard.vp_empty")}
           </p>
         ) : (
           rows.map((row) => (
@@ -968,30 +967,30 @@ export function VendorTeamPassesPanel({
                   <p className="text-sm text-slate-600">{row.vendorName}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge variant="outline">
-                      {vendorPassTypeLabel(row.passType, row.categoryLabel)}
+                      {localizeVendorTypeLabel(row.passType, vendorPassTypeLabel(row.passType, row.categoryLabel), t)}
                     </Badge>
-                    <Badge variant="outline">{row.passMode}</Badge>
-                    <Badge variant="outline">{row.status}</Badge>
+                    <Badge variant="outline">{localizeVendorMode(row.passMode, t)}</Badge>
+                    <Badge variant="outline">{localizeVendorStatus(row.status, t)}</Badge>
                     <Badge variant={row.multiEntry ? "success" : "outline"}>
-                      {row.accessLabel}
+                      {localizeVendorAccessLabel(row.accessLabel, t)}
                     </Badge>
                     <Badge variant="outline">
-                      {row.admittedCount}/{row.teamCapacity} in this entry
+                      {t("dashboard.vp_in_entry", { n: row.admittedCount, total: row.teamCapacity })}
                     </Badge>
                     {row.totalEntries > 0 && (
                       <Badge variant="outline">
-                        {row.totalEntries} scans · {row.totalAdmitted} admitted all-time
+                        {t("dashboard.vp_scans", { scans: row.totalEntries, admitted: row.totalAdmitted })}
                       </Badge>
                     )}
-                    {row.entryCycle > 1 && <Badge variant="outline">Entry #{row.entryCycle}</Badge>}
+                    {row.entryCycle > 1 && <Badge variant="outline">{t("dashboard.vp_entry_n", { n: row.entryCycle })}</Badge>}
                     <Badge variant="outline" className="font-mono">
                       {row.admissionCode}
                     </Badge>
                   </div>
                   <p className="mt-2 text-xs text-slate-500">
-                    Access: {row.accessZones.join(" · ")}
+                    {t("dashboard.vp_access", { zones: row.accessZones.join(" · ") })}
                     {row.lastAdmittedAt
-                      ? ` · last entry ${new Date(row.lastAdmittedAt).toLocaleString()}`
+                      ? t("dashboard.vp_last", { when: new Date(row.lastAdmittedAt).toLocaleString() })
                       : ""}
                   </p>
                 </div>
@@ -1007,7 +1006,7 @@ export function VendorTeamPassesPanel({
                     }}
                   >
                     <Pencil className="h-4 w-4" />
-                    {editingId === row.id ? "Close edit" : "Edit"}
+                    {editingId === row.id ? t("dashboard.vp_close_edit") : t("common.edit")}
                   </Button>
                   <Button
                     type="button"
@@ -1016,14 +1015,14 @@ export function VendorTeamPassesPanel({
                     className="border-red-200 text-red-700 hover:bg-red-50"
                     disabled={deletingId === row.id || editBusy}
                     onClick={() => void deletePass(row)}
-                    title="Permanently delete this vendor pass (or archive if it has entry history)"
+                    title={t("dashboard.vp_delete_title")}
                   >
                     {deletingId === row.id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Trash2 className="h-4 w-4" />
                     )}
-                    Delete
+                    {t("common.delete")}
                   </Button>
                   <Button
                     type="button"
@@ -1037,7 +1036,7 @@ export function VendorTeamPassesPanel({
                     ) : (
                       <LogIn className="h-4 w-4" />
                     )}
-                    Log entry
+                    {t("dashboard.vp_log_entry")}
                   </Button>
                   <Button
                     type="button"
@@ -1046,11 +1045,11 @@ export function VendorTeamPassesPanel({
                     onClick={() => setOpenLogs((prev) => ({ ...prev, [row.id]: !prev[row.id] }))}
                   >
                     <ScrollText className="h-4 w-4" />
-                    {openLogs[row.id] ? "Hide entry log" : "Entry log"}
+                    {openLogs[row.id] ? t("dashboard.vp_hide_log") : t("dashboard.vp_entry_log")}
                   </Button>
                   <Button type="button" size="sm" variant="outline" asChild>
                     <Link href={buildVendorTeamPassUrl(row.publicToken)} target="_blank">
-                      View Pass
+                      {t("dashboard.vp_view")}
                     </Link>
                   </Button>
                   <Button type="button" size="sm" variant="outline" asChild>
@@ -1062,7 +1061,7 @@ export function VendorTeamPassesPanel({
                       }).toString()}`}
                       download
                     >
-                      Download card
+                      {t("dashboard.vp_download")}
                     </a>
                   </Button>
                   <Button
@@ -1074,7 +1073,7 @@ export function VendorTeamPassesPanel({
                       window.setTimeout(() => window.print(), 900);
                     }}
                   >
-                    Print
+                    {t("dashboard.vp_print")}
                   </Button>
                   <Button
                     type="button"
@@ -1082,7 +1081,7 @@ export function VendorTeamPassesPanel({
                     variant="ghost"
                     onClick={() => void navigator.clipboard.writeText(resolvePassHref(row))}
                   >
-                    <Copy className="h-4 w-4" /> Copy link
+                    <Copy className="h-4 w-4" /> {t("dashboard.audit_copy_link")}
                   </Button>
                   <Button
                     type="button"
@@ -1107,9 +1106,7 @@ export function VendorTeamPassesPanel({
                     variant="ghost"
                     onClick={() => {
                       if (
-                        !window.confirm(
-                          "Regenerate QR and access code? Old printed passes will stop working."
-                        )
+                        !window.confirm(t("dashboard.vp_regen_confirm"))
                       ) {
                         return;
                       }
@@ -1124,18 +1121,18 @@ export function VendorTeamPassesPanel({
                       }).then(async (res) => {
                         if (!res.ok) {
                           const json = await res.json().catch(() => ({}));
-                          setError(json.error ?? "Regenerate failed");
+                          setError(json.error ?? t("dashboard.vp_regen_failed"));
                           return;
                         }
                         await load(page);
                       });
                     }}
                   >
-                    Regenerate
+                    {t("dashboard.vp_regen")}
                   </Button>
                   {row.status !== "REVOKED" && (
                     <Button type="button" size="sm" variant="outline" onClick={() => void revoke(row.id)}>
-                      Revoke
+                      {t("dashboard.vp_revoke")}
                     </Button>
                   )}
                 </div>
@@ -1143,34 +1140,34 @@ export function VendorTeamPassesPanel({
 
               {editingId === row.id && (
                 <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
-                  <h4 className="font-bold text-slate-900">Edit vendor / team pass</h4>
+                  <h4 className="font-bold text-slate-900">{t("dashboard.vp_edit")}</h4>
                   <p className="mt-0.5 text-xs text-slate-600">
-                    Changes apply immediately. The same QR keeps working unless you regenerate it.
+                    {t("dashboard.vp_edit_lede")}
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Pass title</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_title")}</span>
                       <Input
                         value={editForm.title}
                         onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Vendor / team name</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_vendor")}</span>
                       <Input
                         value={editForm.vendorName}
                         onChange={(e) => setEditForm((f) => ({ ...f, vendorName: e.target.value }))}
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Contact person name</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_contact")}</span>
                       <Input
                         value={editForm.contactName}
                         onChange={(e) => setEditForm((f) => ({ ...f, contactName: e.target.value }))}
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Pass type</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_pass_type")}</span>
                       <select
                         className="h-10 w-full rounded-md border border-slate-200 bg-white px-3"
                         value={editForm.passType}
@@ -1178,39 +1175,39 @@ export function VendorTeamPassesPanel({
                       >
                         {passTypes.map((opt) => (
                           <option key={opt.value} value={opt.value}>
-                            {opt.label}
+                            {opt.source === "SYSTEM" ? localizeVendorTypeLabel(opt.key, opt.label, t) : opt.label}
                           </option>
                         ))}
                         {!passTypes.some((opt) => opt.value === editForm.passType) && (
                           <option value={editForm.passType}>
-                            {vendorPassTypeLabel(editForm.passType, row.categoryLabel)}
+                            {localizeVendorTypeLabel(editForm.passType, vendorPassTypeLabel(editForm.passType, row.categoryLabel), t)}
                           </option>
                         )}
                       </select>
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Phone (optional)</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_phone")}</span>
                       <Input
                         value={editForm.phone}
                         onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Email (optional)</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_email")}</span>
                       <Input
                         value={editForm.email}
                         onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Company (optional)</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_company")}</span>
                       <Input
                         value={editForm.companyName}
                         onChange={(e) => setEditForm((f) => ({ ...f, companyName: e.target.value }))}
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Capacity (people)</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_capacity_edit")}</span>
                       <Input
                         type="number"
                         min={Math.max(1, row.admittedCount)}
@@ -1225,24 +1222,24 @@ export function VendorTeamPassesPanel({
                       />
                       {row.admittedCount > 0 && (
                         <span className="mt-1 block text-xs text-slate-500">
-                          Cannot go below {row.admittedCount} already admitted in this entry.
+                          {t("dashboard.vp_capacity_min", { n: row.admittedCount })}
                         </span>
                       )}
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Entry mode</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_entry_mode")}</span>
                       <select
                         className="h-10 w-full rounded-md border border-slate-200 bg-white px-3"
                         value={editForm.entryMode}
                         onChange={(e) => setEditForm((f) => ({ ...f, entryMode: e.target.value }))}
                       >
-                        <option value="INDIVIDUAL_ENTRY">Individual team entry (1 per scan)</option>
-                        <option value="SELECT_QUANTITY">Select quantity at gate</option>
-                        <option value="ADMIT_FULL_TEAM">Admit full team (confirm)</option>
+                        <option value="INDIVIDUAL_ENTRY">{t("dashboard.vp_entry_one")}</option>
+                        <option value="SELECT_QUANTITY">{t("dashboard.vp_entry_qty")}</option>
+                        <option value="ADMIT_FULL_TEAM">{t("dashboard.vp_entry_full")}</option>
                       </select>
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Access mode</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_access_mode")}</span>
                       <select
                         className="h-10 w-full rounded-md border border-slate-200 bg-white px-3"
                         value={editForm.reentryPolicy}
@@ -1252,14 +1249,14 @@ export function VendorTeamPassesPanel({
                       >
                         {VENDOR_ACCESS_MODE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
-                            {opt.label}
+                            {localizeVendorAccessOption(opt.value, t)?.label ?? opt.label}
                           </option>
                         ))}
                       </select>
                     </label>
                     {editForm.reentryPolicy === "CUSTOM" && (
                       <label className="text-sm">
-                        <span className="mb-1 block font-medium">Re-entries allowed</span>
+                        <span className="mb-1 block font-medium">{t("dashboard.vp_reentry")}</span>
                         <Input
                           type="number"
                           min={1}
@@ -1275,7 +1272,7 @@ export function VendorTeamPassesPanel({
                       </label>
                     )}
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Expires (optional)</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_expires")}</span>
                       <Input
                         type="datetime-local"
                         value={editForm.validUntil}
@@ -1285,7 +1282,7 @@ export function VendorTeamPassesPanel({
                       />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block font-medium">Vehicle registration (optional)</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_vehicle")}</span>
                       <Input
                         value={editForm.vehicleRegistration}
                         onChange={(e) =>
@@ -1294,20 +1291,20 @@ export function VendorTeamPassesPanel({
                       />
                     </label>
                     <label className="text-sm sm:col-span-2">
-                      <span className="mb-1 block font-medium">Access zones</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_zones")}</span>
                       <Input
                         value={editForm.accessZones}
                         onChange={(e) =>
                           setEditForm((f) => ({ ...f, accessZones: e.target.value }))
                         }
-                        placeholder="Main Entrance, General Event Area"
+                        placeholder={t("dashboard.vp_zones_ph")}
                       />
                       <span className="mt-1 block text-xs text-slate-500">
-                        Comma-separated zones shown on the pass and at the gate.
+                        {t("dashboard.vp_zones_help")}
                       </span>
                     </label>
                     <label className="text-sm sm:col-span-2">
-                      <span className="mb-1 block font-medium">Notes for security</span>
+                      <span className="mb-1 block font-medium">{t("dashboard.vp_notes")}</span>
                       <Input
                         value={editForm.notes}
                         onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))}
@@ -1321,10 +1318,10 @@ export function VendorTeamPassesPanel({
                       ) : (
                         <Shield className="h-4 w-4" />
                       )}
-                      Save changes
+                      {t("dashboard.vp_save_changes")}
                     </Button>
                     <Button type="button" variant="outline" disabled={editBusy} onClick={cancelEdit}>
-                      Cancel
+                      {t("common.cancel")}
                     </Button>
                   </div>
                 </div>

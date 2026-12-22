@@ -1,11 +1,14 @@
 "use client";
 
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3JourneyCopy, localizeIx3Label } from "@/lib/invitation/ix3-heading-i18n";
+
 type Tone = "light" | "dark" | "solemn";
 
 const colors = (tone: Tone) =>
   tone === "dark"
     ? { fg: "#f5f5f4", muted: "#a8a29e", line: "rgba(245,245,244,0.2)" }
-    : { fg: "#1c1917", muted: "#78716c", line: "rgba(28,25,23,0.14)" };
+    : { fg: "#1c1917", muted: "#6b645e", line: "rgba(28,25,23,0.14)" };
 
 /** Forever-Afaris-inspired date lockup — original composition for Experience 3.0. */
 export function Experience3DateLockup({
@@ -25,10 +28,12 @@ export function Experience3DateLockup({
   tone?: Tone;
   label?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedLabel = localizeIx3Label(label, "invite.ix3_the_day", t);
   const c = colors(tone);
   return (
     <section
-      aria-label={label}
+      aria-label={resolvedLabel}
       style={{
         display: "grid",
         gap: "0.65rem",
@@ -46,7 +51,7 @@ export function Experience3DateLockup({
           color: c.muted,
         }}
       >
-        {label}
+        {resolvedLabel}
       </p>
       <div
         style={{
@@ -184,10 +189,12 @@ export function Experience3JourneyNote({
   body: string;
   tone?: Tone;
 }) {
+  const { t } = useLocale();
+  const resolved = localizeIx3JourneyCopy(title, body, t);
   const c = colors(tone);
   return (
     <aside
-      aria-label={title}
+      aria-label={resolved.title}
       style={{
         border: `1px solid ${c.line}`,
         borderRadius: "1rem",
@@ -205,7 +212,7 @@ export function Experience3JourneyNote({
           color: c.muted,
         }}
       >
-        {title}
+        {resolved.title}
       </p>
       <p
         style={{
@@ -216,7 +223,7 @@ export function Experience3JourneyNote({
           color: c.fg,
         }}
       >
-        {body}
+        {resolved.body}
       </p>
     </aside>
   );

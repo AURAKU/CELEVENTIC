@@ -1,9 +1,9 @@
 import { QrHubClient } from "./qr-hub-client";
+import { dashboardPageMetadata } from "@/lib/i18n/dashboard-metadata";
 
-export const metadata = {
-  title: "Event QR & Pass Hub | Celeventic",
-  description: "Create, download and manage every QR experience connected to your event.",
-};
+export async function generateMetadata() {
+  return dashboardPageMetadata("dashboard.qrh_title", "dashboard.qrh_lede");
+}
 
 export default function QrHubPage() {
   return <QrHubClient />;

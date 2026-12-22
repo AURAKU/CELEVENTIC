@@ -5,11 +5,13 @@ import { useEventContext } from "@/hooks/use-event-context";
 import { PageLoader } from "@/components/ui/page-loader";
 import { Card, CardContent } from "@/components/ui/card";
 import { SeatingStudioClient } from "@/components/seating/seating-studio-client";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export default function SeatingDashboardPage() {
+  const { t } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
 
-  if (eventsLoading) return <PageLoader label="Loading events…" className="min-h-[40vh]" />;
+  if (eventsLoading) return <PageLoader label={t("dashboard.seat_loading_events")} className="min-h-[40vh]" />;
 
   return (
     <div className="space-y-6" data-tour="seating-plan">
@@ -18,13 +20,13 @@ export default function SeatingDashboardPage() {
       {!eventId ? (
         <Card>
           <CardContent className="py-12 text-center text-slate-500">
-            Select an event to open Celeventic Seating Studio.
+            {t("dashboard.seat_select")}
           </CardContent>
         </Card>
       ) : (
         <div data-tour="seating-assign">
           <div data-tour="seating-publish" className="sr-only" aria-hidden>
-            Publish seating
+            {t("dashboard.seat_publish")}
           </div>
           <SeatingStudioClient eventId={eventId} />
         </div>

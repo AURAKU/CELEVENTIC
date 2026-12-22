@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type SettingsTab =
   | "account"
@@ -27,20 +28,20 @@ export type SettingsTab =
 
 const TABS: {
   id: SettingsTab;
-  label: string;
+  labelKey: string;
   icon: typeof User;
-  hint: string;
+  hintKey: string;
   adminOnly?: boolean;
 }[] = [
-  { id: "account", label: "Account", icon: User, hint: "Profile & contact" },
-  { id: "organization", label: "Organization", icon: Building2, hint: "Workspace" },
-  { id: "team", label: "Team", icon: Users, hint: "Collaborators" },
-  { id: "permissions", label: "Permissions", icon: KeyRound, hint: "Role access" },
-  { id: "branding", label: "Branding", icon: Palette, hint: "Avatar & logo" },
-  { id: "integrations", label: "Integrations", icon: Plug, hint: "APIs & services", adminOnly: true },
-  { id: "privacy", label: "Privacy", icon: Shield, hint: "Data & consent" },
-  { id: "security", label: "Security", icon: ShieldCheck, hint: "2FA & sessions" },
-  { id: "billing", label: "Billing", icon: CreditCard, hint: "Plan & wallet" },
+  { id: "account", labelKey: "dashboard.set_tab_account", icon: User, hintKey: "dashboard.set_tab_account_hint" },
+  { id: "organization", labelKey: "dashboard.set_tab_org", icon: Building2, hintKey: "dashboard.set_tab_org_hint" },
+  { id: "team", labelKey: "dashboard.set_tab_team", icon: Users, hintKey: "dashboard.set_tab_team_hint" },
+  { id: "permissions", labelKey: "dashboard.set_tab_perm", icon: KeyRound, hintKey: "dashboard.set_tab_perm_hint" },
+  { id: "branding", labelKey: "dashboard.set_tab_brand", icon: Palette, hintKey: "dashboard.set_tab_brand_hint" },
+  { id: "integrations", labelKey: "dashboard.set_tab_int", icon: Plug, hintKey: "dashboard.set_tab_int_hint", adminOnly: true },
+  { id: "privacy", labelKey: "dashboard.set_tab_privacy", icon: Shield, hintKey: "dashboard.set_tab_privacy_hint" },
+  { id: "security", labelKey: "dashboard.set_tab_security", icon: ShieldCheck, hintKey: "dashboard.set_tab_security_hint" },
+  { id: "billing", labelKey: "dashboard.set_tab_billing", icon: CreditCard, hintKey: "dashboard.set_tab_billing_hint" },
 ];
 
 export function SettingsTabs({
@@ -50,11 +51,12 @@ export function SettingsTabs({
   active: SettingsTab;
   isAdmin?: boolean;
 }) {
+  const { t } = useLocale();
   const visibleTabs = TABS.filter((tab) => isAdmin || !tab.adminOnly);
 
   return (
     <nav
-      aria-label="Settings sections"
+      aria-label={t("dashboard.set_nav")}
       className="rounded-2xl border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_4px_24px_rgba(15,23,42,0.04)]"
     >
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1">
@@ -87,14 +89,14 @@ export function SettingsTabs({
                 <Icon className="h-4 w-4" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold leading-tight">{tab.label}</span>
+                <span className="block text-sm font-semibold leading-tight">{t(tab.labelKey)}</span>
                 <span
                   className={cn(
                     "block text-[11px] leading-tight mt-0.5 truncate",
                     isActive ? "text-white/75" : "text-slate-400"
                   )}
                 >
-                  {tab.hint}
+                  {t(tab.hintKey)}
                 </span>
               </span>
             </Link>

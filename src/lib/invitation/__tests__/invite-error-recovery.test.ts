@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { inviteLiveRecoveryUrl } from "@/lib/invitation/invite-error-recovery";
 
@@ -37,5 +38,14 @@ describe("invite live recovery", () => {
       }),
       null
     );
+  });
+
+  it("asks generateMetadata to notFound missing or cancelled invitations before streaming", () => {
+    const source = readFileSync("src/app/invite/[link]/page.tsx", "utf8");
+    const metadataFn = source.slice(source.indexOf("export async function generateMetadata"));
+    const metadataBody = metadataFn.slice(0, metadataFn.indexOf("export default async function InvitePage"));
+    assert.match(metadataBody, /notFound\(\)/);
+    assert.match(metadataBody, /invitation\.status === "EXPIRED"/);
+    assert.match(metadataBody, /invitation\.event\.status === "CANCELLED"/);
   });
 });

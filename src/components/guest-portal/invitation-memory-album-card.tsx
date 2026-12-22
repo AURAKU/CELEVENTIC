@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
 import { celebrationPath } from "@/lib/music/invitation-audio-manager";
 import { TM_PALETTE } from "@/components/invitation/templates/traditional-marriage-palette";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type MemoryAlbumCardProps = {
   eventTitle: string;
@@ -34,6 +35,7 @@ export function InvitationMemoryAlbumCard({
   compact = false,
   editorial = false,
 }: MemoryAlbumCardProps) {
+  const { t } = useLocale();
   const staticPreview = useInvitationStaticPreview();
   const canUpload = Boolean(uploadUrl) && !staticPreview;
   const canView = Boolean(albumUrl) && !staticPreview;
@@ -47,33 +49,32 @@ export function InvitationMemoryAlbumCard({
         )}
       >
         <p className="text-[11px] tracking-[0.28em] uppercase text-[#8B6914] mb-1 flex items-center justify-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5" /> Memory Vault
+          <Sparkles className="h-3.5 w-3.5" /> {t("invite.memory_vault")}
         </p>
         <p className="text-sm font-medium text-[#5C3D2E] mb-1">
-          Share the event through your eyes.
+          {t("invite.memory_lead")}
         </p>
         <p className="text-sm text-[#5C3D2E]/80 leading-relaxed">
-          Scan the QR code at the event or tap below to upload photos as the celebration
-          happens.
+          {t("invite.memory_body_short")}
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           {canUpload && (
             <Button size="sm" className="bg-[#5C3D2E] hover:bg-[#4a3226]" asChild>
               <Link href={celebrationPath(uploadUrl!)}>
-                <Camera className="h-3.5 w-3.5 mr-1.5" /> Upload
+                <Camera className="h-3.5 w-3.5 mr-1.5" /> {t("invite.memory_upload")}
               </Link>
             </Button>
           )}
           {canView && (
             <Button size="sm" variant="outline" asChild>
               <Link href={celebrationPath(albumUrl!)}>
-                <Images className="h-3.5 w-3.5 mr-1.5" /> View album
+                <Images className="h-3.5 w-3.5 mr-1.5" /> {t("invite.memory_view")}
               </Link>
             </Button>
           )}
           {staticPreview && (
             <Button size="sm" variant="outline" disabled type="button">
-              <Camera className="h-3.5 w-3.5 mr-1.5" /> Album
+              <Camera className="h-3.5 w-3.5 mr-1.5" /> {t("invite.action_album")}
             </Button>
           )}
         </div>
@@ -105,13 +106,13 @@ export function InvitationMemoryAlbumCard({
             className="font-[family-name:var(--font-great-vibes)] text-[2.45rem] sm:text-[2.75rem] leading-none"
             style={{ color: TM_PALETTE.bronze }}
           >
-            Memory Vault
+            {t("invite.memory_vault")}
           </h2>
           <p
             className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.36em] uppercase"
             style={{ color: TM_PALETTE.bronzeDeep }}
           >
-            Share the event through your eyes.
+            {t("invite.memory_lead")}
           </p>
           <div
             className="tm-hairline mx-auto mt-3 h-px w-14"
@@ -124,15 +125,14 @@ export function InvitationMemoryAlbumCard({
           className="relative mt-5 font-[family-name:var(--font-cormorant)] text-sm leading-relaxed max-w-md mx-auto"
           style={{ color: TM_PALETTE.dress }}
         >
-          Scan the QR code at the event or tap below to upload photos as the celebration
-          happens. Guests can view the shared album for this event and enjoy the memories together.
+          {t("invite.memory_body")}
         </p>
 
         {uploadQrImageUrl && canUpload ? (
           <Link
             href={celebrationPath(uploadUrl!)}
             className="relative mt-5 inline-flex flex-col items-center gap-2 group"
-            aria-label="Open album upload, take or share photos"
+            aria-label={t("invite.memory_open_upload")}
           >
             <span
               className="rounded-sm bg-white p-2 border shadow-sm transition-colors"
@@ -140,7 +140,7 @@ export function InvitationMemoryAlbumCard({
             >
               <Image
                 src={uploadQrImageUrl}
-                alt={`Album QR for ${eventTitle}`}
+                alt={t("invite.memory_qr_alt", { title: eventTitle })}
                 width={148}
                 height={148}
                 className="rounded-sm"
@@ -151,7 +151,7 @@ export function InvitationMemoryAlbumCard({
               className="text-[11px] uppercase tracking-[0.16em] font-semibold group-hover:underline"
               style={{ color: TM_PALETTE.bronzeDeep }}
             >
-              Tap QR to upload photos
+              {t("invite.memory_tap_qr")}
             </span>
           </Link>
         ) : uploadQrImageUrl && staticPreview ? (
@@ -162,7 +162,7 @@ export function InvitationMemoryAlbumCard({
             >
               <Image
                 src={uploadQrImageUrl}
-                alt={`Album QR for ${eventTitle}`}
+                alt={t("invite.memory_qr_alt", { title: eventTitle })}
                 width={148}
                 height={148}
                 className="rounded-sm"
@@ -179,7 +179,7 @@ export function InvitationMemoryAlbumCard({
               color: TM_PALETTE.bronzeDeep,
             }}
           >
-            Album QR activates when this invitation is published
+            {t("invite.memory_qr_pending")}
           </div>
         )}
 
@@ -191,7 +191,7 @@ export function InvitationMemoryAlbumCard({
               asChild
             >
               <Link href={celebrationPath(uploadUrl!)}>
-                <Camera className="h-4 w-4 mr-2" /> Upload
+                <Camera className="h-4 w-4 mr-2" /> {t("invite.memory_upload")}
               </Link>
             </Button>
           )}
@@ -203,7 +203,7 @@ export function InvitationMemoryAlbumCard({
               asChild
             >
               <Link href={celebrationPath(albumUrl!)}>
-                <Images className="h-4 w-4 mr-2" /> View album
+                <Images className="h-4 w-4 mr-2" /> {t("invite.memory_view")}
               </Link>
             </Button>
           )}
@@ -213,7 +213,7 @@ export function InvitationMemoryAlbumCard({
           className="relative mt-4 text-[11px] leading-relaxed"
           style={{ color: `${TM_PALETTE.bronzeDeep}99` }}
         >
-          Your uploads will remain in the album unless the host removes them.
+          {t("invite.memory_retention")}
         </p>
       </div>
     );
@@ -226,25 +226,24 @@ export function InvitationMemoryAlbumCard({
         className
       )}
     >
-      <h2 className="font-display text-lg font-bold text-[#0F172A] mb-1">Memory Vault</h2>
+      <h2 className="font-display text-lg font-bold text-[#0F172A] mb-1">{t("invite.memory_vault")}</h2>
       <p className="text-sm font-medium text-slate-700 mb-3">
-        Share the event through your eyes.
+            {t("invite.memory_lead")}
       </p>
       <p className="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
-        Scan the QR code at the event or tap below to upload photos as the celebration
-        happens. Guests can view the shared album for this event and enjoy the memories together.
+        {t("invite.memory_body")}
       </p>
 
       {uploadQrImageUrl && canUpload ? (
         <Link
           href={celebrationPath(uploadUrl!)}
           className="mt-5 inline-flex flex-col items-center gap-2 group"
-          aria-label="Open album upload, take or share photos"
+          aria-label={t("invite.memory_open_upload")}
         >
           <span className="rounded-xl bg-white p-2 border border-slate-200 shadow-sm group-hover:border-slate-400 transition-colors">
             <Image
               src={uploadQrImageUrl}
-              alt={`Album QR for ${eventTitle}`}
+              alt={t("invite.memory_qr_alt", { title: eventTitle })}
               width={148}
               height={148}
               className="rounded-md"
@@ -252,7 +251,7 @@ export function InvitationMemoryAlbumCard({
             />
           </span>
           <span className="text-[11px] uppercase tracking-[0.16em] text-slate-600 font-semibold group-hover:underline">
-            Tap QR to upload photos
+            {t("invite.memory_tap_qr")}
           </span>
         </Link>
       ) : uploadQrImageUrl && staticPreview ? (
@@ -260,7 +259,7 @@ export function InvitationMemoryAlbumCard({
           <span className="rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
             <Image
               src={uploadQrImageUrl}
-              alt={`Album QR for ${eventTitle}`}
+              alt={t("invite.memory_qr_alt", { title: eventTitle })}
               width={148}
               height={148}
               className="rounded-md"
@@ -270,7 +269,7 @@ export function InvitationMemoryAlbumCard({
         </div>
       ) : (
         <div className="mt-5 mx-auto w-[148px] h-[148px] rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-xs text-slate-400 px-3">
-          Album QR activates when this invitation is published
+          {t("invite.memory_qr_pending")}
         </div>
       )}
 
@@ -278,21 +277,21 @@ export function InvitationMemoryAlbumCard({
         {canUpload && (
           <Button className="bg-slate-800 hover:bg-slate-900" asChild>
             <Link href={celebrationPath(uploadUrl!)}>
-              <Camera className="h-4 w-4 mr-2" /> Upload
+              <Camera className="h-4 w-4 mr-2" /> {t("invite.memory_upload")}
             </Link>
           </Button>
         )}
         {canView && (
           <Button variant="outline" asChild>
             <Link href={celebrationPath(albumUrl!)}>
-              <Images className="h-4 w-4 mr-2" /> View album
+              <Images className="h-4 w-4 mr-2" /> {t("invite.memory_view")}
             </Link>
           </Button>
         )}
       </div>
 
       <p className="mt-4 text-[11px] text-slate-400 leading-relaxed">
-        Your uploads will remain in the album unless the host removes them.
+        {t("invite.memory_retention")}
       </p>
     </div>
   );

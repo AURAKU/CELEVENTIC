@@ -519,6 +519,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
                 actions={primaryActions}
                 accentColor={accent}
                 loadingKey={loadingKey}
+                shareCopied={shareState === "copied"}
                 onRun={runAction}
                 error={actionError}
                 compact={props.embedded}
@@ -551,7 +552,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
           {!templateOwnsJourney && !useBlocks && (
             <PortalSection id="welcome">
               <div className="text-center space-y-2">
-                <p className="text-xs uppercase tracking-[0.3em] text-[#0B8A83]">Welcome</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-[#0B8A83]">{t("invite.welcome_kicker")}</p>
                 {props.guestName ? (
                   <h2 className="font-display text-2xl font-bold text-[#0F172A]">
                     {t("invite.welcome", { name: props.guestName })}
@@ -559,7 +560,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
                 ) : (
                   <h2 className="font-display text-2xl font-bold text-[#0F172A]">{displayEvent.title}</h2>
                 )}
-                <p className="text-slate-700 text-sm">Hosted by {displayEvent.hostName}</p>
+                <p className="text-slate-700 text-sm">{t("invite.hosted_by", { name: displayEvent.hostName })}</p>
               </div>
             </PortalSection>
           )}
@@ -588,7 +589,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
               {(chapter) => (
                 <div className="rounded-2xl border bg-white/90 p-6 text-center">
                   <p className="text-sm text-slate-600 mb-2">{chapter.title}</p>
-                  <p className="text-xs text-[#0B8A83]">Continue through your invitation journey</p>
+                  <p className="text-xs text-[#0B8A83]">{t("invite.journey_continue")}</p>
                 </div>
               )}
             </JourneyFlow>
@@ -644,7 +645,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
               {!templateOwnsJourney && (
               <PortalSection delay={200} id="details">
                 <div className="rounded-2xl border border-slate-200/80 bg-white/90 backdrop-blur p-6 space-y-4 shadow-sm">
-                  <h2 className="font-display text-lg font-bold text-[#0F172A]">Event Details</h2>
+                  <h2 className="font-display text-lg font-bold text-[#0F172A]">{t("invite.event_details")}</h2>
                   <div className="space-y-3 text-sm text-slate-600">
                     <p className="flex items-start gap-2"><Clock className="h-4 w-4 text-[#D4A63A] mt-0.5 shrink-0" />{displayEvent.startDate}</p>
                     {(displayEvent.venueName || displayEvent.landmark) && (
@@ -674,13 +675,13 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
               {(props.menuUrl || props.menuBody) && hubTabs.includes("menu") && !templateOwnsJourney && (
                 <PortalSection delay={225} id="menu">
                   <div className="rounded-2xl border border-slate-200/80 bg-white/90 backdrop-blur p-6 shadow-sm">
-                    <h2 className="font-display text-lg font-bold text-[#0F172A] mb-3">Event Menu & Program</h2>
+                    <h2 className="font-display text-lg font-bold text-[#0F172A] mb-3">{t("invite.menu_program")}</h2>
                     {props.menuBody && (
                       <p className="text-sm text-slate-600 whitespace-pre-line mb-4">{props.menuBody}</p>
                     )}
                     {props.menuUrl && (
                       <Button variant="outline" size="sm" asChild>
-                        <a href={props.menuUrl} target="_blank" rel="noopener noreferrer">View full menu</a>
+                        <a href={props.menuUrl} target="_blank" rel="noopener noreferrer">{t("invite.view_full_menu")}</a>
                       </Button>
                     )}
                   </div>
@@ -697,7 +698,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
                         className="font-display text-lg font-bold flex items-center gap-2 mb-4"
                         style={{ color: accent }}
                       >
-                        <Images className="h-5 w-5" /> Gallery
+                        <Images className="h-5 w-5" /> {t("invite.gallery")}
                       </h2>
                       <InvitationGalleryDisplay
                         items={galleryItemsFromUrls(props.galleryUrls)}
@@ -751,28 +752,28 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
             !(useBlocks && blocksHaveContact) && (
             <PortalSection delay={350} id="contact">
               <div className="rounded-2xl border border-slate-200/80 bg-white/90 backdrop-blur p-6 text-center shadow-sm">
-                <h2 className="font-display text-lg font-bold text-[#0F172A] mb-3">Contact Organizer</h2>
+                <h2 className="font-display text-lg font-bold text-[#0F172A] mb-3">{t("invite.contact_organizer")}</h2>
                 <div className="flex flex-wrap justify-center gap-3">
                   {props.event.contactPhone && (
                     <Button variant="outline" size="sm" asChild>
-                      <a href={`tel:${props.event.contactPhone}`}><Phone className="h-4 w-4" /> Call</a>
+                      <a href={`tel:${props.event.contactPhone}`}><Phone className="h-4 w-4" /> {t("invite.action_call")}</a>
                     </Button>
                   )}
                   {props.event.contactPhone && (
                     <Button variant="outline" size="sm" asChild>
                       <a
-                        href={buildWhatsAppUrl(props.event.contactPhone, `Hi! I received your invitation for ${displayEvent.title}.`)}
+                        href={buildWhatsAppUrl(props.event.contactPhone, t("invite.whatsapp_invite_prefill", { title: displayEvent.title }))}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        <MessageCircle className="h-4 w-4" /> WhatsApp
+                        <MessageCircle className="h-4 w-4" /> {t("invite.action_whatsapp")}
                       </a>
                     </Button>
                   )}
                   {props.contactEmail && (
                     <Button variant="outline" size="sm" asChild>
-                      <a href={buildEmailUrl(props.contactEmail, `Regarding: ${displayEvent.title}`)}>
-                        <Mail className="h-4 w-4" /> Email
+                      <a href={buildEmailUrl(props.contactEmail, t("invite.email_regarding", { title: displayEvent.title }))}>
+                        <Mail className="h-4 w-4" /> {t("invite.action_email")}
                       </a>
                     </Button>
                   )}
@@ -812,17 +813,17 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
                 {showSeatPass && props.seatQrDataUrl && props.seatLookupUrl && (
                   <div className="mb-6 rounded-xl bg-[#0B8A83]/5 border border-[#0B8A83]/20 p-4">
                     <p className="text-xs text-slate-600 mb-2 flex items-center justify-center gap-1">
-                      <Armchair className="h-3.5 w-3.5" /> Your table & seat
+                      <Armchair className="h-3.5 w-3.5" /> {t("invite.seat_table")}
                     </p>
-                    <BrandedQrImage src={props.seatQrDataUrl} size={160} showDownload={false} caption="Scan to find your seat" />
+                    <BrandedQrImage src={props.seatQrDataUrl} size={160} showDownload={false} caption={t("invite.scan_seat")} />
                     <Button variant="outline" size="sm" className="mt-3" asChild>
-                      <a href={props.seatLookupUrl} target="_blank" rel="noopener noreferrer">View my seating</a>
+                      <a href={props.seatLookupUrl} target="_blank" rel="noopener noreferrer">{t("invite.view_seating")}</a>
                     </Button>
                   </div>
                 )}
                 {showAdmissionPass && props.admissionQrDataUrl && (
                   <div className="mb-6">
-                    <p className="text-xs text-slate-600 mb-3">Admission pass, show at the gate</p>
+                    <p className="text-xs text-slate-600 mb-3">{t("invite.admission_show_gate")}</p>
                     <BrandedQrImage
                       src={props.admissionQrDataUrl}
                       token={props.admissionQrToken ?? undefined}
@@ -830,7 +831,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
                       mode="pass"
                       allowFullscreen
                       guestName={props.guestName ?? undefined}
-                      caption="Tap to enlarge · turn brightness up for scanning"
+                      caption={t("invite.qr_enlarge_hint")}
                       showDownload={false}
                     />
                     {props.admissionManualCode && (
@@ -840,7 +841,7 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
                 )}
                 {showInviteQr && props.qrDataUrl && (
                   <div>
-                    <p className="text-xs text-slate-600 mb-3">Invitation QR</p>
+                    <p className="text-xs text-slate-600 mb-3">{t("invite.invitation_qr")}</p>
                     <BrandedQrImage
                       src={props.qrDataUrl}
                       token={props.guestQrToken ?? undefined}
@@ -892,16 +893,16 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
               <GiftInviteCard
                 giftUrl={props.giftUrl}
                 qrImageUrl={props.giftQrImageUrl}
-                title={props.giftTitle ?? "Send a Gift"}
+                title={props.giftTitle ?? t("invite.send_gift")}
                 subtitle={props.giftSubtitle ?? ""}
-                ctaLabel={props.giftCtaLabel ?? "Send a Gift"}
-                privacyNote={props.giftPrivacyNote ?? "Your gift is private."}
+                ctaLabel={props.giftCtaLabel ?? t("invite.send_gift")}
+                privacyNote={props.giftPrivacyNote ?? t("invite.gift_private")}
                 accentColor={accent}
               />
             ) : (
                   <div className="rounded-2xl border border-slate-200/80 bg-white/90 backdrop-blur p-6 text-center shadow-sm">
-                    <h2 className="font-display text-lg font-bold text-[#0F172A] mb-2">Gifts & Contributions</h2>
-                    <p className="text-sm text-slate-600">Your presence is the greatest gift. Contact the host for registry details.</p>
+                    <h2 className="font-display text-lg font-bold text-[#0F172A] mb-2">{t("invite.gifts_contributions")}</h2>
+                    <p className="text-sm text-slate-600">{t("invite.presence_gift")}</p>
                   </div>
             )}
           </PortalSection>
@@ -949,9 +950,9 @@ export function GuestInvitationPortal(props: GuestInvitationPortalProps) {
               />
             ) : (
               <div className="rounded-2xl border border-[#D4A63A]/25 bg-gradient-to-br from-white to-[#FAF8F4] p-8 text-center shadow-sm">
-                <p className="text-xs uppercase tracking-[0.3em] text-[#D4A63A] mb-3">With love</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-[#D4A63A] mb-3">{t("invite.with_love")}</p>
                 <p className="font-display text-lg text-[#0F172A] leading-relaxed whitespace-pre-line">
-                  {thankYouMessage ?? "Thank you for being part of our celebration. We cannot wait to share this moment with you."}
+                  {thankYouMessage ?? t("invite.thank_you_celebration")}
                 </p>
               </div>
             )}

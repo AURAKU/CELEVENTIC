@@ -23,6 +23,7 @@ import {
   previewTapStepsForOpening,
 } from "@/lib/experience/opening-experiences";
 import type { OpeningExperienceId } from "@/lib/experience/experience-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface InvitationStudioPreviewProps {
   design: InvitationDesignConfig;
@@ -44,6 +45,7 @@ export function InvitationStudioPreview({
   galleryUrls,
   catalogSlug,
 }: InvitationStudioPreviewProps) {
+  const { t } = useLocale();
   const [activated, setActivated] = useState(false);
   const enrichedDesign = useMemo(() => enrichDesignWithExperienceDNA(design), [design]);
 
@@ -106,7 +108,7 @@ export function InvitationStudioPreview({
         <PreviewTapAffordance
           hasMusic={hasMusic}
           label={tapCopy.label}
-          subtitle={tapCopy.subtitle ?? "Full guest experience with reveal and gallery"}
+          subtitle={tapCopy.subtitle ?? t("dashboard.studio_preview_guest")}
           steps={previewTapStepsForOpening(
             openingId,
             hasMusic,
@@ -117,7 +119,7 @@ export function InvitationStudioPreview({
             e.stopPropagation();
             setActivated(true);
           }}
-          aria-label="Tap to play this template's opening"
+          aria-label={t("dashboard.studio_preview_tap")}
         />
       </InviteViewportShell>
     );
@@ -126,7 +128,7 @@ export function InvitationStudioPreview({
   return (
     <InviteViewportShell mode="embedded" scrollable className="relative rounded-xl border overflow-hidden bg-slate-900 shadow-inner min-h-[min(100dvh,720px)]">
       <div className="absolute top-2 left-2 z-20 bg-black/55 text-white text-[10px] px-2 py-0.5 rounded-full max-w-[55%] truncate safe-area-pt safe-area-pl">
-        Live preview · matches published invite
+        {t("dashboard.studio_live_preview")}
       </div>
       <PremiumInviteWrapper
         skipReveal={enrichedDesign.studio?.revealMode === "none" || enrichedDesign.experience?.openingExperience === "none"}
@@ -140,13 +142,13 @@ export function InvitationStudioPreview({
         galleryUrls={resolvedGallery}
         invitation={{
           id: "studio-preview",
-          name: invitationName || "Preview",
+          name: invitationName || t("dashboard.studio_preview"),
           message: message || null,
           uniqueLink: "preview",
         }}
         event={sampleEvent}
         design={enrichedDesign}
-        guestName="Guest Preview"
+        guestName={t("dashboard.studio_guest_preview")}
         fullScreen
         embedded
         autoOpenReveal={autoOpenReveal}

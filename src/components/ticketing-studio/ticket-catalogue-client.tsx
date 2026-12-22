@@ -208,8 +208,8 @@ export function TicketCatalogueClient({
         </nav>
       </header>
 
-      <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-2 lg:grid-cols-12">
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-300 lg:col-span-3">
+      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-2 xl:grid-cols-[minmax(14rem,1.4fr)_minmax(12rem,1fr)_minmax(12rem,1fr)]">
+        <label className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-2 xl:col-span-1">
           {t("ticketing.cat_search") || "Search"}
           <input
             aria-label={t("ticketing.cat_search") || "Search templates"}
@@ -219,13 +219,13 @@ export function TicketCatalogueClient({
             placeholder={t("ticketing.cat_search_ph") || "Title or collection"}
           />
         </label>
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-300 lg:col-span-2">
+        <label className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300">
           {t("ticketing.cat_collection") || "Collection"}
           <select
             aria-label={t("ticketing.cat_collection") || "Collection"}
             value={collectionId}
             onChange={(e) => setParams({ collection: e.target.value || null, page: null })}
-            className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-1 min-h-11 w-full min-w-[12rem] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
           >
             <option value="">{t("ticketing.cat_all_collections") || "All collections"}</option>
             {collections.map((c) => (
@@ -235,13 +235,13 @@ export function TicketCatalogueClient({
             ))}
           </select>
         </label>
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-300 lg:col-span-2">
+        <label className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300">
           {t("ticketing.cat_category") || "Category"}
           <select
             aria-label={t("ticketing.cat_category") || "Category"}
             value={category}
             onChange={(e) => setParams({ category: e.target.value || null, page: null })}
-            className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-1 min-h-11 w-full min-w-[12rem] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
           >
             <option value="">{t("ticketing.cat_all_categories") || "All categories"}</option>
             {categories.map((c) => (
@@ -251,7 +251,7 @@ export function TicketCatalogueClient({
             ))}
           </select>
         </label>
-        <div className="text-xs font-medium text-slate-600 dark:text-slate-300 lg:col-span-3">
+        <div className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-2 xl:col-span-3">
           {t("ticketing.cat_format") || "Format"}
           <div className="mt-1 flex flex-wrap gap-1">
             {(["portrait", "landscape", "compact"] as TicketFormatId[]).map((item) => (
@@ -272,7 +272,7 @@ export function TicketCatalogueClient({
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-1 lg:col-span-2">
+        <div className="flex min-w-0 flex-wrap items-end gap-1 sm:col-span-2 xl:col-span-3">
           {(
             [
               ["all", t("ticketing.cat_view_all") || "All"],

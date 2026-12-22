@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { duckInvitationAudio, unduckInvitationAudio } from "@/lib/music/invitation-audio-manager";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
 
 export type FashionFilmHandle = {
@@ -54,6 +55,7 @@ export const FashionFilmScene = forwardRef<
   },
   ref
 ) {
+  const { t } = useLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hitRef = useRef<HTMLButtonElement>(null);
   const mutedRef = useRef(false);
@@ -191,8 +193,8 @@ export const FashionFilmScene = forwardRef<
   if (!src) {
     return (
       <div className={styles.placeholder} data-testid="fashion-film-placeholder">
-        <p className={styles.kicker}>Atelier film</p>
-        <p className={styles.lede}>The store preview will appear here once the organizer uploads it in Studio.</p>
+        <p className={styles.kicker}>{t("invite.fashion_atelier_film")}</p>
+        <p className={styles.lede}>{t("invite.fashion_film_placeholder")}</p>
         <button type="button" className={styles.cta} onClick={onContinue} style={{ marginTop: "1.25rem" }}>
           {skipLabel}
         </button>
@@ -232,13 +234,17 @@ export const FashionFilmScene = forwardRef<
         data-testid="fashion-film-toggle"
         tabIndex={active ? 0 : -1}
         aria-label={
-          error ? "Retry store preview" : playing ? "Pause store preview" : "Play store preview"
+          error
+            ? t("invite.fashion_retry_store")
+            : playing
+              ? t("invite.fashion_pause_store")
+              : t("invite.fashion_play_store")
         }
         onClick={toggle}
       />
       {error ? (
         <p className={styles.filmError} role="alert">
-          The film could not load. Open Store Preview again to retry.
+          {t("invite.fashion_film_error")}
         </p>
       ) : null}
     </div>

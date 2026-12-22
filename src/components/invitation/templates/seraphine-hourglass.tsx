@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { CountdownParts } from "@/hooks/use-countdown";
 import { hourglassSandLevel, SERAPHINE_HOURGLASS_MS } from "@/lib/invitation/hourglass-sand";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./seraphine-hourglass.module.css";
 
 export { SERAPHINE_HOURGLASS_MS };
@@ -221,6 +222,7 @@ export function SeraphineHourglass({
   labelInk?: string;
   rule?: string;
 }) {
+  const { t } = useLocale();
   const uid = useId().replace(/:/g, "");
   const frontId = `${uid}f`;
   const backId = `${uid}b`;
@@ -366,7 +368,7 @@ export function SeraphineHourglass({
           data-held={held ? "true" : "false"}
           role="group"
           tabIndex={0}
-          aria-label="Hourglass of champagne-gold hearts, slowly turning. Drag or use arrow keys to spin and see the back."
+          aria-label={t("invite.seraphine_aria")}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
@@ -539,14 +541,14 @@ export function SeraphineHourglass({
             <span className={styles.num} key={`${label}-${value}`}>
               {pad(value)}
             </span>
-            <span className={styles.label}>{label}</span>
+            <span className={styles.label}>{t(`invite.fashion_${label}`)}</span>
           </div>
         ))}
       </div>
       {count.begun ? (
-        <p className={styles.finale}>The hour has come</p>
+        <p className={styles.finale}>{t("invite.seraphine_hour_come")}</p>
       ) : (
-        <p className={styles.kicker}>The glass keeps our promise</p>
+        <p className={styles.kicker}>{t("invite.seraphine_glass_promise")}</p>
       )}
     </div>
   );
