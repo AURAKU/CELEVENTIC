@@ -1611,4 +1611,6 @@ export const ZH_MESSAGES: Record<string, string> = {
   "ecosystem.messages_upload_private_disabled": "私密媒体未启用",
   "ecosystem.messages_upload_unsafe": "无法接受此文件。",
   "ecosystem.messages_attachment_body": "附件",
+  "guide_article.create_an_event_title": "创建活动",
+  "guide_article.create_an_event_summary": "用类型、详情和套餐开始一个新的活动工作区。",
 };

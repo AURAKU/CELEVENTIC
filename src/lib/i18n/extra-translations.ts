@@ -1408,6 +1408,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "ecosystem", key: "messages_upload_private_disabled", enValue: "Private media is not enabled", frValue: "Les médias privés ne sont pas activés" },
   { namespace: "ecosystem", key: "messages_upload_unsafe", enValue: "This file could not be accepted.", frValue: "Ce fichier n’a pas pu être accepté." },
   { namespace: "ecosystem", key: "messages_attachment_body", enValue: "Attachment", frValue: "Pièce jointe" },
+  { namespace: "guide_article", key: "create_an_event_title", enValue: "Create an Event", frValue: "Créer un événement" },
+  { namespace: "guide_article", key: "create_an_event_summary", enValue: "Start a new event workspace with type, details, and package.", frValue: "Démarrez un espace événement avec le type, les détails et le forfait." },
   ...iconTranslationRows(),
   ...ICON_SHELL_TRANSLATIONS,
 ];
