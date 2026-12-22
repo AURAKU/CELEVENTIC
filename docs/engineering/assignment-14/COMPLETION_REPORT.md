@@ -21,3 +21,12 @@ Honest rollup for founder acceptance. **Commercial production readiness is not c
 17. **Remaining blockers:** Memory gate (swap > 2048 MiB); preview rebuild of HEAD; STRICT verifier exit 0; unauth HTTPS Location localhost; share-link pin; legal raw markdown on serving BUILD; physical-device matrix; Release A founder publish; packaging portability proof; live money/calling/palm.
 
 **Overall status:** **IMPLEMENTED — VERIFICATION PENDING** at BUILD/BROWSER tier. See [`COMMERCIAL_DEFECT_REGISTER.md`](./COMMERCIAL_DEFECT_REGISTER.md).
+
+---
+
+### Follow-up — 2026-12-22 (integration preview only)
+
+- **Preview BUILD:** `UEhbesGLAmVUhR8N_cR18` from GitHub CI run `51062548341` (`b9deb0d7`). Promote path documented; production BUILD unchanged.
+- **STRICT verifier:** exit **0** on tailnet HTTPS origin (re-checked 2026-12-22T13:14Z).
+- **Points still open vs §17:** production localhost redirect on www; physical-device matrix; signed-in studio/vault on new BUILD; Release A production deploy; packaging portability on host; live money/calling/palm gates; ~460 paths WIP not on origin.
+- **Preview tier:** synthetic Assignment 14 HTTP checks → **BUILD VERIFIED** for the promoted artifact. Full **BROWSER VERIFIED** / register row closure still founder-led per [`DEVICE_TESTING.md`](./DEVICE_TESTING.md).

@@ -59,3 +59,25 @@ Prior session logged `accept.organizer@celeventic.test` successfully (`organizer
 5. `CELEVENTIC_A14_STRICT=1` … `post-rebuild-verify.sh` must exit **0** (register §7).
 6. Re-run commercial acceptance + physical device matrix.
 7. Publish Release A and record GitHub Actions run ID.
+
+---
+
+## Follow-up — 2026-12-22T13:14Z (preview CI promote)
+
+| Item | Value |
+|------|--------|
+| Integration CI | Run [`51062548341`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51062548341) **success** on `b9deb0d7` |
+| Preview BUILD | `UEhbesGLAmVUhR8N_cR18` / `b9deb0d7d73d` on `:3000` |
+| Production | Unchanged `998b841` / `GeUDPVA1srqOZmr7GsAjB` on `:3001` |
+| `CELEVENTIC_A14_STRICT=1` | **Exit 0** (Guide zh API, HTTPS dashboard redirect, `/venues`, legal link, Start Free, Caterers) |
+| Tailnet `/admin` + `/dashboard` unauth | `Location` on `:8443` (no localhost on these probes) |
+
+| Tier update | Status |
+|-------------|--------|
+| Preview synthetic HTTP (STRICT script) | **BUILD VERIFIED** on `b9deb0d7` artifact |
+| Guide zh API on live preview | **BUILD VERIFIED** |
+| Unauth redirect localhost (preview) | **BUILD VERIFIED** for dashboard probe; full register matrix still needs browser pass |
+| Production www auth redirect localhost | **OPEN** (not in preview scope) |
+| Release A prod hotfix | CI success on `c1c5b0f6`; **PRODUCTION VERIFIED** **NOT** |
+| Physical devices / signed-in studio matrix | **NOT DEVICE VERIFIED** |
+| Host compile / packaging extract | **BLOCKED** when swap > 2048 MiB |

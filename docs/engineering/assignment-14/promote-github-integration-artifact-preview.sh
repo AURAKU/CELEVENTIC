@@ -4,16 +4,16 @@
 set -euo pipefail
 
 REPO="${CELEVENTIC_GITHUB_REPO:-AURAKU/CELEVENTIC}"
-RUN_ID="${CELEVENTIC_CI_RUN_ID:-51050846598}"
-EXPECTED_COMMIT="${CELEVENTIC_EXPECTED_COMMIT:-52e048a34d64c2972708c5b336ca70d95ddbb15e}"
+RUN_ID="${CELEVENTIC_CI_RUN_ID:-51062548341}"
+EXPECTED_COMMIT="${CELEVENTIC_EXPECTED_COMMIT:-b9deb0d7d73d9e6d41fb970266592b4a0c2fedfa}"
 ARTIFACT_NAME="${CELEVENTIC_CI_ARTIFACT_NAME:-integration-build-${EXPECTED_COMMIT}}"
 # GitHub Actions UI digest (outer upload bundle). Inner runtime tarball hash is in SHA256SUMS after download.
-GITHUB_ARTIFACT_DIGEST="${CELEVENTIC_GITHUB_ARTIFACT_SHA256:-ecc5149df88629fc2ce521d8ec59b81f10a02de4ea6a62778751835c8332bcde}"
+GITHUB_ARTIFACT_DIGEST="${CELEVENTIC_GITHUB_ARTIFACT_SHA256:-12375e997092992e628acd9679c69e24ac1ee84d5885c0c51c5fc1e22952ea01}"
 EXPECTED_TARBALL_SHA256="${CELEVENTIC_CI_TARBALL_SHA256:-}"
 PREVIEW_ORIGIN="${CELEVENTIC_PREVIEW_ORIGIN:-https://celeventic-dev-01.tailb4e137.ts.net:8443}"
 PREVIEW_ROLLBACK_ENV="${CELEVENTIC_PREVIEW_ROLLBACK_ENV:-/tmp/cele-preview-env-rollback.env}"
-PREVIOUS_RUNTIME="${CELEVENTIC_PREVIEW_PREVIOUS_RUNTIME:-/home/celeadmin/apps/celeventic-preview-runtime-qAwRHu0suSgRofd1KSHXb}"
-HTTPS_OVERLAY="${CELEVENTIC_PREVIEW_HTTPS_OVERLAY:-${PREVIOUS_RUNTIME}/preview-https-origin.env}"
+PREVIOUS_RUNTIME="${CELEVENTIC_PREVIEW_PREVIOUS_RUNTIME:-/home/celeadmin/apps/celeventic-preview-runtime-jWJn6bP4bPovVKDtiZUq2}"
+HTTPS_OVERLAY="${CELEVENTIC_PREVIEW_HTTPS_OVERLAY:-${PREVIOUS_RUNTIME}/runtime-integration-52e048a34d64-jWJn6bP4bPovVKDtiZUq2/preview-https-origin.env}"
 DOWNLOAD_DIR="${CELEVENTIC_CI_DOWNLOAD_DIR:-/tmp/celeventic-ci-artifact-${EXPECTED_COMMIT:0:8}}"
 INTEGRATION_ROOT="${CELEVENTIC_INTEGRATION_ROOT:-/home/celeadmin/apps/celeventic-integration}"
 PROD_HEALTH="${CELEVENTIC_PROD_HEALTH_URL:-http://127.0.0.1:3001/api/health}"
@@ -72,7 +72,12 @@ elif [[ -n "$EXPECTED_TARBALL_SHA256" && "$ACTUAL_SHA256" != "$EXPECTED_TARBALL_
 fi
 echo "verified inner tarball sha256=$ACTUAL_SHA256 (GitHub bundle digest ref $GITHUB_ARTIFACT_DIGEST)"
 
-STAGE_NAME="$(tar -tzf "$ARCHIVE" | awk -F/ 'NF && $1 !~ /^\./ {print $1; exit}')"
+STAGE_NAME="$(python3 - "$ARCHIVE" <<'PY'
+import tarfile, sys
+with tarfile.open(sys.argv[1], "r:gz") as archive:
+    print(archive.getmembers()[0].name.split("/")[0])
+PY
+)"
 if [[ -z "$STAGE_NAME" ]]; then
   echo "REFUSE: could not read stage name from archive" >&2
   exit 5

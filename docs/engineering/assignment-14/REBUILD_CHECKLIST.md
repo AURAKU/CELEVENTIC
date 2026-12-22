@@ -1,7 +1,8 @@
 # Assignment 14 — preview rebuild checklist (`:3000` only)
 
-**Origin tip (pushed):** `c7cae299` (baseline + verifier artifact; includes HTTPS evidence and A14 source `57c72feb`) on `integration/post-hetzner-migration`  
-**Serving today:** older BUILD (`374a01a7` / `qAwRHu0suSgRofd1KSHXb`), restarted 2026-12-21T10:11Z with HTTPS origin env. Rebuild still required for source fixes.  
+**Integration HEAD (pushed):** `b9deb0d7` — Guide search `locale` + promote/verifier docs.  
+**Serving today (2026-12-22T13:14Z):** CI artifact BUILD `UEhbesGLAmVUhR8N_cR18` / commit `b9deb0d7` on `:3000`. Rollback runtimes kept (`jWJn6bP4bPovVKDtiZUq2`, `qAwRHu…`).  
+**STRICT:** `post-rebuild-verify.sh` exit **0** with `CELEVENTIC_EXPECTED_COMMIT=b9deb0d7…`.  
 **Production `:3001`:** do not stop, redeploy, or migrate.  
 **Current preview process already has** `NEXTAUTH_URL` / `NEXT_PUBLIC_APP_URL` / `CELEVENTIC_PREVIEW_ORIGIN` = `https://celeventic-dev-01.tailb4e137.ts.net:8443`. Keep those values on the rebuilt start.
 
@@ -30,15 +31,19 @@ Last resort (logged): `CELEVENTIC_FOUNDER_AUTHORIZE_SKIP_MEMORY_CHECK=1` + `CELE
 
 ## 1. Build artifact (isolated dist)
 
-Prefer the **GitHub CI artifact** when swap gate REFUSE blocks host compile (integration run [`51050846598`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51050846598) on `52e048a3`):
+Prefer the **GitHub CI artifact** when swap gate REFUSE blocks host compile (latest green: [`51062548341`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51062548341) on `b9deb0d7`; prior [`51050846598`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51050846598) on `52e048a3` lacked Guide `locale` on `/api/guides/search`):
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 gh auth login   # or GH_TOKEN + gh auth login --with-token
 export CELEVENTIC_FOUNDER_AUTHORIZE_PREVIEW_PROMOTE=1
-export CELEVENTIC_EXPECTED_COMMIT=52e048a34d64c2972708c5b336ca70d95ddbb15e
+export CELEVENTIC_EXPECTED_COMMIT=b9deb0d7d73d9e6d41fb970266592b4a0c2fedfa
+export CELEVENTIC_CI_RUN_ID=51062548341
 bash docs/engineering/assignment-14/promote-github-integration-artifact-preview.sh
 ```
+
+Inner tarball SHA256 (from artifact `SHA256SUMS`): `c76a377cd97119167c78f8da6449cdfbd2df991501be0f51817666924c7607f4`.  
+**Note:** stage name discovery uses Python `tarfile` (not `tar | awk`) so `set -o pipefail` does not SIGPIPE mid-promote.
 
 Host compile (only when `scripts/check-memory-pressure.sh` exits 0):
 
@@ -72,7 +77,7 @@ systemctl --user restart celeventic-integration-preview.service
 curl -sS http://127.0.0.1:3000/api/health | jq '.build'
 ```
 
-`build.commit` must start with `57c72feb`.
+`build.commit` must match the promoted integration commit (currently `b9deb0d7…`).
 
 ## 3. STRICT verification
 
