@@ -1,7 +1,7 @@
 # P0 — production authentication failure
 
 **Captured:** 2026-12-23T14:30Z  
-**Status:** phone-identity patch **IMPLEMENTED** on integration WIP and Release B `8d6245b8`; email-path code defect **NOT FOUND**; founder email failure stage **UNPROVEN**  
+**Status:** phone-identity patch **IMPLEMENTED** on Release B `e2518b70`; production password-reset recurrence guard **IMPLEMENTED**; email-path code defect **NOT FOUND**; founder email failure stage **UNPROVEN**  
 **Gate B:** **CLOSED**  
 **Live www:** Gate A `c1c5b0f6` / `UmflPCxFWV_iMjl7_kGb_` — **not restarted**, **not mutated**
 
@@ -42,7 +42,7 @@ Full evidence: [`P0_EMAIL_AUTHENTICATION_INVESTIGATION.md`](./P0_EMAIL_AUTHENTIC
 
 ## Phone hotfix (separate from email)
 
-Release B `8d6245b8` already contains country-aware phone identity, fail-closed ambiguous lookup, and auth regression tests. Integration worktree files match that candidate. This phone work remains required for mixed `0…` / `+233…` storage. It does not resolve the founder email failures.
+Release B `e2518b70` contains country-aware phone identity, fail-closed ambiguous lookup, auth regression tests, and the production platform-password reset refusal. This phone work remains required for mixed `0…` / `+233…` storage. It does not resolve the founder email failures.
 
 Do **not** deploy a Gate A phone hotfix. Prefer one coordinated Release B deployment after founder authorization. `APPLY_RESTART=1` is **NO-GO**.
 
@@ -56,4 +56,4 @@ Attempt-level credential mismatch is **not confirmed** until the founder confirm
 
 ## Production cutover
 
-**NO-GO** for Release B until founder www login is proven and the founder re-authorizes the pinned Release B triad. Gate B remains closed.
+**NO-GO** for Release B until founder www login is proven and the founder re-authorizes the pinned Release B triad `e2518b70` / `2zVi4Pdq32YKYfmRt_cjr`. Gate B remains closed.
