@@ -5,9 +5,9 @@
 #
 # Required authorization environment (all must match the pinned triad):
 #   CELEVENTIC_FOUNDER_AUTHORIZE_GATE_B=1
-#   CELEVENTIC_GATE_B_COMMIT=be3c392a2ec929154c1f921db2cfd111280b586a
-#   CELEVENTIC_GATE_B_BUILD_ID=Itox_9aEAXCmPSUz3hTvT
-#   CELEVENTIC_GATE_B_ARTIFACT_SHA=683a4e14d77e00cce27a52135dbf2e24115c457cffe6fabfa2f0918ab8a652d9
+#   CELEVENTIC_GATE_B_COMMIT=e2518b707a5d7a5acca06dbabd20c445c9ee59f4
+#   CELEVENTIC_GATE_B_BUILD_ID=2zVi4Pdq32YKYfmRt_cjr
+#   CELEVENTIC_GATE_B_ARTIFACT_SHA=f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8
 #
 # Optional:
 #   CELEVENTIC_GATE_B_PREFLIGHT_ONLY=1   # checks only; no freeze, migrate, or deploy
@@ -24,13 +24,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=gate-b-lib.sh
 source "$SCRIPT_DIR/gate-b-lib.sh"
 
-COMMIT=be3c392a2ec929154c1f921db2cfd111280b586a
-BUILD=Itox_9aEAXCmPSUz3hTvT
-ART_SHA=683a4e14d77e00cce27a52135dbf2e24115c457cffe6fabfa2f0918ab8a652d9
-ART_DIR=/home/celeadmin/celeventic-release-artifacts/release-b-be3c392a
-ARCHIVE="$ART_DIR/integration-be3c392a2ec9-Itox_9aEAXCmPSUz3hTvT.tar.gz"
-PREFIX=runtime-integration-be3c392a2ec9-Itox_9aEAXCmPSUz3hTvT
-DEST_ROOT=/home/celeadmin/apps/celeventic-production-runtime-Itox_9aEAXCmPSUz3hTvT
+COMMIT=e2518b707a5d7a5acca06dbabd20c445c9ee59f4
+BUILD=2zVi4Pdq32YKYfmRt_cjr
+ART_SHA=f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8
+ART_DIR=/home/celeadmin/celeventic-release-artifacts/release-b-e2518b70
+ARCHIVE="$ART_DIR/integration-e2518b707a5d-2zVi4Pdq32YKYfmRt_cjr.tar.gz"
+PREFIX=runtime-integration-e2518b707a5d-2zVi4Pdq32YKYfmRt_cjr
+DEST_ROOT=/home/celeadmin/apps/celeventic-production-runtime-2zVi4Pdq32YKYfmRt_cjr
 STAGE="$DEST_ROOT/$PREFIX"
 PROD=/home/celeadmin/apps/celeventic-production
 PROD_ENV="$PROD/.env"

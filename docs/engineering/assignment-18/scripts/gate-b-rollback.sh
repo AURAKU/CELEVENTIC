@@ -3,6 +3,12 @@
 # HARD RULE: an older database must NOT be automatically restored after new
 # customer or financial transactions have occurred, or after writes reopened.
 #
+# Authorized Release B identity if this rollback is later used after cutover:
+#   commit e2518b707a5d7a5acca06dbabd20c445c9ee59f4
+#   BUILD_ID 2zVi4Pdq32YKYfmRt_cjr
+#   artifact SHA-256 f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8
+# Gate A BUILD UmflPCxFWV_iMjl7_kGb_ is unsafe against schema 61.
+#
 # Required:
 #   CELEVENTIC_FOUNDER_AUTHORIZE_GATE_B_ROLLBACK=1
 #

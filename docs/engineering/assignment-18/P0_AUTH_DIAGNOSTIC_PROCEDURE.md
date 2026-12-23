@@ -49,7 +49,7 @@ Live Gate A compiled `authLog` is silent in production. Enabling diagnostics on 
 
 If a later authorization is granted:
 
-1. Use a dist whose diagnostics persist **only** `ts`, `event`, `reason`, `identifierType`, and `method`. Release B `8d6245b8` sanitizer drops `userId`, emails, hashes, and passwords.
+1. Use a dist whose diagnostics persist **only** `ts`, `event`, `reason`, `identifierType`, and `method`. Release B `e2518b70` sanitizer drops `userId`, emails, hashes, and passwords.
 2. Set `CELEVENTIC_AUTH_DIAG=1` for a short `CELEVENTIC_AUTH_DIAG_UNTIL` window.
 3. One founder login per account.
 4. Capture reason codes only.
