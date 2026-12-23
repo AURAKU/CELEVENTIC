@@ -1,12 +1,12 @@
 /**
  * Unified integration health labels for Admin → Integrations.
- * Distinguishes DB toggle state from environment-based credentials so
- * operators are never told to re-enter working secrets.
+ * Admin enable/disable is authoritative. Environment credentials are a
+ * fallback only while the provider is enabled.
  */
 
 export type IntegrationOperationalStatus =
   | "operational"
-  | "operational_via_env"
+  | "configured_via_env"
   | "configured_disabled"
   | "enabled_missing_credentials"
   | "not_configured";
@@ -23,16 +23,12 @@ export function deriveIntegrationOperationalStatus(
   const credsPresent = row.hasSecret || row.hasEnvFallback;
 
   if (row.isEnabled && credsPresent) {
-    return "operational";
-  }
-  // Runtime getProviderCredentials treats env as enabled even when DB toggle is off.
-  if (!row.isEnabled && row.hasEnvFallback) {
-    return "operational_via_env";
+    return row.hasSecret ? "operational" : "configured_via_env";
   }
   if (row.isEnabled && !credsPresent) {
     return "enabled_missing_credentials";
   }
-  if (row.hasSecret && !row.isEnabled) {
+  if (!row.isEnabled && credsPresent) {
     return "configured_disabled";
   }
   return "not_configured";
@@ -41,9 +37,9 @@ export function deriveIntegrationOperationalStatus(
 export function integrationOperationalLabel(status: IntegrationOperationalStatus): string {
   switch (status) {
     case "operational":
-      return "Operational";
-    case "operational_via_env":
-      return "Operational via environment";
+      return "Configured";
+    case "configured_via_env":
+      return "Configured via environment";
     case "configured_disabled":
       return "Credentials stored (disabled)";
     case "enabled_missing_credentials":
@@ -59,7 +55,7 @@ export function integrationOperationalTone(
 ): "success" | "warning" | "destructive" | "outline" | "secondary" {
   switch (status) {
     case "operational":
-    case "operational_via_env":
+    case "configured_via_env":
       return "success";
     case "configured_disabled":
       return "secondary";

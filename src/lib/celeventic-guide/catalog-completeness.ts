@@ -729,7 +729,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     isNew: true,
     synonyms: ["celepalm", "palm", "biometric", "hand"],
     contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm", "/dashboard/scan", "/dashboard/celepay"],
-    relatedSlugs: ["celeyou", "celefind", "privacy-security", "celepay"],
+    relatedSlugs: ["celeyou", "celefind", "privacy-security", "celepay", "admin-integrations"],
     posterUrl: "/guides/posters/qr-pass.svg",
     steps: steps(
       ["Find CelePalm", "Open it from CeleYou identity tools, Universal Scanner, or the guest scanner at /palm. Camera access needs HTTPS."],
@@ -737,6 +737,27 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
       ["Guest scan", "A guest may open /palm without an account. Until a validated matcher exists, the scan refuses and offers QR, NFC, or a public link. Guests never see private contact, balances, or messages."],
       ["Pay", "In CelePay, Scan Palm does not identify a recipient while matching is off. Use a handle, phone, or Receive QR, then authorize with PIN or passkey. Recipient palm recognition never debits an account."],
       ["What stays off", "No live palm match, no public one-to-many search, no stored biometric template, and no terminal biometric payment authorization. Use Smart QR, NFC, PIN, or a passkey."]
+    ),
+  },
+  {
+    slug: "admin-integrations",
+    title: "Managing integrations (Admin)",
+    summary: "Configure supported payment, email, SMS, WhatsApp, storage, AI, and Google sign-in providers from Admin.",
+    body: "Administrators open /admin/integrations to add, edit, enable, disable, and test supported providers. Secrets are encrypted and never shown again after save. Environment keys fill gaps only while a provider is enabled. Disable is authoritative. Test connection performs a real provider probe where an adapter exists. Custom URLs are connectivity probes only and do not create a new Celeventic adapter. Google sign-in still needs a controlled process restart after credentials change. Missing live credentials are reported as missing, not as a successful connection. Built-in providers cannot be deleted; turn them off instead.",
+    role: "ADMIN",
+    category: "PLATFORM",
+    status: "PUBLISHED",
+    sortOrder: 101,
+    adminOnly: true,
+    synonyms: ["admin integrations", "api keys", "paystack admin", "provider settings"],
+    contextRoutes: ["/admin/integrations", "/admin/api-settings"],
+    relatedSlugs: ["admin-guide-manager"],
+    posterUrl: "/guides/posters/welcome.svg",
+    steps: steps(
+      ["Open Integrations", "Use Admin → Integrations & API. /admin/api-settings redirects here."],
+      ["Save secrets", "Paste public and secret keys. Leave the secret blank to keep the stored value."],
+      ["Test before relying on a provider", "Test connection must succeed before treating the provider as verified. A failed test keeps the previous working configuration on quick-connect."],
+      ["Disable instead of deleting built-ins", "Built-in providers stay in the catalog. Custom APIs can be deleted when unused."]
     ),
   },
 ];

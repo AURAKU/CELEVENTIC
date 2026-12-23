@@ -879,6 +879,9 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "admin", key: "chinese", enValue: "Chinese", frValue: "Chinois" },
   { namespace: "admin", key: "namespace", enValue: "Namespace", frValue: "Espace de noms" },
   { namespace: "admin", key: "key", enValue: "Key", frValue: "Clé" },
+  { namespace: "admin", key: "integrations_title", enValue: "Integrations & API Hub", frValue: "Hub Intégrations et API" },
+  { namespace: "admin", key: "integrations_subtitle", enValue: "Authoritative Admin control for supported providers. Secrets stay encrypted. Disable wins over leftover environment keys. A stored key is configured, not live-verified, until Test connection succeeds.", frValue: "Contrôle Admin des fournisseurs pris en charge. Les secrets restent chiffrés. La désactivation prime sur les variables d'environnement restantes. Une clé enregistrée est configurée, pas vérifiée en direct, tant que le test de connexion n'a pas réussi." },
+  { namespace: "admin", key: "integrations_add", enValue: "Add Integration", frValue: "Ajouter une intégration" },
 
   ...EXTRA_TRANSLATIONS,
 ];

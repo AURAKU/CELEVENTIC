@@ -262,6 +262,16 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     guideSlugs: ["celepalm"],
     label: "Scanner help",
   },
+  {
+    routePrefix: "/admin/integrations",
+    guideSlugs: ["admin-integrations"],
+    label: "Integrations help",
+  },
+  {
+    routePrefix: "/admin/api-settings",
+    guideSlugs: ["admin-integrations"],
+    label: "Integrations help",
+  },
 ];
 
 export const CONTEXT_HELP_BLOCKLIST_PREFIXES = [

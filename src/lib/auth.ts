@@ -175,6 +175,21 @@ export const authOptions: NextAuthOptions = {
         return true;
       }
 
+      if (account.provider === "google") {
+        try {
+          const { isProviderEnabled } = await import("@/lib/integrations/integration-runtime");
+          if (!(await isProviderEnabled("GOOGLE_OAUTH"))) {
+            authLog("oauth_signin_blocked", {
+              provider: "google",
+              reason: "google_oauth_disabled_or_unconfigured",
+            });
+            return "/auth/login?error=OAuthCallback";
+          }
+        } catch {
+          return "/auth/login?error=OAuthCallback";
+        }
+      }
+
       const rawEmail = (profile?.email ?? user?.email ?? "").trim().toLowerCase();
       const providerEmailVerified = Boolean(
         (profile as { email_verified?: boolean } | undefined)?.email_verified === true
