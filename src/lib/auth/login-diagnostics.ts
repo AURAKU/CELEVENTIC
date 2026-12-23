@@ -1,13 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { isPlatformAdmin } from "@/lib/rbac";
 import { verifyPassword } from "@/lib/auth/password";
-import { buildCredentialPhoneLookupCandidates } from "@/lib/auth/credential-phone-lookup";
+import { lookupAuthIdentifier } from "@/lib/auth/auth-identifier-lookup";
+import { classifyAuthIdentifier } from "@/lib/auth/phone-identity";
 import { authLog } from "@/lib/auth/auth-logger";
 import type { UserRole, UserStatus } from "@prisma/client";
 
 export const LoginFailureReason = {
   MISSING_CREDENTIALS: "MISSING_CREDENTIALS",
   USER_NOT_FOUND: "USER_NOT_FOUND",
+  AMBIGUOUS_IDENTITY: "AMBIGUOUS_IDENTITY",
   NO_PASSWORD_HASH: "NO_PASSWORD_HASH",
   WRONG_PASSWORD: "WRONG_PASSWORD",
   ACCOUNT_SUSPENDED: "ACCOUNT_SUSPENDED",
@@ -62,41 +64,27 @@ export async function verifyCredentials(
     };
   }
 
-  const trimmed = identifier.trim();
-  const isEmail = trimmed.includes("@");
-  const normalized = isEmail ? trimmed.toLowerCase() : trimmed;
+  const identifierType = classifyAuthIdentifier(identifier) === "email" ? "email" : "phone";
 
   authLog("login_attempt", {
     method: "credentials",
-    identifierType: isEmail ? "email" : "phone",
+    identifierType,
   });
 
   try {
-    const phoneCandidates = isEmail ? [] : buildCredentialPhoneLookupCandidates(trimmed);
-    const user = await prisma.user.findFirst({
-      where: isEmail
-        ? { email: normalized }
-        : phoneCandidates.length > 0
-          ? { phone: { in: phoneCandidates } }
-          : { phone: normalized },
-      select: {
-        id: true,
-        email: true,
-        phone: true,
-        name: true,
-        avatarUrl: true,
-        role: true,
-        status: true,
-        passwordHash: true,
-        isVerified: true,
-        emailVerified: true,
-      },
-    });
+    const lookup = await lookupAuthIdentifier(identifier);
+    if (lookup.kind === "empty") {
+      return {
+        ok: false,
+        reason: LoginFailureReason.MISSING_CREDENTIALS,
+        internalMessage: "Missing identifier or password",
+      };
+    }
 
-    if (!user) {
+    if (lookup.kind === "none") {
       authLog("login_failure", {
         reason: LoginFailureReason.USER_NOT_FOUND,
-        identifierType: isEmail ? "email" : "phone",
+        identifierType: lookup.identifierType,
       });
       return {
         ok: false,
@@ -105,30 +93,44 @@ export async function verifyCredentials(
       };
     }
 
+    if (lookup.kind === "ambiguous") {
+      authLog("login_failure", {
+        reason: LoginFailureReason.AMBIGUOUS_IDENTITY,
+        identifierType: lookup.identifierType,
+      });
+      return {
+        ok: false,
+        reason: LoginFailureReason.AMBIGUOUS_IDENTITY,
+        internalMessage: "Ambiguous identifier",
+      };
+    }
+
+    const user = lookup.user;
+
     if (user.status === "SUSPENDED") {
-      authLog("login_failure", { reason: LoginFailureReason.ACCOUNT_SUSPENDED, userId: user.id });
+      authLog("login_failure", { reason: LoginFailureReason.ACCOUNT_SUSPENDED });
       return {
         ok: false,
         reason: LoginFailureReason.ACCOUNT_SUSPENDED,
-        internalMessage: `User ${user.id} suspended`,
+        internalMessage: "Account suspended",
       };
     }
 
     if (requiresEmailVerification(user.status, user.role, user.isVerified)) {
-      authLog("login_failure", { reason: LoginFailureReason.EMAIL_NOT_VERIFIED, userId: user.id });
+      authLog("login_failure", { reason: LoginFailureReason.EMAIL_NOT_VERIFIED });
       return {
         ok: false,
         reason: LoginFailureReason.EMAIL_NOT_VERIFIED,
-        internalMessage: `User ${user.id} unverified`,
+        internalMessage: "Account unverified",
       };
     }
 
     if (!user.passwordHash) {
-      authLog("login_failure", { reason: LoginFailureReason.NO_PASSWORD_HASH, userId: user.id });
+      authLog("login_failure", { reason: LoginFailureReason.NO_PASSWORD_HASH });
       return {
         ok: false,
         reason: LoginFailureReason.NO_PASSWORD_HASH,
-        internalMessage: `User ${user.id} OAuth-only`,
+        internalMessage: "Password login unavailable",
       };
     }
 
@@ -136,12 +138,12 @@ export async function verifyCredentials(
     if (!valid) {
       authLog("login_failure", {
         reason: LoginFailureReason.WRONG_PASSWORD,
-        identifierType: isEmail ? "email" : "phone",
+        identifierType,
       });
       return {
         ok: false,
         reason: LoginFailureReason.WRONG_PASSWORD,
-        internalMessage: `Wrong password for ${user.id}`,
+        internalMessage: "Wrong password",
       };
     }
 
@@ -150,7 +152,7 @@ export async function verifyCredentials(
       data: { lastLoginAt: new Date() },
     });
 
-    authLog("login_success", { userId: user.id, role: user.role });
+    authLog("login_success", { method: "credentials", identifierType });
 
     return {
       ok: true,
@@ -166,7 +168,6 @@ export async function verifyCredentials(
   } catch (error) {
     authLog("login_failure", {
       reason: LoginFailureReason.DATABASE_ERROR,
-      error: error instanceof Error ? error.message : String(error),
     });
     return {
       ok: false,

@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
+import { lookupAuthIdentifier } from "@/lib/auth/auth-identifier-lookup";
+import { classifyAuthIdentifier, normalizeAuthEmail } from "@/lib/auth/phone-identity";
 import {
   approvedPasswordResetOrigin,
   buildPasswordResetUrl,
@@ -17,15 +19,17 @@ import { communicationService } from "@/services/communications/communication.se
 const STATUS_MAY_RESET = new Set(["ACTIVE", "PENDING_VERIFICATION"]);
 
 export async function requestPasswordReset(email: string, origin: string): Promise<void> {
-  const normalized = normalizeResetEmail(email);
+  const kind = classifyAuthIdentifier(email);
+  const normalized = kind === "email" ? normalizeResetEmail(email) : email.trim();
   if (!normalized) return;
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalized },
-    select: { id: true, email: true, name: true, status: true },
-  });
+  const lookup = await lookupAuthIdentifier(normalized);
+  if (lookup.kind !== "unique") {
+    return;
+  }
 
-  if (!user?.email || !STATUS_MAY_RESET.has(user.status)) {
+  const user = lookup.user;
+  if (!user.email || !STATUS_MAY_RESET.has(user.status)) {
     return;
   }
 
@@ -36,7 +40,7 @@ export async function requestPasswordReset(email: string, origin: string): Promi
     return;
   }
 
-  const identifier = passwordResetIdentifier(user.email);
+  const identifier = passwordResetIdentifier(normalizeAuthEmail(user.email));
   await prisma.verificationToken.deleteMany({ where: { identifier } });
 
   const issued = newPasswordResetToken();

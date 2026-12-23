@@ -38,6 +38,7 @@ describe("credentials login rate limit", { concurrency: 1 }, () => {
     assert.equal(normalizeLoginIdentifier("  Ada@Celeventic.com "), "ada@celeventic.com");
     assert.equal(normalizeLoginIdentifier("  +233 24 000 0000 "), "+233240000000");
     assert.equal(normalizeLoginIdentifier("0240000000"), "+233240000000");
+    assert.equal(normalizeLoginIdentifier("+44 7911 123456"), "+447911123456");
     assert.equal(normalizeLoginIdentifier("   "), "");
   });
 

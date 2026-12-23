@@ -10,10 +10,8 @@ import {
 } from "@/lib/digital-business-card/access";
 import { parseCeleYouUsername } from "@/lib/digital-business-card/username";
 import { claimCeleYouUsername } from "@/services/digital-business-card/username.service";
-import {
-  buildCredentialPhoneLookupCandidates,
-  canonicalizeSignupPhone,
-} from "@/lib/auth/credential-phone-lookup";
+import { phoneIdentityTaken } from "@/lib/auth/auth-identifier-lookup";
+import { canonicalizeSignupPhone, normalizeAuthEmail } from "@/lib/auth/phone-identity";
 
 const ACCOUNT_ROLE_MAP: Record<AccountType, UserRole> = {
   ORGANIZER: "ORGANIZER",
@@ -76,20 +74,17 @@ export class OnboardingService {
     const requestedUsername = username || undefined;
 
     if (input.email) {
-      const email = input.email.toLowerCase();
+      const email = normalizeAuthEmail(input.email);
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing) throw new Error("Email already registered");
       input.email = email;
     }
 
     if (input.phone) {
-      const phone = canonicalizeSignupPhone(input.phone);
-      const candidates = buildCredentialPhoneLookupCandidates(phone);
-      const existing = await prisma.user.findFirst({
-        where: { phone: { in: candidates.length > 0 ? candidates : [phone] } },
-      });
-      if (existing) throw new Error("Phone already registered");
-      input.phone = phone;
+      const hint = { countryHint: input.country ?? null };
+      const taken = await phoneIdentityTaken(input.phone, hint);
+      if (taken !== "available") throw new Error("Phone already registered");
+      input.phone = canonicalizeSignupPhone(input.phone, hint);
     }
 
     let organizationId: string | undefined;

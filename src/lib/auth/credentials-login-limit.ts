@@ -1,5 +1,9 @@
 import { rateLimitHighRisk, type RateLimitResult } from "@/lib/rate-limit";
-import { credentialPhoneRateLimitKey } from "@/lib/auth/credential-phone-lookup";
+import {
+  classifyAuthIdentifier,
+  credentialPhoneRateLimitKey,
+  normalizeAuthEmail,
+} from "@/lib/auth/phone-identity";
 
 /** Same budget shape as forgot-password: per identifier, then per IP, one hour. */
 export const CREDENTIALS_LOGIN_IDENTIFIER_LIMIT = 5;
@@ -23,15 +27,14 @@ type LoginLimiter = (
 ) => Promise<Pick<RateLimitResult, "success" | "failClosed">>;
 
 /**
- * Email matches verifyCredentials: trim, then lowercase only when it contains @.
- * Phone uses the same Ghana canonical key as credential lookup.
+ * Email matches verifyCredentials: trim + lowercase.
+ * Phone uses the shared country-aware rate-limit key.
  */
 export function normalizeLoginIdentifier(identifier: string | null | undefined): string {
   const trimmed = (identifier ?? "").trim();
   if (!trimmed) return "";
-  const normalized = trimmed.includes("@")
-    ? trimmed.toLowerCase()
-    : credentialPhoneRateLimitKey(trimmed);
+  const kind = classifyAuthIdentifier(trimmed);
+  const normalized = kind === "email" ? normalizeAuthEmail(trimmed) : credentialPhoneRateLimitKey(trimmed);
   return normalized.slice(0, IDENTIFIER_KEY_MAX);
 }
 
