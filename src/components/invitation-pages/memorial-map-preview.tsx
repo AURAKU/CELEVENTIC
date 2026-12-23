@@ -3,6 +3,7 @@
 import { ExternalLink, MapPin } from "lucide-react";
 import { toMapsEmbedUrl } from "@/lib/invitation/calendar-utils";
 import { buildDirectionsUrl } from "@/lib/invitation/maps-utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 type MemorialMapPreviewProps = {
   mapsLink?: string | null;
@@ -18,7 +19,8 @@ export function MemorialMapPreview({
   venueName,
   landmark,
 }: MemorialMapPreviewProps) {
-  const title = venueName?.trim() || landmark?.trim() || "Service venue";
+  const { t } = useLocale();
+  const title = venueName?.trim() || landmark?.trim() || t("invite.funeral_service_venue");
   const label = [venueName, landmark].filter(Boolean).join(" · ");
   const embedUrl = toMapsEmbedUrl(mapsLink, label || title);
   const directionsUrl = buildDirectionsUrl({ mapsLink, venueName, landmark });
@@ -26,12 +28,12 @@ export function MemorialMapPreview({
   if (!embedUrl && !directionsUrl) return null;
 
   return (
-    <figure className="inv-memorial-map" aria-label={`Map of ${title}`}>
+    <figure className="inv-memorial-map" aria-label={t("invite.funeral_map_of", { title })}>
       <div className="inv-memorial-map-frame">
         {embedUrl ? (
           <>
             <iframe
-              title={`Google Map preview: ${title}`}
+              title={t("invite.funeral_map_preview", { title })}
               src={embedUrl}
               className="inv-memorial-map-iframe"
               loading="lazy"
@@ -64,11 +66,11 @@ export function MemorialMapPreview({
             target="_blank"
             rel="noopener noreferrer"
             className="inv-memorial-map-hit"
-            aria-label={`Open ${title} in Google Maps`}
+            aria-label={t("invite.funeral_open_maps_aria", { title })}
           >
             <span className="inv-memorial-map-directions">
               <ExternalLink size={13} aria-hidden />
-              Open in Maps
+              {t("invite.funeral_open_in_maps")}
             </span>
           </a>
         ) : null}

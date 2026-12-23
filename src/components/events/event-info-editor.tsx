@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormDraftStatusBar } from "@/components/forms/form-draft-status-bar";
 import { isBlankFormDraft, readFormDraft, useFormDraft } from "@/hooks/use-form-draft";
 import { Pencil, Check, Loader2 } from "lucide-react";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type EventInfoDraftFields = {
   title: string;
@@ -75,6 +76,7 @@ interface EventInfoEditorProps {
  * Local draft autosave so admins/organizers don't lose typed changes.
  */
 export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession();
   const userId = session?.user?.id;
@@ -143,7 +145,7 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
 
   async function handleSave() {
     if (!form.title.trim() || !form.hostName.trim()) {
-      setError("Title and host name are required");
+      setError(t("dashboard.evt_required"));
       return;
     }
     setSaving(true);
@@ -170,7 +172,7 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
     const data = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) {
-      setError(data.error || "Failed to update event");
+      setError(data.error || t("dashboard.evt_update_fail"));
       return;
     }
     draft.clearDraft();
@@ -182,7 +184,7 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
     return (
       <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
         <Pencil className="h-3.5 w-3.5" />
-        Edit event info
+        {t("dashboard.evt_edit")}
       </Button>
     );
   }
@@ -191,11 +193,11 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
     <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-slate-900">Edit event info</p>
-          <p className="text-xs text-slate-500 mt-0.5">Changes autosave as a local draft until you save.</p>
+          <p className="text-sm font-semibold text-slate-900">{t("dashboard.evt_edit_title")}</p>
+          <p className="text-xs text-slate-500 mt-0.5">{t("dashboard.evt_edit_lede")}</p>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          Close
+          {t("dashboard.evt_close")}
         </Button>
       </div>
 
@@ -213,56 +215,56 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
 
       <div className="grid sm:grid-cols-2 gap-3">
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Title *</Label>
+          <Label>{t("dashboard.evt_title")}</Label>
           <Input value={form.title} onChange={(e) => update("title", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Host name *</Label>
+          <Label>{t("dashboard.evt_host_name")}</Label>
           <Input value={form.hostName} onChange={(e) => update("hostName", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Description</Label>
+          <Label>{t("dashboard.evt_description")}</Label>
           <Textarea rows={3} value={form.description} onChange={(e) => update("description", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Start</Label>
+          <Label>{t("dashboard.evt_start")}</Label>
           <Input type="datetime-local" value={form.startDate} onChange={(e) => update("startDate", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>End</Label>
+          <Label>{t("dashboard.evt_end")}</Label>
           <Input type="datetime-local" value={form.endDate} onChange={(e) => update("endDate", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>RSVP deadline</Label>
+          <Label>{t("dashboard.evt_rsvp_deadline")}</Label>
           <Input type="datetime-local" value={form.rsvpDeadline} onChange={(e) => update("rsvpDeadline", e.target.value)} />
-          <p className="text-xs text-slate-500">Leave empty to keep RSVP open. After this time guests cannot change their response.</p>
+          <p className="text-xs text-slate-500">{t("dashboard.evt_rsvp_hint")}</p>
         </div>
         <div className="space-y-1.5">
-          <Label>Venue</Label>
+          <Label>{t("dashboard.evt_venue")}</Label>
           <Input value={form.venueName} onChange={(e) => update("venueName", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>City</Label>
+          <Label>{t("dashboard.evt_city")}</Label>
           <Input value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Accra" />
         </div>
         <div className="space-y-1.5">
-          <Label>Expected guests</Label>
+          <Label>{t("dashboard.evt_expected_guests")}</Label>
           <Input type="number" value={form.expectedGuests} onChange={(e) => update("expectedGuests", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Landmark</Label>
+          <Label>{t("dashboard.evt_landmark")}</Label>
           <Input value={form.landmark} onChange={(e) => update("landmark", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Maps link</Label>
+          <Label>{t("dashboard.evt_maps")}</Label>
           <Input value={form.mapsLink} onChange={(e) => update("mapsLink", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Contact phone</Label>
+          <Label>{t("dashboard.evt_phone")}</Label>
           <Input value={form.contactPhone} onChange={(e) => update("contactPhone", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Dress code</Label>
+          <Label>{t("dashboard.evt_dress")}</Label>
           <Input value={form.dressCode} onChange={(e) => update("dressCode", e.target.value)} />
         </div>
       </div>
@@ -270,10 +272,10 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
       <div className="flex flex-wrap gap-2 pt-1">
         <Button type="button" onClick={() => void handleSave()} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? t("dashboard.evt_saving") : t("dashboard.evt_save")}
         </Button>
         <Button type="button" variant="outline" onClick={handleClearDraft}>
-          Reset to saved
+          {t("dashboard.evt_reset")}
         </Button>
       </div>
     </div>

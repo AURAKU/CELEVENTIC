@@ -8,6 +8,13 @@ import { Button } from "@/components/ui/button";
 import { getContextGuideTitles, resolveContextHelp } from "@/lib/celeventic-guide/context-map";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 import { TourEngine } from "./tour-engine";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeContextHelpLabel } from "@/lib/celeventic-guide/guide-chrome-i18n";
+import { localizeGuestGuideCard } from "@/lib/celeventic-guide/guest-article-i18n";
+import {
+  localizeCeleyouHelpIntro,
+  localizeCeleyouHelpTopics,
+} from "@/lib/celeventic-guide/celeyou-help-i18n";
 
 function HelpMark({ className }: { className?: string }) {
   return (
@@ -29,8 +36,11 @@ export function ContextualHelpTrigger() {
   const [open, setOpen] = useState(false);
   const [tourId, setTourId] = useState<string | null>(null);
   const titleId = useId();
+  const { t } = useLocale();
   const mapping = resolveContextHelp(pathname);
-  const guides = getContextGuideTitles(pathname);
+  const guides = getContextGuideTitles(pathname).map((guide) =>
+    localizeGuestGuideCard({ ...guide, summary: "" }, t)
+  );
 
   useEffect(() => {
     setOpen(false);
@@ -52,8 +62,8 @@ export function ContextualHelpTrigger() {
           }}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label="Help"
-          title="Help"
+          aria-label={t("guide.ctx_help")}
+          title={t("guide.ctx_help")}
         >
           <HelpMark className="h-6 w-6" />
         </Button>
@@ -67,7 +77,7 @@ export function ContextualHelpTrigger() {
           <button
             type="button"
             className="absolute inset-0 bg-slate-900/40"
-            aria-label="Close help"
+            aria-label={t("guide.ctx_close")}
             onClick={() => setOpen(false)}
           />
           <div
@@ -80,24 +90,24 @@ export function ContextualHelpTrigger() {
               <div>
                 <p className="text-xs uppercase tracking-wider text-brand-700 font-semibold">Celeventic Guide</p>
                 <h2 id={titleId} className="font-display text-xl font-semibold text-slate-900 mt-1">
-                  {mapping.label}
+                  {localizeContextHelpLabel(mapping.label, t)}
                 </h2>
               </div>
               <button
                 type="button"
                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                aria-label="Close"
+                aria-label={t("common.close")}
                 onClick={() => setOpen(false)}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {mapping.intro ? (
-              <p className="mb-4 text-sm leading-relaxed text-slate-600">{mapping.intro}</p>
+              <p className="mb-4 text-sm leading-relaxed text-slate-600">{localizeCeleyouHelpIntro(mapping.intro, t)}</p>
             ) : null}
             {mapping.topics && mapping.topics.length > 0 ? (
               <ul className="mb-4 space-y-2">
-                {mapping.topics.map((topic) => (
+                {(localizeCeleyouHelpTopics(mapping.topics, t) ?? mapping.topics).map((topic) => (
                   <li key={topic.title} className="rounded-xl border border-slate-200 px-3 py-3">
                     <p className="text-sm font-semibold text-slate-900">{topic.title}</p>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600">{topic.body}</p>
@@ -105,7 +115,7 @@ export function ContextualHelpTrigger() {
                 ))}
               </ul>
             ) : null}
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Guides</p>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{t("guide.ctx_guides")}</p>
             <ul className="space-y-2">
               {guides.map((g) => (
                 <li key={g.slug}>
@@ -130,12 +140,12 @@ export function ContextualHelpTrigger() {
                     setTourId(mapping.tourId!);
                   }}
                 >
-                  Start walkthrough
+                  {t("guide.ctx_start")}
                 </Button>
               )}
               <Button type="button" variant="ghost" size="sm" asChild>
                 <Link href="/legal/faq" onClick={() => setOpen(false)}>
-                  Browse all guides
+                  {t("guide.browse_all")}
                 </Link>
               </Button>
             </div>

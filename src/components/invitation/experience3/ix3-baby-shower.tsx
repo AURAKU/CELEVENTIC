@@ -16,12 +16,15 @@ import {
 } from "@/components/invitation/experience3/modules/shower-moments";
 import { Experience3SectionReveal } from "@/components/invitation/experience3/modules/section-reveal";
 import { IX3_BABY_SHOWER } from "@/lib/invitation/studio3/expanded-definitions";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import styles from "./experience3-shell.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function Ix3BabyShowerTemplate(props: InvitationRendererProps) {
-  const date = formatInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
-  const hosts = props.event.hostName || "the family";
+  const { t } = useLocale();
+  const date = useInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
+  const hosts = props.event.hostName || localizeIx3Default("the family", t);
   const title = props.event.title;
   const giftDetail =
     typeof (props.event as { giftNote?: string }).giftNote === "string"
@@ -32,16 +35,16 @@ export function Ix3BabyShowerTemplate(props: InvitationRendererProps) {
 
   const beats = [
     {
-      label: "Arrive & settle",
+      label: localizeIx3Default("Arrive & settle", t),
       detail: `${date.weekday}, ${date.day} ${date.month} ${date.year}${date.time ? ` · ${date.time}` : ""}`,
     },
     props.event.venueName || props.event.landmark
       ? {
-          label: "Gathering place",
+          label: localizeIx3Default("Gathering place", t),
           detail: [props.event.venueName, props.event.landmark].filter(Boolean).join(" · "),
         }
       : null,
-    props.event.dressCode ? { label: "Comfortable elegance", detail: props.event.dressCode } : null,
+    props.event.dressCode ? { label: localizeIx3Default("Comfortable elegance", t), detail: props.event.dressCode } : null,
   ].filter(Boolean) as Array<{ label: string; detail: string }>;
 
   return (
@@ -52,15 +55,15 @@ export function Ix3BabyShowerTemplate(props: InvitationRendererProps) {
       composition="shower"
       frameMode="card"
       headline={title}
-      kicker="A soft gathering"
-      welcomeEyebrow="With warm hearts"
-      welcomeLede={`You are gently invited by ${hosts}.`}
+      kicker={localizeIx3Default("A soft gathering", t)}
+      welcomeEyebrow={localizeIx3Default("With warm hearts", t)}
+      welcomeLede={t("invite.ix3_dna_shower_welcome", { hosts })}
       hideDefaultMeta
       heroMode="stacked"
       customHero={
         <div style={{ display: "grid", gap: "0.55rem", color: "#fffaf6", textAlign: "left" }}>
           <p className={styles.eyebrow} style={{ color: "rgba(255,250,246,0.86)" }}>
-            A soft gathering
+            {localizeIx3Default("A soft gathering", t)}
           </p>
           <h1
             className={styles.title}
@@ -75,7 +78,7 @@ export function Ix3BabyShowerTemplate(props: InvitationRendererProps) {
             {title}
           </h1>
           <p className={styles.lede} style={{ color: "rgba(255,250,246,0.88)", maxWidth: "28ch" }}>
-            Warmth, anticipation, and a quiet celebration for the little one on the way.
+            {localizeIx3Default("Warmth, anticipation, and a quiet celebration for the little one on the way.", t)}
           </p>
         </div>
       }
@@ -83,16 +86,16 @@ export function Ix3BabyShowerTemplate(props: InvitationRendererProps) {
       <Experience3SectionReveal>
         <Experience3ShowerStory
           tone="light"
-          eyebrow="Our story"
-          title="Something tender is beginning"
+          eyebrow={localizeIx3Default("Our story", t)}
+          title={localizeIx3Default("Something tender is beginning", t)}
           body={
             props.invitation.message ||
-            "We are gathering close friends and family to celebrate this chapter—soft laughter, gentle company, and room to share in the joy ahead."
+            localizeIx3Default("We are gathering close friends and family to celebrate this chapter—soft laughter, gentle company, and room to share in the joy ahead.", t)
           }
         />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
-        <Experience3AnticipationRibbon tone="light" line="Warmth · Anticipation · New beginnings" />
+        <Experience3AnticipationRibbon tone="light" line={localizeIx3Default("Warmth · Anticipation · New beginnings", t)} />
       </Experience3SectionReveal>
       {giftDetail ? (
         <Experience3SectionReveal delay={1}>
@@ -102,7 +105,7 @@ export function Ix3BabyShowerTemplate(props: InvitationRendererProps) {
         <Experience3SectionReveal delay={1}>
           <Experience3GiftWhisper
             tone="light"
-            detail="Your presence is the gift—optional keepsakes are welcome if you wish."
+            detail={localizeIx3Default("Your presence is the gift—optional keepsakes are welcome if you wish.", t)}
           />
         </Experience3SectionReveal>
       )}

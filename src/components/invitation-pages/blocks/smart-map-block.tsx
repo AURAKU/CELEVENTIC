@@ -9,6 +9,7 @@ import {
 } from "@/lib/invitation/ride-links";
 import { trackInviteEvent } from "@/lib/analytics/invite-events";
 import type { PageRenderContext } from "@/lib/invite-blueprints/blueprint-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /**
  * Smart map: directions link + landmark text + ride-hailing deep links.
@@ -17,6 +18,7 @@ import type { PageRenderContext } from "@/lib/invite-blueprints/blueprint-types"
  * budget); link-outs only.
  */
 export function SmartMapBlock({ context }: { context: PageRenderContext }) {
+  const { t } = useLocale();
   const { event, invitation, guestId } = context;
   const directionsUrl = buildDirectionsUrl({
     mapsLink: event.mapsLink,
@@ -48,7 +50,7 @@ export function SmartMapBlock({ context }: { context: PageRenderContext }) {
           onClick={() => track("directions")}
         >
           <Navigation size={17} aria-hidden />
-          Get directions
+          {t("invite.directions")}
         </a>
         {address && (
           <a

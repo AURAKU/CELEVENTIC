@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import type { InvitationRenderProps } from "@/types/invitation-design";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import {
   buildDirectionsUrl,
   extractMapsCoordinates,
@@ -56,6 +56,7 @@ import { Bell, BellRing, Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/memory/icons/social-brand-icons";
 import { celebrationPath } from "@/lib/music/invitation-audio-manager";
 import { AureliaGiftCheckout } from "./aurelia-gift-checkout";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export type ForeverAfarisWeddingProps = InvitationRenderProps & {
   contactEmail?: string | null;
@@ -852,7 +853,7 @@ export function ForeverAfarisWeddingTemplate(props: ForeverAfarisWeddingProps) {
 
   const invitedGuestName = guestName?.trim() || null;
   const { name1: parsed1, name2: parsed2 } = parseCoupleNames(event.title, event.hostName);
-  const dateParts = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const dateParts = useInvitationDateParts(event.startDateRaw ?? event.startDate);
 
   const couple1 = board.coupleName1 || parsed1;
   const couple2 = board.coupleName2 || parsed2;

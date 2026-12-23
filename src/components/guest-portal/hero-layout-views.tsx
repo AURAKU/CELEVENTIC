@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import type { HeroLayoutId } from "@/lib/experience/experience-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export interface HeroLayoutViewProps {
   layoutId: HeroLayoutId;
@@ -24,6 +25,7 @@ export function HeroLayoutView({
   colors,
   fonts,
 }: HeroLayoutViewProps) {
+  const { t } = useLocale();
   const primary = colors?.primary ?? "#F5F0E6";
   const secondary = colors?.secondary ?? "#D4A63A";
   const rootClass = "invitation-copy-root hero-layout-root inv-text-on-dark inv-phrase-emphasis";
@@ -165,11 +167,11 @@ export function HeroLayoutView({
           <div className="rounded-xl border-2 border-dashed border-teal-400/50 bg-teal-950/50 p-6 text-left relative">
             <div className="absolute -right-3 top-1/2 w-6 h-6 rounded-full bg-black/80 -translate-y-1/2" />
             <div className="absolute -left-3 top-1/2 w-6 h-6 rounded-full bg-black/80 -translate-y-1/2" />
-            <p className="text-[10px] uppercase tracking-[0.4em] text-teal-300/80">Boarding Pass</p>
+            <p className="text-[10px] uppercase tracking-[0.4em] text-teal-300/80">{t("invite.hero_boarding")}</p>
             <h1 className="font-[family-name:var(--font-cinzel)] text-xl mt-3 uppercase" style={{ color: primary }}>{name1}{name2 && ` / ${name2}`}</h1>
             <div className="flex justify-between mt-6 text-xs inv-muted-on-dark">
-              <span>DATE<br /><strong>{dateLine}</strong></span>
-              <span>TIME<br /><strong>{time}</strong></span>
+              <span>{t("invite.hero_date")}<br /><strong>{dateLine}</strong></span>
+              <span>{t("invite.hero_time")}<br /><strong>{time}</strong></span>
             </div>
           </div>
         </div>
@@ -253,7 +255,7 @@ export function HeroLayoutView({
       return (
         <div className={`text-center px-8 max-w-md mx-auto ${rootClass}`}>
           <div className="inline-block border-2 border-dashed border-amber-400/60 rounded-lg px-6 py-4 rotate-[-2deg] mb-6 bg-amber-950/40">
-            <p className="text-amber-300 text-xs uppercase tracking-[0.5em]">Official Invite</p>
+            <p className="text-amber-300 text-xs uppercase tracking-[0.5em]">{t("invite.hero_official")}</p>
           </div>
           <h1 className="font-[family-name:var(--font-cinzel)] text-2xl uppercase tracking-wider" style={{ color: primary }}>{name1}{name2 && <> · {name2}</>}</h1>
           <p className="mt-6 text-amber-200/80 text-sm">{dateLine} · {time}</p>
@@ -275,7 +277,7 @@ export function HeroLayoutView({
     case "magazine-stack":
       return (
         <div className={`text-left px-8 max-w-md mx-auto ${rootClass}`}>
-          <p className="text-[10px] uppercase tracking-[0.5em] inv-muted-on-dark mb-2">Feature</p>
+          <p className="text-[10px] uppercase tracking-[0.5em] inv-muted-on-dark mb-2">{t("invite.hero_feature")}</p>
           <h1 className="font-display text-4xl font-black uppercase leading-[0.9]" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-2xl font-light mt-2 inv-caption-on-dark">{name2}</p>}
           <div className="mt-8 pt-4 border-t border-white/20">
@@ -288,8 +290,8 @@ export function HeroLayoutView({
     case "fashion-editorial":
       return (
         <div className={`text-center px-8 max-w-md mx-auto ${rootClass}`}>
-          <p className="text-[10px] uppercase tracking-[0.46em] mb-5" style={{ color: secondary }}>Soft Opening</p>
-          <h1 className="font-[family-name:var(--font-marcellus)] text-3xl sm:text-5xl tracking-[0.32em] uppercase" style={{ color: primary }}>{name1 || "House"}</h1>
+          <p className="text-[10px] uppercase tracking-[0.46em] mb-5" style={{ color: secondary }}>{t("invite.hero_soft_opening")}</p>
+          <h1 className="font-[family-name:var(--font-marcellus)] text-3xl sm:text-5xl tracking-[0.32em] uppercase" style={{ color: primary }}>{name1 || t("invite.hero_house")}</h1>
           <p className="mt-6 text-sm tracking-[0.22em] uppercase" style={{ color: secondary }}>{dateLine}</p>
         </div>
       );

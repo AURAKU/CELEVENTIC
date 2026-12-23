@@ -81,7 +81,7 @@ function NavLink({
           "inline-flex items-center gap-1.5 rounded-[0.88rem] font-semibold tracking-wide transition-colors",
           mobile
             ? "min-h-11 w-full justify-start px-3.5 text-sm whitespace-nowrap"
-            : "min-h-11 px-3 text-sm whitespace-nowrap",
+            : "min-h-11 px-2.5 text-sm whitespace-nowrap 2xl:px-3",
           active
             ? "bg-white/70 text-[#0B8A83] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] supports-[backdrop-filter]:bg-white/55 backdrop-blur-md"
             : "bg-transparent text-slate-600 group-hover/nav:bg-white/50 group-hover/nav:text-slate-900 group-hover/nav:backdrop-blur-md supports-[backdrop-filter]:group-hover/nav:bg-white/35"
@@ -90,7 +90,7 @@ function NavLink({
         <Icon
           className={cn(
             "shrink-0 transition-colors",
-            mobile ? "h-4 w-4" : "h-3.5 w-3.5",
+            mobile ? "h-4 w-4" : "hidden h-3.5 w-3.5 2xl:inline",
             active ? "text-[#0B8A83]" : "text-slate-400 group-hover/nav:text-[#0B8A83]"
           )}
           strokeWidth={2.1}
@@ -273,7 +273,7 @@ export function Header({ initialSession }: HeaderProps) {
         >
           <div
             className={cn(
-              "inline-flex max-w-full items-center gap-0.5 overflow-x-auto",
+              "inline-flex max-w-full items-center gap-0.5 overflow-x-auto 2xl:overflow-visible",
               "rounded-[1.2rem] p-1",
               "bg-white/35 backdrop-blur-md supports-[backdrop-filter]:bg-white/25",
               "shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_0_0_1px_rgba(15,118,110,0.06)]",

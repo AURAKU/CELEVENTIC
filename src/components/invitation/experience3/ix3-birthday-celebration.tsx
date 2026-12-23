@@ -16,26 +16,29 @@ import {
 } from "@/components/invitation/experience3/modules/feature-strips";
 import { Experience3SectionReveal } from "@/components/invitation/experience3/modules/section-reveal";
 import { IX3_BIRTHDAY_CELEBRATION } from "@/lib/invitation/studio3/expanded-definitions";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import styles from "./experience3-shell.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function Ix3BirthdayCelebrationTemplate(props: InvitationRendererProps) {
+  const { t } = useLocale();
   const headline = props.event.title;
-  const date = formatInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
-  const celebrant = props.event.hostName || "the birthday star";
+  const date = useInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
+  const celebrant = props.event.hostName || localizeIx3Default("the birthday star", t);
 
   const beats = [
     {
-      label: "Doors open",
+      label: localizeIx3Default("Doors open", t),
       detail: `${date.weekday}, ${date.day} ${date.month} ${date.year}${date.time ? ` · ${date.time}` : ""}`,
     },
     props.event.venueName || props.event.landmark
       ? {
-          label: "The place",
+          label: localizeIx3Default("The place", t),
           detail: [props.event.venueName, props.event.landmark].filter(Boolean).join(" · "),
         }
       : null,
-    props.event.dressCode ? { label: "The look", detail: props.event.dressCode } : null,
+    props.event.dressCode ? { label: localizeIx3Default("The look", t), detail: props.event.dressCode } : null,
   ].filter(Boolean) as Array<{ label: string; detail: string }>;
 
   return (
@@ -46,15 +49,15 @@ export function Ix3BirthdayCelebrationTemplate(props: InvitationRendererProps) {
       composition="celebration"
       frameMode="bleed"
       headline={headline}
-      kicker="Milestone night"
-      welcomeEyebrow="You're on the list"
-      welcomeLede={`Come celebrate ${celebrant}.`}
+      kicker={localizeIx3Default("Milestone night", t)}
+      welcomeEyebrow={localizeIx3Default("You're on the list", t)}
+      welcomeLede={t("invite.ix3_dna_come_celebrate", { name: celebrant })}
       hideDefaultMeta
       heroMode="poster"
       customHero={
         <div style={{ display: "grid", gap: "0.5rem", color: "#faf5ff" }}>
           <p className={styles.eyebrow} style={{ color: "rgba(250,245,255,0.8)" }}>
-            Milestone night
+            {localizeIx3Default("Milestone night", t)}
           </p>
           <h1
             className={styles.title}
@@ -70,7 +73,7 @@ export function Ix3BirthdayCelebrationTemplate(props: InvitationRendererProps) {
             {headline}
           </h1>
           <p className={styles.lede} style={{ color: "rgba(250,245,255,0.88)" }}>
-            Lights low. Friends close. A night that feels like {celebrant}.
+            {t("invite.ix3_dna_birthday_hero", { name: celebrant })}
           </p>
         </div>
       }
@@ -78,12 +81,12 @@ export function Ix3BirthdayCelebrationTemplate(props: InvitationRendererProps) {
       <Experience3SectionReveal>
         <Experience3ChipRow
           tone="dark"
-          chips={["Toasts", "Playlist", "Midnight cake", "Photo booth"]}
+          chips={[localizeIx3Default("Toasts", t), localizeIx3Default("Playlist", t), localizeIx3Default("Midnight cake", t), localizeIx3Default("Photo booth", t)]}
         />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
         <section
-          aria-label="Birthday reveal"
+          aria-label={localizeIx3Default("Birthday reveal", t)}
           data-testid="ix3-birthday-reveal"
           style={{
             display: "grid",
@@ -100,7 +103,7 @@ export function Ix3BirthdayCelebrationTemplate(props: InvitationRendererProps) {
             className={styles.eyebrow}
             style={{ margin: 0, letterSpacing: "0.32em", color: "rgba(250,245,255,0.72)" }}
           >
-            Tonight&apos;s reveal
+            {localizeIx3Default("Tonight's reveal", t)}
           </p>
           <p
             className={styles.title}
@@ -112,23 +115,23 @@ export function Ix3BirthdayCelebrationTemplate(props: InvitationRendererProps) {
               color: "#faf5ff",
             }}
           >
-            A night written for {celebrant}
+            {t("invite.ix3_dna_night_for", { name: celebrant })}
           </p>
         </section>
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
-        <Experience3SoftCard tone="dark" title={`For ${celebrant}`}>
+        <Experience3SoftCard tone="dark" title={t("invite.ix3_dna_for_name", { name: celebrant })}>
           {props.invitation.message ||
-            "This celebration is personal—toasts, dancing, and the kind of joy you only get once a year. Bring your energy and your favourite stories."}
+            localizeIx3Default("This celebration is personal—toasts, dancing, and the kind of joy you only get once a year. Bring your energy and your favourite stories.", t)}
         </Experience3SoftCard>
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
         <Experience3ToastList
           tone="dark"
           items={[
-            `A toast for ${celebrant}`,
-            "Stories from the year that shaped this milestone",
-            "Dancing until the playlist runs out",
+            t("invite.ix3_dna_toast_for", { name: celebrant }),
+            localizeIx3Default("Stories from the year that shaped this milestone", t),
+            localizeIx3Default("Dancing until the playlist runs out", t),
           ]}
         />
       </Experience3SectionReveal>

@@ -6,6 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { PaginationBar } from "@/components/ui/pagination";
 import { Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeVendorAccessLabel,
+  localizeVendorChannel,
+} from "@/lib/guest-search/guest-ops-i18n";
 
 export interface VendorEntryLogRow {
   id: string;
@@ -38,13 +43,6 @@ export interface VendorEntryLogSummary {
 
 const PAGE_LIMIT = 20;
 
-const CHANNEL_LABELS: Record<string, string> = {
-  qr: "QR scan",
-  manual_code: "Typed code",
-  dashboard: "Guest CRM",
-  offline: "Offline gate",
-};
-
 function formatStamp(iso: string): string {
   const date = new Date(iso);
   return date.toLocaleString(undefined, {
@@ -67,6 +65,7 @@ export function VendorEntryLog({
   reloadToken?: number;
   className?: string;
 }) {
+  const { t } = useLocale();
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<VendorEntryLogRow[]>([]);
   const [summary, setSummary] = useState<VendorEntryLogSummary | null>(null);
@@ -93,7 +92,7 @@ export function VendorEntryLog({
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json.error ?? "Could not load the entry log");
+        setError(json.error ?? t("dashboard.vp_log_failed_load"));
         return;
       }
       const history = json.data?.history;
@@ -102,11 +101,11 @@ export function VendorEntryLog({
       setPages(history?.pages ?? 1);
       setTotal(history?.total ?? 0);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setLoading(false);
     }
-  }, [passId, page]);
+  }, [passId, page, t]);
 
   useEffect(() => {
     void load();
@@ -115,28 +114,28 @@ export function VendorEntryLog({
   return (
     <div className={cn("rounded-xl border border-slate-200 bg-slate-50/70 p-3", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-bold text-slate-900">Entry log</h4>
+        <h4 className="text-sm font-bold text-slate-900">{t("dashboard.vp_entry_log")}</h4>
         <Button type="button" size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          Refresh
+          {t("dashboard.vp_log_refresh")}
         </Button>
       </div>
 
       {summary && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Badge variant="outline">{summary.entries} entries</Badge>
-          <Badge variant="outline">{summary.peopleAdmitted} people admitted</Badge>
+          <Badge variant="outline">{t("dashboard.vp_log_entries", { n: summary.entries })}</Badge>
+          <Badge variant="outline">{t("dashboard.vp_log_people", { n: summary.peopleAdmitted })}</Badge>
           <Badge variant="outline">
-            Cycle {summary.currentCycle} · {summary.inCurrentCycle}/{summary.teamCapacity} inside
+            {t("dashboard.vp_log_cycle", { cycle: summary.currentCycle, inside: summary.inCurrentCycle, capacity: summary.teamCapacity })}
           </Badge>
-          <Badge variant="outline">{summary.accessLabel}</Badge>
+          <Badge variant="outline">{localizeVendorAccessLabel(summary.accessLabel, t)}</Badge>
           {summary.deniedAttempts > 0 && (
             <Badge variant="outline" className="border-rose-200 text-rose-700">
-              {summary.deniedAttempts} refused
+              {t("dashboard.vp_log_refused", { n: summary.deniedAttempts })}
             </Badge>
           )}
         </div>
@@ -146,7 +145,7 @@ export function VendorEntryLog({
 
       {!error && !rows.length && !loading ? (
         <p className="mt-3 text-sm text-slate-600">
-          No entries yet. The first scan at the gate appears here instantly.
+          {t("dashboard.vp_log_empty")}
         </p>
       ) : null}
 
@@ -155,13 +154,13 @@ export function VendorEntryLog({
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="text-xs uppercase tracking-wide text-slate-500">
-                <th className="py-1.5 pr-3 font-semibold">When</th>
-                <th className="py-1.5 pr-3 font-semibold">Status</th>
-                <th className="py-1.5 pr-3 font-semibold">People</th>
-                <th className="py-1.5 pr-3 font-semibold">Cycle</th>
-                <th className="py-1.5 pr-3 font-semibold">Gate</th>
-                <th className="py-1.5 pr-3 font-semibold">Scanned by</th>
-                <th className="py-1.5 pr-3 font-semibold">Channel</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.vp_log_when")}</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.imp_status")}</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.vp_log_people_th")}</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.vp_log_cycle_th")}</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.vp_log_gate")}</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.vp_log_by")}</th>
+                <th className="py-1.5 pr-3 font-semibold">{t("dashboard.vp_log_channel")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -172,10 +171,10 @@ export function VendorEntryLog({
                   </td>
                   <td className="py-2 pr-3">
                     {row.outcome === "ADMITTED" ? (
-                      <span className="font-semibold text-emerald-700">Admitted</span>
+                      <span className="font-semibold text-emerald-700">{t("invite.seat_admitted")}</span>
                     ) : (
                       <span className="font-semibold text-rose-700">
-                        Refused
+                        {t("dashboard.vp_refused")}
                         {row.denialReason ? (
                           <span className="block text-xs font-normal text-rose-600">
                             {row.denialReason}
@@ -186,11 +185,11 @@ export function VendorEntryLog({
                   </td>
                   <td className="py-2 pr-3 tabular-nums text-slate-700">{row.quantity}</td>
                   <td className="py-2 pr-3 tabular-nums text-slate-700">{row.entryCycle}</td>
-                  <td className="py-2 pr-3 text-slate-700">{row.gate ?? "None"}</td>
-                  <td className="py-2 pr-3 text-slate-700">{row.scannedByName ?? "None"}</td>
+                  <td className="py-2 pr-3 text-slate-700">{row.gate ?? t("dashboard.crm_none")}</td>
+                  <td className="py-2 pr-3 text-slate-700">{row.scannedByName ?? t("dashboard.crm_none")}</td>
                   <td className="py-2 pr-3 text-slate-600">
-                    {CHANNEL_LABELS[row.channel ?? ""] ?? row.channel ?? "None"}
-                    {row.offline ? " · offline" : ""}
+                    {localizeVendorChannel(row.channel, t)}
+                    {row.offline ? t("dashboard.vp_offline") : ""}
                   </td>
                 </tr>
               ))}

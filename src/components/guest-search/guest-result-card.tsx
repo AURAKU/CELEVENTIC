@@ -22,7 +22,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PartyAllowanceField } from "./party-allowance-field";
 import { GuestTagPicker } from "./guest-tag-picker";
-import { describeAllowance } from "@/lib/guest-search/party-allowance";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeDescribeAllowance } from "@/lib/guest-search/guest-crm-i18n";
 import type { SearchResultCard } from "@/lib/guest-search/types";
 import { getClientAppUrl, isLocalHost, sanitizePublicUrl } from "@/lib/app-url";
 import { copyText } from "@/lib/clipboard";
@@ -74,6 +75,7 @@ interface GuestResultCardProps {
 }
 
 export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestResultCardProps) {
+  const { t } = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -113,7 +115,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
       setError("");
       return;
     }
-    setError("Could not copy automatically, tap the link field and copy it.");
+    setError(t("dashboard.crm_copy_failed"));
   }
 
   async function runLifecycle(action: string, confirmMessage?: string) {
@@ -129,7 +131,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "That did not work.");
+        setError(json.error ?? t("dashboard.crm_lifecycle_failed"));
         return;
       }
       if (json.data?.deleted) {
@@ -142,7 +144,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
       }
       if (json.data?.card) onChanged(json.data.card as SearchResultCard);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBusy(false);
     }
@@ -150,9 +152,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
 
   async function resetAdmission() {
     if (
-      !window.confirm(
-        `Reset admission for ${card.name}?\n\nUse this when they left the venue and need to re-enter.\n• Their QR / code can be scanned again like the first time\n• Event Companion locks\n• Their invite link starts from the invitation intro again`
-      )
+      !window.confirm(t("dashboard.crm_reset_named", { name: card.name }))
     ) {
       return;
     }
@@ -170,7 +170,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not reset admission.");
+        setError(json.error ?? t("dashboard.crm_reset_one_failed"));
         return;
       }
       onChanged({
@@ -184,7 +184,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
             : card.guestStatus,
       });
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBusy(false);
     }
@@ -210,10 +210,10 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1">
-              <Users className="h-3 w-3 shrink-0" /> {describeAllowance(card.partySize)}
+              <Users className="h-3 w-3 shrink-0" /> {localizeDescribeAllowance(card.partySize, t)}
             </span>
             {card.admittedCount > 0 && (
-              <span className="text-emerald-600">{card.admittedCount} admitted</span>
+              <span className="text-emerald-600">{t("dashboard.crm_admitted_count", { n: card.admittedCount })}</span>
             )}
             {card.admissionCode && (
               <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -223,10 +223,10 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
             {card.tableNumber && (
               <span className="break-words">
                 {tableDisplayName(card.tableNumber)}
-                {card.seatLabel ? ` · seat ${card.seatLabel}` : ""}
+                {card.seatLabel ? ` · ${t("dashboard.crm_seat", { seat: card.seatLabel })}` : ""}
               </span>
             )}
-            <span className="max-w-full break-all">{card.email || card.phone || "No contact"}</span>
+            <span className="max-w-full break-all">{card.email || card.phone || t("dashboard.crm_no_contact")}</span>
           </div>
 
           {(card.tags?.length ?? 0) > 0 && (
@@ -235,7 +235,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
                 <span
                   key={tag.id}
                   className="rounded-full border border-brand-200 bg-brand-50/80 px-2 py-0.5 text-[10px] font-medium text-brand-800"
-                  title="Private organizer tag. Guests never see this"
+                  title={t("dashboard.crm_private_tag")}
                 >
                   {tag.label}
                 </span>
@@ -250,39 +250,39 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {card.archivedAt && <Badge variant="outline">Archived</Badge>}
-          {card.passRevoked && !card.archivedAt && <Badge variant="destructive">Pass revoked</Badge>}
-          {card.status === "DRAFT" && <Badge variant="warning">Draft</Badge>}
+          {card.archivedAt && <Badge variant="outline">{t("dashboard.crm_archived")}</Badge>}
+          {card.passRevoked && !card.archivedAt && <Badge variant="destructive">{t("dashboard.crm_pass_revoked")}</Badge>}
+          {card.status === "DRAFT" && <Badge variant="warning">{t("dashboard.draft_label")}</Badge>}
           {!card.archivedAt && card.guestStatus === "ACCEPTED" ? (
             <Badge
               variant="outline"
               className="border-emerald-200 bg-emerald-50 text-[10px] text-emerald-800"
-              title="Guest tapped Accept on the invitation"
+              title={t("dashboard.crm_hint_accept")}
             >
-              Accept
+              {t("dashboard.crm_accept")}
             </Badge>
           ) : null}
           {!card.archivedAt && card.guestStatus === "DECLINED" ? (
             <Badge
               variant="outline"
               className="border-rose-200 bg-rose-50 text-[10px] text-rose-800"
-              title="Guest tapped Decline on the invitation"
+              title={t("dashboard.crm_hint_decline")}
             >
-              Decline
+              {t("dashboard.crm_decline")}
             </Badge>
           ) : null}
           {!card.archivedAt && card.guestStatus === "MAYBE" ? (
             <Badge
               variant="outline"
               className="border-amber-200 bg-amber-50 text-[10px] text-amber-900"
-              title="Guest tapped Maybe on the invitation"
+              title={t("dashboard.crm_hint_maybe")}
             >
-              Maybe
+              {t("dashboard.crm_maybe")}
             </Badge>
           ) : null}
           {canResetAdmission && (
             <Badge variant="success" className="text-[10px]">
-              Admitted
+              {t("dashboard.crm_admitted")}
             </Badge>
           )}
 
@@ -293,10 +293,10 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
               className="border-amber-200 text-amber-900 hover:bg-amber-50"
               onClick={() => void resetAdmission()}
               disabled={busy}
-              title="Reset this invitation so they can re-enter; invite link starts from the intro again"
+              title={t("dashboard.crm_reset_invite_title")}
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-              <span className="whitespace-nowrap">Reset invitation</span>
+              <span className="whitespace-nowrap">{t("dashboard.crm_reset_invite")}</span>
             </Button>
           )}
           <Button
@@ -304,9 +304,9 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
             variant="outline"
             onClick={() => setEditing(true)}
             disabled={busy || Boolean(card.archivedAt)}
-            title="Edit name, party size, and contact details"
+            title={t("dashboard.crm_edit_title")}
           >
-            <Pencil className="h-3.5 w-3.5 shrink-0" /> Edit
+            <Pencil className="h-3.5 w-3.5 shrink-0" /> {t("common.edit")}
           </Button>
           {card.archivedAt ? (
             <Button
@@ -315,7 +315,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
               onClick={() => runLifecycle("RESTORE")}
               disabled={busy}
             >
-              <ArchiveRestore className="h-3.5 w-3.5 shrink-0" /> Restore
+              <ArchiveRestore className="h-3.5 w-3.5 shrink-0" /> {t("dashboard.crm_restore")}
             </Button>
           ) : (
             <Button
@@ -325,13 +325,13 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
               onClick={() =>
                 runLifecycle(
                   "ARCHIVE",
-                  `Archive ${card.name}? The invitation is hidden and the pass stops working. You can restore it later. Nothing is permanently deleted.`
+                  t("dashboard.crm_archive_named", { name: card.name })
                 )
               }
               disabled={busy}
-              title="Archive invitation (soft remove. Restoreable)"
+              title={t("dashboard.crm_archive_title")}
             >
-              <Archive className="h-3.5 w-3.5 shrink-0" /> Archive
+              <Archive className="h-3.5 w-3.5 shrink-0" /> {t("dashboard.crm_archive")}
             </Button>
           )}
           <Button
@@ -341,16 +341,16 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
             onClick={() =>
               runLifecycle(
                 "DELETE",
-                `Permanently delete ${card.name}?\n\nThis removes the guest invitation, their entry pass, and CRM row for this event.\nThis cannot be undone.\n\nTip: use Archive if you may need them again.`
+                t("dashboard.crm_delete_named", { name: card.name })
               )
             }
             disabled={busy}
-            title="Permanently delete this guest invitation"
+            title={t("dashboard.crm_delete_title")}
           >
-            <Trash2 className="h-3.5 w-3.5 shrink-0" /> Delete
+            <Trash2 className="h-3.5 w-3.5 shrink-0" /> {t("common.delete")}
           </Button>
           <Button size="sm" variant="outline" onClick={copyLink} disabled={busy}>
-            <Copy className="h-3.5 w-3.5 shrink-0" /> {copied ? "Copied" : "Link"}
+            <Copy className="h-3.5 w-3.5 shrink-0" /> {copied ? t("invite.copied") : t("dashboard.crm_link")}
           </Button>
           <Button
             size="sm"
@@ -363,8 +363,8 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
               openWhatsAppShare(whatsAppText, card.phone);
             }}
             disabled={busy}
-            aria-label={`Share invitation with ${card.name} on WhatsApp`}
-            title="Share on WhatsApp"
+            aria-label={t("dashboard.crm_whatsapp_share", { name: card.name })}
+            title={t("dashboard.crm_whatsapp_share", { name: card.name })}
           >
             <WhatsAppIcon className="h-4 w-4" />
             <span className="sr-only">WhatsApp</span>
@@ -376,7 +376,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
               variant="ghost"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label={`More actions for ${card.name}`}
+              aria-label={t("dashboard.crm_more_actions", { name: card.name })}
               onClick={() => setMenuOpen((open) => !open)}
               disabled={busy}
             >
@@ -389,22 +389,22 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
                 className="absolute right-0 z-20 mt-1 w-[min(14rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
               >
                 <MenuItem icon={ExternalLink} href={card.invitePath}>
-                  Open invitation
+                  {t("dashboard.crm_open_invite")}
                 </MenuItem>
                 <MenuItem
                   icon={Mail}
                   href={`mailto:${card.email ?? ""}?subject=${encodeURIComponent(`Your invitation, ${card.name}`)}&body=${encodeURIComponent(emailBody)}`}
                 >
-                  Email invitation
+                  {t("dashboard.crm_email_invite")}
                 </MenuItem>
                 <MenuItem
                   icon={Download}
                   href={`/api/qr/image?data=${encodeURIComponent(shareUrl)}&mode=pass&size=1024&download=1`}
                 >
-                  Download QR
+                  {t("dashboard.crm_download_qr")}
                 </MenuItem>
                 <MenuItem icon={Pencil} onClick={() => { setEditing(true); setMenuOpen(false); }}>
-                  Edit name & party size
+                  {t("dashboard.crm_edit_party")}
                 </MenuItem>
                 {canResetAdmission && (
                   <MenuItem
@@ -412,7 +412,7 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
                     destructive
                     onClick={() => void resetAdmission()}
                   >
-                    Reset admission (re-entry)
+                    {t("dashboard.crm_reset_reentry")}
                   </MenuItem>
                 )}
 
@@ -425,21 +425,21 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
                     onClick={() =>
                       runLifecycle(
                         "REVOKE_PASS",
-                        `Revoke ${card.name}'s entry pass? Their QR will be refused at the gate.`
+                        t("dashboard.crm_revoke_named", { name: card.name })
                       )
                     }
                   >
-                    Revoke entry pass
+                    {t("dashboard.crm_revoke_pass")}
                   </MenuItem>
                 )}
                 {card.passRevoked && !card.archivedAt && (
                   <MenuItem icon={KeyRound} onClick={() => runLifecycle("REISSUE_PASS")}>
-                    Issue a new pass
+                    {t("dashboard.crm_issue_pass")}
                   </MenuItem>
                 )}
                 {card.archivedAt ? (
                   <MenuItem icon={ArchiveRestore} onClick={() => runLifecycle("RESTORE")}>
-                    Restore invitation
+                    {t("dashboard.crm_restore_invite")}
                   </MenuItem>
                 ) : (
                   <MenuItem
@@ -448,11 +448,11 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
                     onClick={() =>
                       runLifecycle(
                         "ARCHIVE",
-                        `Archive ${card.name}? The invitation is hidden and the pass stops working. You can restore it later. Nothing is permanently deleted.`
+                        t("dashboard.crm_archive_named", { name: card.name })
                       )
                     }
                   >
-                    Archive invitation
+                    {t("dashboard.crm_archive_invite")}
                   </MenuItem>
                 )}
                 <MenuItem
@@ -461,11 +461,11 @@ export function GuestResultCard({ eventId, card, highlight, onChanged }: GuestRe
                   onClick={() =>
                     runLifecycle(
                       "DELETE",
-                      `Permanently delete ${card.name}?\n\nThis removes the guest invitation, their entry pass, and CRM row for this event.\nThis cannot be undone.\n\nTip: use Archive if you may need them again.`
+                      t("dashboard.crm_delete_named", { name: card.name })
                     )
                   }
                 >
-                  Delete permanently
+                  {t("dashboard.crm_delete_permanent")}
                 </MenuItem>
               </div>
             )}
@@ -533,6 +533,7 @@ function EditPanel({
   onClose: () => void;
   onSaved: (card: SearchResultCard) => void;
 }) {
+  const { t } = useLocale();
   const [name, setName] = useState(card.name);
   const [partySize, setPartySize] = useState(card.partySize);
   const [phone, setPhone] = useState(card.phone ?? "");
@@ -543,7 +544,7 @@ function EditPanel({
 
   async function save() {
     if (!card.guestId && tagIds.length > 0) {
-      setError("This invitation has no guest row to tag yet.");
+      setError(t("dashboard.crm_no_guest_row"));
       return;
     }
     setSaving(true);
@@ -561,7 +562,7 @@ function EditPanel({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not save the changes.");
+        setError(json.error ?? t("dashboard.crm_save_failed"));
         return;
       }
 
@@ -582,7 +583,7 @@ function EditPanel({
         });
         const tagJson = await tagRes.json();
         if (!tagRes.ok) {
-          setError(tagJson.error ?? "Details saved, but tags could not be updated.");
+          setError(tagJson.error ?? t("dashboard.crm_tags_save_failed"));
           if (tagJson.data?.card) onSaved(tagJson.data.card as SearchResultCard);
           else onSaved(nextCard);
           return;
@@ -599,7 +600,7 @@ function EditPanel({
 
       onSaved(nextCard);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setSaving(false);
     }
@@ -608,7 +609,7 @@ function EditPanel({
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="space-y-1">
-        <Label htmlFor={`edit-name-${card.invitationId}`}>Guest or invitation name</Label>
+        <Label htmlFor={`edit-name-${card.invitationId}`}>{t("dashboard.crm_name")}</Label>
         <Input
           id={`edit-name-${card.invitationId}`}
           value={name}
@@ -616,11 +617,11 @@ function EditPanel({
         />
       </div>
 
-      <PartyAllowanceField value={partySize} onChange={setPartySize} label="Number of people admitted" />
+      <PartyAllowanceField value={partySize} onChange={setPartySize} />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label htmlFor={`edit-phone-${card.invitationId}`}>Phone</Label>
+          <Label htmlFor={`edit-phone-${card.invitationId}`}>{t("dashboard.crm_phone")}</Label>
           <Input
             id={`edit-phone-${card.invitationId}`}
             value={phone}
@@ -628,7 +629,7 @@ function EditPanel({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor={`edit-email-${card.invitationId}`}>Email</Label>
+          <Label htmlFor={`edit-email-${card.invitationId}`}>{t("dashboard.crm_email")}</Label>
           <Input
             id={`edit-email-${card.invitationId}`}
             type="email"
@@ -647,22 +648,22 @@ function EditPanel({
         />
       ) : (
         <p className="text-xs text-slate-500">
-          Tags become available once this invitation has a guest record.
+          {t("dashboard.crm_tags_later")}
         </p>
       )}
 
       <p className="text-xs text-slate-500">
-        The invitation link stays exactly the same, so anything you have already sent keeps working.
+        {t("dashboard.crm_link_stable")}
       </p>
 
       {error && <p className="text-xs text-red-600">{error}</p>}
 
       <div className="flex gap-2">
         <Button size="sm" onClick={save} disabled={saving || name.trim().length < 2}>
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? t("dashboard.crm_saving") : t("dashboard.crm_save_changes")}
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose} disabled={saving}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
     </div>

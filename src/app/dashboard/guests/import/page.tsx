@@ -10,6 +10,7 @@ import { useEventContext } from "@/hooks/use-event-context";
 import { BulkImportWizard } from "@/components/guest-import/bulk-import-wizard";
 import { GeneralPassesPanel } from "@/components/guest-import/general-passes-panel";
 import { ImportHistoryPanel } from "@/components/guest-import/import-history-panel";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /**
  * Bulk Guest Import, organiser workspace.
@@ -19,6 +20,7 @@ import { ImportHistoryPanel } from "@/components/guest-import/import-history-pan
  * wrong.
  */
 export default function GuestImportPage() {
+  const { t } = useLocale();
   const { events, eventId, setEventId, loading, error } = useEventContext();
   const [tab, setTab] = useState("import");
 
@@ -42,12 +44,11 @@ export default function GuestImportPage() {
           href="/dashboard/guests"
           className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Guest CRM
+          <ArrowLeft className="h-3.5 w-3.5" /> {t("dashboard.crm_title")}
         </Link>
-        <h1 className="mt-1 text-2xl font-bold">Bulk guest import</h1>
+        <h1 className="mt-1 text-2xl font-bold">{t("dashboard.crm_import_title")}</h1>
         <p className="page-subtitle">
-          Paste or upload names → personalised invitations with admission allowance, entry
-          passes, place cards and CRM tags. Review duplicates before anything is created.
+          {t("dashboard.crm_import_lede")}
         </p>
       </div>
 
@@ -61,20 +62,20 @@ export default function GuestImportPage() {
         <Card>
           <CardContent className="p-8 text-center text-slate-500">
             {loading
-              ? "Loading your events…"
+              ? t("dashboard.crm_import_loading")
               : error
                 ? error
                 : events.length === 0
-                  ? "Create an event first. Guests are always imported into one specific event."
-                  : "Select an event to import guests."}
+                  ? t("dashboard.crm_import_need_event")
+                  : t("dashboard.crm_import_select")}
           </CardContent>
         </Card>
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
-            <TabsTrigger value="import">Import guests</TabsTrigger>
-            <TabsTrigger value="general">General passes</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
+            <TabsTrigger value="import">{t("dashboard.crm_import_tab")}</TabsTrigger>
+            <TabsTrigger value="general">{t("dashboard.crm_import_general")}</TabsTrigger>
+            <TabsTrigger value="history">{t("dashboard.crm_import_history")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="import" className="mt-4">

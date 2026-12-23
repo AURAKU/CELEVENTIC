@@ -11,6 +11,7 @@ import {
   parseSearchQuery,
 } from "@/lib/guest-search/query";
 import type { SearchResponse, SearchResultCard } from "@/lib/guest-search/types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /**
  * Smart Guest Search + guest list.
@@ -42,6 +43,7 @@ export function SmartGuestSearch({
   statusFilter = "all",
   refreshToken = 0,
 }: SmartGuestSearchProps) {
+  const { t } = useLocale();
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
   const [response, setResponse] = useState<SearchResponse | null>(null);
@@ -75,7 +77,7 @@ export function SmartGuestSearch({
         const json = await res.json();
         if (id !== requestId.current) return;
         if (!res.ok) {
-          setError(json.error ?? "Search failed.");
+          setError(json.error ?? t("dashboard.crm_search_failed"));
           setResponse(null);
           return;
         }
@@ -84,12 +86,12 @@ export function SmartGuestSearch({
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
         if (id !== requestId.current) return;
-        setError("Could not reach the server.");
+        setError(t("dashboard.crm_server"));
       } finally {
         if (id === requestId.current) setLoading(false);
       }
     },
-    [eventId, searching, statusFilter]
+    [eventId, searching, statusFilter, t]
   );
 
   // Switching events must drop the previous celebration's rows immediately.
@@ -166,8 +168,8 @@ export function SmartGuestSearch({
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           disabled={!eventId}
-          placeholder="Search a name, phone, email, admission code or table"
-          aria-label="Search guests"
+          placeholder={t("dashboard.crm_search_placeholder")}
+          aria-label={t("dashboard.crm_search_aria")}
           autoComplete="off"
           className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white/80 pl-10 pr-20 text-sm shadow-sm transition-all placeholder:text-slate-400 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-50"
         />
@@ -177,7 +179,7 @@ export function SmartGuestSearch({
             <button
               type="button"
               onClick={() => setTerm("")}
-              aria-label="Clear search"
+              aria-label={t("dashboard.crm_search_clear")}
               className="text-slate-400 transition-colors hover:text-slate-600"
             >
               <X className="h-4 w-4" />
@@ -199,7 +201,7 @@ export function SmartGuestSearch({
             onChange={(e) => setIncludeArchived(e.target.checked)}
             className="h-3.5 w-3.5 rounded border-slate-300"
           />
-          Include archived invitations
+          {t("dashboard.crm_include_archived")}
         </label>
         {!includeArchived && archivedHidden > 0 && (
           <button
@@ -207,7 +209,7 @@ export function SmartGuestSearch({
             className="text-amber-800 underline-offset-2 hover:underline"
             onClick={() => setIncludeArchived(true)}
           >
-            {archivedHidden.toLocaleString()} archived hidden. Show them
+            {t("dashboard.crm_archived_hidden", { n: archivedHidden.toLocaleString() })}
           </button>
         )}
       </div>
@@ -217,7 +219,7 @@ export function SmartGuestSearch({
       {pinned.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Just created
+            {t("dashboard.crm_just_created")}
           </p>
           {pinned.map((card) => (
             <GuestResultCard
@@ -233,7 +235,7 @@ export function SmartGuestSearch({
       {!eventId && (
         <Card>
           <CardContent className="py-8 text-center text-sm text-slate-500">
-            Select an event to manage guests.
+            {t("dashboard.crm_select_event")}
           </CardContent>
         </Card>
       )}
@@ -241,9 +243,9 @@ export function SmartGuestSearch({
       {eventId && searching && !loading && results.length === 0 && !error && (
         <Card>
           <CardContent className="py-8 text-center">
-            <p className="text-sm text-slate-500">Nobody matches &ldquo;{term}&rdquo;.</p>
+            <p className="text-sm text-slate-500">{t("dashboard.crm_no_match", { term })}</p>
             <p className="mt-1 text-xs text-slate-400">
-              Add them with the form. A name on its own is enough.
+              {t("dashboard.crm_no_match_hint")}
             </p>
           </CardContent>
         </Card>
@@ -252,9 +254,9 @@ export function SmartGuestSearch({
       {eventId && !searching && !loading && results.length === 0 && pinned.length === 0 && !error && (
         <Card>
           <CardContent className="py-8 text-center">
-            <p className="text-sm text-slate-500">No guests yet for this event.</p>
+            <p className="text-sm text-slate-500">{t("dashboard.crm_empty")}</p>
             <p className="mt-1 text-xs text-slate-400">
-              Add a guest invitation above to get started.
+              {t("dashboard.crm_empty_hint")}
             </p>
           </CardContent>
         </Card>
@@ -264,10 +266,10 @@ export function SmartGuestSearch({
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
             {searching
-              ? `${response?.total ?? results.length} match${
-                  (response?.total ?? results.length) === 1 ? "" : "es"
-                }`
-              : `Guest list · ${browseTotal.toLocaleString()} for this event`}
+              ? (response?.total ?? results.length) === 1
+                ? t("dashboard.crm_matches_one")
+                : t("dashboard.crm_matches_many", { n: response?.total ?? results.length })
+              : t("dashboard.crm_list_count", { n: browseTotal.toLocaleString() })}
           </p>
           {results.map((card) => (
             <GuestResultCard

@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import type { FormDraftStatus } from "@/hooks/use-form-draft";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface FormDraftStatusBarProps {
   status: FormDraftStatus;
@@ -35,19 +36,22 @@ export function FormDraftStatusBar({
   lastSavedAt,
   onClear,
   className,
-  label = "Draft",
+  label,
 }: FormDraftStatusBarProps) {
+  const { t } = useLocale();
+  const resolvedLabel = label ?? t("dashboard.draft_label");
+
   if (!hasDraft && status !== "restored" && status !== "saved" && status !== "dirty") {
     return null;
   }
 
   const time = formatSavedAt(lastSavedAt ?? null);
-  let message = `${label} saved`;
-  if (status === "dirty") message = "Saving draft…";
+  let message = t("dashboard.draft_saved", { label: resolvedLabel });
+  if (status === "dirty") message = t("dashboard.draft_saving");
   else if (wasRestored && (status === "restored" || status === "saved")) {
-    message = `${label} restored`;
+    message = t("dashboard.draft_restored", { label: resolvedLabel });
   } else if (status === "saved" && time) {
-    message = `${label} saved · ${time}`;
+    message = t("dashboard.draft_saved_at", { label: resolvedLabel, time });
   }
 
   return (
@@ -67,7 +71,7 @@ export function FormDraftStatusBar({
         className="h-7 px-2 text-xs text-slate-500 hover:text-red-600"
         onClick={onClear}
       >
-        Clear draft
+        {t("dashboard.draft_clear")}
       </Button>
     </div>
   );

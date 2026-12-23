@@ -2,15 +2,18 @@
 
 import Image from "next/image";
 import type { InvitationRenderProps } from "@/types/invitation-design";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { GoldFrame, InterlockingRings } from "../shared/invitation-ornaments";
 import { HeroMedia } from "../shared/hero-media";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function ClassicGoldTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
   const showCardQr = Boolean(qrDataUrl) && !entryPass;
 
@@ -55,19 +58,19 @@ export function ClassicGoldTemplate({ invitation, event, design, guestId, guestN
             <span className="text-stone-500">|</span>
             <span className="text-2xl font-light">{date.year}</span>
           </div>
-          <p className="text-sm inv-caption-on-light">at {date.time}</p>
+          <p className="text-sm inv-caption-on-light">{t("invite.at_time", { time: date.time })}</p>
           {(event.venueName || event.landmark) && (
             <p className="text-sm font-medium" style={{ color: colors.primary }}>
               {event.venueName}{event.landmark ? `, ${event.landmark}` : ""}
             </p>
           )}
           {event.contactPhone && (
-            <p className="text-xs inv-muted-on-light">RSVP: {event.contactPhone}</p>
+            <p className="text-xs inv-muted-on-light">{t("invite.rsvp_phone", { phone: event.contactPhone })}</p>
           )}
-          {event.dressCode && <p className="text-xs inv-muted-on-light">Dress Code: {event.dressCode}</p>}
+          {event.dressCode && <p className="text-xs inv-muted-on-light">{t("invite.dress_code")}: {event.dressCode}</p>}
           {showCardQr && qrDataUrl && (
             <div className="flex justify-center pt-2">
-              <Image src={qrDataUrl} alt="QR Code" width={120} height={120} className="rounded"  unoptimized />
+              <Image src={qrDataUrl} alt={t("invite.qr_code_alt")} width={120} height={120} className="rounded"  unoptimized />
             </div>
           )}
           <InvitationRsvpPanel

@@ -340,7 +340,7 @@ test("Aurelia guest wishes use an editorial skin, not the shared rose card", () 
   const wishesSrc = readFileSync("src/components/guest-portal/guest-wishes-card.tsx", "utf8");
   assert.match(wishesSrc, /isAureliaEditorialLayout/);
   assert.match(wishesSrc, /aurelia-guest-wishes/);
-  assert.match(wishesSrc, /Share your blessing/);
+  assert.match(wishesSrc, /invite\.wishes_aurelia_submit/);
   assert.match(wishesSrc, /aureliaFamilyDefaults/);
   assert.match(wishesSrc, /SERAPHINE_LAYOUT_SLUG/);
   const css = readFileSync("src/components/guest-portal/aurelia-guest-wishes.module.css", "utf8");
@@ -480,9 +480,9 @@ test("Aurelia invitation hosts Memory Vault as The Album", () => {
   assert.match(liveAlbumUi, /method: "DELETE"/);
   assert.match(liveAlbumUi, /\{canModerate \?/);
   assert.match(liveAlbumUi, /stageRemove/);
-  assert.match(liveAlbumUi, /Remove this photograph from the album/);
+  assert.match(liveAlbumUi, /invite\.album_confirm_remove/);
   assert.match(liveAlbumUi, /setOpenId\(item\.id\)/);
-  assert.match(liveAlbumUi, /Close photograph/);
+  assert.match(liveAlbumUi, /invite\.album_close_photo/);
   assert.match(liveAlbumUi, /role="dialog"/);
   assert.match(
     readFileSync("src/components/memory/live-album-experience.module.css", "utf8"),
@@ -677,7 +677,7 @@ test("Seraphine is an isolated Aurelia-family duplicate for Kojo and Fafa", () =
   );
   assert.match(
     readFileSync("src/components/invitation/templates/seraphine-hourglass.tsx", "utf8"),
-    /The glass keeps our promise/
+    /invite\.seraphine_glass_promise/
   );
   assert.equal(existsSync("src/components/invitation/templates/seraphine-hourglass.module.css"), true);
   assert.match(
@@ -927,11 +927,11 @@ test("Seraphine is an isolated Aurelia-family duplicate for Kojo and Fafa", () =
   assert.match(templateSrc, /styles\.seraphine/);
   assert.match(templateSrc, /outfitLookbook/);
   assert.match(templateSrc, /outfitToggle/);
-  assert.match(templateSrc, /View the lookbook/);
+  assert.match(templateSrc, /invite\.aurelia_view_lookbook/);
   assert.match(templateSrc, /outfitBoard/);
   assert.match(templateSrc, /OutfitLookbookDeck/);
   assert.match(templateSrc, /SERAPHINE_GUEST_OUTFIT_SLIDES/);
-  assert.match(templateSrc, /swipe to see every look/);
+  assert.match(templateSrc, /invite\.aurelia_look_progress/);
   assert.match(templateSrc, /seraphine-outfit-deck/);
   assert.match(
     readFileSync("src/components/invitation/templates/aurelia-editorial-wedding.module.css", "utf8"),
@@ -1129,7 +1129,7 @@ test("Aurelia RSVP drops the deadline line and lists Call or WhatsApp contacts",
   assert.match(src, /aureliaGuestPhoneLinks/);
   assert.doesNotMatch(src, /links\.display/);
   assert.doesNotMatch(src, /rsvpContactPhone/);
-  assert.match(src, /aria-label=\{`Call \$\{contact\.name\}`\}/);
+  assert.match(src, /invite\.call_contact/);
   assert.match(merged.faqs.find((item) => item.id === "contact")?.answer ?? "", /Ohene/);
   assert.match(merged.faqs.find((item) => item.id === "contact")?.answer ?? "", /Prince/);
   assert.doesNotMatch(merged.faqs.find((item) => item.id === "contact")?.answer ?? "", /\d{7,}/);

@@ -1,6 +1,9 @@
+"use client";
+
 import styles from "./luxury-fashion-flagship.module.css";
 import { FashionSocialFinaleStrip } from "./fashion-social-scene";
 import type { ResolvedInvitationSocialLink } from "@/lib/experience/luxury-fashion";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function FashionFinale({
   message,
@@ -33,6 +36,7 @@ export function FashionFinale({
   socialLinks?: ResolvedInvitationSocialLink[];
   onSocial?: (platform: ResolvedInvitationSocialLink["platform"]) => void;
 }) {
+  const { t } = useLocale();
   return (
     <section className={styles.finale} data-testid="fashion-finale">
       <p className={styles.kicker}>{houseName}</p>
@@ -46,32 +50,32 @@ export function FashionFinale({
       <div className={styles.ctaRow} data-testid="fashion-finale-actions">
         {onRsvp ? (
           <button type="button" className={styles.cta} onClick={onRsvp}>
-            RSVP
+            {t("invite.fashion_nav_rsvp")}
           </button>
         ) : null}
         {onLocation ? (
           <button type="button" className={styles.cta} onClick={onLocation}>
-            Location
+            {t("invite.fashion_nav_location")}
           </button>
         ) : null}
         {onShare ? (
           <button type="button" className={styles.cta} onClick={onShare}>
-            Share
+            {t("invite.action_share")}
           </button>
         ) : null}
         {onReplayUnveiling ? (
           <button type="button" className={styles.cta} onClick={onReplayUnveiling} data-testid="fashion-replay-unveiling">
-            {replayLabel || "Replay the unveiling"}
+            {replayLabel || t("invite.fashion_replay")}
           </button>
         ) : null}
         {onReplayFilm ? (
           <button type="button" className={styles.cta} onClick={onReplayFilm}>
-            Replay store film
+            {t("invite.fashion_replay_film")}
           </button>
         ) : null}
         {onCollection ? (
           <button type="button" className={styles.cta} onClick={onCollection}>
-            View collection
+            {t("invite.fashion_view_collection")}
           </button>
         ) : null}
       </div>

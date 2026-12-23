@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bell, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import {
   buildIcsBlob,
@@ -38,6 +39,7 @@ export function SetReminderButton({
   fullWidth,
   showHint = true,
 }: SetReminderButtonProps) {
+  const { t } = useLocale();
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
@@ -93,10 +95,10 @@ export function SetReminderButton({
   const platform = typeof navigator !== "undefined" ? detectCalendarPlatform() : "google";
   const hint =
     platform === "apple"
-      ? "Adds to Apple Calendar"
+      ? t("invite.calendar_hint_apple")
       : platform === "google"
-        ? "Adds to Google Calendar"
-        : "Adds to your calendar";
+        ? t("invite.calendar_hint_google")
+        : t("invite.calendar_hint_generic");
 
   const variantClass: Record<typeof variant, string> = {
     pill:
@@ -125,7 +127,11 @@ export function SetReminderButton({
     : undefined;
 
   const label =
-    state === "done" ? "Reminder set" : state === "loading" ? "Setting reminder…" : "Set a Reminder";
+    state === "done"
+      ? t("invite.calendar_reminder_set")
+      : state === "loading"
+        ? t("invite.calendar_setting")
+        : t("invite.calendar_set_reminder");
   const icon =
     state === "loading" ? (
       <Loader2 className="h-4 w-4 animate-spin" />
@@ -176,7 +182,7 @@ export function SetReminderButton({
             variant === "dark" || variant === "glass" ? "text-white/70" : "text-slate-500"
           )}
         >
-          {hint} · one tap
+          {hint} · {t("invite.calendar_one_tap")}
         </p>
       )}
       {message && state !== "idle" && (

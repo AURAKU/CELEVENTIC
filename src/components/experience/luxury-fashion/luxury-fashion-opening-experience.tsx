@@ -21,6 +21,7 @@ import { trackFashionAction } from "@/lib/experience/luxury-fashion/analytics";
 import { LUXURY_FASHION_LAYOUT_SLUG } from "@/lib/experience/luxury-fashion/femmora-preset";
 import { forceUnlockRevealScroll } from "@/lib/experience-engine/reveal-runtime";
 import { FashionEnvelopeScene } from "./fashion-folio-scene";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-opening.module.css";
 
 export interface LuxuryFashionOpeningExperienceProps {
@@ -34,7 +35,7 @@ export interface LuxuryFashionOpeningExperienceProps {
 }
 
 class FashionOpeningFallback extends Component<
-  { onContinue: () => void; children: ReactNode },
+  { onContinue: () => void; failedLabel: string; continueLabel: string; children: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -47,9 +48,9 @@ class FashionOpeningFallback extends Component<
     if (this.state.failed) {
       return (
         <div className={styles.fallback} data-testid="fashion-opening-fallback">
-          <p>The unveiling could not complete.</p>
+          <p>{this.props.failedLabel}</p>
           <button type="button" onClick={this.props.onContinue}>
-            Continue to the invitation
+            {this.props.continueLabel}
           </button>
         </div>
       );
@@ -59,8 +60,14 @@ class FashionOpeningFallback extends Component<
 }
 
 export function LuxuryFashionOpeningExperience(props: LuxuryFashionOpeningExperienceProps) {
+  const { t } = useLocale();
   return (
-    <FashionOpeningFallback key="envelope-card-v1" onContinue={props.onComplete}>
+    <FashionOpeningFallback
+      key="envelope-card-v1"
+      onContinue={props.onComplete}
+      failedLabel={t("invite.fashion_opening_failed")}
+      continueLabel={t("invite.fashion_continue")}
+    >
       <LuxuryFashionOpeningStage {...props} />
     </FashionOpeningFallback>
   );
@@ -81,6 +88,7 @@ function LuxuryFashionOpeningStage({
   embedded = false,
   allowSkip = false,
 }: LuxuryFashionOpeningExperienceProps) {
+  const { t } = useLocale();
   const reduceMotion = Boolean(useReducedMotion());
   const openingStyle = resolveFashionOpeningStyle(house);
   const isCardEnvelope = openingStyle === "card-envelope";
@@ -292,7 +300,7 @@ function LuxuryFashionOpeningStage({
   const showEnvelope = isCardEnvelope && phase !== "complete";
   const showCardHit = isCardEnvelope && cardPresented;
   const showSilkHit = openingStyle === "silk-only" && phase !== "complete";
-  const label = `Draw the silk to unveil ${house.houseName}`;
+  const label = t("invite.fashion_silk_unveil", { house: house.houseName });
   const envelopePhase =
     phase === "envelope" ||
     phase === "envelope-opening" ||
@@ -408,14 +416,14 @@ function LuxuryFashionOpeningStage({
             {silkOpen
               ? house.portalPrompt
               : reduceMotion
-                ? "Reveal"
+                ? t("invite.fashion_reveal")
                 : openingStyle === "silk-only"
-                  ? "Draw the silk"
+                  ? t("invite.fashion_draw_silk")
                   : house.portalPrompt}
           </p>
           {guestName ? (
             <p className={styles.whisper} style={{ marginTop: "0.4rem" }}>
-              For {guestName}
+              {t("invite.fashion_for_guest", { name: guestName })}
             </p>
           ) : null}
           <span className="sr-only">{eventTitle}</span>
@@ -427,7 +435,7 @@ function LuxuryFashionOpeningStage({
           type="button"
           className={`${styles.hit} ${styles.cardHit}`}
           data-testid="fashion-card-stage"
-          aria-label={`Open the ${house.houseName} invitation`}
+          aria-label={t("invite.fashion_open_invitation", { house: house.houseName })}
           disabled={!cardArmed}
           onClick={openCard}
         />
@@ -449,7 +457,7 @@ function LuxuryFashionOpeningStage({
 
       {allowSkip ? (
         <button type="button" className={styles.skip} onClick={finish}>
-          Skip ceremony
+          {t("invite.fashion_skip_ceremony")}
         </button>
       ) : null}
     </div>

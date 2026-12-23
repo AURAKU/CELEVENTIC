@@ -93,10 +93,10 @@ test("guest-wishes nameplate and crest stay house-owned, never a shared Femmora 
 
   const wishesSrc = readFileSync("src/components/guest-portal/guest-wishes-card.tsx", "utf8");
   assert.match(wishesSrc, /fashionHouse\?\.wishesEmpty/);
-  assert.match(wishesSrc, /The atelier is still quiet. Leave the first compliment/);
+  assert.match(wishesSrc, /invite\.fashion_wishes_empty/);
   assert.match(wishesSrc, /kicker: fashionHouseNameplate\(resolvedHouseName\)/);
   assert.match(wishesSrc, /fashionHouse\?\.wishesTitle/);
-  assert.match(wishesSrc, /Your note is now visible to every guest/);
+  assert.match(wishesSrc, /invite\.wishes_fashion_success/);
   assert.match(wishesSrc, /setInterval\(refresh, 8000\)/);
   assert.match(wishesSrc, /link: inviteLink \|\| undefined/);
   assert.doesNotMatch(wishesSrc, /Compliments to the House/);
@@ -305,7 +305,7 @@ test("share, maps and calendar CTAs produce real destinations", () => {
     "src/components/invitation/templates/luxury-fashion/fashion-share-scene.tsx",
     "utf8"
   );
-  assert.match(shareScene, />Share</);
+  assert.match(shareScene, /invite\.action_share/);
   assert.equal(/WhatsApp/.test(shareScene), false);
   const flagship = readFileSync(
     "src/components/invitation/templates/luxury-fashion-flagship.tsx",
@@ -773,8 +773,8 @@ test("ENTER EXPERIENCE shows the invitation card and a motion iPhone vision stor
   assert.match(boutique, /FashionVisionStore/);
   assert.match(boutique, /createPortal/);
   assert.ok(boutique.indexOf("FashionVisionStore") < boutique.indexOf("fashion-boutique-invitation"));
-  assert.match(boutique, /label: "The flagship store"/);
-  assert.match(boutique, /label: "The location"/);
+  assert.match(boutique, /invite\.fashion_portal_store/);
+  assert.match(boutique, /invite\.fashion_portal_location/);
   assert.match(boutique, /Icon: FashionDressIcon/);
   assert.equal(/\bShirt\b/.test(boutique), false);
   const dressIcon = readFileSync(

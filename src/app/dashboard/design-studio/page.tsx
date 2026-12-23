@@ -6,31 +6,32 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Layout, Upload, Wand2, Store, ArrowRight, Palette } from "lucide-react";
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
-
-const paths = [
-  { id: "template", title: "Use Template", desc: "Pick from curated wedding, funeral, corporate & ticket designs", icon: Layout, href: "/dashboard/design-studio/templates", color: "bg-brand-50 text-brand-700" },
-  { id: "ai", title: "Celeventic Template Intelligence", desc: "Describe your vision, Celeventic builds layout, colors, fonts & wording", icon: Wand2, href: "/dashboard/design-studio/ai", color: "bg-purple-50 text-purple-700" },
-  { id: "inspiration", title: "Upload Inspiration", desc: "Upload image, PDF or video, build inspired, similar or upgraded designs", icon: Upload, href: "/dashboard/inspiration", color: "bg-amber-50 text-amber-700" },
-  { id: "blank", title: "Start Blank", desc: "Open the drag-and-drop builder with an empty canvas", icon: Palette, href: "/dashboard/design-studio/builder/new", color: "bg-slate-100 text-slate-700" },
-];
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export default function DesignStudioPage() {
+  const { t } = useLocale();
   const { events, eventId, setEventId, loading } = useEventContext();
+  const paths = [
+    { id: "template", title: t("dashboard.dst_template"), desc: t("dashboard.dst_template_desc"), icon: Layout, href: "/dashboard/design-studio/templates", color: "bg-brand-50 text-brand-700" },
+    { id: "ai", title: t("dashboard.dst_intel"), desc: t("dashboard.dst_intel_desc"), icon: Wand2, href: "/dashboard/design-studio/ai", color: "bg-purple-50 text-purple-700" },
+    { id: "inspiration", title: t("dashboard.dst_insp"), desc: t("dashboard.dst_insp_desc"), icon: Upload, href: "/dashboard/inspiration", color: "bg-amber-50 text-amber-700" },
+    { id: "blank", title: t("dashboard.dst_blank"), desc: t("dashboard.dst_blank_desc"), icon: Palette, href: "/dashboard/design-studio/builder/new", color: "bg-slate-100 text-slate-700" },
+  ];
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <div>
         <h1 className="page-heading flex items-center gap-2">
-          <Sparkles className="h-7 w-7 text-brand-600" /> Design Studio
+          <Sparkles className="h-7 w-7 text-brand-600" /> {t("dashboard.dst_title")}
         </h1>
         <p className="page-subtitle">
-          Create invitations, flyers, tickets, business cards & social posts, no designer needed.
+          {t("dashboard.dst_lede")}
         </p>
       </div>
 
       <Card>
         <CardContent className="p-4">
-          <EventPicker events={events} value={eventId} onChange={setEventId} loading={loading} label="Select Event (optional, links designs to your event)" />
+          <EventPicker events={events} value={eventId} onChange={setEventId} loading={loading} label={t("dashboard.dst_event")} />
         </CardContent>
       </Card>
 
@@ -45,7 +46,7 @@ export default function DesignStudioPage() {
                 <h3 className="font-semibold text-lg">{p.title}</h3>
                 <p className="text-sm page-subtitle">{p.desc}</p>
                 <span className="inline-flex items-center gap-1 text-sm text-brand-600 mt-4 font-medium">
-                  Get started <ArrowRight className="h-4 w-4" />
+                  {t("dashboard.dst_start")} <ArrowRight className="h-4 w-4" />
                 </span>
               </CardContent>
             </Card>
@@ -55,20 +56,20 @@ export default function DesignStudioPage() {
 
       <div className="grid sm:grid-cols-2 gap-4">
         <Card>
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Store className="h-4 w-4" /> Template Marketplace</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Store className="h-4 w-4" /> {t("dashboard.dst_market")}</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-sm text-slate-500 mb-4">Browse premium & free templates from Celeventic designers.</p>
-            <Button asChild variant="outline"><Link href="/dashboard/design-studio/marketplace">Browse Marketplace</Link></Button>
+            <p className="text-sm text-slate-500 mb-4">{t("dashboard.dst_market_lede")}</p>
+            <Button asChild variant="outline"><Link href="/dashboard/design-studio/marketplace">{t("dashboard.dst_browse")}</Link></Button>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base">Quick Links</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t("dashboard.dst_quick")}</CardTitle></CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline"><Link href="/dashboard/invitations">Invitation Studio</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link href="/dashboard/flyers">Flyer Studio</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link href="/dashboard/inspiration">Inspiration Engine</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/assets">Asset Library</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/generated">Generated Designs</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/dashboard/invitations">{t("dashboard.dst_invite")}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/dashboard/flyers">{t("dashboard.dst_flyer")}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/dashboard/inspiration">{t("dashboard.dst_engine")}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/assets">{t("dashboard.dst_assets")}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/generated">{t("dashboard.dst_generated")}</Link></Button>
           </CardContent>
         </Card>
       </div>

@@ -1,9 +1,9 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   QR_DEFAULT_LOGO_SIZE,
-  QR_LOGO_SIZE_LABELS,
   QR_LOGO_SIZE_PRESETS,
   type QrDashboardLogoSize,
 } from "@/lib/qr/qr-constants";
@@ -24,18 +24,25 @@ export function QrLogoSizeControl({
   disabled,
   className,
 }: QrLogoSizeControlProps) {
+  const { t } = useLocale();
+  const sizeLabel = (preset: QrDashboardLogoSize) =>
+    preset === "subtle"
+      ? t("dashboard.evt_qr_subtle")
+      : preset === "bold"
+        ? t("dashboard.evt_qr_bold")
+        : t("dashboard.evt_qr_balanced");
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-700">Logo size</p>
+        <p className="text-sm font-medium text-slate-700">{t("dashboard.evt_qr_size")}</p>
         <p className="text-[11px] text-slate-400">
-          {Math.round(QR_LOGO_SIZE_PRESETS[value] * 100)}% · stays scannable
+          {t("dashboard.evt_qr_scannable", { n: Math.round(QR_LOGO_SIZE_PRESETS[value] * 100) })}
         </p>
       </div>
       <div
         className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1"
         role="radiogroup"
-        aria-label="QR center logo size"
+        aria-label={t("dashboard.evt_qr_size_aria")}
       >
         {PRESETS.map((preset) => {
           const active = value === preset;
@@ -55,14 +62,13 @@ export function QrLogoSizeControl({
                 disabled && "opacity-50 pointer-events-none"
               )}
             >
-              {QR_LOGO_SIZE_LABELS[preset]}
+              {sizeLabel(preset)}
             </button>
           );
         })}
       </div>
       <p className="text-[11px] text-slate-400 leading-relaxed">
-        Your full logo stays visible inside the white inset (never cropped). Bold is the maximum safe
-        size with high error correction, prefer Balanced for print and gates.
+        {t("dashboard.evt_qr_size_hint")}
       </p>
     </div>
   );

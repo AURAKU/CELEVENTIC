@@ -8,6 +8,8 @@ import {
   PARTY_SIZE_PRESETS,
   clampPartySize,
 } from "@/lib/guest-search/party-allowance";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeAllowanceHint } from "@/lib/guest-search/guest-crm-i18n";
 
 /**
  * Party allowance control.
@@ -35,18 +37,21 @@ export function PartyAllowanceField({
   disabled,
   hint,
   needsConfirmation,
-  label = "Number of people admitted",
+  label,
 }: PartyAllowanceFieldProps) {
+  const { t } = useLocale();
+  const resolvedLabel = label ?? t("dashboard.crm_allowance_label");
+  const resolvedHint = localizeAllowanceHint(hint, t);
   const set = (next: number) => onChange(clampPartySize(next, value));
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="party-allowance">{label}</Label>
+      <Label htmlFor="party-allowance">{resolvedLabel}</Label>
 
       <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label="One fewer person"
+          aria-label={t("dashboard.crm_fewer")}
           onClick={() => set(value - 1)}
           disabled={disabled || value <= MIN_PARTY_SIZE}
           className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-slate-200 text-slate-600 transition-colors hover:border-brand-500/50 hover:bg-brand-50 disabled:pointer-events-none disabled:opacity-40"
@@ -66,13 +71,13 @@ export function PartyAllowanceField({
           // Typing is allowed but the value is clamped on blur, so a stray
           // keystroke cannot leave "50" sitting in the field.
           onBlur={(e) => set(Number(e.target.value))}
-          aria-describedby={hint ? "party-allowance-hint" : undefined}
+          aria-describedby={resolvedHint ? "party-allowance-hint" : undefined}
           className="h-11 w-20 rounded-xl border-2 border-slate-200 text-center text-lg font-semibold tabular-nums focus:border-brand-500 focus:outline-none disabled:opacity-50"
         />
 
         <button
           type="button"
-          aria-label="One more person"
+          aria-label={t("dashboard.crm_more")}
           onClick={() => set(value + 1)}
           disabled={disabled || value >= MAX_PARTY_SIZE}
           className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-slate-200 text-slate-600 transition-colors hover:border-brand-500/50 hover:bg-brand-50 disabled:pointer-events-none disabled:opacity-40"
@@ -100,12 +105,12 @@ export function PartyAllowanceField({
         </div>
       </div>
 
-      {hint && (
+      {resolvedHint && (
         <p
           id="party-allowance-hint"
           className={`text-xs ${needsConfirmation ? "text-amber-600" : "text-slate-500"}`}
         >
-          {hint}
+          {resolvedHint}
         </p>
       )}
     </div>

@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/utils";
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import { PaginationBar } from "@/components/ui/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface WalletData {
   wallet: {
@@ -45,14 +46,16 @@ interface WalletData {
 }
 
 export default function WalletPage() {
+  const { t } = useLocale();
   return (
-    <Suspense fallback={<p className="text-slate-500 py-12 text-center">Loading wallet…</p>}>
+    <Suspense fallback={<p className="text-slate-500 py-12 text-center">{t("dashboard.wallet_loading")}</p>}>
       <WalletPageInner />
     </Suspense>
   );
 }
 
 function WalletPageInner() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const view = searchParams.get("view") ?? "overview";
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
@@ -101,7 +104,7 @@ function WalletPageInner() {
       setExpense({ category: "", amount: "", description: "" });
       setTxPage(1);
     } else {
-      setError(d.error || "Failed to record expense");
+      setError(d.error || t("dashboard.wallet_failed"));
     }
   }
 
@@ -137,13 +140,13 @@ function WalletPageInner() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Event Wallet</h1>
-          <p className="page-subtitle">Track revenue, expenses, contributions, and profit/loss.</p>
+          <h1 className="text-xl sm:text-2xl font-bold">{t("dashboard.wallet_title")}</h1>
+          <p className="page-subtitle">{t("dashboard.wallet_lede")}</p>
         </div>
         {eventId && (
           <a href={`/api/wallet/export?eventId=${eventId}`} download className="inline-flex">
             <Button variant="outline" size="sm" type="button" className="min-h-[44px] touch-manipulation">
-              <Download className="h-4 w-4" /> Export CSV
+              <Download className="h-4 w-4" /> {t("dashboard.wallet_export")}
             </Button>
           </a>
         )}
@@ -157,7 +160,7 @@ function WalletPageInner() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {loading && eventId && <p className="text-center text-slate-500">Loading wallet...</p>}
+      {loading && eventId && <p className="text-center text-slate-500">{t("dashboard.wallet_loading")}</p>}
 
       {data?.wallet && (
         <>
@@ -166,21 +169,21 @@ function WalletPageInner() {
               <CardContent className="p-6 text-center">
                 <Wallet className="h-6 w-6 text-brand-600 mx-auto mb-2" />
                 <p className="text-2xl font-bold">{formatCurrency(data.wallet.balance)}</p>
-                <p className="text-xs text-slate-500">Balance</p>
+                <p className="text-xs text-slate-500">{t("dashboard.wallet_balance")}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-6 text-center">
                 <TrendingUp className="h-6 w-6 text-green-600 mx-auto mb-2" />
                 <p className="text-2xl font-bold">{formatCurrency(data.wallet.revenue)}</p>
-                <p className="text-xs text-slate-500">Revenue</p>
+                <p className="text-xs text-slate-500">{t("dashboard.wallet_revenue")}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-6 text-center">
                 <TrendingDown className="h-6 w-6 text-red-500 mx-auto mb-2" />
                 <p className="text-2xl font-bold">{formatCurrency(data.wallet.expenses)}</p>
-                <p className="text-xs text-slate-500">Expenses</p>
+                <p className="text-xs text-slate-500">{t("dashboard.wallet_expenses")}</p>
               </CardContent>
             </Card>
             <Card>
@@ -189,7 +192,7 @@ function WalletPageInner() {
                   className={`h-6 w-6 mx-auto mb-2 ${(pl?.netProfit ?? 0) >= 0 ? "text-green-600" : "text-red-500"}`}
                 />
                 <p className="text-2xl font-bold">{formatCurrency(pl?.netProfit ?? 0)}</p>
-                <p className="text-xs text-slate-500">Net Profit/Loss</p>
+                <p className="text-xs text-slate-500">{t("dashboard.wallet_net")}</p>
               </CardContent>
             </Card>
           </div>
@@ -197,22 +200,22 @@ function WalletPageInner() {
           <div className="grid lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Record Expense</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.wallet_record")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={addExpense} className="space-y-3">
                   <div className="space-y-1">
-                    <Label>Category</Label>
+                    <Label>{t("dashboard.wallet_category")}</Label>
                     <Input
                       value={expense.category}
                       onChange={(e) => setExpense({ ...expense, category: e.target.value })}
                       required
                       disabled={!eventId}
-                      placeholder="Venue, Catering, Decor..."
+                      placeholder={t("dashboard.wallet_category_ph")}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>Amount (GHS)</Label>
+                    <Label>{t("dashboard.wallet_amount")}</Label>
                     <Input
                       type="number"
                       value={expense.amount}
@@ -222,7 +225,7 @@ function WalletPageInner() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>Description</Label>
+                    <Label>{t("dashboard.wallet_description")}</Label>
                     <Input
                       value={expense.description}
                       onChange={(e) => setExpense({ ...expense, description: e.target.value })}
@@ -230,7 +233,7 @@ function WalletPageInner() {
                     />
                   </div>
                   <Button type="submit" className="w-full" disabled={!eventId}>
-                    Add Expense
+                    {t("dashboard.wallet_add")}
                   </Button>
                 </form>
               </CardContent>
@@ -238,27 +241,27 @@ function WalletPageInner() {
 
             <Card id="wallet-transactions" className="scroll-mt-24">
               <CardHeader>
-                <CardTitle className="text-base">Recent Transactions</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.wallet_recent")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {data.wallet.transactions.length === 0 ? (
-                  <p className="text-center text-slate-500 py-4">No transactions yet.</p>
+                  <p className="text-center text-slate-500 py-4">{t("dashboard.wallet_empty_tx")}</p>
                 ) : (
                   <>
-                    {data.wallet.transactions.map((t, i) => (
+                    {data.wallet.transactions.map((tx, i) => (
                       <div key={i} className="flex justify-between text-sm py-2 border-b gap-2">
                         <div className="min-w-0">
-                          <span className="break-words">{t.description ?? t.type}</span>
+                          <span className="break-words">{tx.description ?? tx.type}</span>
                           <p className="text-xs text-slate-400">
-                            {t.source}
-                            {t.creator?.name ? ` · ${t.creator.name}` : ""}
-                            {t.isLocked ? " · locked" : ""}
+                            {tx.source}
+                            {tx.creator?.name ? ` · ${tx.creator.name}` : ""}
+                            {tx.isLocked ? ` · ${t("dashboard.wallet_locked")}` : ""}
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 ${Number(t.amount) < 0 ? "text-red-600" : "text-green-600"}`}
+                          className={`shrink-0 ${Number(tx.amount) < 0 ? "text-red-600" : "text-green-600"}`}
                         >
-                          {formatCurrency(t.amount)}
+                          {formatCurrency(tx.amount)}
                         </span>
                       </div>
                     ))}
@@ -279,15 +282,14 @@ function WalletPageInner() {
           <Card>
             <CardContent className="p-4 text-sm flex flex-wrap gap-4">
               <span>
-                Contributions: <strong>{formatCurrency(data.contributions.total)}</strong> from{" "}
-                {data.contributions.count} donors
+                {t("dashboard.wallet_contrib", {
+                  amount: formatCurrency(data.contributions.total),
+                  n: data.contributions.count,
+                })}
               </span>
               {pl && (
                 <span>
-                  Budget position:{" "}
-                  <strong className={pl.netProfit >= 0 ? "text-green-600" : "text-red-600"}>
-                    {formatCurrency(pl.netProfit)}
-                  </strong>
+                  {t("dashboard.wallet_budget", { amount: formatCurrency(pl.netProfit) })}
                 </span>
               )}
             </CardContent>

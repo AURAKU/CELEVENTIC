@@ -17,6 +17,10 @@ export type AnalyticsEventType =
   | "VIRAL_CTA_CLICK"
   | "CONTRIBUTE_CLICK";
 
+export function uniqueAnalyticsIds(values: Array<string | null | undefined>): string[] {
+  return [...new Set(values.filter((value): value is string => Boolean(value && value.trim())))];
+}
+
 export class InvitationAnalyticsService {
   async track(data: {
     eventType: AnalyticsEventType;
@@ -91,9 +95,20 @@ export class InvitationAnalyticsService {
       take: 200,
     });
 
+    const ownedEvents = await prisma.event.findMany({
+      where: { organizerId: userId },
+      select: { id: true, invitations: { select: { id: true } } },
+    });
+
     const orderIds = orders.map((o) => o.id);
-    const invitationIds = orders.map((o) => o.invitationId).filter(Boolean) as string[];
-    const eventIds = orders.map((o) => o.eventId).filter(Boolean) as string[];
+    const invitationIds = uniqueAnalyticsIds([
+      ...orders.map((o) => o.invitationId),
+      ...ownedEvents.flatMap((event) => event.invitations.map((invitation) => invitation.id)),
+    ]);
+    const eventIds = uniqueAnalyticsIds([
+      ...orders.map((o) => o.eventId),
+      ...ownedEvents.map((event) => event.id),
+    ]);
 
     const [events, guests, rsvpStats] = await Promise.all([
       prisma.invitationAnalyticsEvent.findMany({

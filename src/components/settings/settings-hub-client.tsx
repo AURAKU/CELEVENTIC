@@ -10,10 +10,12 @@ import {
   CheckCircle2,
   CreditCard,
   ExternalLink,
+  IdCard,
   KeyRound,
   Loader2,
   Palette,
   Plug,
+  Receipt,
   Shield,
   UserRound,
   Users,
@@ -38,6 +40,12 @@ import { CROP_PRESETS } from "@/lib/image/crop-utils";
 import { isAdminRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@prisma/client";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeSettingsRole,
+  localizeSettingsStatus,
+  settingsDateLocale,
+} from "@/lib/dashboard/organizer-chrome-i18n";
 
 const VALID_TABS: SettingsTab[] = [
   "account",
@@ -51,44 +59,42 @@ const VALID_TABS: SettingsTab[] = [
   "billing",
 ];
 
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
 const ROLE_PERMISSIONS: Record<string, string[]> = {
   SUPER_ADMIN: [
-    "Full platform access",
-    "Admin panel & integrations",
-    "All events and packages",
-    "Team & billing oversight",
+    "dashboard.setf_perm_full",
+    "dashboard.setf_perm_admin_int",
+    "dashboard.setf_perm_all_events",
+    "dashboard.setf_perm_team_bill",
   ],
-  ADMIN: ["Admin panel", "All events", "Team management", "Integrations"],
+  ADMIN: [
+    "dashboard.setf_perm_admin_panel",
+    "dashboard.setf_perm_all_ev",
+    "dashboard.setf_perm_team_mgmt",
+    "dashboard.setf_perm_integrations",
+  ],
   ORGANIZER: [
-    "Create and manage events",
-    "Invitations, guests & seating",
-    "Memory vault & gift campaigns",
-    "Event wallet & QR admission",
+    "dashboard.setf_perm_create_events",
+    "dashboard.setf_perm_invite_guests",
+    "dashboard.setf_perm_memory_gifts",
+    "dashboard.setf_perm_wallet_qr",
   ],
-  AGENCY: ["Multi-client workspaces", "Team collaboration", "Event production tools"],
-  VENDOR: ["Vendor portal", "Bookings & portfolio", "Earnings"],
-  STAFF: ["Assigned events", "QR admission", "Guest check-in"],
-  GUEST: ["RSVP", "Upload memories"],
+  AGENCY: ["dashboard.setf_perm_multi", "dashboard.setf_perm_collab", "dashboard.setf_perm_production"],
+  VENDOR: ["dashboard.setf_perm_vendor_portal", "dashboard.setf_perm_bookings", "dashboard.setf_perm_earnings"],
+  STAFF: ["dashboard.setf_perm_assigned", "dashboard.setf_perm_qr", "dashboard.setf_perm_checkin"],
+  GUEST: ["dashboard.setf_perm_rsvp", "dashboard.setf_perm_memories"],
 };
 
-function formatRole(role?: string | null) {
-  if (!role) return "Member";
-  return role
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-function displayOrUnset(value?: string | null) {
+function displayOrUnset(value: string | null | undefined, t: Translate) {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : "Not set";
+  return trimmed ? trimmed : t("dashboard.setf_not_set");
 }
 
-function formatWhen(value?: string | Date | null) {
-  if (!value) return "Never";
+function formatWhen(value: string | Date | null | undefined, t: Translate, locale: string) {
+  if (!value) return t("dashboard.setf_never");
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(settingsDateLocale(locale), {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -96,7 +102,53 @@ function formatWhen(value?: string | Date | null) {
       minute: "2-digit",
     }).format(new Date(value));
   } catch {
-    return "None";
+    return t("dashboard.setf_none");
+  }
+}
+
+const PAYMENT_PURPOSE_KEYS: Record<string, string> = {
+  EVENT_PACKAGE: "dashboard.setf_purpose_package",
+  TICKET_PURCHASE: "dashboard.setf_purpose_ticket",
+  BULK_MESSAGING: "dashboard.setf_purpose_msg",
+  ADVERTISING: "dashboard.setf_purpose_ads",
+  VENDOR_BOOKING: "dashboard.setf_purpose_booking",
+  CONTRIBUTION: "dashboard.setf_purpose_contrib",
+  INVITATION_ORDER: "dashboard.setf_purpose_invite",
+  INVITATION_REVISION: "dashboard.setf_purpose_rev",
+  EVENT_GIFT: "dashboard.setf_purpose_gift",
+};
+
+const PAYMENT_STATUS_KEYS: Record<string, string> = {
+  SUCCESSFUL: "dashboard.setf_pay_ok",
+  PENDING: "dashboard.setf_pay_pending",
+  FAILED: "dashboard.setf_pay_failed",
+  REFUNDED: "dashboard.setf_pay_refunded",
+  DISPUTED: "dashboard.setf_pay_disputed",
+};
+
+function purposeLabel(purpose: string, t: Translate) {
+  const mapped = PAYMENT_PURPOSE_KEYS[purpose];
+  return mapped ? t(mapped) : purpose.replace(/_/g, " ").toLowerCase();
+}
+
+function paymentStatusLabel(status: string, t: Translate) {
+  const mapped = PAYMENT_STATUS_KEYS[status];
+  return mapped ? t(mapped) : status;
+}
+
+function celeYouStatusLabel(status: string, t: Translate) {
+  switch (status) {
+    case "ACTIVE":
+      return t("dashboard.setf_cy_active");
+    case "TRIAL":
+      return t("dashboard.setf_cy_trial");
+    case "EXPIRED":
+      return t("dashboard.setf_cy_expired");
+    case "INACTIVE":
+      return t("dashboard.setf_cy_inactive");
+    case "FREE":
+    default:
+      return t("dashboard.setf_cy_free");
   }
 }
 
@@ -162,6 +214,7 @@ function QuickLink({
 }
 
 function SettingsHubContent() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const isAdmin = Boolean(session?.user?.role && isAdminRole(session.user.role as UserRole));
@@ -174,10 +227,16 @@ function SettingsHubContent() {
   const tab: SettingsTab =
     requested === "integrations" && status !== "loading" && !isAdmin ? "account" : requested;
 
+  const isBilling = tab === "billing";
+
   return (
     <DashboardPageShell
-      title="Settings"
-      description="Manage your Celeventic account, workspace, security, and the services that power invitations, guests, and the gate."
+      title={isBilling ? t("dashboard.set_billing_title") : t("dashboard.set_page_title")}
+      description={
+        isBilling
+          ? t("dashboard.set_billing_lede")
+          : t("dashboard.set_page_lede")
+      }
       className="max-w-5xl"
     >
       <SettingsTabs active={tab} isAdmin={isAdmin} />
@@ -197,6 +256,7 @@ function SettingsHubContent() {
 }
 
 function AccountSection() {
+  const { t, locale } = useLocale();
   const { data: session, update } = useSession();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -245,10 +305,10 @@ function AccountSection() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ tone: "error", text: d.error ?? "Could not update profile" });
+        setMessage({ tone: "error", text: d.error ?? t("dashboard.setf_profile_fail") });
         return;
       }
-      setMessage({ tone: "success", text: "Profile saved. Changes apply across your dashboard." });
+      setMessage({ tone: "success", text: t("dashboard.setf_profile_saved") });
       await update?.({ name: d.data?.name });
     } finally {
       setSaving(false);
@@ -265,54 +325,54 @@ function AccountSection() {
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <UserRound className="h-5 w-5 text-[#0B8A83]" />
-                Account profile
+                {t("dashboard.setf_acct_title")}
               </CardTitle>
               <CardDescription className="mt-1">
-                Your identity on invitations, team invites, and organizer messages.
+                {t("dashboard.setf_acct_lede")}
               </CardDescription>
             </div>
             <Badge className="bg-[#0B8A83]/12 text-[#0B8A83] hover:bg-[#0B8A83]/12">
-              {formatRole(role ?? session?.user?.role)}
+              {localizeSettingsRole(role ?? session?.user?.role, t)}
             </Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-5 pt-6">
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Email</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">{t("dashboard.setf_email")}</p>
               <p className="mt-1 text-sm font-medium text-slate-900 break-all">
-                {displayOrUnset(email ?? session?.user?.email)}
+                {displayOrUnset(email ?? session?.user?.email, t)}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Workspace</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">{t("dashboard.setf_workspace")}</p>
               <p className="mt-1 text-sm font-medium text-slate-900">
-                {displayOrUnset(orgName)}
+                {displayOrUnset(orgName, t)}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Status</p>
-              <p className="mt-1 text-sm font-medium text-slate-900">{status ?? "ACTIVE"}</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">{t("dashboard.setf_status")}</p>
+              <p className="mt-1 text-sm font-medium text-slate-900">{localizeSettingsStatus(status ?? "ACTIVE", t)}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Last login</p>
-              <p className="mt-1 text-sm font-medium text-slate-900">{formatWhen(lastLoginAt)}</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">{t("dashboard.setf_last_login")}</p>
+              <p className="mt-1 text-sm font-medium text-slate-900">{formatWhen(lastLoginAt, t, locale)}</p>
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label htmlFor="settings-name">Display name</Label>
+              <Label htmlFor="settings-name">{t("dashboard.setf_display_name")}</Label>
               <Input
                 id="settings-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
+                placeholder={t("dashboard.setf_your_name")}
                 maxLength={80}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="settings-phone">Phone</Label>
+              <Label htmlFor="settings-phone">{t("dashboard.setf_phone")}</Label>
               <Input
                 id="settings-phone"
                 value={phone}
@@ -321,26 +381,26 @@ function AccountSection() {
                 autoComplete="tel"
               />
               <p className="text-xs text-slate-500">
-                Used for login and host contact on invitations when provided.
+                {t("dashboard.setf_phone_hint")}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={twoFactorEnabled ? "default" : "secondary"}>
-              2FA {twoFactorEnabled ? "on" : "off"}
+              {twoFactorEnabled ? t("dashboard.setf_2fa_on") : t("dashboard.setf_2fa_off")}
             </Badge>
             <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-[#0B8A83]">
-              <Link href="/dashboard/settings?tab=security">Manage security</Link>
+              <Link href="/dashboard/settings?tab=security">{t("dashboard.setf_manage_security")}</Link>
             </Button>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => void save()} disabled={saving || name.trim().length < 2} className="bg-[#0B8A83]">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save profile"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.setf_save_profile")}
             </Button>
             <Button asChild variant="outline" size="default">
-              <Link href="/dashboard/settings?tab=privacy">Privacy Center</Link>
+              <Link href="/dashboard/settings?tab=privacy">{t("dashboard.setf_privacy_center")}</Link>
             </Button>
           </div>
           {message && <SectionMessage tone={message.tone}>{message.text}</SectionMessage>}
@@ -352,14 +412,14 @@ function AccountSection() {
       <div className="grid sm:grid-cols-2 gap-3">
         <QuickLink
           href="/dashboard/messages"
-          title="Messages"
-          description="Threads with vendors, organizers, and leads"
+          title={t("dashboard.setf_messages")}
+          description={t("dashboard.setf_messages_hint")}
           icon={Users}
         />
         <QuickLink
           href="/dashboard/settings?tab=security"
-          title="Security"
-          description="Two-factor authentication and sessions"
+          title={t("dashboard.setf_security")}
+          description={t("dashboard.setf_security_hint")}
           icon={Shield}
         />
       </div>
@@ -368,6 +428,7 @@ function AccountSection() {
 }
 
 function OrganizationSection() {
+  const { t } = useLocale();
   const [org, setOrg] = useState<{
     name: string;
     country: string;
@@ -406,11 +467,11 @@ function OrganizationSection() {
       });
       const d = await res.json();
       if (!res.ok) {
-        setMessage({ tone: "error", text: d.error ?? "Update failed" });
+        setMessage({ tone: "error", text: d.error ?? t("dashboard.setf_update_fail") });
         return;
       }
       setOrg(d.data);
-      setMessage({ tone: "success", text: "Organization updated." });
+      setMessage({ tone: "success", text: t("dashboard.setf_org_updated") });
     } finally {
       setSaving(false);
     }
@@ -421,7 +482,7 @@ function OrganizationSection() {
     return (
       <Card>
         <CardContent className="py-10 text-center text-slate-500">
-          Could not load organization.
+          {t("dashboard.setf_org_fail_load")}
         </CardContent>
       </Card>
     );
@@ -432,17 +493,17 @@ function OrganizationSection() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Building2 className="h-5 w-5 text-[#0B8A83]" />
-          Organization workspace
+          {t("dashboard.setf_org_title")}
         </CardTitle>
         <CardDescription>
-          Shared identity for your events, collaborators, and billing plan.
+          {t("dashboard.setf_org_lede")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={(e) => void save(e)} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label>Organization name</Label>
+              <Label>{t("dashboard.setf_org_name")}</Label>
               <Input
                 value={org.name}
                 onChange={(e) => setOrg({ ...org, name: e.target.value })}
@@ -451,25 +512,25 @@ function OrganizationSection() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="org-country">Country</Label>
+              <Label htmlFor="org-country">{t("dashboard.setf_country")}</Label>
               <CountrySelect
                 id="org-country"
                 value={org.country || "GH"}
                 onChange={(code) => setOrg({ ...org, country: code })}
               />
               <p className="text-xs text-slate-500">
-                Used for currency defaults and regional tooling.
+                {t("dashboard.setf_country_hint")}
               </p>
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Organization logo</Label>
+            <Label>{t("dashboard.setf_org_logo")}</Label>
             <p className="text-xs text-slate-500">
-              Upload a square logo from your phone or computer. No hosting link needed.
+              {t("dashboard.setf_org_logo_hint")}
             </p>
             <ImageUploadCropper
-              hint="Choose from your photos or open the camera, then crop to a clean square for your brand."
-              buttonLabel="Upload logo"
+              hint={t("dashboard.setf_logo_crop")}
+              buttonLabel={t("dashboard.setf_upload_logo")}
               enableCamera
               defaultAspect="1:1"
               allowedAspects={CROP_PRESETS.logo}
@@ -487,11 +548,11 @@ function OrganizationSection() {
                     });
                     const d = await res.json();
                     if (!res.ok) {
-                      setMessage({ tone: "error", text: d.error ?? "Could not save logo" });
+                      setMessage({ tone: "error", text: d.error ?? t("dashboard.setf_logo_fail") });
                       return;
                     }
                     setOrg(d.data);
-                    setMessage({ tone: "success", text: "Logo saved." });
+                    setMessage({ tone: "success", text: t("dashboard.setf_logo_saved") });
                   } finally {
                     setSaving(false);
                   }
@@ -510,11 +571,11 @@ function OrganizationSection() {
                     });
                     const d = await res.json();
                     if (!res.ok) {
-                      setMessage({ tone: "error", text: d.error ?? "Could not remove logo" });
+                      setMessage({ tone: "error", text: d.error ?? t("dashboard.setf_logo_remove_fail") });
                       return;
                     }
                     setOrg(d.data);
-                    setMessage({ tone: "success", text: "Logo removed." });
+                    setMessage({ tone: "success", text: t("dashboard.setf_logo_removed") });
                   } finally {
                     setSaving(false);
                   }
@@ -524,16 +585,16 @@ function OrganizationSection() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-slate-500">Plan</span>
+            <span className="text-slate-500">{t("dashboard.setf_plan")}</span>
             <Badge variant="secondary">{org.plan}</Badge>
-            <span className="text-slate-400">· slug {org.slug}</span>
+            <span className="text-slate-400">· {t("dashboard.setf_slug", { slug: org.slug })}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={saving} className="bg-[#0B8A83]">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save organization"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.setf_save_org")}
             </Button>
             <Button asChild variant="outline">
-              <Link href="/dashboard/settings?tab=billing">View billing</Link>
+              <Link href="/dashboard/settings?tab=billing">{t("dashboard.setf_view_billing")}</Link>
             </Button>
           </div>
           {message && <SectionMessage tone={message.tone}>{message.text}</SectionMessage>}
@@ -544,6 +605,7 @@ function OrganizationSection() {
 }
 
 function TeamSection() {
+  const { t, locale } = useLocale();
   const { eventId } = useEventContext();
   const inviteHref = collaboratorInviteHref(eventId);
   const [members, setMembers] = useState<
@@ -581,40 +643,38 @@ function TeamSection() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5 text-[#0B8A83]" />
-              Team members
+              {t("dashboard.setf_team_title")}
             </CardTitle>
             <CardDescription>
-              People in your organization who can collaborate on events and check-ins.
+              {t("dashboard.setf_team_lede")}
             </CardDescription>
           </div>
           {canManage && (
             <Button asChild size="sm" className="bg-[#0B8A83] shrink-0">
-              <Link href={inviteHref}>Invite collaborators</Link>
+              <Link href={inviteHref}>{t("dashboard.setf_invite_collab")}</Link>
             </Button>
           )}
         </CardHeader>
         <CardContent className="space-y-3">
           {!eventId && (
             <SectionMessage tone="info">
-              Pick an event from Events, then invite collaborators from that event&apos;s workspace
-              team tab.
+              {t("dashboard.setf_team_pick")}
             </SectionMessage>
           )}
           {members.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center">
-              <p className="text-sm text-slate-600">No teammates in this workspace yet.</p>
+              <p className="text-sm text-slate-600">{t("dashboard.setf_team_empty")}</p>
               <p className="text-xs text-slate-500 mt-1">
-                Invite collaborators from an event workspace so they can help plan and run
-                celebrations.
+                {t("dashboard.setf_team_empty_hint")}
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <Button asChild size="sm" variant="outline">
                   <Link href={inviteHref}>
-                    {eventId ? "Open event team workspace" : "Choose an event"}
+                    {eventId ? t("dashboard.setf_open_team") : t("dashboard.setf_choose_event")}
                   </Link>
                 </Button>
                 <Button asChild size="sm" variant="ghost">
-                  <Link href="/dashboard/invitations/workspace">Pending collaboration invites</Link>
+                  <Link href="/dashboard/invitations/workspace">{t("dashboard.setf_pending_invites")}</Link>
                 </Button>
               </div>
             </div>
@@ -626,15 +686,15 @@ function TeamSection() {
               >
                 <div className="min-w-0">
                   <p className="font-medium text-sm text-slate-900">{m.name}</p>
-                  <p className="text-xs text-slate-500 truncate">{displayOrUnset(m.email)}</p>
+                  <p className="text-xs text-slate-500 truncate">{displayOrUnset(m.email, t)}</p>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Last login {formatWhen(m.lastLoginAt)}
+                    {t("dashboard.setf_last_login_at", { when: formatWhen(m.lastLoginAt, t, locale) })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline">{formatRole(m.role)}</Badge>
+                  <Badge variant="outline">{localizeSettingsRole(m.role, t)}</Badge>
                   <Badge variant={m.status === "ACTIVE" ? "secondary" : "destructive"}>
-                    {m.status}
+                    {localizeSettingsStatus(m.status, t)}
                   </Badge>
                 </div>
               </div>
@@ -644,14 +704,13 @@ function TeamSection() {
       </Card>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="text-xs text-slate-500">
-          Event-level staff for the gate still live under each event&apos;s QR Admission and seating
-          tools. Organization team is your shared workspace roster.
+          {t("dashboard.setf_team_note")}
         </p>
         <Link
           href="/dashboard/invitations/workspace"
           className="text-xs font-medium text-[#0B8A83] hover:underline shrink-0"
         >
-          Pending collaboration invites
+          {t("dashboard.setf_pending_invites")}
         </Link>
       </div>
     </div>
@@ -659,6 +718,7 @@ function TeamSection() {
 }
 
 function PermissionsSection() {
+  const { t } = useLocale();
   const { data: session } = useSession();
   const role = session?.user?.role ?? "ORGANIZER";
   const perms = ROLE_PERMISSIONS[role] ?? ROLE_PERMISSIONS.ORGANIZER;
@@ -668,10 +728,10 @@ function PermissionsSection() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <KeyRound className="h-5 w-5 text-[#0B8A83]" />
-          Role permissions
+          {t("dashboard.setf_perm_title")}
         </CardTitle>
         <CardDescription>
-          Capabilities for <strong>{formatRole(role)}</strong> on Celeventic.
+          {t("dashboard.setf_perm_lede", { role: localizeSettingsRole(role, t) })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -679,18 +739,18 @@ function PermissionsSection() {
           {perms.map((p) => (
             <li key={p} className="flex items-start gap-2.5 text-sm text-slate-700">
               <CheckCircle2 className="h-4 w-4 mt-0.5 text-[#0B8A83] shrink-0" />
-              {p}
+              {t(p)}
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
           {isAdminRole(role as UserRole) && (
             <Button asChild size="sm" className="bg-[#0B8A83]">
-              <Link href="/admin">Open Admin Panel</Link>
+              <Link href="/admin">{t("dashboard.setf_open_admin")}</Link>
             </Button>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href="/dashboard/getting-started">Getting started guide</Link>
+            <Link href="/dashboard/getting-started">{t("dashboard.setf_getting_started")}</Link>
           </Button>
         </div>
       </CardContent>
@@ -699,6 +759,7 @@ function PermissionsSection() {
 }
 
 function BrandingSection() {
+  const { t } = useLocale();
   const { update: updateSession } = useSession();
   const [avatarUrl, setAvatarUrl] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
@@ -746,7 +807,7 @@ function BrandingSection() {
       if (!accountRes.ok || !orgRes.ok) {
         setMessage({
           tone: "error",
-          text: accountData.error ?? orgData.error ?? "Could not save branding",
+          text: accountData.error ?? orgData.error ?? t("dashboard.setf_brand_fail"),
         });
         return;
       }
@@ -754,7 +815,7 @@ function BrandingSection() {
       await updateSession();
       setMessage({
         tone: "success",
-        text: "Branding updated. Your profile photo now applies across Celeventic.",
+        text: t("dashboard.setf_brand_saved"),
       });
     } finally {
       setSaving(false);
@@ -769,23 +830,22 @@ function BrandingSection() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Palette className="h-5 w-5 text-[#0B8A83]" />
-            Branding
+            {t("dashboard.setf_brand_title")}
           </CardTitle>
           <CardDescription>
-            Your account photo and organization logo. The profile picture is used in messages,
-            marketplace, CeleYou defaults, and the rest of your Celeventic account.
+            {t("dashboard.setf_brand_lede")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {orgName && (
             <p className="text-sm text-slate-600">
-              Organization: <strong>{orgName}</strong>
+              {t("dashboard.setf_org_label", { name: orgName })}
             </p>
           )}
           <div className="space-y-2">
-            <Label>Profile picture</Label>
+            <Label>{t("dashboard.setf_avatar")}</Label>
             <p className="text-xs text-slate-500">
-              Upload your own photo, or pick a human face. This is your account avatar everywhere.
+              {t("dashboard.setf_avatar_hint")}
             </p>
             <AvatarPicker
               value={avatarUrl}
@@ -795,13 +855,13 @@ function BrandingSection() {
           </div>
 
           <div className="space-y-2">
-            <Label>Organization logo</Label>
+            <Label>{t("dashboard.setf_org_logo")}</Label>
             <p className="text-xs text-slate-500">
-              Add a logo from your photo gallery or take a new picture. No URL needed.
+              {t("dashboard.setf_logo_gallery")}
             </p>
             <ImageUploadCropper
-              hint="Choose from your photos or open the camera, then crop to a clean square."
-              buttonLabel="Upload logo"
+              hint={t("dashboard.setf_logo_crop_short")}
+              buttonLabel={t("dashboard.setf_upload_logo")}
               enableCamera
               defaultAspect="1:1"
               allowedAspects={CROP_PRESETS.logo}
@@ -813,13 +873,13 @@ function BrandingSection() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => void save()} disabled={saving} className="bg-[#0B8A83]">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save branding"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.setf_save_brand")}
             </Button>
             <Button asChild variant="outline">
-              <Link href="/dashboard/design-studio">Design Studio</Link>
+              <Link href="/dashboard/design-studio">{t("dashboard.setf_design_studio")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/dashboard/qr-admission">QR branding</Link>
+              <Link href="/dashboard/qr-admission">{t("dashboard.setf_qr_branding")}</Link>
             </Button>
           </div>
           {message && <SectionMessage tone={message.tone}>{message.text}</SectionMessage>}
@@ -830,6 +890,7 @@ function BrandingSection() {
 }
 
 function IntegrationsSection() {
+  const { t } = useLocale();
   const [items, setItems] = useState<
     Array<{
       provider: string;
@@ -878,20 +939,20 @@ function IntegrationsSection() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <Plug className="h-5 w-5 text-[#0B8A83]" />
-            Integrations
+            {t("dashboard.setf_int_title")}
           </CardTitle>
           <CardDescription>
-            Payments, messaging, storage, and AI services used across invitations and the gate.
+            {t("dashboard.setf_int_lede")}
           </CardDescription>
         </div>
         <Button asChild size="sm" className="shrink-0 bg-[#0B8A83]">
-          <Link href={manageUrl}>Manage APIs</Link>
+          <Link href={manageUrl}>{t("dashboard.setf_manage_apis")}</Link>
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2 text-xs">
-          <Badge variant="secondary">{connected.length} connected</Badge>
-          <Badge variant="outline">{pending.length} not configured</Badge>
+          <Badge variant="secondary">{t("dashboard.setf_connected_n", { count: connected.length })}</Badge>
+          <Badge variant="outline">{t("dashboard.setf_pending_n", { count: pending.length })}</Badge>
         </div>
         <div className="space-y-2">
           {items.map((item) => (
@@ -904,11 +965,11 @@ function IntegrationsSection() {
                 <p className="text-slate-500 text-xs mt-0.5">{item.description}</p>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   <Badge variant="outline" className="text-[10px]">
-                    {item.category}
+                    {item.isCustom && item.category === "Custom" ? t("dashboard.setf_custom") : item.category}
                   </Badge>
                   {item.isCustom && (
                     <Badge variant="outline" className="text-[10px]">
-                      Custom
+                      {t("dashboard.setf_custom")}
                     </Badge>
                   )}
                 </div>
@@ -921,14 +982,13 @@ function IntegrationsSection() {
                     : "bg-slate-100 text-slate-600 hover:bg-slate-100"
                 )}
               >
-                {item.configured ? "Connected" : "Not configured"}
+                {item.configured ? t("dashboard.setf_connected") : t("dashboard.setf_not_configured")}
               </Badge>
             </div>
           ))}
         </div>
         <p className="text-xs text-slate-500">
-          Configure Paystack, Resend, SMS, WhatsApp, AWS S3, OpenAI, or custom APIs in Admin →
-          Integrations. Secrets are encrypted.
+          {t("dashboard.setf_int_note")}
         </p>
       </CardContent>
     </Card>
@@ -936,38 +996,38 @@ function IntegrationsSection() {
 }
 
 function PrivacySection() {
+  const { t } = useLocale();
   return (
     <Card className="border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Shield className="h-5 w-5 text-[#0B8A83]" />
-          Privacy & data
+          {t("dashboard.setf_priv_title")}
         </CardTitle>
         <CardDescription>
-          Consent history, cookie preferences, data export, and deletion requests.
+          {t("dashboard.setf_priv_lede")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-slate-600 leading-relaxed">
-          Celeventic keeps organizer and guest data under your Privacy Center controls. Export a copy
-          of your account data or request deletion when you leave the platform.
+          {t("dashboard.setf_priv_body")}
         </p>
         <div className="grid sm:grid-cols-2 gap-3">
           <QuickLink
             href="/dashboard/privacy-center"
-            title="Open Privacy Center"
-            description="Consents, export, and deletion"
+            title={t("dashboard.setf_open_privacy")}
+            description={t("dashboard.setf_priv_open_hint")}
             icon={Shield}
           />
           <QuickLink
             href="/legal/privacy"
-            title="Privacy policy"
-            description="How Celeventic handles personal data"
+            title={t("dashboard.setf_priv_policy")}
+            description={t("dashboard.setf_priv_policy_hint")}
             icon={ExternalLink}
           />
         </div>
         <Button asChild className="bg-[#0B8A83]">
-          <Link href="/dashboard/privacy-center">Go to Privacy Center</Link>
+          <Link href="/dashboard/privacy-center">{t("dashboard.setf_go_privacy")}</Link>
         </Button>
       </CardContent>
     </Card>
@@ -975,23 +1035,23 @@ function PrivacySection() {
 }
 
 function SecuritySection() {
+  const { t } = useLocale();
   return (
     <div className="space-y-4">
       <TwoFactorSettings />
       <SecurityCentre />
       <Card className="border-slate-200/80">
         <CardHeader>
-          <CardTitle className="text-base">Sessions & access</CardTitle>
-          <CardDescription>How Celeventic keeps organizer accounts safe.</CardDescription>
+          <CardTitle className="text-base">{t("dashboard.setf_sessions")}</CardTitle>
+          <CardDescription>{t("dashboard.setf_sessions_lede")}</CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-slate-600 space-y-2">
-          <p>Signed-in sessions expire after 30 days of inactivity.</p>
+          <p>{t("dashboard.setf_sessions_expire")}</p>
           <p>
-            Use a strong unique password. Enable two-factor authentication for admin and organizer
-            accounts that manage guest lists and gate admission.
+            {t("dashboard.setf_sessions_password")}
           </p>
           <Button asChild variant="outline" size="sm" className="mt-2">
-            <Link href="/auth/forgot-password">Reset password</Link>
+            <Link href="/auth/forgot-password">{t("dashboard.setf_reset_password")}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -999,15 +1059,77 @@ function SecuritySection() {
   );
 }
 
+const PAYMENT_STATUS_TONE: Record<string, string> = {
+  SUCCESSFUL: "bg-emerald-100 text-emerald-800",
+  PENDING: "bg-amber-100 text-amber-900",
+  FAILED: "bg-rose-100 text-rose-800",
+  REFUNDED: "bg-slate-100 text-slate-700",
+  DISPUTED: "bg-orange-100 text-orange-900",
+};
+
+type BillingHubData = {
+  currentPlan: string;
+  currentPlanName: string;
+  currentPlanGuestLimit: number | null;
+  currentPlanInvitationLimit: number | null;
+  eventCount: number;
+  organizationName?: string | null;
+  adminFullAccess?: boolean;
+  packages: Array<{
+    name: string;
+    slug: string;
+    price: number;
+    guestLimit: number;
+    invitationLimit?: number;
+  }>;
+  invitationPackages: Array<{
+    slug: string;
+    name: string;
+    priceGhs: number;
+    guestCapacity: number | null;
+    quoteOnly: boolean;
+    ctaLabel: string | null;
+    popular: boolean;
+  }>;
+  payments: Array<{
+    id: string;
+    purpose: string;
+    status: string;
+    amount: number;
+    currency: string;
+    reference: string;
+    createdAt: string;
+  }>;
+  statusCounts: {
+    SUCCESSFUL: number;
+    PENDING: number;
+    FAILED: number;
+    REFUNDED: number;
+    DISPUTED: number;
+  };
+  paymentTotal: number;
+  celeYou: {
+    cardCount: number;
+    cards: Array<{
+      id: string;
+      displayName: string;
+      slug: string;
+      subscriptionStatus: string;
+      subscriptionExpiresAt: string | null;
+      isPublished: boolean;
+    }>;
+  };
+  wallets: {
+    eventWalletCount: number;
+    balanceTotal: number;
+    revenueTotal: number;
+  };
+};
+
 function BillingSection({ upgradeHighlight }: { upgradeHighlight?: string | null }) {
+  const { t, locale } = useLocale();
   const billingRef = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<{
-    currentPlan: string;
-    eventCount: number;
-    organizationName?: string | null;
-    adminFullAccess?: boolean;
-    packages: Array<{ name: string; slug: string; price: number; guestLimit: number }>;
-  } | null>(null);
+  const [data, setData] = useState<BillingHubData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -1030,103 +1152,347 @@ function BillingSection({ upgradeHighlight }: { upgradeHighlight?: string | null
     return (
       <Card>
         <CardContent className="py-10 text-center text-slate-500">
-          Could not load billing.
+          {t("dashboard.setf_bill_load_fail")}
         </CardContent>
       </Card>
     );
   }
 
+  const statusStrip: Array<{ key: keyof BillingHubData["statusCounts"]; label: string }> = [
+    { key: "SUCCESSFUL", label: t("dashboard.setf_pay_ok") },
+    { key: "PENDING", label: t("dashboard.setf_pay_pending") },
+    { key: "FAILED", label: t("dashboard.setf_pay_failed") },
+    { key: "REFUNDED", label: t("dashboard.setf_pay_refunded") },
+  ];
+
   return (
-    <div ref={billingRef} className="space-y-4">
+    <div ref={billingRef} className="space-y-6">
       {upgradeHighlight && (
         <SectionMessage tone="info">
-          {`Upgrade your plan to unlock ${upgradeHighlight.replace(/_/g, " ").toLowerCase()}. Contact sales or compare packages below.`}
+          {t("dashboard.setf_upgrade", { feature: upgradeHighlight.replace(/_/g, " ").toLowerCase() })}
         </SectionMessage>
       )}
-      <Card
+
+      {/* Current platform plan */}
+      <section
         className={cn(
-          "border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.05)]",
+          "rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0B8A83]/8 via-white to-white p-5 sm:p-6 shadow-[0_8px_30px_rgba(15,23,42,0.05)]",
           upgradeHighlight && "ring-2 ring-[#0B8A83]/40"
         )}
       >
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-[#0B8A83]" />
-            Billing & plan
-          </CardTitle>
-          <CardDescription>
-            {data.organizationName ? `${data.organizationName} · ` : ""}
-            Current plan{" "}
-            <Badge className="ml-1 align-middle">
-              {data.adminFullAccess ? "Admin · full access" : data.currentPlan}
-            </Badge>{" "}
-            · {data.eventCount} event{data.eventCount === 1 ? "" : "s"}
-            {data.adminFullAccess ? " · packages unlocked" : ""}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#0B8A83]">
+              {t("dashboard.setf_current_plan")}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900">
+              {data.currentPlanName}
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-600">
+              {data.organizationName ? `${data.organizationName} · ` : ""}
+              {data.eventCount === 1
+                ? t("dashboard.setf_event_one", { count: data.eventCount })
+                : t("dashboard.setf_event_many", { count: data.eventCount })}
+              {data.currentPlanGuestLimit != null
+                ? ` · ${t("dashboard.setf_up_to_guests", { count: data.currentPlanGuestLimit.toLocaleString() })}`
+                : ""}
+              {data.currentPlanInvitationLimit != null
+                ? ` · ${t("dashboard.setf_invites_n", { count: data.currentPlanInvitationLimit.toLocaleString() })}`
+                : ""}
+              {data.adminFullAccess ? ` · ${t("dashboard.setf_all_unlocked")}` : ""}
+            </p>
+          </div>
+          <Badge className="bg-[#0B8A83] text-white hover:bg-[#0B8A83]">
+            {data.adminFullAccess ? t("dashboard.setf_admin_access") : t("dashboard.setf_active_plan")}
+          </Badge>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
           <Button asChild size="sm" className="bg-[#0B8A83] gap-1.5">
-            <Link href="/dashboard/wallet">
-              <Wallet className="h-4 w-4" /> Event Wallet
+            <Link href="/pricing">
+              <CreditCard className="h-4 w-4" /> {t("dashboard.setf_compare")}
             </Link>
           </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/marketplace">Marketplace</Link>
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href="/dashboard/wallet">
+              <Wallet className="h-4 w-4" /> {t("dashboard.setf_wallets")}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href="/dashboard/business-card/billing">
+              <IdCard className="h-4 w-4" /> {t("dashboard.setf_celeyou_bill")}
+            </Link>
           </Button>
           {upgradeHighlight && (
             <Button asChild variant="outline" size="sm">
-              <a href={SALES_MAILTO}>Contact sales to upgrade</a>
+              <a href={SALES_MAILTO}>{t("dashboard.setf_contact_sales")}</a>
             </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        {data.packages.map((pkg) => {
-          const current = data.adminFullAccess || pkg.slug === data.currentPlan;
-          return (
-            <Card
-              key={pkg.slug}
-              className={cn(
-                "border-slate-200/80",
-                current && "ring-2 ring-[#0B8A83]/40 shadow-[0_8px_24px_rgba(11,138,131,0.12)]"
-              )}
+      {/* Payment status across the platform */}
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">{t("dashboard.setf_bill_status")}</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {t("dashboard.setf_bill_status_lede")}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {statusStrip.map(({ key, label }) => (
+            <div
+              key={key}
+              className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3"
             >
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">{pkg.name}</CardTitle>
-                <CardDescription>
-                  {pkg.slug === "starter" || pkg.price === 0
-                    ? "5 guests · 5 invitations · tasting plan"
-                    : `${pkg.guestLimit.toLocaleString()} guests`}
-                  {" · "}
-                  {data.adminFullAccess
-                    ? "Included (admin)"
-                    : pkg.price === 0
-                      ? "No charge"
-                      : `GHS ${pkg.price}/event`}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {data.adminFullAccess ? (
-                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
-                    Unlocked
-                  </Badge>
-                ) : pkg.slug === data.currentPlan ? (
-                  <Badge className="bg-[#0B8A83]/12 text-[#0B8A83] hover:bg-[#0B8A83]/12">
-                    Current plan
-                  </Badge>
-                ) : (
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={pkg.price === 0 ? "/auth/register" : `/pricing#pricing`}>
-                      {pkg.price === 0 ? "Stay on tasting" : "Unlock package"}
+              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                {label}
+              </p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+                {data.statusCounts[key]}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Linked product billing */}
+      <section className="grid sm:grid-cols-3 gap-3">
+        <QuickLink
+          href="/dashboard/wallet"
+          title={t("dashboard.setf_wallets")}
+          description={
+            data.wallets.eventWalletCount > 0
+              ? data.wallets.eventWalletCount === 1
+                ? t("dashboard.setf_wallet_one", {
+                    count: data.wallets.eventWalletCount,
+                    amount: data.wallets.balanceTotal.toLocaleString(),
+                  })
+                : t("dashboard.setf_wallet_many", {
+                    count: data.wallets.eventWalletCount,
+                    amount: data.wallets.balanceTotal.toLocaleString(),
+                  })
+              : t("dashboard.setf_wallet_empty")
+          }
+          icon={Wallet}
+        />
+        <QuickLink
+          href="/dashboard/business-card/billing"
+          title={t("dashboard.setf_celeyou_bill")}
+          description={
+            data.celeYou.cardCount > 0
+              ? data.celeYou.cardCount === 1
+                ? t("dashboard.setf_card_one", { count: data.celeYou.cardCount })
+                : t("dashboard.setf_card_many", { count: data.celeYou.cardCount })
+              : t("dashboard.setf_celeyou_empty")
+          }
+          icon={IdCard}
+        />
+        <QuickLink
+          href="/pricing"
+          title={t("dashboard.setf_public_pricing")}
+          description={t("dashboard.setf_public_pricing_hint")}
+          icon={Receipt}
+        />
+      </section>
+
+      {/* Recent charges */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
+        <div className="border-b border-slate-100 px-4 py-3 sm:px-5">
+          <h3 className="text-sm font-semibold text-slate-900">{t("dashboard.setf_recent")}</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {data.paymentTotal === 0
+              ? t("dashboard.setf_no_payments")
+              : data.paymentTotal === 1
+                ? t("dashboard.setf_pay_total_one", { count: data.paymentTotal, shown: data.payments.length })
+                : t("dashboard.setf_pay_total_many", { count: data.paymentTotal, shown: data.payments.length })}
+          </p>
+        </div>
+        {data.payments.length === 0 ? (
+          <p className="px-4 py-8 sm:px-5 text-sm text-slate-500 text-center">
+            {t("dashboard.setf_pay_empty")}
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {data.payments.map((payment) => {
+              const toneClass = PAYMENT_STATUS_TONE[payment.status] ?? "bg-slate-100 text-slate-700";
+              return (
+                <li
+                  key={payment.id}
+                  className="flex flex-wrap items-start justify-between gap-3 px-4 py-3.5 sm:px-5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900">
+                      {purposeLabel(payment.purpose, t)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {formatWhen(payment.createdAt, t, locale)}
+                      {" · "}
+                      <span className="break-all">{payment.reference}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-semibold tabular-nums text-slate-900">
+                      {payment.currency} {payment.amount.toLocaleString()}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                        toneClass
+                      )}
+                    >
+                      {paymentStatusLabel(payment.status, t)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* CeleYou snapshot */}
+      {data.celeYou.cards.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">{t("dashboard.setf_cy_plans")}</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {t("dashboard.setf_cy_plans_lede")}
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/business-card/billing">{t("dashboard.setf_manage_cy")}</Link>
+            </Button>
+          </div>
+          <ul className="grid sm:grid-cols-2 gap-3">
+            {data.celeYou.cards.map((card) => (
+              <li
+                key={card.id}
+                className="rounded-xl border border-slate-200/80 bg-white px-4 py-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
+                      {card.displayName}
+                    </p>
+                    <p className="text-xs text-slate-500">/{card.slug}</p>
+                  </div>
+                  <Badge variant="outline">{celeYouStatusLabel(card.subscriptionStatus, t)}</Badge>
+                </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  {card.subscriptionExpiresAt
+                    ? t("dashboard.setf_term_ends", { when: formatWhen(card.subscriptionExpiresAt, t, locale) })
+                    : card.isPublished
+                      ? t("dashboard.setf_published_free")
+                      : t("dashboard.setf_draft")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Event packages */}
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">{t("dashboard.setf_packages")}</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {t("dashboard.setf_packages_lede")}
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {data.packages.map((pkg) => {
+            const current = data.adminFullAccess || pkg.slug === data.currentPlan;
+            return (
+              <div
+                key={pkg.slug}
+                className={cn(
+                  "rounded-xl border border-slate-200/80 bg-white p-4",
+                  current && "ring-2 ring-[#0B8A83]/35 shadow-[0_8px_24px_rgba(11,138,131,0.1)]"
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{pkg.name}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {pkg.slug === "starter" || pkg.price === 0
+                        ? t("dashboard.setf_tasting")
+                        : t("dashboard.setf_guests_n", { count: pkg.guestLimit.toLocaleString() })}
+                      {" · "}
+                      {data.adminFullAccess
+                        ? t("dashboard.setf_included_admin")
+                        : pkg.price === 0
+                          ? t("dashboard.setf_no_charge")
+                          : t("dashboard.setf_ghs_event", { price: pkg.price })}
+                    </p>
+                  </div>
+                  {data.adminFullAccess ? (
+                    <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
+                      {t("dashboard.setf_unlocked")}
+                    </Badge>
+                  ) : pkg.slug === data.currentPlan ? (
+                    <Badge className="bg-[#0B8A83]/12 text-[#0B8A83] hover:bg-[#0B8A83]/12">
+                      {t("dashboard.setf_current")}
+                    </Badge>
+                  ) : null}
+                </div>
+                {!data.adminFullAccess && pkg.slug !== data.currentPlan && (
+                  <Button variant="outline" size="sm" className="mt-3" asChild>
+                    <Link href={pkg.price === 0 ? "/dashboard/events/create" : "/pricing"}>
+                      {pkg.price === 0 ? t("dashboard.setf_stay_tasting") : t("dashboard.setf_unlock_pkg")}
                     </Link>
                   </Button>
                 )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Invitation catalogue */}
+      {data.invitationPackages.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">{t("dashboard.setf_invite_cat")}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {t("dashboard.setf_invite_cat_lede")}
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {data.invitationPackages.map((pkg) => (
+              <div
+                key={pkg.slug}
+                className="rounded-xl border border-slate-200/80 bg-white p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{pkg.name}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {pkg.guestCapacity
+                        ? t("dashboard.setf_up_to_guests_plain", { count: pkg.guestCapacity.toLocaleString() })
+                        : t("dashboard.setf_custom_cap")}
+                      {" · "}
+                      {pkg.quoteOnly
+                        ? t("dashboard.setf_quote_only")
+                        : t("dashboard.setf_from_ghs", { price: pkg.priceGhs.toLocaleString() })}
+                    </p>
+                  </div>
+                  {pkg.popular && (
+                    <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">
+                      {t("dashboard.setf_popular")}
+                    </Badge>
+                  )}
+                </div>
+                <Button variant="outline" size="sm" className="mt-3" asChild>
+                  <Link href="/invitations/catalogue">
+                    {pkg.ctaLabel ?? (pkg.quoteOnly ? t("dashboard.setf_request_quote") : t("dashboard.setf_view_pkg"))}
+                  </Link>
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

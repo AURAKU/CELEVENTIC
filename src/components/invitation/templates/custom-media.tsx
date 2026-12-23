@@ -2,15 +2,18 @@
 
 import Image from "next/image";
 import type { InvitationRenderProps } from "@/types/invitation-design";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { GoldFrame, FloralCorner } from "../shared/invitation-ornaments";
 import { HeroMedia } from "../shared/hero-media";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function CustomMediaTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
   const hasVideoBg = design.media?.some((m) => m.type === "video" && m.role === "background");
   const pdfAsset = design.media?.find((m) => m.type === "pdf");
@@ -52,9 +55,9 @@ export function CustomMediaTemplate({ invitation, event, design, guestId, guestN
                 )}
               </div>
               {pdfAsset && (
-                <p className="text-xs text-brand-600">Designed from your uploaded sample</p>
+                <p className="text-xs text-brand-600">{t("invite.custom_sample")}</p>
               )}
-              {showCardQr && qrDataUrl && <Image src={qrDataUrl} alt="QR" width={110} height={110} className="mx-auto rounded"  unoptimized />}
+              {showCardQr && qrDataUrl && <Image src={qrDataUrl} alt={t("invite.qr_code_alt")} width={110} height={110} className="mx-auto rounded"  unoptimized />}
               <InvitationRsvpPanel invitationId={invitation.id} uniqueLink={invitation.uniqueLink} guestId={guestId} guestName={guestName} partyAllowance={partyAllowance} initialRsvpStatus={initialRsvpStatus} initialAttendingCount={initialAttendingCount} accentColor={colors.primary} />
               <InvitationActions event={event} pdfUrl={pdfAsset?.url} />
             </div>

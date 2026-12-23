@@ -29,6 +29,11 @@ import { FashionRsvpScene } from "./luxury-fashion/fashion-rsvp-scene";
 import { FashionShareScene } from "./luxury-fashion/fashion-share-scene";
 import { FashionSocialScene } from "./luxury-fashion/fashion-social-scene";
 import { FashionFinale } from "./luxury-fashion/fashion-finale";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeFashionHouse,
+  localizeFashionSocialTitle,
+} from "@/lib/experience/luxury-fashion/fashion-house-i18n";
 import styles from "./luxury-fashion/luxury-fashion-flagship.module.css";
 
 const SECTION_IDS: Record<FashionNavDestination, string> = {
@@ -43,9 +48,10 @@ const SECTION_IDS: Record<FashionNavDestination, string> = {
 };
 
 export function LuxuryFashionFlagshipTemplate(props: InvitationRenderProps & { galleryUrls?: string[] }) {
+  const { t } = useLocale();
   const house = useMemo(
-    () => resolveFashionHouse(props.design, props.event),
-    [props.design, props.event]
+    () => localizeFashionHouse(resolveFashionHouse(props.design, props.event), t),
+    [props.design, props.event, t]
   );
   const film = useMemo(
     () => resolveFashionFilm({ house, media: props.design.media }),
@@ -71,7 +77,10 @@ export function LuxuryFashionFlagshipTemplate(props: InvitationRenderProps & { g
     [film.src, house, looks.length, props.design.experience?.enabledTabs]
   );
   const socialLinks = useMemo(() => resolveFashionSocialLinks(house), [house]);
-  const socialTitle = useMemo(() => resolveFashionSocialTitle(house), [house]);
+  const socialTitle = useMemo(
+    () => localizeFashionSocialTitle(resolveFashionSocialTitle(house), house.houseName, t),
+    [house, t]
+  );
   const navLabels = useMemo(
     () =>
       house.navLabels
@@ -214,7 +223,7 @@ export function LuxuryFashionFlagshipTemplate(props: InvitationRenderProps & { g
           inert={!collectionOpen ? true : undefined}
         >
           <div className={styles.collectionDropInner}>
-            <p className={styles.kicker}>{house.lookbookKicker || "First looks"}</p>
+            <p className={styles.kicker}>{house.lookbookKicker || t("invite.fashion_first_looks")}</p>
             <h2 className={styles.heading}>{house.lookbookTitle}</h2>
             <EditorialLookbook
               title={house.lookbookTitle}

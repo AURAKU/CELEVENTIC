@@ -102,6 +102,22 @@ describe("celeventic-guide search", () => {
     const hits = searchGuides("admin", { includeAdmin: false });
     assert.ok(hits.every((h) => h.role !== "ADMIN"));
   });
+
+  it("matches French and Chinese guest article titles", () => {
+    const french = searchGuides("ouvrir votre invitation", { locale: "fr", role: "GUEST" });
+    assert.ok(french.some((hit) => hit.slug === "open-your-invitation"));
+    const chinese = searchGuides("打开您的请柬", { locale: "zh", role: "GUEST" });
+    assert.ok(chinese.some((hit) => hit.slug === "open-your-invitation"));
+    const frenchHow = searchGuides("Comment fonctionne Celeventic", { locale: "fr", role: "GUEST" });
+    assert.ok(frenchHow.some((hit) => hit.slug === "how-celeventic-works"));
+  });
+
+  it("matches French and Chinese public organizer article titles", () => {
+    const french = searchGuides("créer un événement", { locale: "fr", role: "ORGANIZER" });
+    assert.ok(french.some((hit) => hit.slug === "create-an-event"));
+    const chinese = searchGuides("创建活动", { locale: "zh", role: "ORGANIZER" });
+    assert.ok(chinese.some((hit) => hit.slug === "create-an-event"));
+  });
 });
 
 describe("celeventic-guide related + slug sanitize", () => {

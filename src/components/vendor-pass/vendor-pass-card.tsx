@@ -5,6 +5,12 @@ import { formatAdmissionCode } from "@/lib/admission/pass-code";
 import { QR_PASS_DISPLAY_MIN_PX, QR_PASS_DISPLAY_SOURCE_PX } from "@/lib/qr/qr-constants";
 import { BRAND_LOGO_MARK } from "@/lib/brand/constants";
 import { vendorPassTypeLabel } from "@/lib/vendor-pass/pass-types";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeVendorStatus,
+  localizeVendorTypeLabel,
+  localizeVendorZone,
+} from "@/lib/guest-search/guest-ops-i18n";
 
 const QR_IMAGE_RENDERING = { imageRendering: "pixelated" as const };
 
@@ -41,17 +47,27 @@ export function VendorPassCard({
   publicToken: string;
   status?: string;
 }) {
+  const { t, locale } = useLocale();
   const code = useMemo(() => formatAdmissionCode(admissionCode), [admissionCode]);
   const [codeRevealed, setCodeRevealed] = useState(false);
   const remaining = Math.max(0, teamCapacity - (admittedCount ?? 0));
-  const zones = accessZones.length ? accessZones.join(" · ") : "General Event Area";
+  const zones = (accessZones.length ? accessZones : ["General Event Area"])
+    .map((zone) => localizeVendorZone(zone, t))
+    .join(" · ");
   const passKind =
-    passMode === "INDIVIDUAL" ? "Individual Pass" : `Team Pass · ${teamCapacity}`;
-  const typeLabel = vendorPassTypeLabel(passType, categoryLabel);
+    passMode === "INDIVIDUAL"
+      ? t("dashboard.vp_individual_pass")
+      : t("dashboard.vp_team_pass", { n: teamCapacity });
+  const typeLabel = localizeVendorTypeLabel(passType, vendorPassTypeLabel(passType, categoryLabel), t);
   const capacityLine =
     passMode === "INDIVIDUAL"
-      ? "1 person authorized"
-      : `${admittedCount ?? 0} admitted · ${remaining} remaining of ${teamCapacity}`;
+      ? t("dashboard.vp_one_person")
+      : t("dashboard.vp_capacity_line", {
+          admitted: admittedCount ?? 0,
+          remaining,
+          total: teamCapacity,
+        });
+  const dateLocale = locale === "fr" ? "fr-FR" : locale === "zh" ? "zh-CN" : "en-GH";
 
   const qrSrc = useMemo(() => {
     const params = new URLSearchParams({
@@ -89,13 +105,13 @@ export function VendorPassCard({
                 Celeventic
               </p>
               <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-gold-300">
-                Vendor &amp; Team Access
+                {t("dashboard.vp_public_kicker")}
               </p>
             </div>
           </div>
           {status && status !== "ACTIVE" ? (
             <span className="shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-gold-300">
-              {status}
+              {localizeVendorStatus(status, t)}
             </span>
           ) : null}
         </div>
@@ -123,7 +139,7 @@ export function VendorPassCard({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={qrSrc}
-            alt={`Vendor access QR for ${vendorName}`}
+            alt={t("dashboard.vp_qr_alt", { name: vendorName })}
             width={QR_PASS_DISPLAY_MIN_PX}
             height={QR_PASS_DISPLAY_MIN_PX}
             className="h-full w-full object-contain"
@@ -135,7 +151,7 @@ export function VendorPassCard({
 
         <div className="mt-6 w-full max-w-sm text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-brand-600">
-            Access
+            {t("dashboard.vp_access_kicker")}
           </p>
           <p className="mt-1.5 text-base font-semibold leading-snug text-slate-900 sm:text-lg">
             {zones}
@@ -167,13 +183,13 @@ export function VendorPassCard({
           aria-pressed={codeRevealed}
           aria-label={
             codeRevealed
-              ? `Admission code ${code}. Tap to hide.`
-              : "Hold privately. Tap to reveal admission code"
+              ? t("dashboard.vp_code_hide_aria", { code })
+              : t("dashboard.vp_code_reveal_aria")
           }
         >
           <span className="min-w-0">
             <span className="block text-[9px] font-semibold uppercase tracking-[0.28em] text-gold-300/90">
-              Security band · admission
+              {t("dashboard.vp_security_band")}
             </span>
             <span
               className={`mt-0.5 block font-mono text-sm font-bold tabular-nums tracking-[0.22em] text-white transition-[filter] print:blur-none print:text-white ${
@@ -184,7 +200,7 @@ export function VendorPassCard({
             </span>
           </span>
           <span className="shrink-0 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-white/80 print:hidden">
-            {codeRevealed ? "Hide" : "Reveal"}
+            {codeRevealed ? t("common.hide") : t("dashboard.vp_reveal")}
           </span>
         </button>
       </div>
@@ -192,13 +208,13 @@ export function VendorPassCard({
       <footer className="space-y-1.5 border-t border-brand-100 bg-white/80 px-5 py-4 text-sm text-slate-600">
         {validUntil ? (
           <p>
-            <span className="font-semibold text-slate-900">Valid until: </span>
-            {new Date(validUntil).toLocaleString()}
+            <span className="font-semibold text-slate-900">{t("dashboard.vp_valid_until")} </span>
+            {new Date(validUntil).toLocaleString(dateLocale)}
           </p>
         ) : null}
         {contactName ? (
           <p>
-            <span className="font-semibold text-slate-900">Contact: </span>
+            <span className="font-semibold text-slate-900">{t("dashboard.vp_contact_label")} </span>
             {contactName}
           </p>
         ) : null}

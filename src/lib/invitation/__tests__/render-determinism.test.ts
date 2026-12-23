@@ -30,6 +30,21 @@ describe("event date formatting is timezone-pinned", () => {
     assert.equal(parts.weekday, "Monday");
   });
 
+  it("localizes invitation date parts without leaving the host timezone", () => {
+    const french = formatInvitationDateParts(INSTANT, "fr");
+    const chinese = formatInvitationDateParts(INSTANT, "zh");
+
+    assert.equal(french.day, 14);
+    assert.equal(french.year, 2027);
+    assert.match(french.month, /juin/i);
+    assert.match(french.weekday, /lundi/i);
+    assert.equal(french.time, "16:00");
+    assert.equal(chinese.day, 14);
+    assert.equal(chinese.year, 2027);
+    assert.match(chinese.month, /六月|6月/);
+    assert.match(chinese.time, /16:00|下午4:00/);
+  });
+
   it("formats template variables in the host's timezone", () => {
     const ctx = buildRenderContextFromEvent({
       title: "The Wedding of Amara & Kwame",

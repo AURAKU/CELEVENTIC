@@ -19,14 +19,18 @@ import {
   cpSync,
   createReadStream,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   rmSync,
   statSync,
+  symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve as pathResolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseCliArgs, resolveCandidateWorkspace, resolveOutDir } from "./ci-workspace.mjs";
 
@@ -74,6 +78,52 @@ function walk(dir, acc = []) {
 
 function copyPath(from, to) {
   cpSync(from, to, { recursive: true, dereference: false });
+}
+
+/**
+ * Node's cpSync rewrites relative node_modules/.bin links into absolute paths
+ * that still point at the packaging workspace. Restore relative links so the
+ * extracted runtime cannot start from the original tree.
+ */
+function restoreCopiedNodeModuleSymlinks(sourceRoot, stageRoot) {
+  const sourceNm = pathResolve(sourceRoot, "node_modules");
+  const stageNm = pathResolve(stageRoot, "node_modules");
+  if (!existsSync(stageNm)) return { rewritten: 0, remainingHostLinks: [] };
+
+  let rewritten = 0;
+  const remainingHostLinks = [];
+
+  function walkLinks(dir) {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      let st;
+      try {
+        st = lstatSync(full);
+      } catch {
+        continue;
+      }
+      if (st.isSymbolicLink()) {
+        const target = readlinkSync(full);
+        const absTarget = isAbsolute(target) ? target : pathResolve(dirname(full), target);
+        if (absTarget === sourceNm || absTarget.startsWith(`${sourceNm}/`)) {
+          const mapped = join(stageNm, relative(sourceNm, absTarget));
+          const rel = relative(dirname(full), mapped) || ".";
+          unlinkSync(full);
+          symlinkSync(rel, full);
+          rewritten += 1;
+          continue;
+        }
+        if (isAbsolute(target) || absTarget.startsWith("/tmp/") || absTarget.includes("/home/celeadmin/apps/")) {
+          remainingHostLinks.push(`${relative(stageRoot, full)} -> ${target}`);
+        }
+      } else if (st.isDirectory()) {
+        walkLinks(full);
+      }
+    }
+  }
+
+  walkLinks(stageNm);
+  return { rewritten, remainingHostLinks };
 }
 
 function shouldSkipPublic(src) {
@@ -172,6 +222,16 @@ if (bundleNodeModules) {
     recursive: true,
     filter: (src) => !src.includes("/node_modules/.cache/") && !src.endsWith("/node_modules/.cache"),
   });
+  const symlinkRepair = restoreCopiedNodeModuleSymlinks(root, stageDir);
+  if (symlinkRepair.remainingHostLinks.length) {
+    console.error(
+      `refusing to package host-absolute node_modules links: ${symlinkRepair.remainingHostLinks.slice(0, 10).join(", ")}`
+    );
+    process.exit(1);
+  }
+  if (symlinkRepair.rewritten) {
+    console.error(`[ci-package] restored ${symlinkRepair.rewritten} node_modules symlinks to relative targets`);
+  }
 }
 
 writeFileSync(

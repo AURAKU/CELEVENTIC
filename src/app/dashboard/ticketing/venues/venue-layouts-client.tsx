@@ -5,6 +5,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeLayoutStatus,
+  localizeVenueKind,
+} from "@/lib/dashboard/organizer-chrome-i18n";
 
 type Layout = {
   id: string;
@@ -15,7 +20,19 @@ type Layout = {
   _count?: { sections: number };
 };
 
+const VENUE_KINDS = [
+  "STADIUM",
+  "ARENA",
+  "CINEMA",
+  "THEATRE",
+  "CONCERT_HALL",
+  "CONFERENCE",
+  "HOSPITALITY",
+  "MIXED",
+] as const;
+
 export function VenueLayoutsClient() {
+  const { t } = useLocale();
   const [name, setName] = useState("");
   const [venueKind, setVenueKind] = useState("THEATRE");
   const [layouts, setLayouts] = useState<Layout[]>([]);
@@ -46,10 +63,10 @@ export function VenueLayoutsClient() {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Create failed");
+      setStatus(d.error || t("dashboard.tix_create_fail"));
       return;
     }
-    setStatus(`Draft layout ${d.data.id}`);
+    setStatus(t("dashboard.tix_draft_layout", { id: d.data.id }));
     setName("");
     await load();
   }
@@ -76,7 +93,7 @@ export function VenueLayoutsClient() {
     });
     const d = await res.json();
     setBusy(false);
-    setStatus(res.ok ? `Section added` : d.error);
+    setStatus(res.ok ? t("dashboard.tix_section_added") : d.error);
     await load();
   }
 
@@ -89,73 +106,71 @@ export function VenueLayoutsClient() {
     });
     const d = await res.json();
     setBusy(false);
-    setStatus(res.ok ? `Published v${d.data.version}` : d.error);
+    setStatus(res.ok ? t("dashboard.tix_published_v", { n: d.data.version }) : d.error);
     await load();
   }
 
   return (
     <div className="space-y-4">
       <section className="space-y-2 rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-        <Label>Layout name</Label>
+        <Label>{t("dashboard.tix_layout_name")}</Label>
         <Input className="min-h-[44px]" value={name} onChange={(e) => setName(e.target.value)} />
-        <Label>Venue kind</Label>
+        <Label>{t("dashboard.tix_venue_kind")}</Label>
         <select
           className="min-h-[44px] w-full rounded-md border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
           value={venueKind}
           onChange={(e) => setVenueKind(e.target.value)}
         >
-          {["STADIUM", "ARENA", "CINEMA", "THEATRE", "CONCERT_HALL", "CONFERENCE", "HOSPITALITY", "MIXED"].map(
-            (t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            )
-          )}
+          {VENUE_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {localizeVenueKind(kind, t)}
+            </option>
+          ))}
         </select>
         <Button
           className="min-h-[44px] w-full"
           disabled={busy || name.length < 2}
           onClick={() => void createLayout()}
         >
-          Create draft layout
+          {t("dashboard.tix_create_layout")}
         </Button>
       </section>
 
       <section className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
         <div>
-          <Label>Section code</Label>
+          <Label>{t("dashboard.tix_section_code")}</Label>
           <Input className="min-h-[40px]" value={sectionCode} onChange={(e) => setSectionCode(e.target.value)} />
         </div>
         <div>
-          <Label>Rows</Label>
+          <Label>{t("dashboard.tix_rows")}</Label>
           <Input className="min-h-[40px]" value={rows} onChange={(e) => setRows(e.target.value)} />
         </div>
         <div>
-          <Label>Seats/row</Label>
+          <Label>{t("dashboard.tix_seats_row")}</Label>
           <Input className="min-h-[40px]" value={seatsPerRow} onChange={(e) => setSeatsPerRow(e.target.value)} />
         </div>
       </section>
 
       <ul className="space-y-2">
-        {layouts.map((l) => (
-          <li key={l.id} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
+        {layouts.map((layout) => (
+          <li key={layout.id} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
             <p className="text-sm font-semibold">
-              {l.name} · {l.venueKind}
+              {layout.name} · {localizeVenueKind(layout.venueKind, t)}
             </p>
             <p className="text-xs text-slate-500">
-              {l.status} · v{l.version} · {l._count?.sections ?? 0} sections
+              {localizeLayoutStatus(layout.status, t)} · v{layout.version} · {t("dashboard.tix_sections_n", { n: layout._count?.sections ?? 0 })}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" disabled={busy} onClick={() => void addSection(l.id)}>
-                Add section
+              <Button size="sm" disabled={busy} onClick={() => void addSection(layout.id)}>
+                {t("dashboard.tix_add_section")}
               </Button>
-              {l.status === "DRAFT" ? (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void publish(l.id)}>
-                  Publish
+              {layout.status === "DRAFT" ? (
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void publish(layout.id)}>
+                  {t("dashboard.tix_publish")}
                 </Button>
               ) : null}
               <Button size="sm" variant="outline" asChild>
-                <Link href={`/dashboard/ticketing/venues/layouts/${l.id}`}>Seat map</Link>
+                <Link href={`/dashboard/ticketing/venues/layouts/${layout.id}`}>{t("dashboard.tix_seat_map")}</Link>
               </Button>
             </div>
           </li>
@@ -163,10 +178,10 @@ export function VenueLayoutsClient() {
       </ul>
 
       <Button asChild variant="outline" className="min-h-[44px] w-full">
-        <Link href="/dashboard/tickets">Ticket offers / studio (TIX-1)</Link>
+        <Link href="/dashboard/tickets">{t("dashboard.tix_offers_link")}</Link>
       </Button>
       <Button asChild variant="outline" className="min-h-[44px] w-full">
-        <Link href="/dashboard/ticketing/studio">Ticket Studio (TIX-3)</Link>
+        <Link href="/dashboard/ticketing/studio">{t("dashboard.tix_studio_link")}</Link>
       </Button>
       {status ? <p className="text-sm text-slate-600">{status}</p> : null}
     </div>

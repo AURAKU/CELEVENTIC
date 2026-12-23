@@ -55,8 +55,8 @@ describe("promoter channel list", () => {
       "utf8"
     );
     const route = readFileSync(new URL("../../../app/api/tickets/stats/route.ts", import.meta.url), "utf8");
-    assert.match(client, /No channels yet\./);
-    assert.match(client, /No channels on this page\./);
+    assert.match(client, /t\("dashboard\.tix_no_channels"\)/);
+    assert.match(client, /t\("dashboard\.tix_no_channels_page"\)/);
     assert.match(client, /statsParams\.set\("channelPage", String\(channelPage\)\)/);
     assert.match(client, /setChannelPage\(returnedChannel\)/);
     assert.match(client, /salesByChannel/);

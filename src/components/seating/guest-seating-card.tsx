@@ -9,9 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   evaluateSeatingReveal,
   resolveSeatingTheme,
-  seatingHoldMessage,
 } from "@/lib/seating/seating-theme";
-import { seatingStageEyebrow } from "@/lib/seating/plan-display";
 import {
   seatDisplayName,
   tableCaptionValue,
@@ -23,6 +21,11 @@ import {
   type StudioSettings,
 } from "@/lib/seating/studio-types";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeSeatingHoldMessage,
+  localizeSeatingStageEyebrow,
+} from "@/lib/seating/seating-i18n";
 
 /** Compact modern table + chair mark for “Find my seat” actions. */
 function SeatTableIcon({ className }: { className?: string }) {
@@ -163,6 +166,7 @@ export function GuestSeatingCard({
   variant = "full",
   className,
 }: GuestSeatingCardProps) {
+  const { t } = useLocale();
   const reduceMotion = useReducedMotion();
   const [mapOpen, setMapOpen] = useState<"ceremony" | "reception" | null>(null);
   const theme = useMemo(() => resolveSeatingTheme(design), [design]);
@@ -217,10 +221,10 @@ export function GuestSeatingCard({
             fontFamily: theme.fontHeading,
           }}
         >
-          My seating
+          {t("invite.seat_mine")}
         </h3>
         <p className="mt-3 text-base font-semibold leading-relaxed" style={{ color: theme.foreground }}>
-          {seatingHoldMessage(reveal.reason)}
+          {localizeSeatingHoldMessage(reveal.reason, t)}
         </p>
       </section>
     );
@@ -239,7 +243,7 @@ export function GuestSeatingCard({
       >
         <Armchair className="mx-auto h-8 w-8" style={{ color: theme.primary }} />
         <p className="mt-3 text-base font-semibold" style={{ color: theme.foreground }}>
-          Your seat assignment will appear here once the host finalizes seating.
+          {t("invite.seat_pending")}
         </p>
       </section>
     );
@@ -265,7 +269,7 @@ export function GuestSeatingCard({
       initial={reduceMotion || theme.motion === "none" ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: "easeOut" }}
-      aria-label="Your ceremony and reception seating"
+      aria-label={t("invite.seat_aria")}
     >
       {!placeCard && (
         <div
@@ -279,7 +283,7 @@ export function GuestSeatingCard({
             className="text-sm font-bold uppercase tracking-[0.18em]"
             style={{ color: labelColor, fontFamily: theme.fontHeading }}
           >
-            Your seating
+            {t("invite.seat_yours")}
           </p>
           <h3
             className="mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
@@ -306,7 +310,7 @@ export function GuestSeatingCard({
               className="text-sm font-bold uppercase tracking-[0.14em]"
               style={{ color: labelColor, fontFamily: theme.fontHeading }}
             >
-              Main wedding ceremony
+              {t("invite.seat_ceremony")}
             </p>
             <div className="mt-3 flex items-center gap-3">
               <StageSeal value={ceremonySeal} theme={theme} />
@@ -315,7 +319,7 @@ export function GuestSeatingCard({
                   className="text-xl font-bold leading-tight sm:text-2xl"
                   style={{ color: inkColor, fontFamily: theme.fontHeading }}
                 >
-                  {ceremonyRowLabel ? tableDisplayName(ceremonyRowLabel) : "Reserved section"}
+                  {ceremonyRowLabel ? tableDisplayName(ceremonyRowLabel) : t("invite.seat_reserved_section")}
                 </p>
                 {ceremonySeatLabel ? (
                   <p className="mt-1.5 text-lg font-bold" style={{ color: inkColor }}>
@@ -323,7 +327,7 @@ export function GuestSeatingCard({
                   </p>
                 ) : (
                   <p className="mt-1.5 text-lg font-bold" style={{ color: inkColor }}>
-                    Chair reserved for you
+                    {t("invite.seat_chair_reserved")}
                   </p>
                 )}
                 {ceremonyZone && (
@@ -349,7 +353,7 @@ export function GuestSeatingCard({
               className="text-sm font-bold uppercase tracking-[0.14em]"
               style={{ color: labelColor, fontFamily: theme.fontHeading }}
             >
-              {seatingStageEyebrow("RECEPTION")}
+              {localizeSeatingStageEyebrow("RECEPTION", t)}
             </p>
             <div className="mt-3 flex items-center gap-3">
               <StageSeal
@@ -366,8 +370,8 @@ export function GuestSeatingCard({
                 {tableOnly ? (
                   <p className="mt-1.5 text-lg font-bold" style={{ color: inkColor }}>
                     {allowance && allowance > 1
-                      ? `${allowance} reserved places at this table`
-                      : "Reserved places at this table"}
+                      ? t("invite.seat_places_n", { count: allowance })
+                      : t("invite.seat_places")}
                   </p>
                 ) : (
                   <p className="mt-1.5 text-lg font-bold" style={{ color: inkColor }}>
@@ -397,11 +401,16 @@ export function GuestSeatingCard({
               style={{ color: inkColor }}
             >
               <Users className="h-4 w-4" style={{ color: labelColor }} />
-              {admittedCount} of {allowance ?? Math.max(members.length, 1)} guests have arrived
+              {t("invite.seat_arrived", {
+                arrived: admittedCount,
+                total: allowance ?? Math.max(members.length, 1),
+              })}
             </p>
             {remaining > 0 && (
               <p className="mt-1 text-sm font-semibold" style={{ color: labelColor }}>
-                {remaining} place{remaining === 1 ? "" : "s"} remain reserved for your party.
+                {remaining === 1
+                  ? t("invite.seat_remain_one")
+                  : t("invite.seat_remain_many", { count: remaining })}
               </p>
             )}
           </div>
@@ -423,9 +432,11 @@ export function GuestSeatingCard({
                 <p className="text-sm font-semibold" style={{ color: labelColor }}>
                   {[
                     member.ceremonySeatLabel
-                      ? `Ceremony ${seatDisplayName(member.ceremonySeatLabel)}`
+                      ? t("invite.seat_ceremony_seat", { seat: seatDisplayName(member.ceremonySeatLabel) })
                       : null,
-                    member.seatLabel ? `Event Seating ${seatDisplayName(member.seatLabel)}` : null,
+                    member.seatLabel
+                      ? t("invite.seat_event_seating", { seat: seatDisplayName(member.seatLabel) })
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -436,7 +447,7 @@ export function GuestSeatingCard({
                   className="shrink-0 gap-1.5 border border-emerald-700/20 bg-emerald-600 px-3 py-1 text-sm font-bold text-white shadow-sm"
                 >
                   <CheckCircle2 className="h-4 w-4" aria-hidden />
-                  Admitted
+                  {t("invite.seat_admitted")}
                 </Badge>
               ) : (
                 <Badge
@@ -448,7 +459,7 @@ export function GuestSeatingCard({
                     background: `color-mix(in srgb, ${theme.background} 88%, white)`,
                   }}
                 >
-                  Awaiting
+                  {t("invite.seat_awaiting")}
                 </Badge>
               )}
             </div>
@@ -468,7 +479,7 @@ export function GuestSeatingCard({
                   onClick={() => setMapOpen((value) => (value === "ceremony" ? null : "ceremony"))}
                 >
                   <SeatTableIcon />
-                  {mapOpen === "ceremony" ? "Hide directions" : "Find ceremony seat"}
+                  {mapOpen === "ceremony" ? t("invite.seat_hide_directions") : t("invite.seat_find_ceremony")}
                 </Button>
                 <Button
                   type="button"
@@ -477,7 +488,7 @@ export function GuestSeatingCard({
                   onClick={() => setMapOpen((value) => (value === "reception" ? null : "reception"))}
                 >
                   <SeatTableIcon />
-                  {mapOpen === "reception" ? "Hide directions" : "Find event table"}
+                  {mapOpen === "reception" ? t("invite.seat_hide_directions") : t("invite.seat_find_table")}
                 </Button>
               </>
             ) : (
@@ -493,7 +504,7 @@ export function GuestSeatingCard({
                 }
               >
                 <SeatTableIcon />
-                {mapOpen ? "Hide directions" : "Find my seat"}
+                {mapOpen ? t("invite.seat_hide_directions") : t("invite.seat_find")}
               </Button>
             )}
           </div>
@@ -519,12 +530,18 @@ export function GuestSeatingCard({
                 </span>
                 <span>
                   {mapOpen === "ceremony"
-                    ? `Look for ${ceremonyRowLabel ? tableDisplayName(ceremonyRowLabel) : "your ceremony section"}${
-                        ceremonySeatLabel ? `, ${seatDisplayName(ceremonySeatLabel)}` : ""
-                      }.`
-                    : `Look for ${tableNumber ? tableDisplayName(tableNumber) : "your event table"}${
-                        zone ? ` in the ${zone} zone` : ""
-                      }.`}
+                    ? t("invite.seat_look_ceremony", {
+                        section: ceremonyRowLabel
+                          ? tableDisplayName(ceremonyRowLabel)
+                          : t("invite.seat_your_ceremony_section"),
+                        seat: ceremonySeatLabel ? `, ${seatDisplayName(ceremonySeatLabel)}` : "",
+                      })
+                    : t("invite.seat_look_table", {
+                        table: tableNumber
+                          ? tableDisplayName(tableNumber)
+                          : t("invite.seat_your_event_table"),
+                        zone: zone ? t("invite.seat_in_zone", { zone }) : "",
+                      })}
                 </span>
               </li>
             </ol>

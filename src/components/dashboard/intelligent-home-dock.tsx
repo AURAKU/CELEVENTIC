@@ -331,7 +331,7 @@ export function IntelligentHomeDock({
             </div>
           ) : (
             <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-              Set up your CeleYou digital identity card to share via QR or passive NFC. CelePalm stays gated.
+              Set up your CeleYou digital identity card to share via Smart QR, NFC, or CelePalm (premium add-on).
             </p>
           )}
         </div>

@@ -18,6 +18,11 @@ import { coupleNamesLegacyAlias, resolveCoupleName } from "@/lib/blueprints";
 import { ArrowLeft, ArrowRight, Check, Heart, Flower2, Cake, Presentation, Music, Tent, Building2, Church, GraduationCap, PartyPopper, Sparkles, Rocket } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import Link from "next/link";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeCreateHostLabel,
+  localizeEventTypeLabel,
+} from "@/lib/guest-search/guest-ops-i18n";
 
 const INITIAL_FORM = {
   eventType: "",
@@ -64,6 +69,13 @@ const TYPE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
 const EVENT_TYPE_VALUES = new Set(EVENT_TYPES.map((item) => item.value));
 
 const STEPS = ["Event Type", "Details", "Date & Venue", "Package & Theme", "Review"];
+const STEP_KEYS = [
+  "dashboard.create_step_type",
+  "dashboard.create_step_details",
+  "dashboard.create_step_venue",
+  "dashboard.create_step_package",
+  "dashboard.create_step_review",
+] as const;
 
 interface PackageOption { id: string; name: string; slug: string; price: string | number }
 interface ThemeOption { id: string; name: string; slug: string; category: string }
@@ -75,6 +87,7 @@ interface BlueprintPreview {
 }
 
 export default function CreateEventPage() {
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status: sessionStatus } = useSession();
@@ -159,12 +172,16 @@ export default function CreateEventPage() {
   }
 
   function validateStep(current: number): string | null {
-    if (current === 0 && !form.eventType) return "Select an event type";
+    if (current === 0 && !form.eventType) return t("dashboard.create_err_type");
     if (current === 1) {
-      if (!form.title.trim()) return "Event title is required";
-      if (!form.hostName.trim()) return `${blueprint?.terminology?.host ?? "Host"} name is required`;
+      if (!form.title.trim()) return t("dashboard.create_err_title");
+      if (!form.hostName.trim()) {
+        return t("dashboard.create_err_host", {
+          host: localizeCreateHostLabel(blueprint?.terminology?.host ?? "Host", t),
+        });
+      }
     }
-    if (current === 2 && !form.startDate) return "Start date is required";
+    if (current === 2 && !form.startDate) return t("dashboard.create_err_start");
     return null;
   }
 
@@ -226,24 +243,27 @@ export default function CreateEventPage() {
       setActiveEventId(data.data.id);
       router.push(`/dashboard/events/${data.data.id}`);
     } else {
-      setError(data.error || "Failed to create event");
+      setError(data.error || t("dashboard.create_err_failed"));
       setLoading(false);
     }
   }
 
   const progress = ((step + 1) / STEPS.length) * 100;
-  const hostLabel = blueprint?.terminology?.host ?? "Host";
+  const hostLabel = localizeCreateHostLabel(blueprint?.terminology?.host ?? "Host", t);
+  const eventKind = blueprint?.label
+    ? localizeEventTypeLabel(form.eventType, blueprint.label, t).toLowerCase()
+    : t("dashboard.events_type_custom").toLowerCase();
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/dashboard/events"><ArrowLeft className="h-4 w-4" /></Link>
+        <Button variant="ghost" size="icon" asChild className="text-[#0B8A83] hover:text-[#0B6E68]">
+          <Link href="/dashboard/events" aria-label={t("dashboard.create_back")}><ArrowLeft className="h-4 w-4" /></Link>
         </Button>
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-900">Create Event</h1>
-          <p className="mt-1 text-sm text-slate-600">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>
+          <h1 className="page-heading mt-1">{t("dashboard.create_title")}</h1>
+          <p className="page-subtitle">{t("dashboard.create_step_of", { n: step + 1, total: STEPS.length, name: t(STEP_KEYS[step]!) })}</p>
         </div>
       </div>
 
@@ -263,25 +283,25 @@ export default function CreateEventPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{STEPS[step]}</CardTitle>
+          <CardTitle>{t(STEP_KEYS[step]!)}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {step === 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {EVENT_TYPES.map((t) => {
-                const Icon = TYPE_ICONS[t.value] ?? Sparkles;
-                const selected = form.eventType === t.value;
+              {EVENT_TYPES.map((item) => {
+                const Icon = TYPE_ICONS[item.value] ?? Sparkles;
+                const selected = form.eventType === item.value;
                 return (
                   <button
-                    key={t.value}
+                    key={item.value}
                     type="button"
-                    onClick={() => update("eventType", t.value)}
+                    onClick={() => update("eventType", item.value)}
                     className={`text-left p-4 rounded-xl border-2 transition-all min-h-[72px] touch-manipulation ${
                       selected ? "border-brand-500 bg-brand-50" : "border-slate-200 hover:border-brand-300 bg-white"
                     }`}
                   >
                     <Icon className={`h-5 w-5 mb-2 ${selected ? "text-brand-700" : "text-slate-600"}`} />
-                    <p className="font-semibold text-sm text-slate-900">{t.label}</p>
+                    <p className="font-semibold text-sm text-slate-900">{localizeEventTypeLabel(item.value, item.label, t)}</p>
                   </button>
                 );
               })}
@@ -291,15 +311,15 @@ export default function CreateEventPage() {
           {step === 1 && (
             <>
               {blueprint && (
-                <Badge variant="outline" className="mb-2">{blueprint.label} workspace</Badge>
+                <Badge variant="outline" className="mb-2">{t("dashboard.create_workspace_badge", { label: localizeEventTypeLabel(form.eventType, blueprint.label, t) })}</Badge>
               )}
               <div className="space-y-2">
-                <Label>Event Title *</Label>
-                <Input value={form.title} onChange={(e) => update("title", e.target.value)} placeholder="My Amazing Event" />
+                <Label>{t("dashboard.create_event_title")}</Label>
+                <Input value={form.title} onChange={(e) => update("title", e.target.value)} placeholder={t("dashboard.create_title_ph")} />
               </div>
               {/* Single canonical couple/host field, do not reintroduce coupleNames input */}
               <div className="space-y-2">
-                <Label htmlFor="create-event-host-name">{hostLabel} Name *</Label>
+                <Label htmlFor="create-event-host-name">{t("dashboard.create_host_name", { host: hostLabel })}</Label>
                 <Input
                   id="create-event-host-name"
                   name="hostName"
@@ -312,47 +332,47 @@ export default function CreateEventPage() {
 
               {form.eventType === "WEDDING" && (
                 <div className="space-y-2">
-                  <Label htmlFor="create-event-ceremony-type">Ceremony Type</Label>
+                  <Label htmlFor="create-event-ceremony-type">{t("dashboard.create_ceremony")}</Label>
                   <Input
                     id="create-event-ceremony-type"
                     value={form.ceremonyType}
                     onChange={(e) => update("ceremonyType", e.target.value)}
-                    placeholder="Traditional, White Wedding..."
+                    placeholder={t("dashboard.create_ceremony_ph")}
                   />
                 </div>
               )}
 
               {form.eventType === "FUNERAL" && (
                 <div className="space-y-2">
-                  <Label>Name of Deceased</Label>
+                  <Label>{t("dashboard.create_deceased")}</Label>
                   <Input value={form.deceasedName} onChange={(e) => update("deceasedName", e.target.value)} />
                 </div>
               )}
 
               {form.eventType === "CONFERENCE" && (
                 <div className="space-y-2">
-                  <Label>Conference Title</Label>
+                  <Label>{t("dashboard.create_conference")}</Label>
                   <Input value={form.conferenceTitle} onChange={(e) => update("conferenceTitle", e.target.value)} />
                 </div>
               )}
 
               <div className="space-y-2">
-                <Label>Description</Label>
+                <Label>{t("dashboard.create_description")}</Label>
                 <Textarea value={form.description} onChange={(e) => update("description", e.target.value)} rows={3} />
-                <p className="text-xs text-slate-500">This is the short line guests read on the public billboard.</p>
+                <p className="text-xs text-slate-500">{t("dashboard.create_billboard_hint")}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">Announce on the public billboard</p>
+                    <p className="text-sm font-semibold text-slate-900">{t("dashboard.create_announce")}</p>
                     <p className="mt-1 text-sm text-slate-600">
-                      After you publish, guests can find this celebration. A platform admin can force it public or keep it private, and that decision wins.
+                      {t("dashboard.create_announce_lede")}
                     </p>
                   </div>
                   <Switch
                     checked={form.announceOnBillboard}
                     onCheckedChange={(next) => setForm((prev) => ({ ...prev, announceOnBillboard: next }))}
-                    aria-label="Announce on the public billboard"
+                    aria-label={t("dashboard.create_announce")}
                   />
                 </div>
               </div>
@@ -363,24 +383,24 @@ export default function CreateEventPage() {
             <>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Start Date & Time *</Label>
+                  <Label>{t("dashboard.create_start")}</Label>
                   <Input type="datetime-local" value={form.startDate} onChange={(e) => update("startDate", e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label>End Date & Time</Label>
+                  <Label>{t("dashboard.create_end")}</Label>
                   <Input type="datetime-local" value={form.endDate} onChange={(e) => update("endDate", e.target.value)} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Venue Name</Label>
+                <Label>{t("dashboard.create_venue")}</Label>
                 <Input value={form.venueName} onChange={(e) => update("venueName", e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>City</Label>
+                <Label>{t("dashboard.create_city")}</Label>
                 <Input value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Accra" />
               </div>
               <div className="space-y-2">
-                <Label>Expected Guests</Label>
+                <Label>{t("dashboard.create_expected")}</Label>
                 <Input type="number" value={form.expectedGuests} onChange={(e) => update("expectedGuests", e.target.value)} />
               </div>
             </>
@@ -389,28 +409,28 @@ export default function CreateEventPage() {
           {step === 3 && (
             <>
               <p className="text-sm text-slate-500">
-                Packages unlock features for your {blueprint?.label?.toLowerCase() ?? "event"} workspace.
+                {t("dashboard.create_packages_lede", { kind: eventKind })}
               </p>
               <div className="space-y-2">
-                <Label>Package</Label>
+                <Label>{t("dashboard.create_package")}</Label>
                 <Select value={form.packageId} onValueChange={(v) => update("packageId", v)}>
-                  <SelectTrigger><SelectValue placeholder="Select package" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t("dashboard.create_select_package")} /></SelectTrigger>
                   <SelectContent>
                     {packages.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.name} {Number(p.price) === 0 ? "(Free)" : `(₵${p.price})`}
+                        {p.name} {Number(p.price) === 0 ? t("dashboard.create_free") : `(₵${p.price})`}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Theme ({themes.length} {blueprint?.label?.toLowerCase() ?? "event"} templates)</Label>
+                <Label>{t("dashboard.create_theme", { n: themes.length, kind: eventKind })}</Label>
                 <Select value={form.themeId} onValueChange={(v) => update("themeId", v)}>
-                  <SelectTrigger><SelectValue placeholder="Select theme" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t("dashboard.create_select_theme")} /></SelectTrigger>
                   <SelectContent>
-                    {themes.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>{t.name}, {t.category}</SelectItem>
+                    {themes.map((theme) => (
+                      <SelectItem key={theme.id} value={theme.id}>{theme.name}, {theme.category}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -421,14 +441,14 @@ export default function CreateEventPage() {
           {step === 4 && (
             <div className="space-y-3 text-sm">
               {Object.entries({
-                Type: form.eventType,
-                Title: form.title,
+                [t("dashboard.create_review_type")]: localizeEventTypeLabel(form.eventType, form.eventType, t),
+                [t("dashboard.create_review_title")]: form.title,
                 [hostLabel]: form.hostName,
-                "Start Date": form.startDate,
-                Venue: form.venueName || "TBD",
-                City: form.city || "TBD",
-                Billboard: form.announceOnBillboard ? "Announced" : "Private",
-                Package: packages.find((p) => p.id === form.packageId)?.name ?? "Starter (free)",
+                [t("dashboard.create_review_start")]: form.startDate,
+                [t("dashboard.create_review_venue")]: form.venueName || t("dashboard.create_tbd"),
+                [t("dashboard.create_review_city")]: form.city || t("dashboard.create_tbd"),
+                [t("dashboard.create_review_billboard")]: form.announceOnBillboard ? t("dashboard.create_announced") : t("dashboard.create_private"),
+                [t("dashboard.create_review_package")]: packages.find((p) => p.id === form.packageId)?.name ?? t("dashboard.create_starter"),
               }).map(([key, val]) => (
                 <div key={key} className="flex justify-between py-2 border-b">
                   <span className="text-slate-600">{key}</span>
@@ -442,15 +462,15 @@ export default function CreateEventPage() {
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-3">
         <Button variant="outline" className="w-full sm:w-auto" onClick={() => setStep(step - 1)} disabled={step === 0}>
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4" /> {t("common.back")}
         </Button>
         {step < STEPS.length - 1 ? (
           <Button className="w-full sm:w-auto" onClick={goNext}>
-            Next <ArrowRight className="h-4 w-4" />
+            {t("common.next")} <ArrowRight className="h-4 w-4" />
           </Button>
         ) : (
           <Button className="w-full sm:w-auto" onClick={handleSubmit} disabled={loading}>
-            <Check className="h-4 w-4" /> {loading ? "Creating..." : "Create Event Workspace"}
+            <Check className="h-4 w-4" /> {loading ? t("dashboard.create_creating") : t("dashboard.create_submit")}
           </Button>
         )}
       </div>

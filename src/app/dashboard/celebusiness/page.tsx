@@ -10,6 +10,8 @@ import {
   celebusinessCopy,
 } from "@/lib/ecosystem/celebusiness";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { resolveTranslation } from "@/lib/i18n/translate";
+import { localizeBookingStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 import { createPrismaCeleBusinessOperationsRepository } from "@/services/celebusiness/vendor-operations.repository";
 import {
   readCeleBusinessOperations,
@@ -29,7 +31,9 @@ export default async function CeleBusinessPage() {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent("/dashboard/celebusiness")}`);
   }
 
-  const { locale } = await getSafeServerI18nState();
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    resolveTranslation(key, locale, messages[locale], params);
   const preview = isEcosystemFeatureEnabled("celeBusinessPreview");
 
   let records: CeleBusinessOperationsRead | null = null;
@@ -46,7 +50,7 @@ export default async function CeleBusinessPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <header className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">Vendor operations</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#0B8A83]">{t("dashboard.biz_kicker")}</p>
         <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{CELEBUSINESS_PRODUCT_NAME}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {celebusinessCopy("intro", locale)}
@@ -108,7 +112,7 @@ export default async function CeleBusinessPage() {
                         {booking.label ? (
                           <p className="font-semibold text-slate-900 dark:text-white">{booking.label}</p>
                         ) : null}
-                        <p className="text-slate-600 dark:text-slate-300">{booking.status}</p>
+                        <p className="text-slate-600 dark:text-slate-300">{localizeBookingStatus(booking.status, t)}</p>
                         <p className="text-xs text-slate-500">{booking.id}</p>
                       </li>
                     ))}

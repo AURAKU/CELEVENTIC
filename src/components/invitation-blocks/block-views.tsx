@@ -630,11 +630,7 @@ export function BlockView({ block, ctx }: BlockViewProps) {
       if (ctx.layout === "traditional-marriage-ceremony") {
         return (
           <TraditionalMarriageThankYou
-            message={
-              ctx.thankYouMessage?.trim() ||
-              body ||
-              "Your presence is a blessing. We are deeply honoured to share this sacred day with you."
-            }
+            message={ctx.thankYouMessage?.trim() || body || undefined}
             fontFamily={ctx.thankYouFontFamily}
             eyebrowFontFamily={ctx.thankYouEyebrowFontFamily}
             scriptFontFamily={ctx.thankYouScriptFontFamily}
@@ -645,7 +641,7 @@ export function BlockView({ block, ctx }: BlockViewProps) {
         <BlockShell variant={block.styleVariant} className="text-center">
           <BlockHeader block={block} locale={locale} />
           <p className="text-slate-600 whitespace-pre-line">
-            {ctx.thankYouMessage?.trim() || body || "Thank you for being part of our celebration."}
+            {ctx.thankYouMessage?.trim() || body || t("invite.thank_you_celebration_short")}
           </p>
         </BlockShell>
       );

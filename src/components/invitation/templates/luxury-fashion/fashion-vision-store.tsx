@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { FashionLookbookItem } from "@/lib/experience/luxury-fashion";
+import { localizeFashionLookCaption } from "@/lib/experience/luxury-fashion/fashion-house-i18n";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./fashion-vision-store.module.css";
 
-function formatIslandTime(now: Date): string {
-  return new Intl.DateTimeFormat("en-GB", {
+function formatIslandTime(now: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GB", {
     hour: "numeric",
     minute: "2-digit",
     hour12: false,
@@ -35,6 +37,7 @@ export function FashionVisionStore({
   soonLabel: string;
   looks: FashionLookbookItem[];
 }) {
+  const { t, locale } = useLocale();
   const [now, setNow] = useState(() => new Date());
   const [heroIndex, setHeroIndex] = useState(0);
   const imageLooks = useMemo(
@@ -65,7 +68,7 @@ export function FashionVisionStore({
   return (
     <div className={styles.stage} data-testid="fashion-vision-store">
       <div className={styles.aura} aria-hidden />
-      <div className={styles.phone} aria-label="Online vision store, opening soon">
+      <div className={styles.phone} aria-label={t("invite.fashion_vision_aria")}>
         <span className={`${styles.hwBtn} ${styles.hwSilent}`} aria-hidden />
         <span className={`${styles.hwBtn} ${styles.hwVolUp}`} aria-hidden />
         <span className={`${styles.hwBtn} ${styles.hwVolDown}`} aria-hidden />
@@ -76,7 +79,7 @@ export function FashionVisionStore({
             <div className={styles.wallpaper} aria-hidden />
             <header className={styles.status}>
               <time className={styles.clock} dateTime={now.toISOString()}>
-                {formatIslandTime(now)}
+                {formatIslandTime(now, locale)}
               </time>
               <div className={styles.island} aria-hidden>
                 <span className={styles.islandCore} />
@@ -138,7 +141,7 @@ export function FashionVisionStore({
                     <img src={hero.url} alt="" />
                     <span className={styles.heroSheen} />
                   </span>
-                  <figcaption>{hero.caption || "Look 01"}</figcaption>
+                  <figcaption>{localizeFashionLookCaption(hero.caption || "Look 01", t)}</figcaption>
                 </figure>
               ) : (
                 <div className={styles.heroFallback} aria-hidden>
@@ -155,10 +158,10 @@ export function FashionVisionStore({
 
             <nav className={styles.dock} aria-hidden>
               <span className={styles.dockPill} />
-              <span>Shop</span>
-              <span>Looks</span>
-              <span>Bag</span>
-              <span>You</span>
+              <span>{t("invite.fashion_dock_shop")}</span>
+              <span>{t("invite.fashion_dock_looks")}</span>
+              <span>{t("invite.fashion_dock_bag")}</span>
+              <span>{t("invite.fashion_dock_you")}</span>
             </nav>
             <span className={styles.home} aria-hidden />
           </div>

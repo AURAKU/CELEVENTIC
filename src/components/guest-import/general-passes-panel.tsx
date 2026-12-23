@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PaginationBar } from "@/components/ui/pagination";
 import { requestJson } from "./request";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeImportStatus } from "@/lib/guest-search/guest-ops-i18n";
 
 /** How often to re-check a fixed run while it is still being minted. */
 const MINTING_POLL_MS = 2000;
@@ -49,6 +51,7 @@ interface IssuedPass {
 }
 
 export function GeneralPassesPanel({ eventId }: { eventId: string }) {
+  const { t } = useLocale();
   const [batches, setBatches] = useState<GeneralBatch[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [passes, setPasses] = useState<IssuedPass[]>([]);
@@ -60,7 +63,7 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
   const [error, setError] = useState("");
 
   const [method, setMethod] = useState<"FIXED_QUANTITY" | "OPEN_REGISTRATION">("FIXED_QUANTITY");
-  const [label, setLabel] = useState("General admission");
+  const [label, setLabel] = useState(t("dashboard.gp_default_label"));
   const [quantity, setQuantity] = useState(50);
   const [partySize, setPartySize] = useState(1);
   const [maxRegistrations, setMaxRegistrations] = useState<number | "">("");
@@ -171,7 +174,7 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Ticket className="h-4 w-4" /> Create general passes
+            <Ticket className="h-4 w-4" /> {t("dashboard.gp_create")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -179,25 +182,25 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
             <MethodCard
               active={method === "FIXED_QUANTITY"}
               onClick={() => setMethod("FIXED_QUANTITY")}
-              title="A set number of passes"
-              body="Mint a fixed run now. Every pass has its own QR and admission code, print them, hand them out, scan them at the gate."
+              title={t("dashboard.gp_fixed_title")}
+              body={t("dashboard.gp_fixed_body")}
             />
             <MethodCard
               active={method === "OPEN_REGISTRATION"}
               onClick={() => setMethod("OPEN_REGISTRATION")}
-              title="An open registration link"
-              body="Share one link. Everyone who registers is issued their own unique pass, forwarding the link creates more passes, it never shares one."
+              title={t("dashboard.gp_open_title")}
+              body={t("dashboard.gp_open_body")}
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="gp-label">Label</Label>
+              <Label htmlFor="gp-label">{t("dashboard.gp_label")}</Label>
               <Input id="gp-label" value={label} onChange={(e) => setLabel(e.target.value)} />
             </div>
             {method === "FIXED_QUANTITY" ? (
               <div className="space-y-1.5">
-                <Label htmlFor="gp-qty">How many passes</Label>
+                <Label htmlFor="gp-qty">{t("dashboard.gp_qty")}</Label>
                 <Input
                   id="gp-qty"
                   type="number"
@@ -209,12 +212,12 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label htmlFor="gp-max">Maximum registrations</Label>
+                <Label htmlFor="gp-max">{t("dashboard.gp_max")}</Label>
                 <Input
                   id="gp-max"
                   type="number"
                   min={1}
-                  placeholder="No limit"
+                  placeholder={t("dashboard.gp_no_limit")}
                   value={maxRegistrations}
                   onChange={(e) =>
                     setMaxRegistrations(e.target.value === "" ? "" : Number(e.target.value))
@@ -223,7 +226,7 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="gp-party">Each pass admits</Label>
+              <Label htmlFor="gp-party">{t("dashboard.gp_admits")}</Label>
               <Input
                 id="gp-party"
                 type="number"
@@ -237,20 +240,20 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
 
           {method === "OPEN_REGISTRATION" && (
             <div className="space-y-1.5">
-              <Label htmlFor="gp-welcome">Welcome message on the registration page</Label>
+              <Label htmlFor="gp-welcome">{t("dashboard.gp_welcome")}</Label>
               <Textarea
                 id="gp-welcome"
                 rows={2}
                 value={welcome}
                 onChange={(e) => setWelcome(e.target.value)}
-                placeholder="Register below to receive your entry pass."
+                placeholder={t("dashboard.gp_welcome_ph")}
               />
             </div>
           )}
 
           <Button onClick={create} disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />}
-            {method === "FIXED_QUANTITY" ? `Create ${quantity} passes` : "Create registration link"}
+            {method === "FIXED_QUANTITY" ? t("dashboard.gp_create_n", { n: quantity }) : t("dashboard.gp_create_link")}
           </Button>
         </CardContent>
       </Card>
@@ -258,19 +261,19 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
       {loading ? (
         <Card>
           <CardContent className="flex items-center justify-center gap-2 p-8 text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading pass batches…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("dashboard.gp_loading")}
           </CardContent>
         </Card>
       ) : batches.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center text-slate-500">
-            No general passes yet. Create a fixed run to print, or a registration link to share.
+            {t("dashboard.gp_empty")}
           </CardContent>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Pass batches</CardTitle>
+            <CardTitle className="text-base">{t("dashboard.gp_batches")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {batches.map((batch) => (
@@ -297,10 +300,12 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
                         )}
                       <span>
                         {batch.method === "FIXED_QUANTITY"
-                          ? `${batch.issuedCount} of ${batch.quantity} minted`
-                          : `${batch.issuedCount} claimed${batch.maxRegistrations ? ` of ${batch.maxRegistrations}` : ""}`}
+                          ? t("dashboard.gp_minted", { issued: batch.issuedCount, qty: batch.quantity })
+                          : batch.maxRegistrations
+                            ? t("dashboard.gp_claimed_of", { n: batch.issuedCount, max: batch.maxRegistrations })
+                            : t("dashboard.gp_claimed", { n: batch.issuedCount })}
                         {" · "}
-                        each admits {batch.partySize} · {batch.status.toLowerCase()}
+                        {t("dashboard.gp_each", { n: batch.partySize })} · {localizeImportStatus(batch.status, t)}
                       </span>
                     </p>
                   </button>
@@ -312,28 +317,28 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
                         variant="outline"
                         onClick={() => navigator.clipboard?.writeText(batch.registrationUrl!)}
                       >
-                        <Link2 className="h-3.5 w-3.5" /> Copy link
+                        <Link2 className="h-3.5 w-3.5" /> {t("dashboard.audit_copy_link")}
                       </Button>
                     )}
                     <Button size="sm" variant="outline" asChild>
                       <a href={`/api/general-passes/${batch.id}?format=csv`} download>
-                        <Download className="h-3.5 w-3.5" /> Export
+                        <Download className="h-3.5 w-3.5" /> {t("dashboard.gp_export")}
                       </a>
                     </Button>
                     {batch.method === "OPEN_REGISTRATION" && batch.registrationOpen && (
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => act(batch.id, "close")}>
-                        Close
+                        {t("dashboard.gp_close")}
                       </Button>
                     )}
                     {(batch.status === "GENERATING" || batch.status === "FAILED") &&
                       batch.method === "FIXED_QUANTITY" && (
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => act(batch.id, "retry")}>
-                          {batch.status === "GENERATING" ? "Continue minting" : "Retry minting"}
+                          {batch.status === "GENERATING" ? t("dashboard.gp_continue") : t("dashboard.gp_retry")}
                         </Button>
                       )}
                     {batch.status !== "REVOKED" && (
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => act(batch.id, "revoke")}>
-                        <ShieldOff className="h-3.5 w-3.5" /> Revoke all
+                        <ShieldOff className="h-3.5 w-3.5" /> {t("dashboard.gp_revoke_all")}
                       </Button>
                     )}
                   </div>
@@ -353,18 +358,18 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
       {selected && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Issued passes ({total})</CardTitle>
+            <CardTitle className="text-base">{t("dashboard.gp_issued", { n: total })}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Pass</th>
-                    <th className="px-3 py-2 font-medium">Code</th>
-                    <th className="px-3 py-2 font-medium">Admits</th>
-                    <th className="px-3 py-2 font-medium">Used</th>
-                    <th className="px-3 py-2 font-medium">Link</th>
+                    <th className="px-3 py-2 font-medium">{t("dashboard.gp_th_pass")}</th>
+                    <th className="px-3 py-2 font-medium">{t("dashboard.gp_th_code")}</th>
+                    <th className="px-3 py-2 font-medium">{t("dashboard.imp_col_admits_th")}</th>
+                    <th className="px-3 py-2 font-medium">{t("dashboard.gp_th_used")}</th>
+                    <th className="px-3 py-2 font-medium">{t("dashboard.audit_missing_link")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -372,15 +377,15 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
                     <tr>
                       <td colSpan={5} className="px-3 py-8 text-center text-slate-500">
                         {minting
-                          ? "Minting passes… they appear here as they are created."
-                          : "No passes issued from this batch yet."}
+                          ? t("dashboard.gp_minting_rows")
+                          : t("dashboard.gp_no_issued")}
                       </td>
                     </tr>
                   )}
                   {passes.map((pass) => (
                     <tr key={pass.id} className={pass.archived ? "text-slate-400" : undefined}>
                       <td className="px-3 py-2 font-medium">{pass.name}</td>
-                      <td className="px-3 py-2 font-mono">{pass.code ?? "None"}</td>
+                      <td className="px-3 py-2 font-mono">{pass.code ?? t("dashboard.crm_none")}</td>
                       <td className="px-3 py-2">{pass.partySize}</td>
                       <td className="px-3 py-2">{pass.admittedCount}</td>
                       <td className="px-3 py-2">
@@ -389,7 +394,7 @@ export function GeneralPassesPanel({ eventId }: { eventId: string }) {
                           variant="ghost"
                           onClick={() => navigator.clipboard?.writeText(pass.inviteUrl)}
                         >
-                          <Copy className="h-3.5 w-3.5" /> Copy
+                          <Copy className="h-3.5 w-3.5" /> {t("dashboard.gp_copy")}
                         </Button>
                       </td>
                     </tr>

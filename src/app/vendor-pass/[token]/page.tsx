@@ -1,42 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getVendorTeamPassByPublicToken } from "@/services/vendor-pass/vendor-team-pass.service";
 import { VendorPassCard } from "@/components/vendor-pass/vendor-pass-card";
 import { VendorPassPublicActions } from "@/components/vendor-pass/vendor-pass-public-actions";
+import { VendorPassUnavailable } from "@/components/vendor-pass/vendor-pass-recovery";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { resolveTranslation } from "@/lib/i18n/translate";
+import { localizeVendorStatus } from "@/lib/guest-search/guest-ops-i18n";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-function PassUnavailable({
-  title = "Vendor pass not found",
-  detail = "This link is invalid, expired, or was created in a different environment. Ask the organizer to open View Pass again and resend the link.",
-  statusLabel,
-}: {
-  title?: string;
-  detail?: string;
-  statusLabel?: string | null;
-}) {
-  return (
-    <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">
-        Celeventic · Vendor Pass
-      </p>
-      <h1 className="mt-3 text-2xl font-bold text-slate-900">{title}</h1>
-      {statusLabel ? (
-        <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
-          {statusLabel}
-        </p>
-      ) : null}
-      <p className="mt-4 text-slate-600">{detail}</p>
-      <Link
-        href="/"
-        className="mt-8 inline-flex h-11 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
-      >
-        Go to Celeventic
-      </Link>
-    </main>
-  );
-}
 
 export async function generateMetadata({
   params,
@@ -64,12 +36,15 @@ export default async function VendorPassPublicPage({
 }) {
   const { token: rawToken } = await params;
   const token = rawToken?.trim() ?? "";
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    resolveTranslation(key, locale, messages[locale], params);
 
   if (!token) {
     return (
-      <PassUnavailable
-        title="Vendor pass link incomplete"
-        detail="This URL is missing the pass ID. Use the full link from the organizer (View Pass / WhatsApp / Email)."
+      <VendorPassUnavailable
+        titleKey="dashboard.vp_incomplete"
+        detailKey="dashboard.vp_incomplete_detail"
       />
     );
   }
@@ -77,19 +52,19 @@ export default async function VendorPassPublicPage({
   const result = await getVendorTeamPassByPublicToken(token);
   if (!result) {
     return (
-      <PassUnavailable
-        title="Vendor pass not found"
-        detail="This link is invalid, revoked, or belongs to another environment (for example a local test pass opened on the live site). Ask the organizer to resend the pass from Guest CRM → Vendors."
+      <VendorPassUnavailable
+        titleKey="dashboard.vp_not_found"
+        detailKey="dashboard.vp_wrong_env"
       />
     );
   }
 
   if (result.invalid) {
     return (
-      <PassUnavailable
+      <VendorPassUnavailable
         title={result.title}
         detail={`${result.vendorName}${result.eventTitle ? ` · ${result.eventTitle}` : ""}`}
-        statusLabel={`This pass is ${result.status.toLowerCase()} and cannot be used for entry.`}
+        statusLabel={t("dashboard.vp_unusable", { status: localizeVendorStatus(result.status, t) })}
       />
     );
   }

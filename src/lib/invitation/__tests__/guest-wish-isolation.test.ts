@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 /**
@@ -137,6 +138,12 @@ describe("guest wish invitation isolation (event-wide public feed)", () => {
     const where = buildPublicWishListWhere({ eventId: "evt-1", publicOnly: true });
     assert.equal(where.eventId, "evt-1");
     assert.equal(where.invitationId, undefined);
+  });
+
+  it("refuses a cross-event invitationId on create instead of dropping it", () => {
+    const source = readFileSync("src/services/invitations/guest-wish.service.ts", "utf8");
+    assert.match(source, /throw new Error\("Invitation not found for this event"\)/);
+    assert.doesNotMatch(source, /if \(!inv\) invitationId = undefined/);
   });
 
   it("binds guestId to invitation when creating under an invite", () => {

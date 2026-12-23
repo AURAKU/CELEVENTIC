@@ -3,6 +3,7 @@
 import { FashionHouseMark } from "@/components/invitation/templates/luxury-fashion/femmora-mark";
 import { FashionInvitationCover } from "@/components/invitation/templates/luxury-fashion/fashion-invitation-cover";
 import { resolveFashionFlyerCard, type LuxuryFashionHouseConfig } from "@/lib/experience/luxury-fashion";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-opening.module.css";
 
 export function FashionEnvelopeScene({
@@ -18,13 +19,14 @@ export function FashionEnvelopeScene({
   reduceMotion: boolean;
   onOpenCard: () => void;
 }) {
+  const { t } = useLocale();
   const flyer = resolveFashionFlyerCard(house);
   const faceLine = house.envelopeFaceLine || house.folioFaceLine || "";
-  const cta = house.cardCtaLabel?.trim() || "OPEN";
+  const cta = house.cardCtaLabel?.trim() || t("invite.fashion_open");
   const unsealing = phase !== "envelope";
   const presented = phase === "card-presented" || phase === "card-morphing";
   const morphing = phase === "card-morphing";
-  const label = `Open the ${house.houseName} invitation`;
+  const label = t("invite.fashion_open_invitation", { house: house.houseName });
 
   return (
     <div

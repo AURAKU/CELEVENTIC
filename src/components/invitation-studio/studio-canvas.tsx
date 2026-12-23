@@ -6,6 +6,7 @@ import type { StudioDevice } from "@/components/invitation-studio/studio-toolbar
 import type { InvitationDesignConfig } from "@/types/invitation-design";
 import type { MusicSelection } from "@/lib/music/music-types";
 import { SNAP_GUIDES, type SnapGuideId } from "@/lib/invitation-studio/studio-layers";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface StudioCanvasProps {
   device: StudioDevice;
@@ -37,11 +38,11 @@ interface StudioCanvasProps {
  */
 const DEVICE_FRAME: Record<
   StudioDevice,
-  { maxW: string; label: string; radius: string; bezel: string; screenRadius: string }
+  { maxW: string; labelKey: string; radius: string; bezel: string; screenRadius: string }
 > = {
   mobile: {
     maxW: "max-w-[390px]",
-    label: "iPhone frame",
+    labelKey: "istudio.frame_phone",
     radius: "rounded-[2.75rem]",
     screenRadius: "rounded-[2.1rem]",
     bezel: "p-[10px] bg-slate-900 shadow-2xl ring-1 ring-black/50",
@@ -50,7 +51,7 @@ const DEVICE_FRAME: Record<
     // iPad-portrait width, genuinely reflows the invite's own responsive CSS,
     // not a stretched phone mockup.
     maxW: "max-w-[768px]",
-    label: "Tablet frame",
+    labelKey: "istudio.frame_tablet",
     radius: "rounded-[1.75rem]",
     screenRadius: "rounded-[1.35rem]",
     bezel: "p-3 bg-slate-800 shadow-2xl ring-1 ring-black/40",
@@ -59,7 +60,7 @@ const DEVICE_FRAME: Record<
     // Real desktop viewport width (not the old 768px alias) so the "Desktop"
     // tab is visibly distinct from Tablet.
     maxW: "max-w-[1180px]",
-    label: "Desktop frame",
+    labelKey: "istudio.frame_desktop",
     radius: "rounded-xl",
     screenRadius: "rounded-b-lg",
     bezel: "bg-slate-800 shadow-2xl ring-1 ring-black/40",
@@ -132,6 +133,7 @@ export function StudioCanvas({
   galleryUrls,
   catalogSlug,
 }: StudioCanvasProps) {
+  const { t } = useLocale();
   const frame = DEVICE_FRAME[device];
   const snapGuideId = design.experience?.snapGuideId;
 
@@ -153,7 +155,7 @@ export function StudioCanvas({
 
       <div className="relative z-[1] flex shrink-0 items-center justify-center gap-2 px-4 pt-3">
         <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-medium tracking-wide text-white/80 backdrop-blur-sm">
-          Live canvas · {frame.label} · same renderer as published invite
+          {t("istudio.live_canvas", { frame: t(frame.labelKey) })}
         </span>
       </div>
 

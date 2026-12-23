@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { prisma } from "@/lib/prisma";
 import { ticketOfferService } from "@/services/tickets/ticket-offer.service";
 import { ticketVenueLayoutService } from "@/services/tickets/venue-layout.service";
+import { writeIssuanceEntitled } from "@/lib/tickets/sales-activation";
 
 describe("TIX-1–4 acceptance (local synthetic)", () => {
   it("typed offers + venue layout holds + guest seating domain remains separate", async () => {
@@ -44,6 +45,11 @@ describe("TIX-1–4 acceptance (local synthetic)", () => {
     assert.equal(offer.offerClass, "VIP");
     assert.equal(offer.inventoryState, "DRAFT");
 
+    await prisma.ticket.update({
+      where: { id: offer.id },
+      data: { eligibilityJson: writeIssuanceEntitled(offer.eligibilityJson, true) },
+    });
+
     const onSale = await ticketOfferService.setInventoryState(offer.id, "ON_SALE");
     assert.equal(onSale.inventoryState, "ON_SALE");
 
@@ -55,19 +61,7 @@ describe("TIX-1–4 acceptance (local synthetic)", () => {
     });
     const qrSnapshot = priorQr.map((t) => `${t.id}:${t.qrToken}`);
 
-    // TIX-2 venue
-    const priorLayouts = await prisma.ticketVenueLayout.findMany({ where: { ownerUserId: ownerId } });
-    for (const l of priorLayouts) {
-      await prisma.ticketSeatHold.deleteMany({ where: { layoutId: l.id } });
-      const sections = await prisma.ticketVenueSection.findMany({ where: { layoutId: l.id } });
-      for (const s of sections) {
-        await prisma.ticketVenueSeat.deleteMany({ where: { sectionId: s.id } });
-        await prisma.ticketVenueRow.deleteMany({ where: { sectionId: s.id } });
-      }
-      await prisma.ticketVenueSection.deleteMany({ where: { layoutId: l.id } });
-      await prisma.ticketVenueLayout.delete({ where: { id: l.id } });
-    }
-
+    // TIX-2 venue — create an isolated layout; do not delete unrelated owner layouts.
     const layout = await ticketVenueLayoutService.createLayout(ownerId, {
       name: `Acc Cinema ${Date.now()}`,
       venueKind: "CINEMA",

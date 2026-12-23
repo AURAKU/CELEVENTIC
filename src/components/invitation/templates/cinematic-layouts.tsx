@@ -3,7 +3,6 @@
 import Image from "next/image";
 import type { InvitationRenderProps } from "@/types/invitation-design";
 import type { CinematicLayoutSlug } from "@/lib/invitation/cinematic-themes";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import { resolveHeadlineNames } from "@/lib/invitation/catalog-event-type";
 import { getCinematicTheme } from "@/lib/invitation/cinematic-themes";
 import { HeroMedia } from "../shared/hero-media";
@@ -11,6 +10,8 @@ import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { GoldFrame } from "../shared/invitation-ornaments";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 type ShellProps = InvitationRenderProps & { slug: CinematicLayoutSlug };
 
@@ -32,13 +33,14 @@ function InviteBody({
     title: event.title,
     hostName: event.hostName,
   });
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
   const theme = getCinematicTheme(design.layout);
   const buttonStyle = design.studio?.buttonStyle ?? theme?.buttonStyle ?? "gold";
   const headingSize = design.studio?.headingSize ?? 28;
   const bodySize = design.studio?.bodySize ?? 14;
   const scriptSize = design.studio?.scriptSize ?? 22;
+  const { t } = useLocale();
   const dark = variant === "dark" || variant === "neon";
   const showCardQr = Boolean(qrDataUrl) && !entryPass;
 
@@ -79,8 +81,8 @@ function InviteBody({
       <p className={cn("inv-muted-on-dark", variant === "light" && "inv-muted-on-light", variant === "corporate" && "text-slate-600")} style={{ fontSize: bodySize }}>{date.time}</p>
       {event.venueName && <p className="tracking-wide" style={{ fontSize: bodySize + 1 }}>{event.venueName}</p>}
       {event.landmark && <p className={cn("inv-muted-on-dark", variant === "light" && "inv-muted-on-light")} style={{ fontSize: bodySize - 1 }}>{event.landmark}</p>}
-      {event.dressCode && <p className={cn("inv-caption-on-dark", variant === "light" && "inv-caption-on-light")} style={{ fontSize: bodySize - 1 }}>Dress code · {event.dressCode}</p>}
-      {showCardQr && qrDataUrl && <Image src={qrDataUrl} alt="Guest pass QR" width={112} height={112} className="mx-auto rounded-lg"  unoptimized />}
+      {event.dressCode && <p className={cn("inv-caption-on-dark", variant === "light" && "inv-caption-on-light")} style={{ fontSize: bodySize - 1 }}>{t("invite.dress_code")} · {event.dressCode}</p>}
+      {showCardQr && qrDataUrl && <Image src={qrDataUrl} alt={t("invite.admission_qr")} width={112} height={112} className="mx-auto rounded-lg"  unoptimized />}
       <InvitationRsvpPanel
         invitationId={invitation.id}
         uniqueLink={invitation.uniqueLink}
@@ -158,13 +160,14 @@ function FloralGardenRomanceShell(props: ShellProps) {
 }
 
 function PassportDestinationShell(props: ShellProps) {
+  const { t } = useLocale();
   return (
     <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-slate-900">
       <div className="w-full max-w-md rounded-lg overflow-hidden shadow-2xl border border-teal-500/30 relative">
         <div className="absolute left-0 top-1/2 -translate-y-1/2 w-4 h-8 bg-slate-900 rounded-r-full z-10" />
         <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-8 bg-slate-900 rounded-l-full z-10" />
         <div className="bg-teal-900/80 px-5 py-3 flex justify-between text-[10px] uppercase tracking-widest text-teal-200/80">
-          <span>Boarding Pass</span><span>CELEVENTIC AIR</span>
+          <span>{t("invite.hero_boarding")}</span><span>CELEVENTIC AIR</span>
         </div>
         <HeroMedia coverImageUrl={props.event.coverImageUrl} media={props.design.media} animation={props.design.animation} className="h-36" />
         <div className="px-8 py-8 space-y-5 text-left bg-slate-50 text-slate-900"><InviteBody {...props} variant="corporate" /></div>

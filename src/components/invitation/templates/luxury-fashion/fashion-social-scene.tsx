@@ -3,12 +3,27 @@
 import type { ReactNode } from "react";
 import { InvitationSocialPlatformIcon } from "@/components/invitation/social/invitation-social-platform-icon";
 import {
-  followAriaLabel,
   socialLinkHasDestination,
   type ResolvedInvitationSocialLink,
 } from "@/lib/experience/luxury-fashion";
-import type { InvitationSocialPlatformId } from "@/lib/invitation/social-links";
+import {
+  localizeFashionFollowAria,
+  localizeFashionSocialCta,
+} from "@/lib/experience/luxury-fashion/fashion-house-i18n";
+import {
+  socialPlatformLabel,
+  type InvitationSocialPlatformId,
+} from "@/lib/invitation/social-links";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
+
+function localizedFollowLabel(
+  houseName: string | undefined,
+  platform: InvitationSocialPlatformId,
+  t: (key: string, params?: Record<string, string | number>) => string
+) {
+  return localizeFashionFollowAria(houseName, socialPlatformLabel(platform), t);
+}
 
 function socialTestId(base: string, platform: InvitationSocialPlatformId): string {
   return platform === "instagram" ? base : `${base}-${platform}`;
@@ -57,16 +72,17 @@ export function FashionSocialScene({
   links: ResolvedInvitationSocialLink[];
   onOpen?: (platform: ResolvedInvitationSocialLink["platform"]) => void;
 }) {
+  const { t } = useLocale();
   if (!links.length) return null;
 
   return (
     <div className={styles.socialPage} data-testid="fashion-social">
-      <p className={styles.kicker}>Stay connected</p>
+      <p className={styles.kicker}>{t("invite.fashion_stay_connected")}</p>
       <h2 className={styles.heading}>{title}</h2>
       {intro?.trim() ? <p className={styles.lede}>{intro}</p> : null}
       <span className={styles.socialRule} aria-hidden />
       {links.map((link) => {
-        const label = followAriaLabel(houseName, link.platform);
+        const label = localizedFollowLabel(houseName, link.platform, t);
         const destination = socialLinkHasDestination(link) ? link.url : null;
         return (
           <div key={`${link.platform}-${link.handle ?? link.url ?? "link"}`} className={styles.socialPlatform}>
@@ -116,7 +132,7 @@ export function FashionSocialScene({
                 ariaLabel={label}
                 onOpen={() => onOpen?.(link.platform)}
               >
-                {link.ctaLabel}
+                {localizeFashionSocialCta(link.ctaLabel, t)}
               </FashionSocialAnchor>
             ) : null}
           </div>
@@ -135,12 +151,13 @@ export function FashionSocialFinaleStrip({
   houseName?: string;
   onOpen?: (platform: ResolvedInvitationSocialLink["platform"]) => void;
 }) {
+  const { t } = useLocale();
   if (!links.length) return null;
   return (
     <div className={styles.socialFinale} data-testid="fashion-social-finale">
-      <p className={styles.socialFinaleKicker}>Follow</p>
+      <p className={styles.socialFinaleKicker}>{t("invite.fashion_follow")}</p>
       {links.map((link) => {
-        const label = followAriaLabel(houseName, link.platform);
+        const label = localizedFollowLabel(houseName, link.platform, t);
         const destination = socialLinkHasDestination(link) ? link.url : null;
         const body = (
           <>

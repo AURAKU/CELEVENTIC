@@ -7,9 +7,11 @@ import { GuestWishesCard } from "@/components/guest-portal/guest-wishes-card";
 import { MemorialCandle } from "./memorial-candle";
 import { resolveDeceasedName } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { InvitePageProps } from "@/lib/invite-blueprints/blueprint-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /** Condolences / Guest wishes. Sits directly above the closing page. */
 export function GuestWishesPage({ context, page }: InvitePageProps) {
+  const { t } = useLocale();
   const isFuneral = context.category === "funeral";
   const deceasedName = isFuneral ? resolveDeceasedName(context.event) : null;
   const accent =
@@ -26,11 +28,16 @@ export function GuestWishesPage({ context, page }: InvitePageProps) {
               <MemorialCandle side="left" delayMs={280} />
               <div className="inv-memorial-panel-header-copy">
                 <MotifGlyph glyphId={context.theme.motif.placements.coverTop} size={40} />
-                <p className="inv-eyebrow">Book of Condolences</p>
-                <h2 className="inv-heading">Leave a lasting word</h2>
+                <p className="inv-eyebrow">{t("invite.wishes_condolences")}</p>
+                <h2 className="inv-heading">{t("invite.wishes_lasting_word")}</h2>
                 <p className="inv-body inv-muted inv-memorial-lead">
-                  Inscribe a message of comfort for the family of{" "}
-                  <span className="inv-memorial-name">{deceasedName}</span>.
+                  {t("invite.wishes_comfort_family", { name: "\u0001" })
+                    .split("\u0001")
+                    .flatMap((part, index) =>
+                      index === 0
+                        ? [part]
+                        : [<span key="name" className="inv-memorial-name">{deceasedName}</span>, part]
+                    )}
                 </p>
               </div>
               <MemorialCandle side="right" delayMs={620} />
@@ -55,9 +62,9 @@ export function GuestWishesPage({ context, page }: InvitePageProps) {
       ) : (
         <>
           <EntranceReveal>
-            <p className="inv-eyebrow">Blessings</p>
-            <h2 className="inv-heading">Guest wishes</h2>
-            <p className="inv-body inv-muted">Share a blessing for the couple.</p>
+            <p className="inv-eyebrow">{t("invite.wishes_blessings")}</p>
+            <h2 className="inv-heading">{t("invite.wishes_guest_title")}</h2>
+            <p className="inv-body inv-muted">{t("invite.wishes_share_couple")}</p>
           </EntranceReveal>
           <EntranceReveal delay={0.1} className="w-full">
             <GuestWishesCard

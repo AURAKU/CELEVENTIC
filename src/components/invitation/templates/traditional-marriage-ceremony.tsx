@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Armchair } from "lucide-react";
 import type { InvitationRenderProps } from "@/types/invitation-design";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { TraditionalMarriageJourney } from "./traditional-marriage-journey";
 import { TraditionalMarriageRespond } from "./traditional-marriage-respond";
 import { TM_PALETTE as PALETTE } from "./traditional-marriage-palette";
@@ -18,7 +18,9 @@ import { shouldUnoptimizeNextImage } from "@/lib/uploads/media-url";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
 import { PlaceCard } from "@/components/invitation/place-card";
 import { ClientErrorBoundary } from "@/components/ui/client-error-boundary";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { seatDisplayName, tableDisplayName } from "@/lib/seating/seating-types";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export type TraditionalMarriageProps = InvitationRenderProps & {
   seatLabel?: string | null;
@@ -60,13 +62,14 @@ export function TraditionalMarriageCeremonyTemplate(props: TraditionalMarriagePr
     hasTimelineSection,
   } = props;
 
+  const { t } = useLocale();
   const staticPreview = useInvitationStaticPreview();
   const board = resolveBoard(design);
   const features = board.features;
   /** Live `/invite/{link}?guest=` passes the real guest; preview may pass a sample. Never invent a name. */
   const invitedGuestName = guestName?.trim() || null;
   const { name1: parsed1, name2: parsed2 } = parseCoupleNames(event.title, event.hostName);
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
 
   const couple1 = board.coupleName1 || parsed1 || DEFAULT_VISION_BOARD.coupleName1;
   const couple2 = board.coupleName2 || parsed2 || DEFAULT_VISION_BOARD.coupleName2;
@@ -161,7 +164,7 @@ export function TraditionalMarriageCeremonyTemplate(props: TraditionalMarriagePr
           <div className="relative w-full" style={{ aspectRatio: "744 / 1024" }}>
             <Image
               src={artUrl}
-              alt="Traditional Marriage Ceremony invitation"
+              alt={t("invite.tm_invitation_alt")}
               fill
               sizes="(max-width: 420px) 100vw, 420px"
               className="object-cover object-center"
@@ -353,20 +356,20 @@ export function TraditionalMarriageCeremonyTemplate(props: TraditionalMarriagePr
               <div className="flex flex-col items-center gap-1">
                 <Image
                   src={passQr!}
-                  alt="Guest admission QR"
+                  alt={t("invite.tm_admission_qr_alt")}
                   width={72}
                   height={72}
                   className="rounded-sm bg-white p-1 border border-black/10"
                   unoptimized
                 />
                 <span className="text-[9px] tracking-[0.14em] uppercase" style={{ color: PALETTE.bronzeDeep }}>
-                  Admission pass
+                  {t("invite.tm_admission_pass")}
                 </span>
               </div>
             )}
             {features.admissionCode && admissionManualCode && (
               <p className="text-[10px] tracking-widest" style={{ color: PALETTE.bronzeDeep }}>
-                Gate code · <span className="font-mono font-bold">{admissionManualCode}</span>
+                {t("invite.tm_gate_code")} · <span className="font-mono font-bold">{admissionManualCode}</span>
               </p>
             )}
           </div>

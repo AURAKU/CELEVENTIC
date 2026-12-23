@@ -44,6 +44,17 @@ describe("isOpenHostInvitation", () => {
     );
   });
 
+  it("keeps a personal invitation closed when the guest name contains ceremony words", () => {
+    assert.equal(
+      isOpenHostInvitation({
+        name: "A12 Wedding Guest",
+        eventTitle: "Ama & Kofi Wedding",
+        guests: [{ name: "A12 Wedding Guest" }],
+      }),
+      false
+    );
+  });
+
   it("never treats general-pass batches as open RSVP hosts", () => {
     assert.equal(
       isOpenHostInvitation({

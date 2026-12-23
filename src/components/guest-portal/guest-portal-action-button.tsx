@@ -22,7 +22,12 @@ import {
   VolumeX,
   type LucideIcon,
 } from "lucide-react";
-import type { InvitationActionKey, ResolvedGuestAction } from "@/lib/invitation/guest-portal-actions";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  ACTION_I18N_KEYS,
+  type InvitationActionKey,
+  type ResolvedGuestAction,
+} from "@/lib/invitation/guest-portal-actions";
 import { cn } from "@/lib/utils";
 
 const ACTION_ICONS: Record<InvitationActionKey, LucideIcon> = {
@@ -51,6 +56,7 @@ interface GuestPortalActionButtonProps {
   variant?: "rail" | "tile" | "chip" | "dark-chip";
   compact?: boolean;
   loading?: boolean;
+  shareCopied?: boolean;
   onRun: (action: ResolvedGuestAction) => void;
   className?: string;
 }
@@ -61,14 +67,26 @@ export function GuestPortalActionButton({
   variant = "rail",
   compact,
   loading,
+  shareCopied,
   onRun,
   className,
 }: GuestPortalActionButtonProps) {
+  const { t } = useLocale();
   const Icon =
-    action.key === "AUDIO_TOGGLE" && action.label === "Unmute" ? VolumeX : ACTION_ICONS[action.key];
+    action.key === "AUDIO_TOGGLE" && (action.label === "Unmute" || action.label === t("invite.action_unmute"))
+      ? VolumeX
+      : ACTION_ICONS[action.key];
 
   const disabled = action.disabled || loading;
-  const title = action.disabledReason ?? action.label;
+  const label =
+    shareCopied && action.key === "SHARE"
+      ? t("invite.action_copied")
+      : action.key === "AUDIO_TOGGLE" && action.label === "Unmute"
+        ? t("invite.action_unmute")
+        : action.key === "AUDIO_TOGGLE" && action.label === "Mute"
+          ? t("invite.action_mute")
+          : t(ACTION_I18N_KEYS[action.key]);
+  const title = action.disabledReason ?? label;
 
   const railClass = cn(
     "group flex flex-col items-center gap-1.5 shrink-0 touch-manipulation transition-transform active:scale-95",
@@ -106,7 +124,7 @@ export function GuestPortalActionButton({
           <Icon className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
         )}
       </div>
-      <span className={labelClass}>{action.label}</span>
+      <span className={labelClass}>{label}</span>
     </>
   );
 
@@ -143,6 +161,7 @@ interface GuestPortalQuickActionsProps {
   variant?: "rail" | "dock" | "chips" | "dark-chips";
   compact?: boolean;
   loadingKey?: InvitationActionKey | null;
+  shareCopied?: boolean;
   onRun: (action: ResolvedGuestAction) => void;
   error?: string | null;
   className?: string;
@@ -154,6 +173,7 @@ export function GuestPortalQuickActions({
   variant = "rail",
   compact,
   loadingKey,
+  shareCopied,
   onRun,
   error,
   className,
@@ -186,6 +206,7 @@ export function GuestPortalQuickActions({
                 variant={isDark ? "dark-chip" : "rail"}
                 compact={compact}
                 loading={loadingKey === action.key}
+                shareCopied={shareCopied}
                 onRun={onRun}
               />
             ))}
@@ -208,6 +229,7 @@ export function GuestPortalQuickActions({
         variant="rail"
         compact={compact}
         loadingKey={loadingKey}
+        shareCopied={shareCopied}
         onRun={onRun}
         error={error}
         className={className}
@@ -223,6 +245,7 @@ export function GuestPortalQuickActions({
         variant="rail"
         compact={compact}
         loadingKey={loadingKey}
+        shareCopied={shareCopied}
         onRun={onRun}
         error={error}
         className={className}

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Experience3OpeningStyle } from "@/lib/invitation/studio3/design-families";
 import styles from "./opening-gate.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 function cssUrl(url: string): string {
   return url.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
@@ -52,6 +54,7 @@ export function Experience3OpeningGate({
   onComplete,
   onOpenChange,
 }: OpeningGateProps) {
+  const { t } = useLocale();
   const reducedMotion = usePrefersReducedMotion();
   /** Prefer non-instant first paint so SSR/CSR match; apply reduced-motion after mount. */
   const [open, setOpen] = useState(() => !(forceInstant || style === "minimal-instant"));
@@ -131,12 +134,12 @@ export function Experience3OpeningGate({
     tone === "dark"
       ? { bg: "#070708", fg: "#f5f5f4", muted: "#a8a29e", border: "rgba(245,245,244,0.22)" }
       : tone === "solemn"
-        ? { bg: "#efeae3", fg: "#292524", muted: "#78716c", border: "rgba(87,83,78,0.25)" }
+        ? { bg: "#efeae3", fg: "#292524", muted: "#6b645e", border: "rgba(87,83,78,0.25)" }
         : style === "soft-unveil"
           ? { bg: "#f6efe8", fg: "#3a322c", muted: "#8d7f74", border: "rgba(196, 164, 132, 0.45)" }
-          : { bg: "#f7f2ea", fg: "#1c1917", muted: "#78716c", border: "rgba(138,106,61,0.3)" };
+          : { bg: "#f7f2ea", fg: "#1c1917", muted: "#6b645e", border: "rgba(138,106,61,0.3)" };
 
-  const eyebrow =
+  const eyebrow = localizeIx3Default(
     style === "portrait"
       ? "In honour"
       : style === "cinematic"
@@ -147,18 +150,20 @@ export function Experience3OpeningGate({
             ? "A gathering of love"
             : style === "classic-reveal"
               ? "Open when ready"
-              : "An invitation";
+              : "An invitation",
+    t
+  );
 
   const cta =
     style === "envelope"
-      ? "Break the seal"
+      ? localizeIx3Default("Break the seal", t)
       : style === "cinematic"
-        ? "Enter the evening"
+        ? localizeIx3Default("Enter the evening", t)
         : style === "soft-unveil"
-          ? "Open with care"
+          ? localizeIx3Default("Open with care", t)
           : style === "portrait"
-            ? "Continue"
-            : "Open invitation";
+            ? t("common.continue")
+            : localizeIx3Default("Open invitation", t);
 
   const titleClass =
     style === "cinematic"
@@ -184,7 +189,7 @@ export function Experience3OpeningGate({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-label="Invitation opening"
+      aria-label={localizeIx3Default("Invitation opening", t)}
       data-testid="ix3-opening-gate"
       data-ix3-opening-style={style}
     >
@@ -199,7 +204,7 @@ export function Experience3OpeningGate({
               backgroundPosition: "center",
             }}
             role="img"
-            aria-label="Portrait"
+            aria-label={localizeIx3Default("Portrait", t)}
           />
         ) : style === "envelope" && monogram ? (
           <div
@@ -266,7 +271,7 @@ export function Experience3OpeningGate({
           }}
           onClick={dismiss}
         >
-          Skip
+          {t("common.skip")}
         </button>
       </div>
     </div>

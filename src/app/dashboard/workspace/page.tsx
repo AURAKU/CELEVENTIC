@@ -12,6 +12,8 @@ import {
 } from "@/components/dashboard/role-dashboards";
 import type { RecentEventSummary } from "@/components/dashboard/recent-events-list";
 import Link from "next/link";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { resolveTranslation } from "@/lib/i18n/translate";
 
 /**
  * Professional EventOS workspace — preserved organizer dashboards.
@@ -35,6 +37,9 @@ export default async function EventWorkspacePage() {
   const accountType = user?.accountType ?? "ORGANIZER";
   const role = (user?.role ?? session.user.role) as UserRole;
   const admin = isPlatformAdmin(role);
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    resolveTranslation(key, locale, messages[locale], params);
 
   if (accountType === "VENDOR" || user?.role === "VENDOR") {
     return <VendorDashboardHome firstName={firstName} />;
@@ -58,11 +63,10 @@ export default async function EventWorkspacePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
         <p className="text-slate-600 dark:text-slate-300">
-          <span className="font-semibold text-slate-900 dark:text-white">Event workspace</span>
-          {" — "}professional EventOS tools
+          {t("dashboard.workspace_banner")}
         </p>
         <Link href="/dashboard" className="font-semibold text-[#0B8A83] hover:underline">
-          Back to Home
+          {t("dashboard.workspace_home")}
         </Link>
       </div>
       {accountType === "EVENT_OWNER" ? (

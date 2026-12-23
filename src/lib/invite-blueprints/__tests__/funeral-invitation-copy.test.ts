@@ -96,6 +96,11 @@ describe("funeral invitation copy", () => {
     assert.match(steps[3]!.detail, /Sunday/);
     assert.match(steps[3]!.detail, /9:00am/);
     assert.equal(resolveDeceasedName(baseEvent), "Kwame Mensah");
+    const frenchParts = formatInvitationDateParts(baseEvent.startDateRaw!, "fr");
+    const frenchSteps = buildFuneralProgramme(baseEvent, frenchParts, "fr");
+    assert.equal(frenchSteps[0]!.title, "Laying in state");
+    assert.match(frenchSteps[0]!.date, /septembre/i);
+    assert.match(frenchSteps[3]!.date, /dimanche/i);
   });
 
   it("keeps a host-authored funeral programme instead of the generic fallback", () => {

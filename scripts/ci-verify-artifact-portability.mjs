@@ -8,10 +8,12 @@ import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -99,6 +101,18 @@ if (!existsSync(join(runtimeDir, "node_modules"))) {
 }
 if (resolve(runtimeDir, "node_modules") === originalNodeModules) {
   fail("extracted runtime is using the original repository node_modules");
+}
+if (lstatSync(join(runtimeDir, "node_modules")).isSymbolicLink()) {
+  fail("extracted runtime node_modules is a symlink");
+}
+const nextBin = join(runtimeDir, "node_modules", ".bin", "next");
+if (!existsSync(nextBin)) fail("extracted runtime is missing node_modules/.bin/next");
+const nextBinReal = realpathSync(nextBin);
+if (!nextBinReal.startsWith(`${resolve(runtimeDir)}/`)) {
+  fail("extracted next binary resolves outside the packaged runtime", {
+    nextBinReal,
+    runtimeDir,
+  });
 }
 
 const prohibited = [];

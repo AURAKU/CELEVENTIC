@@ -26,8 +26,16 @@ import {
   GIFT_TYPE_LABELS,
   getGiftCopy,
 } from "@/lib/gifts/gift-copy";
+import {
+  giftMoneyLocale,
+  localizeGiftCampaign,
+  localizeGiftDefault,
+  localizeGiftMethodLabel,
+  localizeGiftRuntimeMessage,
+} from "@/lib/gifts/gift-i18n";
 import { formatMinor, MoneyError, toMinorUnits } from "@/lib/gifts/money";
 import { publicTokenFromGiftUrl } from "@/lib/gifts/gift-placement";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./aurelia-editorial-wedding.module.css";
 
 type MethodOption = {
@@ -162,12 +170,15 @@ type InvitePlacementPayload = {
   methods?: MethodOption[];
 };
 
-async function loadInvitePlacement(query: URLSearchParams): Promise<InvitePlacementPayload | null> {
+async function loadInvitePlacement(
+  query: URLSearchParams,
+  fallback: string
+): Promise<InvitePlacementPayload | null> {
   if (!query.get("link") && !query.get("eventId")) return null;
   const res = await giftFetch(`/api/gifts/invite-placement?${query.toString()}`);
   const payload = await res.json().catch(() => ({}));
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(payloadError(payload, "We could not open Paystack for this invitation."));
+  if (!res.ok) throw new Error(payloadError(payload, fallback));
   return (payload.data as InvitePlacementPayload) ?? null;
 }
 
@@ -205,6 +216,8 @@ export function AureliaGiftCheckout({
   /** Hide the preset amounts and leave only the guest's own figure. */
   customAmountOnly?: boolean;
 }) {
+  const { t, locale } = useLocale();
+  const moneyLocale = giftMoneyLocale(locale);
   const [resolvedGiftUrl, setResolvedGiftUrl] = useState<string | null>(giftUrl ?? null);
   const [resolvedQrImageUrl, setResolvedQrImageUrl] = useState<string | null>(giftQrImageUrl ?? null);
   const token = useMemo(() => publicTokenFromGiftUrl(resolvedGiftUrl), [resolvedGiftUrl]);
@@ -256,10 +269,10 @@ export function AureliaGiftCheckout({
 
   const bootstrapWallet = useCallback(async () => {
     const query = invitePlacementQuery({ inviteLink, eventId, guestQrToken });
-    const data = await loadInvitePlacement(query);
+    const data = await loadInvitePlacement(query, t("gift.paystack_invite_failed"));
     if (data) applyPlacement(data);
     return publicTokenFromGiftUrl(data?.giftUrl);
-  }, [applyPlacement, eventId, guestQrToken, inviteLink]);
+  }, [applyPlacement, eventId, guestQrToken, inviteLink, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -272,7 +285,7 @@ export function AureliaGiftCheckout({
         const query = guestQrToken ? `?g=${encodeURIComponent(guestQrToken)}` : "";
         const res = await giftFetch(`/api/gifts/campaign/${encodeURIComponent(token)}${query}`);
         const payload = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(payload.error || "Gift wallet is not available.");
+        if (!res.ok) throw new Error(payload.error || t("gift.wallet_unavailable"));
         if (cancelled) return;
         setCampaign(payload.data.campaign as PublicGiftCampaignView);
         if (Array.isArray(payload.data.methods) && payload.data.methods.length) {
@@ -296,7 +309,7 @@ export function AureliaGiftCheckout({
     return () => {
       cancelled = true;
     };
-  }, [token, guestQrToken, bootstrapWallet]);
+  }, [token, guestQrToken, bootstrapWallet, t]);
 
   useEffect(() => {
     if (!collapsible) return;
@@ -341,7 +354,7 @@ export function AureliaGiftCheckout({
         createdAt: new Date().toISOString(),
         paidAt: new Date().toISOString(),
         method: "MTN_MOMO",
-        guestName: "A guest",
+        guestName: t("gift.a_guest"),
         isAnonymous: false,
         guestMessage: "token for your journey",
         receiptUrl: null,
@@ -379,7 +392,7 @@ export function AureliaGiftCheckout({
           isAnonymous: false,
           receiptUrl: null,
           companionReturnUrl: null,
-          failureReason: "We could not find this gift. You can try sending it again.",
+          failureReason: t("gift.not_found"),
         });
         setPhase("failed");
         setOpen(true);
@@ -390,7 +403,7 @@ export function AureliaGiftCheckout({
     return () => {
       cancelled = true;
     };
-  }, [applyPayment]);
+  }, [applyPayment, t]);
 
   useEffect(() => {
     if (phase !== "confirming" || !payment?.reference) return;
@@ -415,18 +428,23 @@ export function AureliaGiftCheckout({
   const minAmount = campaign?.minAmountMinor ?? DEFAULT_MIN_AMOUNT_MINOR;
   const maxAmount = campaign?.maxAmountMinor ?? null;
   const closed = campaign?.status === "CLOSED";
-  const copy = getGiftCopy((campaign?.giftType as EventGiftType) || "WEDDING_GIFT");
+  const localizedCampaign = campaign ? localizeGiftCampaign(campaign, t) : null;
+  const copy = {
+    ...getGiftCopy((campaign?.giftType as EventGiftType) || "WEDDING_GIFT"),
+  };
+  copy.thankYouTitle = localizeGiftDefault(copy.thankYouTitle, t) ?? copy.thankYouTitle;
+  copy.thankYouMessage = localizeGiftDefault(copy.thankYouMessage, t) ?? copy.thankYouMessage;
 
   const amountError = useMemo(() => {
     if (amountMinor === null) return null;
     if (amountMinor < minAmount) {
-      return `The minimum gift is ${formatMinor(minAmount, currency)}`;
+      return t("gift.min_gift", { amount: formatMinor(minAmount, currency, { locale: moneyLocale }) });
     }
     if (maxAmount && amountMinor > maxAmount) {
-      return `The maximum gift is ${formatMinor(maxAmount, currency)}`;
+      return t("gift.max_gift", { amount: formatMinor(maxAmount, currency, { locale: moneyLocale }) });
     }
     return null;
-  }, [amountMinor, minAmount, maxAmount, currency]);
+  }, [amountMinor, minAmount, maxAmount, currency, moneyLocale, t]);
 
   const chooseCustom = useCallback(
     (raw: string) => {
@@ -449,11 +467,11 @@ export function AureliaGiftCheckout({
   async function submit() {
     if (amountMinor === null || amountError || !method) return;
     if (campaign?.requireGuestName !== false && !guestName.trim()) {
-      setError("Please tell the couple who the gift is from.");
+      setError(t("gift.need_name"));
       return;
     }
     if (campaign?.requireGuestContact !== false && !guestPhone.trim()) {
-      setError("Please add a mobile money number for your receipt.");
+      setError(t("gift.need_phone"));
       return;
     }
     setSubmitting(true);
@@ -482,7 +500,7 @@ export function AureliaGiftCheckout({
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const message = payloadError(payload, "We could not start this gift. Please try again.");
+        const message = payloadError(payload, t("gift.start_failed"));
         setPayment({
           reference: typeof payload.data?.reference === "string" ? payload.data.reference : "",
           status: "FAILED",
@@ -508,15 +526,15 @@ export function AureliaGiftCheckout({
       const reference = payload.data?.reference as string | undefined;
       if (reference) rememberGiftReference(reference);
       if (!authorizationUrl) {
-        setError("We could not open Paystack checkout. Please try again.");
+        setError(t("gift.paystack_open_failed"));
         setSubmitting(false);
         return;
       }
       window.location.href = authorizationUrl;
     } catch (err) {
       const message = isAbortError(err)
-        ? "Paystack took too long to respond. Please try again."
-        : "Network problem. Please check your connection and try again.";
+        ? t("gift.paystack_timeout")
+        : t("gift.network");
       setPayment({
         reference: "",
         status: "FAILED",
@@ -582,7 +600,10 @@ export function AureliaGiftCheckout({
       (!needsName || guestName.trim()) &&
       (!needsContact || guestPhone.trim())
   );
-  const cta = giftCtaLabel || campaign?.ctaLabel || "Send a Cash Gift";
+  const cta =
+    localizeGiftDefault(giftCtaLabel, t) ||
+    localizedCampaign?.ctaLabel ||
+    t("gift.cash_title");
   const qrSrc =
     resolvedQrImageUrl ||
     giftQrImageUrl ||
@@ -593,25 +614,25 @@ export function AureliaGiftCheckout({
     return (
       <div className={styles.giftCheckout}>
         {detailsNote ? <p className={styles.giftNote}>{detailsNote}</p> : null}
-        <p className={styles.giftStatus}>{campaign?.closedReason || "Gifting has closed."}</p>
+        <p className={styles.giftStatus}>{localizedCampaign?.closedReason || t("gift.closed")}</p>
       </div>
     );
   }
 
   const form = (
-    <div className={styles.giftPanel} id={panelId} aria-label={giftTitle || campaign?.title || "Send a cash gift"}>
+    <div className={styles.giftPanel} id={panelId} aria-label={localizeGiftDefault(giftTitle, t) || localizedCampaign?.title || t("gift.cash_title_lower")}>
       {loading ? (
         <p className={styles.giftStatus} aria-busy="true">
-          Connecting to Paystack…
+          {t("gift.connecting")}
         </p>
       ) : null}
       {loadError ? (
         <p className={styles.giftError} role="alert">
-          {loadError}
+          {localizeGiftRuntimeMessage(loadError, t)}
         </p>
       ) : null}
 
-      <p className={styles.giftLabel}>{campaign?.amountPrompt || "Choose an amount"}</p>
+      <p className={styles.giftLabel}>{localizedCampaign?.amountPrompt || t("gift.choose_amount")}</p>
           {customAmountOnly ? null : (
           <div className={styles.giftAmounts}>
             {suggested.map((value) => {
@@ -628,7 +649,7 @@ export function AureliaGiftCheckout({
                     setError(null);
                   }}
                 >
-                  {formatMinor(value, currency, { withSymbol: false })}
+                  {formatMinor(value, currency, { withSymbol: false, locale: moneyLocale })}
                 </button>
               );
             })}
@@ -636,7 +657,7 @@ export function AureliaGiftCheckout({
           )}
           {(customAmountOnly || (campaign?.allowCustomAmount ?? true)) ? (
             <label className={styles.giftField}>
-              <span>{customAmountOnly ? `Enter your amount (${currency})` : `Or enter your own (${currency})`}</span>
+              <span>{customAmountOnly ? t("gift.enter_amount", { currency }) : t("gift.or_own_amount", { currency })}</span>
               <input
                 inputMode="decimal"
                 value={customAmount}
@@ -652,16 +673,16 @@ export function AureliaGiftCheckout({
           ) : null}
 
           <label className={styles.giftField}>
-            <span>Your name</span>
+            <span>{t("gift.your_name")}</span>
             <input
               value={guestName}
               autoComplete="name"
-              placeholder="Enter your full name"
+              placeholder={t("gift.name_placeholder")}
               onChange={(event) => setGuestName(event.target.value)}
             />
           </label>
           <label className={styles.giftField}>
-            <span>Mobile money number</span>
+            <span>{t("gift.mobile_number")}</span>
             <input
               type="tel"
               autoComplete="tel"
@@ -676,18 +697,18 @@ export function AureliaGiftCheckout({
           </label>
           {(campaign?.allowGuestMessage ?? true) ? (
             <label className={styles.giftField}>
-              <span>{campaign?.messagePrompt || "A note for the couple"}</span>
+              <span>{localizedCampaign?.messagePrompt || t("gift.note_couple")}</span>
               <textarea
                 rows={3}
                 maxLength={500}
                 value={guestMessage}
-                placeholder="Optional blessing"
+                placeholder={t("gift.optional_blessing")}
                 onChange={(event) => setGuestMessage(event.target.value)}
               />
             </label>
           ) : null}
 
-          <p className={styles.giftLabel}>Pay with</p>
+          <p className={styles.giftLabel}>{t("gift.pay_with")}</p>
           <div className={styles.giftMethods}>
             {methods.map((option) => {
                 const selected = method === option.id;
@@ -700,7 +721,7 @@ export function AureliaGiftCheckout({
                     onClick={() => setMethod(option.id as GiftPaymentMethodId)}
                   >
                     <GiftNetworkLogo methodId={option.id} className={styles.giftMethodLogo} />
-                    <span>{option.shortLabel}</span>
+                    <span>{localizeGiftMethodLabel(option.id, option.shortLabel, t, true)}</span>
                   </button>
                 );
               })}
@@ -708,22 +729,22 @@ export function AureliaGiftCheckout({
 
           {error ? (
             <p className={styles.giftError} role="alert">
-              {error}
+              {localizeGiftRuntimeMessage(error, t)}
             </p>
           ) : null}
 
           <button type="button" className={styles.giftPay} disabled={!canPay} onClick={() => void submit()}>
             {submitting ? <Loader2 className={styles.giftSpin} aria-hidden /> : <Gift size={15} aria-hidden />}
-            {submitting ? "Opening Paystack…" : cta}
+            {submitting ? t("gift.opening_paystack") : cta}
           </button>
 
           <p className={styles.giftPrivacy}>
             <Lock size={12} aria-hidden />
-            {giftPrivacyNote || campaign?.privacyNote || "Your gift is private."}
+            {localizeGiftDefault(giftPrivacyNote, t) || localizedCampaign?.privacyNote || t("invite.gift_private")}
           </p>
           <p className={styles.giftPrivacy}>
             <ShieldCheck size={12} aria-hidden />
-            Payments are processed securely by Paystack.
+            {t("gift.paystack_secure")}
           </p>
     </div>
   );
@@ -739,7 +760,7 @@ export function AureliaGiftCheckout({
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
         >
-          <span>{open ? "Hide the gift form" : cta}</span>
+          <span>{open ? t("gift.hide_form") : cta}</span>
           <ChevronDown
             size={18}
             className={open ? styles.giftChevronOpen : styles.giftChevron}
@@ -755,10 +776,10 @@ export function AureliaGiftCheckout({
               href={resolvedGiftUrl || "#aurelia-gifts"}
               target={resolvedGiftUrl ? "_blank" : undefined}
               rel={resolvedGiftUrl ? "noopener noreferrer" : undefined}
-              aria-label="Scan to send a cash gift"
+              aria-label={t("gift.scan_send")}
             >
               <img src={qrSrc} alt="" width={512} height={512} decoding="async" />
-              <p>Scan to send a cash gift</p>
+              <p>{t("gift.scan_send")}</p>
             </a>
           ) : null}
           {keptReceipts.map((receipt) => (
@@ -794,7 +815,7 @@ export function AureliaGiftCheckout({
             <>
               {giftCardPreview ? (
                 <p className={styles.giftPreviewNote}>
-                  This is the card a guest keeps once Paystack confirms the gift.
+                  {t("gift.card_preview")}
                 </p>
               ) : null}
               <SuccessPanel
@@ -828,26 +849,24 @@ function ConfirmingPanel({
   onCheck: () => void;
   onBack: () => void;
 }) {
+  const { t, locale } = useLocale();
   return (
     <div className={styles.giftOutcome} role="status" aria-live="polite">
       <Loader2 className={styles.giftSpinLg} aria-hidden />
-      <p className={styles.giftKicker}>Just a moment</p>
-      <h3 className={styles.giftThankYou}>Confirming your gift</h3>
-      <p className={styles.giftOutcomeCopy}>
-        Approve any prompt on your phone if you have not already. We will show your
-        receipt the moment Paystack confirms the payment.
-      </p>
+      <p className={styles.giftKicker}>{t("gift.just_a_moment")}</p>
+      <h3 className={styles.giftThankYou}>{t("gift.confirming")}</h3>
+      <p className={styles.giftOutcomeCopy}>{t("gift.confirming_body")}</p>
       {payment ? (
         <p className={styles.giftAmountHero}>
-          {formatMinor(payment.amountMinor, payment.currency)}
+          {formatMinor(payment.amountMinor, payment.currency, { locale: giftMoneyLocale(locale) })}
         </p>
       ) : null}
       <button type="button" className={styles.giftSecondary} disabled={checking} onClick={onCheck}>
         <RotateCw size={15} aria-hidden />
-        {checking ? "Checking…" : "Check again"}
+        {checking ? t("gift.checking") : t("gift.check_again")}
       </button>
       <button type="button" className={styles.giftSecondary} onClick={onBack}>
-        Back to the gift form
+        {t("gift.back_to_form")}
       </button>
     </div>
   );
@@ -870,14 +889,20 @@ function SuccessPanel({
   coupleNames?: string | null;
   onGiftAgain?: () => void;
 }) {
+  const { t, locale } = useLocale();
+  const moneyLocale = giftMoneyLocale(locale);
   const couple = coupleNames?.trim();
-  const methodLabel =
-    methods.find((item) => item.id === payment.method)?.label ||
-    methods.find((item) => item.id === payment.method)?.shortLabel ||
-    payment.method ||
-    "Mobile money";
+  const method = methods.find((item) => item.id === payment.method);
+  const methodLabel = localizeGiftMethodLabel(
+    payment.method || "",
+    method?.label || method?.shortLabel || payment.method || t("gift.mobile_money"),
+    t
+  );
   const giftType =
-    GIFT_TYPE_LABELS[(payment.giftType as EventGiftType) || "WEDDING_GIFT"] || "Gift";
+    localizeGiftDefault(
+      GIFT_TYPE_LABELS[(payment.giftType as EventGiftType) || "WEDDING_GIFT"] || "Gift",
+      t
+    ) || t("gift.type_gift");
   const paidAt = payment.paidAt || payment.createdAt;
   const note = payment.guestMessage?.trim();
   const celebration = Array.from(
@@ -887,6 +912,7 @@ function SuccessPanel({
         .filter((value): value is string => Boolean(value))
     )
   );
+  const dateLocale = locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GB";
 
   function saveCard() {
     document.body.classList.add("celeventic-printing-gift");
@@ -905,47 +931,45 @@ function SuccessPanel({
       <span className={styles.giftSuccessMark} aria-hidden>
         <CheckCircle2 size={34} />
       </span>
-      <p className={styles.giftKicker}>With gratitude</p>
+      <p className={styles.giftKicker}>{t("gift.with_gratitude")}</p>
       <h3 className={styles.giftThankYou}>{copy.thankYouTitle}</h3>
       <p className={styles.giftOutcomeCopy}>
-        {couple
-          ? `${couple} receive your gift with love. Thank you for blessing them.`
-          : copy.thankYouMessage}
+        {couple ? t("gift.couple_receive", { couple }) : copy.thankYouMessage}
       </p>
-      <p className={styles.giftOutcomeCopy}>This card is your receipt. Save it and keep it with you.</p>
-      <p className={styles.giftAmountHero}>{formatMinor(payment.amountMinor, payment.currency)}</p>
+      <p className={styles.giftOutcomeCopy}>{t("gift.receipt_keep")}</p>
+      <p className={styles.giftAmountHero}>{formatMinor(payment.amountMinor, payment.currency, { locale: moneyLocale })}</p>
       <div className={styles.giftOrnament} aria-hidden>
         <span />
       </div>
       {note ? (
         <>
-          <p className={styles.giftKeepsakeLabel}>Your note</p>
+          <p className={styles.giftKeepsakeLabel}>{t("gift.your_note")}</p>
           <blockquote className={styles.giftKeepsakeNote}>&ldquo;{note}&rdquo;</blockquote>
         </>
       ) : null}
       <dl className={styles.giftReceipt}>
         <div>
-          <dt>From</dt>
-          <dd>{payment.isAnonymous ? "Anonymous" : payment.guestName || "A guest"}</dd>
+          <dt>{t("gift.from")}</dt>
+          <dd>{payment.isAnonymous ? t("gift.anonymous") : payment.guestName || t("gift.a_guest")}</dd>
         </div>
         {celebration.length ? (
           <div>
-            <dt>Celebration</dt>
+            <dt>{t("gift.celebration")}</dt>
             <dd>{celebration.join(" · ")}</dd>
           </div>
         ) : null}
         <div>
-          <dt>Gift</dt>
+          <dt>{t("gift.gift_label")}</dt>
           <dd>{giftType}</dd>
         </div>
         <div>
-          <dt>Paid with</dt>
+          <dt>{t("gift.paid_with")}</dt>
           <dd>{methodLabel}</dd>
         </div>
         <div>
-          <dt>Date</dt>
+          <dt>{t("gift.date")}</dt>
           <dd>
-            {new Date(paidAt).toLocaleString("en-GB", {
+            {new Date(paidAt).toLocaleString(dateLocale, {
               dateStyle: "medium",
               timeStyle: "short",
             })}
@@ -953,32 +977,32 @@ function SuccessPanel({
         </div>
         {payment.reference ? (
           <div>
-            <dt>Reference</dt>
+            <dt>{t("gift.reference")}</dt>
             <dd className={styles.giftReceiptReference}>{payment.reference}</dd>
           </div>
         ) : null}
       </dl>
-      <p className={styles.giftBlessing}>With love, and with thanks.</p>
+      <p className={styles.giftBlessing}>{t("gift.blessing")}</p>
       <div className={`${styles.giftOutcomeActions} celeventic-gift-card-actions`}>
         <button type="button" className={styles.giftPay} onClick={saveCard}>
           <Printer size={15} aria-hidden />
-          Save this card
+          {t("gift.save_card")}
         </button>
         {onGiftAgain ? (
           <button type="button" className={styles.giftSecondary} onClick={onGiftAgain}>
             <Gift size={15} aria-hidden />
-            Send a cash gift again
+            {t("gift.send_again")}
           </button>
         ) : null}
         {payment.receiptUrl ? (
           <a className={styles.giftSecondary} href={payment.receiptUrl} target="_blank" rel="noopener noreferrer">
-            Open the full receipt
+            {t("gift.open_receipt")}
           </a>
         ) : null}
       </div>
       <p className={styles.giftPrivacy}>
         <ShieldCheck size={12} aria-hidden />
-        This card is private to you. Only the couple can see the gift.
+        {t("gift.card_private")}
       </p>
     </article>
   );
@@ -993,6 +1017,7 @@ function FailedPanel({
   onRetry: () => void;
   coupleNames?: string | null;
 }) {
+  const { t, locale } = useLocale();
   const mismatch = payment.failureReason?.toLowerCase().includes("mismatch");
   const couple = coupleNames?.trim();
   const reason = payment.failureReason?.trim();
@@ -1001,30 +1026,29 @@ function FailedPanel({
       <span className={styles.giftFailedMark} aria-hidden>
         <XCircle size={34} />
       </span>
-      <p className={styles.giftKicker}>Still with you</p>
-      <h3 className={styles.giftThankYou}>This gift did not go through</h3>
+      <p className={styles.giftKicker}>{t("gift.still_with_you")}</p>
+      <h3 className={styles.giftThankYou}>{t("gift.did_not_go")}</h3>
       <p className={styles.giftOutcomeCopy}>
         {mismatch
-          ? "We could not safely confirm this payment. Please try again, or use a different number."
-          : reason ||
-            (couple
-              ? `Nothing was taken. When you are ready, you can try again for ${couple}.`
-              : "No successful payment was recorded, so nothing was taken. You may try again whenever you are ready.")}
+          ? t("gift.mismatch")
+          : reason
+            ? localizeGiftRuntimeMessage(reason, t)
+            : couple
+              ? t("gift.nothing_taken_couple", { couple })
+              : t("gift.nothing_taken")}
       </p>
       {!mismatch && reason && couple ? (
-        <p className={styles.giftOutcomeCopy}>
-          Nothing was taken. When you are ready, you can try again for {couple}.
-        </p>
+        <p className={styles.giftOutcomeCopy}>{t("gift.nothing_taken_couple", { couple })}</p>
       ) : null}
       {payment.amountMinor ? (
         <p className={styles.giftOutcomeMeta}>
-          {formatMinor(payment.amountMinor, payment.currency)}
+          {formatMinor(payment.amountMinor, payment.currency, { locale: giftMoneyLocale(locale) })}
           {payment.reference ? ` · ${payment.reference}` : ""}
         </p>
       ) : null}
       <button type="button" className={styles.giftPay} onClick={onRetry}>
         <RotateCw size={15} aria-hidden />
-        Try again
+        {t("gift.try_again")}
       </button>
     </div>
   );

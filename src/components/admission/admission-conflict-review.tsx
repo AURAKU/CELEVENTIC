@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PaginationBar } from "@/components/ui/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { CONFLICT_REVIEW_LIMIT } from "@/lib/pagination";
 
 interface ConflictCheckin {
@@ -25,11 +26,18 @@ interface ConflictPass {
   offlineCheckins: ConflictCheckin[];
 }
 
+const KNOWN_REVIEW_ERRORS: Record<string, string> = {
+  "Could not load scans waiting for review": "qr_admission.review_load_fail",
+  "Write a short reason before deciding.": "qr_admission.review_reason_required",
+  "Could not save that decision": "qr_admission.review_save_fail",
+};
+
 /**
  * Organiser review for passes two disconnected gates disagreed about.
  * Accept admits whoever is still outside. Reject keeps the count already recorded.
  */
 export function AdmissionConflictReview({ eventId }: { eventId: string }) {
+  const { t } = useLocale();
   const [passes, setPasses] = useState<ConflictPass[] | null>(null);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -39,6 +47,14 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const requestSeq = useRef(0);
+
+  const localizeKnown = useCallback(
+    (value: string) => {
+      const key = KNOWN_REVIEW_ERRORS[value];
+      return key ? t(key) : value;
+    },
+    [t]
+  );
 
   const load = useCallback(async (nextPage: number) => {
     const seq = ++requestSeq.current;
@@ -57,7 +73,7 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
     const json = await res.json().catch(() => null);
     if (seq !== requestSeq.current) return;
     if (!res.ok || !json?.success || !json.data || !Array.isArray(json.data.items)) {
-      setError(json?.error ?? "Could not load scans waiting for review");
+      setError(localizeKnown(json?.error ?? t("qr_admission.review_load_fail")));
       setPasses([]);
       setTotal(0);
       setPages(1);
@@ -69,7 +85,7 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
     const returnedPage = Number(json.data.page);
     if (Number.isFinite(returnedPage) && returnedPage !== nextPage) setPage(returnedPage);
     setError("");
-  }, [eventId]);
+  }, [eventId, localizeKnown, t]);
 
   useEffect(() => {
     setPage(1);
@@ -80,17 +96,17 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
 
   useEffect(() => {
     void load(page).catch(() => {
-      setError("Could not load scans waiting for review");
+      setError(t("qr_admission.review_load_fail"));
     });
     return () => {
       requestSeq.current += 1;
     };
-  }, [load, page]);
+  }, [load, page, t]);
 
   async function resolve(passId: string, resolution: "accept" | "reject") {
     const reason = (reasons[passId] ?? "").trim();
     if (reason.length < 3) {
-      setError("Write a short reason before deciding.");
+      setError(t("qr_admission.review_reason_required"));
       return;
     }
     setBusyId(passId);
@@ -103,11 +119,13 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
-        throw new Error(json?.error ?? "Could not save that decision");
+        throw new Error(json?.error ?? t("qr_admission.review_save_fail"));
       }
       await load(page);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save that decision");
+      setError(
+        localizeKnown(err instanceof Error ? err.message : t("qr_admission.review_save_fail"))
+      );
     } finally {
       setBusyId("");
     }
@@ -118,16 +136,13 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
   return (
     <Card className="border-amber-200">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Scans waiting for review</CardTitle>
-        <p className="text-xs text-slate-500">
-          These passes were recorded on a gate with no signal, and the live count disagrees.
-          Nothing here has been counted twice.
-        </p>
+        <CardTitle className="text-base">{t("qr_admission.review_title")}</CardTitle>
+        <p className="text-xs text-slate-500">{t("qr_admission.review_lede")}</p>
       </CardHeader>
       <CardContent className="space-y-3">
         {passes.length === 0 && !error ? (
           <p className="text-sm text-slate-500">
-            {total > 0 ? "No scans on this page." : "No scans waiting for review."}
+            {total > 0 ? t("qr_admission.review_empty_page") : t("qr_admission.review_empty")}
           </p>
         ) : null}
         {passes.map((pass) => {
@@ -136,14 +151,20 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
           return (
             <div key={pass.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
               <p className="text-sm font-medium text-slate-900">
-                {pass.displayName || "Guest pass"} · {pass.admittedCount} of {pass.partySize} inside
+                {t("qr_admission.review_inside", {
+                  name: pass.displayName || t("qr_admission.review_guest_pass"),
+                  inside: pass.admittedCount,
+                  party: pass.partySize,
+                })}
               </p>
-              <p className="text-xs text-slate-500">Code {pass.code}</p>
+              <p className="text-xs text-slate-500">
+                {t("qr_admission.review_code", { code: pass.code })}
+              </p>
               {reason && <p className="text-sm text-slate-700">{reason}</p>}
               <Input
                 value={reasons[pass.id] ?? ""}
                 maxLength={500}
-                placeholder="Why you are keeping or adding this arrival"
+                placeholder={t("qr_admission.review_reason_ph")}
                 onChange={(event) =>
                   setReasons((current) => ({ ...current, [pass.id]: event.target.value }))
                 }
@@ -154,13 +175,15 @@ export function AdmissionConflictReview({ eventId }: { eventId: string }) {
                   disabled={busyId === pass.id}
                   onClick={() => void resolve(pass.id, "reject")}
                 >
-                  Keep the count already recorded
+                  {t("qr_admission.review_keep")}
                 </Button>
                 <Button disabled={busyId === pass.id || outside === 0} onClick={() => void resolve(pass.id, "accept")}>
                   {busyId === pass.id ? (
                     <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
                   ) : null}
-                  {outside > 0 ? `Admit the ${outside} still outside` : "Party is already complete"}
+                  {outside > 0
+                    ? t("qr_admission.review_admit", { n: outside })
+                    : t("qr_admission.review_complete")}
                 </Button>
               </div>
             </div>

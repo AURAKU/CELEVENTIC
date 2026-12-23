@@ -124,6 +124,27 @@ export const ACTION_LABELS: Record<InvitationActionKey, { label: string; sub?: s
   COUNTDOWN: { label: "Countdown" },
 };
 
+/** Short dock labels resolved through the shared EN / FR / zh catalogs. */
+export const ACTION_I18N_KEYS: Record<InvitationActionKey, string> = {
+  RSVP: "invite.action_rsvp",
+  LOCATION: "invite.action_directions",
+  SAVE_DATE: "invite.action_save_date",
+  SHARE: "invite.action_share",
+  COPY_LINK: "invite.action_copy_link",
+  QR_PASS: "invite.action_qr_pass",
+  SEATING: "invite.action_seat",
+  MENU: "invite.action_menu",
+  GALLERY: "invite.action_gallery",
+  MEMORY_UPLOAD: "invite.action_album",
+  CONTRIBUTION: "invite.action_gift",
+  CALL: "invite.action_call",
+  WHATSAPP: "invite.action_whatsapp",
+  EMAIL: "invite.action_email",
+  REPLAY: "invite.action_replay",
+  AUDIO_TOGGLE: "invite.action_audio",
+  COUNTDOWN: "invite.action_countdown",
+};
+
 function normalizePhoneForWhatsApp(phone: string): string {
   return phone.replace(/[^\d+]/g, "");
 }

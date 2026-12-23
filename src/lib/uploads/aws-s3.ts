@@ -84,7 +84,7 @@ export async function resolveAwsS3Config(): Promise<AwsS3Config | null> {
     const accessKeyId = creds.publicKey || trimEnv("AWS_ACCESS_KEY_ID");
     const secretAccessKey = creds.secret || trimEnv("AWS_SECRET_ACCESS_KEY");
     if (!region || !bucket || !accessKeyId || !secretAccessKey) {
-      return envCfg;
+      return creds.enabled ? envCfg : null;
     }
 
     const publicFromCfg =
@@ -107,7 +107,7 @@ export async function resolveAwsS3Config(): Promise<AwsS3Config | null> {
         (trimEnv("AWS_S3_PUBLIC_READ_ACL") ?? "false").toLowerCase() === "true",
     };
   } catch {
-    return envCfg;
+    return null;
   }
 }
 
@@ -244,7 +244,7 @@ export async function putS3Object(
   buffer: Buffer,
   contentType?: string
 ): Promise<{ url: string; key: string }> {
-  const cfg = (await resolveAwsS3Config()) ?? getAwsS3Config();
+  const cfg = await resolveAwsS3Config();
   if (!cfg) throw new Error("AWS S3 is not configured");
 
   const key = buildS3ObjectKey(relativePath);
@@ -275,7 +275,7 @@ export async function uploadToS3(
 }
 
 export async function getS3Object(relativePath: string): Promise<Buffer | null> {
-  const cfg = (await resolveAwsS3Config()) ?? getAwsS3Config();
+  const cfg = await resolveAwsS3Config();
   if (!cfg) return null;
 
   const key = buildS3ObjectKey(relativePath);
@@ -296,7 +296,7 @@ export async function getS3Object(relativePath: string): Promise<Buffer | null> 
 }
 
 export async function deleteS3Object(relativePath: string): Promise<boolean> {
-  const cfg = (await resolveAwsS3Config()) ?? getAwsS3Config();
+  const cfg = await resolveAwsS3Config();
   if (!cfg) return false;
 
   const key = buildS3ObjectKey(relativePath);

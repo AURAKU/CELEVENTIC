@@ -59,6 +59,41 @@ export function rsvpPartySlotGuidance(allowance: number, attending: number): {
   return { summary, detail, companions, remaining, confirmed };
 }
 
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+export function localizeRsvpPartyCopy(
+  allowance: number,
+  attending: number,
+  t: Translate
+): { capacity: string; summary: string; detail: string; confirmed: number } {
+  const guidance = rsvpPartySlotGuidance(allowance, attending);
+  const max = Math.max(1, Math.trunc(allowance) || 1);
+  const capacity = max === 1 ? t("rsvp.capacity_one") : t("rsvp.capacity_many", { max });
+  let summary: string;
+  if (max === 1) {
+    summary = t("rsvp.confirming_one");
+  } else if (guidance.companions === 0) {
+    summary = t("rsvp.confirming_just_you", { max });
+  } else if (guidance.companions === 1) {
+    summary = t("rsvp.confirming_one_companion", { confirmed: guidance.confirmed, max });
+  } else {
+    summary = t("rsvp.confirming_companions", {
+      confirmed: guidance.confirmed,
+      max,
+      companions: guidance.companions,
+    });
+  }
+  const detail =
+    max === 1
+      ? t("rsvp.alone")
+      : guidance.remaining === 0
+        ? t("rsvp.every_seat")
+        : guidance.remaining === 1
+          ? t("rsvp.unused_one")
+          : t("rsvp.unused_many", { remaining: guidance.remaining });
+  return { capacity, summary, detail, confirmed: guidance.confirmed };
+}
+
 export function rsvpAcceptedThankYou(attending: number, allowance: number): string {
   const max = Math.max(1, Math.trunc(allowance) || 1);
   const confirmed = clampAttendingCount(attending, max);
@@ -92,5 +127,37 @@ export function rsvpGuestFeedback(
     headline: "Maybe",
     whisper: "Still hoping",
     body: "We've noted you may still join. The hosts will keep your place in hope for seating and planning.",
+  };
+}
+
+export function localizeRsvpGuestFeedback(
+  response: "ACCEPTED" | "DECLINED" | "MAYBE",
+  attending: number,
+  allowance: number,
+  t: Translate
+): { headline: string; whisper: string; body: string } {
+  const max = Math.max(1, Math.trunc(allowance) || 1);
+  const confirmed = clampAttendingCount(attending, max);
+  if (response === "ACCEPTED") {
+    return {
+      headline: t("rsvp.accept"),
+      whisper: t("rsvp.whisper_accept"),
+      body:
+        max === 1 || confirmed === 1
+          ? t("rsvp.thanks_solo")
+          : t("rsvp.thanks_party", { confirmed, max }),
+    };
+  }
+  if (response === "DECLINED") {
+    return {
+      headline: t("rsvp.decline"),
+      whisper: t("rsvp.whisper_decline"),
+      body: t("rsvp.thanks_decline"),
+    };
+  }
+  return {
+    headline: t("rsvp.maybe"),
+    whisper: t("rsvp.whisper_maybe"),
+    body: t("rsvp.thanks_maybe"),
   };
 }

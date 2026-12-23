@@ -21,6 +21,11 @@ import {
   resolvePlaceCardConfig,
   type PlaceCardConfig,
 } from "@/lib/invitation-features/place-card";
+import {
+  localizePlaceCardAllowance,
+  localizePlaceCardPresetLabel,
+} from "@/lib/invitation-features/place-card-i18n";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /**
  * Organiser controls for the Personalised Place Card.
@@ -38,15 +43,15 @@ interface PlaceCardEditorPanelProps {
   className?: string;
 }
 
-const RECIPIENT_TYPES: { value: PlaceCardConfig["recipientType"]; label: string }[] = [
-  { value: "individual", label: "Individual" },
-  { value: "couple", label: "Couple" },
-  { value: "plus_one", label: "Guest plus one" },
-  { value: "family", label: "Family" },
-  { value: "household", label: "Household" },
-  { value: "organisation", label: "Organisation" },
-  { value: "reserved_table", label: "Reserved table" },
-  { value: "custom", label: "Custom group" },
+const RECIPIENT_TYPES: { value: PlaceCardConfig["recipientType"]; labelKey: string }[] = [
+  { value: "individual", labelKey: "invite.place_editor_individual" },
+  { value: "couple", labelKey: "invite.place_preset_couple" },
+  { value: "plus_one", labelKey: "invite.place_editor_plus_one" },
+  { value: "family", labelKey: "invite.place_preset_family" },
+  { value: "household", labelKey: "invite.place_editor_household" },
+  { value: "organisation", labelKey: "invite.place_preset_organisation" },
+  { value: "reserved_table", labelKey: "invite.place_preset_table" },
+  { value: "custom", labelKey: "invite.place_editor_custom" },
 ];
 
 export function PlaceCardEditorPanel({
@@ -55,6 +60,7 @@ export function PlaceCardEditorPanel({
   onSaved,
   className,
 }: PlaceCardEditorPanelProps) {
+  const { t } = useLocale();
   const [config, setConfig] = useState<PlaceCardConfig>(() => resolvePlaceCardConfig(null));
   const [featureEnabled, setFeatureEnabled] = useState(true);
   const [order, setOrder] = useState<number | null>(null);
@@ -71,7 +77,7 @@ export function PlaceCardEditorPanel({
         const res = await fetch(`/api/invitations/${invitationId}/features`);
         const json = await res.json();
         if (cancelled) return;
-        if (!res.ok) throw new Error(json.error ?? "Could not load place card settings");
+        if (!res.ok) throw new Error(json.error ?? t("invite.place_editor_load_error"));
         const feature = (json.data as { key: string; enabled: boolean; order: number; config: unknown }[]).find(
           (f) => f.key === "PLACE_CARD"
         );
@@ -79,7 +85,7 @@ export function PlaceCardEditorPanel({
         setFeatureEnabled(feature?.enabled ?? true);
         setOrder(feature?.order ?? null);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load settings");
+        if (!cancelled) setError(err instanceof Error ? err.message : t("invite.place_editor_load_error"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -87,7 +93,7 @@ export function PlaceCardEditorPanel({
     return () => {
       cancelled = true;
     };
-  }, [invitationId]);
+  }, [invitationId, t]);
 
   const set = useCallback(<K extends keyof PlaceCardConfig>(key: K, value: PlaceCardConfig[K]) => {
     setConfig((prev) => ({ ...prev, [key]: value }));
@@ -101,10 +107,13 @@ export function PlaceCardEditorPanel({
 
   const allowancePreview = useMemo(
     () =>
-      formatAllowanceCopy(config.allowanceDisplayWording, partySize, {
-        assigned: true,
-      }),
-    [config.allowanceDisplayWording, partySize]
+      localizePlaceCardAllowance(
+        formatAllowanceCopy(config.allowanceDisplayWording, partySize, {
+          assigned: true,
+        }),
+        t
+      ),
+    [config.allowanceDisplayWording, partySize, t]
   );
 
   const save = useCallback(async () => {
@@ -124,22 +133,22 @@ export function PlaceCardEditorPanel({
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Could not save place card");
-      setMessage("Saved. Every published copy of this invitation shows it on the next view.");
+      if (!res.ok) throw new Error(json.error ?? t("invite.place_editor_save_error"));
+      setMessage(t("invite.place_editor_saved"));
       onSaved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save place card");
+      setError(err instanceof Error ? err.message : t("invite.place_editor_save_error"));
     } finally {
       setSaving(false);
     }
-  }, [config, featureEnabled, invitationId, onSaved, order]);
+  }, [config, featureEnabled, invitationId, onSaved, order, t]);
 
   if (loading) {
     return (
       <Card className={className}>
         <CardContent className="flex items-center gap-2 p-6 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          Loading place card settings…
+          {t("invite.place_editor_loading")}
         </CardContent>
       </Card>
     );
@@ -150,19 +159,16 @@ export function PlaceCardEditorPanel({
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="h-4 w-4 text-brand-600" aria-hidden />
-          Personalised place card
+          {t("invite.place_editor_title")}
         </CardTitle>
-        <p className="text-xs text-slate-500">
-          Shown on this invitation above the entry pass, on every template. Party allowance comes
-          from the guest list, this only controls the wording and styling.
-        </p>
+        <p className="text-xs text-slate-500">{t("invite.place_editor_lede")}</p>
       </CardHeader>
 
       <CardContent className="space-y-5">
         <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
           <div>
-            <p className="text-sm font-medium text-slate-800">Show the place card</p>
-            <p className="text-xs text-slate-500">Turn off to hide it on this invitation only.</p>
+            <p className="text-sm font-medium text-slate-800">{t("invite.place_editor_show")}</p>
+            <p className="text-xs text-slate-500">{t("invite.place_editor_hide_hint")}</p>
           </div>
           <Switch
             checked={featureEnabled && config.enabled}
@@ -170,14 +176,14 @@ export function PlaceCardEditorPanel({
               setFeatureEnabled(v);
               set("enabled", v);
             }}
-            aria-label="Show the place card"
+            aria-label={t("invite.place_editor_show")}
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Presets</Label>
+          <Label className="text-xs">{t("invite.place_editor_presets")}</Label>
           <div className="flex flex-wrap gap-2">
-            {Object.entries(PLACE_CARD_PRESETS).map(([id, preset]) => (
+            {Object.keys(PLACE_CARD_PRESETS).map((id) => (
               <Button
                 key={id}
                 type="button"
@@ -185,59 +191,59 @@ export function PlaceCardEditorPanel({
                 variant={config.preset === id ? "default" : "outline"}
                 onClick={() => applyPreset(id)}
               >
-                {preset.label}
+                {localizePlaceCardPresetLabel(id, t)}
               </Button>
             ))}
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Heading">
+          <Field label={t("invite.place_editor_heading")}>
             <Input value={config.heading} onChange={(e) => set("heading", e.target.value)} />
           </Field>
-          <Field label="Salutation">
+          <Field label={t("invite.place_editor_salutation")}>
             <Input
               value={config.salutation}
               onChange={(e) => set("salutation", e.target.value)}
-              placeholder="Dear"
+              placeholder={t("invite.place_salutation_dear")}
             />
           </Field>
 
-          <Field label="Who is named">
+          <Field label={t("invite.place_editor_who")}>
             <Select
               value={config.recipientDisplay}
               onValueChange={(v) => set("recipientDisplay", v as PlaceCardConfig["recipientDisplay"])}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="name">Guest name</SelectItem>
-                <SelectItem value="group">Group name</SelectItem>
-                <SelectItem value="both">Both</SelectItem>
+                <SelectItem value="name">{t("invite.place_editor_guest_name")}</SelectItem>
+                <SelectItem value="group">{t("invite.place_editor_group_name")}</SelectItem>
+                <SelectItem value="both">{t("invite.place_editor_both")}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Recipient type">
+          <Field label={t("invite.place_editor_recipient_type")}>
             <Select
               value={config.recipientType}
               onValueChange={(v) => set("recipientType", v as PlaceCardConfig["recipientType"])}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {RECIPIENT_TYPES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                {RECIPIENT_TYPES.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>{t(item.labelKey)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
 
-          <Field label="Group name" hint="Shown when the card names a group or table.">
+          <Field label={t("invite.place_editor_group_name")} hint={t("invite.place_editor_group_hint")}>
             <Input
               value={config.groupName}
               onChange={(e) => set("groupName", e.target.value)}
-              placeholder="The Mensah Family"
+              placeholder={t("invite.place_editor_group_placeholder")}
             />
           </Field>
-          <Field label="Monogram" hint="Up to 4 characters. Left blank, initials are used.">
+          <Field label={t("invite.place_editor_monogram")} hint={t("invite.place_editor_monogram_hint")}>
             <Input
               value={config.monogram}
               maxLength={4}
@@ -245,63 +251,63 @@ export function PlaceCardEditorPanel({
             />
           </Field>
 
-          <Field label="Theme">
+          <Field label={t("invite.place_editor_theme")}>
             <Select value={config.theme} onValueChange={(v) => set("theme", v as PlaceCardConfig["theme"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="inherit">Inherit from template</SelectItem>
-                <SelectItem value="classic">Classic</SelectItem>
-                <SelectItem value="elegant">Elegant</SelectItem>
-                <SelectItem value="modern">Modern</SelectItem>
-                <SelectItem value="festive">Festive</SelectItem>
+                <SelectItem value="inherit">{t("invite.place_editor_inherit")}</SelectItem>
+                <SelectItem value="classic">{t("invite.place_preset_classic")}</SelectItem>
+                <SelectItem value="elegant">{t("invite.place_editor_elegant")}</SelectItem>
+                <SelectItem value="modern">{t("invite.place_editor_modern")}</SelectItem>
+                <SelectItem value="festive">{t("invite.place_editor_festive")}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Frame">
+          <Field label={t("invite.place_editor_frame")}>
             <Select
               value={config.frameStyle}
               onValueChange={(v) => set("frameStyle", v as PlaceCardConfig["frameStyle"])}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
-                <SelectItem value="line">Hairline</SelectItem>
-                <SelectItem value="ornate">Ornate</SelectItem>
-                <SelectItem value="soft">Soft</SelectItem>
+                <SelectItem value="none">{t("invite.place_editor_none")}</SelectItem>
+                <SelectItem value="line">{t("invite.place_editor_hairline")}</SelectItem>
+                <SelectItem value="ornate">{t("invite.place_editor_ornate")}</SelectItem>
+                <SelectItem value="soft">{t("invite.place_editor_soft")}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
 
-          <Field label="Animation">
+          <Field label={t("invite.place_editor_animation")}>
             <Select
               value={config.animation}
               onValueChange={(v) => set("animation", v as PlaceCardConfig["animation"])}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
-                <SelectItem value="fade">Fade in</SelectItem>
-                <SelectItem value="shimmer">Shimmer</SelectItem>
+                <SelectItem value="none">{t("invite.place_editor_none")}</SelectItem>
+                <SelectItem value="fade">{t("invite.place_editor_fade")}</SelectItem>
+                <SelectItem value="shimmer">{t("invite.place_editor_shimmer")}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Visibility">
+          <Field label={t("invite.place_editor_visibility")}>
             <Select
               value={config.visibility}
               onValueChange={(v) => set("visibility", v as PlaceCardConfig["visibility"])}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="when_assigned">Only when a guest is assigned</SelectItem>
-                <SelectItem value="always">Always</SelectItem>
+                <SelectItem value="when_assigned">{t("invite.place_editor_when_assigned")}</SelectItem>
+                <SelectItem value="always">{t("invite.place_editor_always")}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
         </div>
 
         <Field
-          label="Allowance wording"
-          hint={`Use {n} for the party size. Preview: ${allowancePreview}`}
+          label={t("invite.place_editor_allowance")}
+          hint={t("invite.place_editor_allowance_hint", { n: "{n}", preview: allowancePreview })}
         >
           <Input
             value={config.allowanceDisplayWording}
@@ -309,7 +315,7 @@ export function PlaceCardEditorPanel({
           />
         </Field>
 
-        <Field label="Wording" hint="Optional line under the recipient's name.">
+        <Field label={t("invite.place_editor_wording")} hint={t("invite.place_editor_wording_hint")}>
           <Textarea
             rows={2}
             value={config.wording}
@@ -317,7 +323,7 @@ export function PlaceCardEditorPanel({
           />
         </Field>
 
-        <Field label="Supporting message" hint="Optional closing note, e.g. arrival guidance.">
+        <Field label={t("invite.place_editor_support")} hint={t("invite.place_editor_support_hint")}>
           <Textarea
             rows={2}
             value={config.supportingMessage}
@@ -325,7 +331,7 @@ export function PlaceCardEditorPanel({
           />
         </Field>
 
-        <Field label="Section order" hint="Lower renders earlier. Leave blank to inherit.">
+        <Field label={t("invite.place_editor_order")} hint={t("invite.place_editor_order_hint")}>
           <Input
             type="number"
             min={0}
@@ -344,7 +350,7 @@ export function PlaceCardEditorPanel({
 
         <Button onClick={() => void save()} disabled={saving} className="w-full sm:w-auto">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-          Save place card
+          {t("invite.place_editor_save")}
         </Button>
       </CardContent>
     </Card>

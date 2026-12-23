@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeCoverageStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 
 type CoveragePayload = {
   report: {
@@ -32,62 +34,68 @@ type CoveragePayload = {
 };
 
 export default function AdminGuideCoveragePage() {
+  const { t } = useLocale();
   const [data, setData] = useState<CoveragePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void fetch("/api/admin/guides/coverage")
       .then(async (r) => {
-        if (!r.ok) throw new Error("Failed to load coverage");
+        if (!r.ok) throw new Error(t("dashboard.admin_cov_load_failed"));
         return r.json();
       })
       .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "Error"));
-  }, []);
+      .catch((e) => setError(e instanceof Error ? e.message : t("dashboard.admin_cov_error")));
+  }, [t]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Guide coverage"
-        subtitle="Acceptance gate for Celeventic Guide completeness (§51 / §60)."
+        title={t("dashboard.admin_cov_title")}
+        subtitle={t("dashboard.admin_cov_lede")}
       />
       <div className="flex gap-2">
         <Button asChild variant="outline">
-          <Link href="/admin/guides">Back to guides</Link>
+          <Link href="/admin/guides">{t("dashboard.admin_cov_back")}</Link>
         </Button>
         <Button asChild variant="outline">
           <a href="/docs/guides/celeventic-help-coverage.md" target="_blank" rel="noreferrer">
-            Matrix doc
+            {t("dashboard.admin_cov_matrix")}
           </a>
         </Button>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {!data && !error && <p className="text-sm text-slate-500">Loading coverage…</p>}
+      {!data && !error && <p className="text-sm text-slate-500">{t("dashboard.admin_cov_loading")}</p>}
 
       {data && (
         <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <Stat label="Coverage %" value={`${data.report.coveragePercent}%`} highlight />
-            <Stat label="COVERED" value={String(data.report.covered)} />
-            <Stat label="PARTIAL" value={String(data.report.partial)} />
-            <Stat label="MISSING" value={String(data.report.missing)} />
+            <Stat label={t("dashboard.admin_cov_percent")} value={`${data.report.coveragePercent}%`} highlight />
+            <Stat label={t("dashboard.admin_cov_covered")} value={String(data.report.covered)} />
+            <Stat label={t("dashboard.admin_cov_partial")} value={String(data.report.partial)} />
+            <Stat label={t("dashboard.admin_cov_missing")} value={String(data.report.missing)} />
           </div>
           <div
             className={`rounded-2xl border p-4 ${
               data.gate.ok ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"
             }`}
           >
-            <p className="font-semibold text-slate-900">Gate: {data.gate.ok ? "PASS" : "FAIL"}</p>
+            <p className="font-semibold text-slate-900">
+              {t("dashboard.admin_cov_gate", { result: data.gate.ok ? t("dashboard.admin_cov_pass") : t("dashboard.admin_cov_fail") })}
+            </p>
             <p className="text-sm text-slate-600 mt-1">{data.gate.reason}</p>
             <p className="text-xs text-slate-500 mt-2">
-              User-facing {data.report.totalUserFacing} · N/A/Deprecated {data.report.deprecatedOrNa} ·
-              Catalog {data.catalogSize}
+              {t("dashboard.admin_cov_counts", {
+                total: data.report.totalUserFacing,
+                na: data.report.deprecatedOrNa,
+                catalog: data.catalogSize,
+              })}
             </p>
           </div>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl font-semibold">VIDEO PRODUCTION REQUIRED</h2>
+            <h2 className="font-display text-xl font-semibold">{t("dashboard.admin_cov_video_required")}</h2>
             <ul className="space-y-1 text-sm">
               {data.videoProductionRequired
                 .filter((v) => v.priority)
@@ -104,11 +112,11 @@ export default function AdminGuideCoveragePage() {
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-slate-500">
                 <tr>
-                  <th className="px-3 py-2">Feature</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Priority</th>
-                  <th className="px-3 py-2">Tutorial</th>
-                  <th className="px-3 py-2">Video</th>
+                  <th className="px-3 py-2">{t("dashboard.admin_cov_feature")}</th>
+                  <th className="px-3 py-2">{t("dashboard.admin_cov_status")}</th>
+                  <th className="px-3 py-2">{t("dashboard.admin_cov_priority")}</th>
+                  <th className="px-3 py-2">{t("dashboard.admin_cov_tutorial")}</th>
+                  <th className="px-3 py-2">{t("dashboard.admin_cov_video")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -118,10 +126,10 @@ export default function AdminGuideCoveragePage() {
                       <div className="font-medium">{r.feature}</div>
                       <div className="text-xs text-slate-400">{r.route}</div>
                     </td>
-                    <td className="px-3 py-2">{r.status}</td>
+                    <td className="px-3 py-2">{localizeCoverageStatus(r.status, t)}</td>
                     <td className="px-3 py-2">{r.priority}</td>
                     <td className="px-3 py-2 text-xs">{r.existingTutorial}</td>
-                    <td className="px-3 py-2">{r.videoAvailable ? "yes" : "no"}</td>
+                    <td className="px-3 py-2">{r.videoAvailable ? t("dashboard.admin_cov_yes") : t("dashboard.admin_cov_no")}</td>
                   </tr>
                 ))}
               </tbody>

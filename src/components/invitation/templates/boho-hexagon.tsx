@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import type { InvitationRenderProps } from "@/types/invitation-design";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { HexagonFrame, FloralCorner } from "../shared/invitation-ornaments";
 import { HeroMedia } from "../shared/hero-media";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function BohoHexagonTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
   const displayNames = name2 ? `${name1} & ${name2}` : name1;
   const showCardQr = Boolean(qrDataUrl) && !entryPass;

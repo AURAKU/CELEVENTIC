@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-12-23T08:40:00Z",
+  "head": "197101c3-plus-release-b-corrections",
+  "previewBuildId": "nJPaPoDUN1DI9keYa-RsZ",
+  "productionBuildId": "GeUDPVA1srqOZmr7GsAjB",
+  "assignment12b": "IN PROGRESS — Stage 0 inventory and permanent gates recorded; commercial acceptance NOT COMPLETE",
+  "configurationEngine": "NOT IMPLEMENTED",
+  "specializedAdminRoles": "NOT IMPLEMENTED",
+  "sourceGate": "npm run test:assignment-12b restored; census must match discovery; commercial acceptance remains NOT COMPLETE",
+  "memoryGate": "preview compile remains a separate host memory question; this file is not a production authorization",
+  "productionMutated": false,
+  "assignment13": "QUEUED — not started"
+}

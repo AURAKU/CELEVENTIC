@@ -23,6 +23,7 @@ import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import { AdmissionScanFeedback, type AdmissionFeedbackStatus } from "@/components/qr/admission-scan-feedback";
 import { isManualAdmissionCode } from "@/lib/qr/manual-code-pattern";
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   saveOfflinePackage,
   getOfflinePackage,
@@ -34,6 +35,7 @@ import {
 } from "@/lib/offline-qr-client";
 
 type Mode = "online" | "offline";
+type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 interface VerifyResult {
   status: AdmissionFeedbackStatus;
@@ -48,31 +50,32 @@ interface VerifyResult {
   feedback?: string | null;
 }
 
-function statusLabel(status: AdmissionFeedbackStatus, result?: VerifyResult | null) {
+function statusLabel(status: AdmissionFeedbackStatus, t: Translate, result?: VerifyResult | null) {
   if (status === "valid") {
-    if (result?.ticket) return "Ticket admitted";
-    if (result?.guest) return "Guest admitted";
-    return "Admitted successfully";
+    if (result?.ticket) return t("qr_admission.gate_ticket_admitted");
+    if (result?.guest) return t("qr_admission.gate_guest_admitted");
+    return t("qr_admission.gate_admitted");
   }
   if (status === "already_checked_in") {
-    if (result?.guest) return "Guest already admitted";
-    if (result?.ticket) return "Ticket already admitted";
-    return "Already admitted";
+    if (result?.guest) return t("qr_admission.gate_guest_already");
+    if (result?.ticket) return t("qr_admission.gate_ticket_already");
+    return t("qr_admission.gate_already");
   }
   const map: Record<string, string> = {
-    invalid: "Invalid code",
-    expired: "Pass expired",
-    not_found: "Code not found",
-    wrong_event: "Wrong event, pass not valid here",
-    wrong_pass: "Not an admission pass",
-    revoked: "Revoked",
-    refunded: "Refunded",
-    cancelled: "Cancelled",
+    invalid: t("qr_admission.gate_invalid"),
+    expired: t("qr_admission.gate_expired"),
+    not_found: t("qr_admission.gate_not_found"),
+    wrong_event: t("qr_admission.gate_wrong_event"),
+    wrong_pass: t("qr_admission.gate_wrong_pass"),
+    revoked: t("qr_admission.qr_revoked"),
+    refunded: t("qr_admission.qr_refunded"),
+    cancelled: t("qr_admission.qr_cancelled"),
   };
   return map[status] ?? status;
 }
 
 export default function QrVerifyPage() {
+  const { t } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const [mode, setMode] = useState<Mode>("online");
   const [token, setToken] = useState("");
@@ -125,13 +128,13 @@ export default function QrVerifyPage() {
   async function verifyQr(e: React.FormEvent) {
     e.preventDefault();
     if (!eventId) {
-      setError("Select an event first, 4-digit codes are unique per event.");
+      setError(t("qr_admission.gate_select_event"));
       return;
     }
 
     const trimmed = token.trim();
     if (!trimmed) {
-      setError("Enter the guest’s 4-digit gate code, or paste a QR token / verify URL.");
+      setError(t("qr_admission.gate_enter_code"));
       return;
     }
 
@@ -144,7 +147,7 @@ export default function QrVerifyPage() {
     if (useOffline) {
       const pkg = getOfflinePackage(eventId);
       if (!pkg) {
-        setError("No offline package for this event. Connect once and download the pack.");
+        setError(t("qr_admission.gate_no_pack"));
         setLoading(false);
         return;
       }
@@ -166,16 +169,19 @@ export default function QrVerifyPage() {
             : "invalid";
 
       const name = validation.name;
+      const eventLabel = selectedEventTitle ?? t("qr_admission.qr_this_event");
       const feedback =
         status === "valid"
           ? name
-            ? `Welcome, ${name}! You are admitted to ${selectedEventTitle ?? "this event"}. Enjoy the celebration.`
-            : `Welcome! You are admitted to ${selectedEventTitle ?? "this event"}.`
+            ? t("qr_admission.qr_welcome_named", { name, event: eventLabel })
+            : t("qr_admission.qr_welcome", { event: eventLabel })
           : status === "already_checked_in"
-            ? `${name ?? "This guest"} was already admitted. This scan was not counted again.`
+            ? name
+              ? t("qr_admission.qr_already_named", { name })
+              : t("qr_admission.qr_already")
             : isFourDigit
-              ? "This 4-digit code is not in the offline pack for this event. Confirm the event, or refresh the pack online."
-              : "No matching pass in the offline package for this event.";
+              ? t("qr_admission.gate_code_miss")
+              : t("qr_admission.gate_pass_miss");
 
       setResult({
         status,
@@ -205,7 +211,7 @@ export default function QrVerifyPage() {
       const payload = data.data as VerifyResult | undefined;
 
       if (!payload && !res.ok) {
-        setError(data.error || "Verification failed");
+        setError(data.error || t("qr_admission.gate_verify_fail"));
         setLoading(false);
         return;
       }
@@ -225,9 +231,9 @@ export default function QrVerifyPage() {
     } catch {
       if (getOfflinePackage(eventId)) {
         setMode("offline");
-        setError("Network failed, switch to Offline and try again with the downloaded pack.");
+        setError(t("qr_admission.gate_network_offline"));
       } else {
-        setError("Check-in failed. Download an offline pack while online to keep the gate moving.");
+        setError(t("qr_admission.gate_checkin_fail"));
       }
     } finally {
       setLoading(false);
@@ -244,7 +250,10 @@ export default function QrVerifyPage() {
       saveOfflinePackage(eventId, d.data);
       setOfflinePkg(d.data);
       setSyncStatus(
-        `Package ready, ${d.data.guests.length} guests (with 4-digit codes), ${d.data.tickets.length} tickets`
+        t("qr_admission.gate_pkg_ready", {
+          guests: d.data.guests.length,
+          tickets: d.data.tickets.length,
+        })
       );
     } else {
       setError(d.error);
@@ -262,7 +271,7 @@ export default function QrVerifyPage() {
     const d = await res.json();
     if (res.ok) {
       setDeviceId(d.data.id);
-      setSyncStatus(`Device registered: ${d.data.deviceName}`);
+      setSyncStatus(t("qr_admission.gate_device_ok", { name: d.data.deviceName }));
     } else {
       setError(d.error);
     }
@@ -272,7 +281,7 @@ export default function QrVerifyPage() {
     if (!deviceId || !eventId) return;
     const pending = getPendingOfflineScans(eventId);
     if (pending.length === 0) {
-      setSyncStatus("No pending scans to sync");
+      setSyncStatus(t("qr_admission.gate_sync_none"));
       return;
     }
     setLoading(true);
@@ -296,7 +305,7 @@ export default function QrVerifyPage() {
         eventId,
         pending.map((s) => s.id)
       );
-      setSyncStatus(`Synced ${d.data.synced} scans (${d.data.conflicts} conflicts)`);
+      setSyncStatus(t("qr_admission.gate_synced", { n: d.data.synced, conflicts: d.data.conflicts }));
     } else {
       setError(d.error);
     }
@@ -310,9 +319,9 @@ export default function QrVerifyPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">Gate verify & offline pack</h1>
+          <h1 className="text-2xl font-bold">{t("qr_admission.gate_title")}</h1>
           <p className="page-subtitle">
-            Admit with each guest’s unique 4-digit gate code, QR token, or offline package when the network drops.
+            {t("qr_admission.gate_lede")}
           </p>
         </div>
         <Link
@@ -323,8 +332,8 @@ export default function QrVerifyPage() {
             <Camera className="h-5 w-5" aria-hidden />
           </span>
           <span className="text-left leading-tight pr-1">
-            <span className="block text-sm font-semibold tracking-tight">Scan guest here</span>
-            <span className="block text-[11px] font-medium text-white/80">Admit their pass at the gate</span>
+            <span className="block text-sm font-semibold tracking-tight">{t("qr_admission.gate_scan_here")}</span>
+            <span className="block text-[11px] font-medium text-white/80">{t("qr_admission.gate_scan_lede")}</span>
           </span>
           <ArrowRight
             className="h-4 w-4 shrink-0 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5"
@@ -336,11 +345,11 @@ export default function QrVerifyPage() {
       <div className="flex flex-wrap items-center gap-2">
         {isOnline ? (
           <Badge variant="success" className="gap-1">
-            <Wifi className="h-3 w-3" /> Online
+            <Wifi className="h-3 w-3" /> {t("qr_admission.qr_online")}
           </Badge>
         ) : (
           <Badge variant="warning" className="gap-1">
-            <WifiOff className="h-3 w-3" /> Offline
+            <WifiOff className="h-3 w-3" /> {t("qr_admission.qr_offline")}
           </Badge>
         )}
         <div className="flex rounded-lg border overflow-hidden ml-auto">
@@ -349,14 +358,14 @@ export default function QrVerifyPage() {
             onClick={() => setMode("online")}
             className={`px-4 py-2 text-sm ${mode === "online" ? "bg-brand-600 text-white" : "bg-white"}`}
           >
-            Online
+            {t("qr_admission.qr_online")}
           </button>
           <button
             type="button"
             onClick={() => setMode("offline")}
             className={`px-4 py-2 text-sm ${mode === "offline" ? "bg-brand-600 text-white" : "bg-white"}`}
           >
-            Offline
+            {t("qr_admission.qr_offline")}
           </button>
         </div>
       </div>
@@ -365,7 +374,7 @@ export default function QrVerifyPage() {
         <CardContent className="p-4">
           <EventPicker events={events} value={eventId} onChange={setEventId} loading={eventsLoading} />
           <p className="text-xs text-slate-500 mt-2">
-            Event is required, each celebration has its own set of 4-digit gate codes.
+            {t("qr_admission.gate_event_required")}
           </p>
         </CardContent>
       </Card>
@@ -374,37 +383,40 @@ export default function QrVerifyPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Download className="h-4 w-4" /> Offline Package
+              <Download className="h-4 w-4" /> {t("qr_admission.gate_offline_pkg")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-slate-600">
-              Download guest admission tokens and 4-digit codes before the event for instant offline validation.
+              {t("qr_admission.gate_offline_lede")}
             </p>
             <Button onClick={() => void downloadPackage()} disabled={!eventId || loading} className="w-full">
-              <Download className="h-4 w-4" /> Download Event Package
+              <Download className="h-4 w-4" /> {t("qr_admission.gate_download_pkg")}
             </Button>
             {offlinePkg && (
               <p className="text-xs text-slate-500">
-                Cached: {offlinePkg.guests.length} guests, {offlinePkg.tickets.length} tickets ·{" "}
-                {new Date(offlinePkg.syncedAt).toLocaleString()}
+                {t("qr_admission.gate_cached", {
+                  guests: offlinePkg.guests.length,
+                  tickets: offlinePkg.tickets.length,
+                  when: new Date(offlinePkg.syncedAt).toLocaleString(),
+                })}
               </p>
             )}
             <div className="pt-3 border-t space-y-2">
-              <Label>Register Admission Device</Label>
+              <Label>{t("qr_admission.gate_register_device")}</Label>
               <div className="flex gap-2">
                 <Input
                   value={deviceName}
                   onChange={(e) => setDeviceName(e.target.value)}
-                  placeholder="Gate Tablet A"
+                  placeholder={t("qr_admission.gate_device_ph")}
                 />
                 <Button type="button" variant="outline" onClick={() => void registerDevice()} disabled={!eventId}>
-                  Register
+                  {t("qr_admission.gate_register")}
                 </Button>
               </div>
               {deviceId && (
                 <Button onClick={() => void syncOffline()} disabled={loading} className="w-full">
-                  <Upload className="h-4 w-4" /> Sync Pending Scans
+                  <Upload className="h-4 w-4" /> {t("qr_admission.gate_sync_pending")}
                 </Button>
               )}
             </div>
@@ -417,7 +429,7 @@ export default function QrVerifyPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ScanLine className="h-5 w-5 text-brand-600" />
-            {mode === "offline" ? "Offline admit" : "Verify gate code"}
+            {mode === "offline" ? t("qr_admission.gate_offline_admit") : t("qr_admission.gate_verify_code")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -425,12 +437,12 @@ export default function QrVerifyPage() {
             <div className="space-y-2">
               <Label className="flex items-center gap-2">
                 <Hash className="h-3.5 w-3.5 text-brand-600" />
-                Gate code / QR token *
+                {t("qr_admission.gate_token_label")}
               </Label>
               <Input
                 value={token}
                 onChange={(e) => setToken(normalizeTokenInput(e.target.value))}
-                placeholder="4-digit code (e.g. 4821) or paste QR token"
+                placeholder={t("qr_admission.gate_token_ph")}
                 inputMode={isFourDigit || token === "" ? "numeric" : "text"}
                 autoComplete="one-time-code"
                 maxLength={isFourDigit || /^\d*$/.test(token) ? 4 : 256}
@@ -443,17 +455,16 @@ export default function QrVerifyPage() {
               />
               <p className="text-xs text-slate-500 flex items-start gap-1.5">
                 <Keyboard className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                Guests see this unique 4-digit code under their invitation. Enter it here when scanning isn’t
-                practical, works online and offline.
+                {t("qr_admission.gate_code_hint")}
               </p>
             </div>
             {mode === "online" && (
               <div className="space-y-2">
-                <Label>Gate</Label>
+                <Label>{t("qr_admission.gate_label")}</Label>
                 <Input
                   value={gate}
                   onChange={(e) => setGate(e.target.value)}
-                  placeholder="Gate A, Main Entrance..."
+                  placeholder={t("qr_admission.gate_ph")}
                 />
               </div>
             )}
@@ -465,20 +476,20 @@ export default function QrVerifyPage() {
             >
               <QrCode className="h-4 w-4" />
               {loading
-                ? "Verifying…"
+                ? t("qr_admission.gate_verifying")
                 : mode === "offline"
-                  ? "Validate & admit offline"
-                  : "Verify & Check In"}
+                  ? t("qr_admission.gate_validate_offline")
+                  : t("qr_admission.gate_verify_checkin")}
             </Button>
             {mode === "offline" && !offlinePkg && eventId && (
-              <p className="text-xs text-amber-600 text-center">Download offline package first.</p>
+              <p className="text-xs text-amber-600 text-center">{t("qr_admission.gate_download_first")}</p>
             )}
           </form>
         </CardContent>
       </Card>
 
       {result && (
-        <AdmissionScanFeedback result={result} statusLabel={statusLabel(result.status, result)} />
+        <AdmissionScanFeedback result={result} statusLabel={statusLabel(result.status, t, result)} />
       )}
     </div>
   );

@@ -9,6 +9,7 @@ import { buildDirectionsUrl } from "@/lib/invitation/maps-utils";
 import { SetReminderButton } from "@/components/guest-portal/set-reminder-button";
 import type { CalendarEventInput } from "@/lib/invitation/calendar-utils";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface InvitationActionsProps {
   event: {
@@ -36,6 +37,7 @@ export function InvitationActions({
   onShare,
   omitContact = false,
 }: InvitationActionsProps) {
+  const { t } = useLocale();
   const staticPreview = useInvitationStaticPreview();
   const btnClass = buttonStyle
     ? styledInvitationButton(buttonStyle, variant, "text-xs")
@@ -76,7 +78,7 @@ export function InvitationActions({
       {directionsUrl && !staticPreview ? (
         <Button variant="outline" asChild className={btnClass}>
           <a href={directionsUrl} target="_blank" rel="noopener noreferrer">
-            <MapPin className="h-4 w-4" /> Maps
+            <MapPin className="h-4 w-4" /> {t("invite.action_maps")}
           </a>
         </Button>
       ) : (
@@ -85,15 +87,15 @@ export function InvitationActions({
           variant="outline"
           disabled={!directionsUrl || staticPreview}
           className={btnClass}
-          title={staticPreview ? "Preview" : "Location not added yet"}
+          title={staticPreview ? t("invite.preview_only") : t("invite.location_not_added")}
         >
-          <MapPin className="h-4 w-4" /> Maps
+          <MapPin className="h-4 w-4" /> {t("invite.action_maps")}
         </Button>
       )}
       <div className="col-span-2">
         {staticPreview ? (
           <Button type="button" variant="outline" disabled className={`w-full ${btnClass}`}>
-            Set a Reminder
+            {t("invite.calendar_set_reminder")}
           </Button>
         ) : (
           <SetReminderButton event={calendarEvent} variant="minimal" fullWidth />
@@ -103,24 +105,24 @@ export function InvitationActions({
         event.contactPhone &&
         (staticPreview ? (
           <Button type="button" variant="outline" disabled className={btnClass}>
-            <Phone className="h-4 w-4" /> Contact
+            <Phone className="h-4 w-4" /> {t("invite.action_contact")}
           </Button>
         ) : (
           <Button variant="outline" asChild className={btnClass}>
             <a href={`tel:${event.contactPhone}`}>
-              <Phone className="h-4 w-4" /> Contact
+              <Phone className="h-4 w-4" /> {t("invite.action_contact")}
             </a>
           </Button>
         ))}
       {pdfUrl &&
         (staticPreview ? (
           <Button type="button" variant="outline" disabled className={btnClass}>
-            <FileDown className="h-4 w-4" /> Download PDF
+            <FileDown className="h-4 w-4" /> {t("invite.action_download_pdf")}
           </Button>
         ) : (
           <Button variant="outline" asChild className={btnClass}>
             <a href={pdfUrl} target="_blank" rel="noopener noreferrer" download>
-              <FileDown className="h-4 w-4" /> Download PDF
+              <FileDown className="h-4 w-4" /> {t("invite.action_download_pdf")}
             </a>
           </Button>
         ))}
@@ -131,7 +133,7 @@ export function InvitationActions({
         onClick={() => void shareInvitation()}
         className={btnClass}
       >
-        <Share2 className="h-4 w-4" /> Share
+        <Share2 className="h-4 w-4" /> {t("invite.action_share")}
       </Button>
     </div>
   );

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type AdmissionFeedbackStatus =
   | "valid"
@@ -42,6 +43,8 @@ interface AdmissionScanFeedbackProps {
   onDismissPrompt?: () => void;
 }
 
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
 function styles(status: AdmissionFeedbackStatus) {
   if (status === "valid") return "border-emerald-300 bg-gradient-to-b from-emerald-50 to-white";
   if (status === "already_checked_in") return "border-amber-300 bg-gradient-to-b from-amber-50 to-white";
@@ -51,27 +54,33 @@ function styles(status: AdmissionFeedbackStatus) {
   return "border-red-200 bg-gradient-to-b from-red-50 to-white";
 }
 
-function promptTitle(status: AdmissionFeedbackStatus): string {
+function promptTitle(status: AdmissionFeedbackStatus, t: Translate): string {
   switch (status) {
     case "valid":
-      return "Guest admitted";
+      return t("qr_admission.gate_guest_admitted");
     case "already_checked_in":
-      return "Already admitted";
+      return t("qr_admission.gate_already");
     case "wrong_event":
-      return "Wrong event";
+      return t("qr_admission.fb_wrong_event_title");
     case "wrong_pass":
-      return "Not an admission pass";
+      return t("qr_admission.gate_wrong_pass");
     case "expired":
-      return "Pass expired";
+      return t("qr_admission.gate_expired");
     case "not_found":
-      return "Pass not found";
+      return t("qr_admission.fb_pass_not_found");
     case "revoked":
     case "cancelled":
     case "refunded":
-      return "Admission denied";
+      return t("qr_admission.prompt_denied");
     default:
-      return "Scan failed";
+      return t("qr_admission.fb_scan_failed");
   }
+}
+
+function dateLocale(locale: string) {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "zh") return "zh-CN";
+  return "en-GB";
 }
 
 function FeedbackBody({
@@ -80,6 +89,7 @@ function FeedbackBody({
   resetting,
   onResetGuest,
 }: Omit<AdmissionScanFeedbackProps, "asPrompt" | "onDismissPrompt">) {
+  const { t, locale } = useLocale();
   const name = result.guest?.name ?? result.ticket?.name;
   const isWelcome = result.status === "valid";
   const isWrongEvent = result.status === "wrong_event";
@@ -98,23 +108,23 @@ function FeedbackBody({
             <PartyPopper className="h-8 w-8" />
           </div>
           <p className="text-xs uppercase tracking-[0.28em] text-emerald-700/80 font-semibold">
-            Organiser notified
+            {t("qr_admission.fb_notified")}
           </p>
           <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
-            {name ? `Welcome, ${name}` : "Guest admitted"}
+            {name ? t("qr_admission.fb_welcome_named", { name }) : t("qr_admission.gate_guest_admitted")}
           </h3>
-          <p className="text-sm font-medium text-emerald-800">Admission recorded successfully.</p>
+          <p className="text-sm font-medium text-emerald-800">{t("qr_admission.fb_recorded")}</p>
           {result.event?.title && (
             <p className="text-sm text-slate-600 flex items-center justify-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              Admitted to <span className="font-semibold text-slate-800">{result.event.title}</span>
+              {t("qr_admission.fb_admitted_to")} <span className="font-semibold text-slate-800">{result.event.title}</span>
             </p>
           )}
           <Badge variant="success" className="text-sm px-4 py-1">
             {statusLabel}
           </Badge>
           {result.serial ? (
-            <p className="font-mono text-sm text-slate-700">Ticket {result.serial}</p>
+            <p className="font-mono text-sm text-slate-700">{t("qr_admission.fb_ticket", { serial: result.serial })}</p>
           ) : null}
           {result.feedback && (
             <p className="text-sm text-emerald-900/80 bg-emerald-100/70 rounded-xl px-4 py-3 leading-relaxed">
@@ -135,9 +145,9 @@ function FeedbackBody({
           )}
 
           <p className="text-xs uppercase tracking-[0.22em] font-semibold text-slate-500">
-            Organiser alert
+            {t("qr_admission.fb_alert")}
           </p>
-          <h3 className="text-2xl font-bold text-slate-900">{promptTitle(result.status)}</h3>
+          <h3 className="text-2xl font-bold text-slate-900">{promptTitle(result.status, t)}</h3>
 
           <Badge
             variant={
@@ -153,38 +163,38 @@ function FeedbackBody({
           </Badge>
 
           {name && <p className="text-lg font-semibold text-slate-900">{name}</p>}
-          {result.serial ? <p className="font-mono text-sm text-slate-700">Ticket {result.serial}</p> : null}
+          {result.serial ? <p className="font-mono text-sm text-slate-700">{t("qr_admission.fb_ticket", { serial: result.serial })}</p> : null}
 
           {result.status === "already_checked_in" && (
             <p className="text-sm font-medium text-amber-900 bg-amber-100/80 rounded-xl px-4 py-3">
-              This single-entry pass was already used. No additional entry was counted.
+              {t("qr_admission.fb_already_used")}
             </p>
           )}
 
           {isWrongEvent && (
             <div className="rounded-xl border border-rose-200 bg-white/80 px-4 py-3 text-left space-y-1.5">
-              <p className="text-sm font-semibold text-rose-900">Wrong event for this gate</p>
+              <p className="text-sm font-semibold text-rose-900">{t("qr_admission.fb_wrong_gate")}</p>
               {result.event?.title && (
                 <p className="text-sm text-slate-700">
-                  Pass belongs to: <span className="font-medium">{result.event.title}</span>
+                  {t("qr_admission.fb_belongs")} <span className="font-medium">{result.event.title}</span>
                 </p>
               )}
               {result.selectedEventTitle && (
                 <p className="text-sm text-slate-700">
-                  This gate is set to: <span className="font-medium">{result.selectedEventTitle}</span>
+                  {t("qr_admission.fb_gate_set")} <span className="font-medium">{result.selectedEventTitle}</span>
                 </p>
               )}
               <p className="text-xs text-slate-500 pt-1">
-                Ask for a Celeventic admission pass issued specifically for this event.
+                {t("qr_admission.fb_ask_pass")}
               </p>
             </div>
           )}
 
           {isWrongPass && result.qrType !== "ticket" && (
             <div className="rounded-xl border border-rose-200 bg-white/80 px-4 py-3 text-left space-y-1">
-              <p className="text-sm font-semibold text-rose-900">Not an admission pass</p>
+              <p className="text-sm font-semibold text-rose-900">{t("qr_admission.gate_wrong_pass")}</p>
               <p className="text-sm text-slate-600">
-                Invitation QRs open the guest portal. For entry, scan the Admission QR or enter the 4-digit gate code.
+                {t("qr_admission.fb_invite_qr")}
               </p>
             </div>
           )}
@@ -207,14 +217,16 @@ function FeedbackBody({
 
           {result.status === "already_checked_in" && result.admittedAt && (
             <p className="text-xs text-amber-800">
-              First admitted: {new Date(result.admittedAt).toLocaleString()}
+              {t("qr_admission.fb_first", {
+                when: new Date(result.admittedAt).toLocaleString(dateLocale(locale)),
+              })}
             </p>
           )}
         </>
       )}
 
       {result.offline && (
-        <p className="text-xs text-slate-500">Recorded offline, will sync when online.</p>
+        <p className="text-xs text-slate-500">{t("qr_admission.fb_offline_sync")}</p>
       )}
 
       {result.guest?.id &&
@@ -229,7 +241,7 @@ function FeedbackBody({
             onClick={() => onResetGuest(result.guest!.id!)}
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset admission (re-entry)
+            {t("qr_admission.fb_reset")}
           </Button>
         )}
     </CardContent>
@@ -244,6 +256,7 @@ export function AdmissionScanFeedback({
   asPrompt = false,
   onDismissPrompt,
 }: AdmissionScanFeedbackProps) {
+  const { t } = useLocale();
   const card = (
     <Card className={cn("border-2 overflow-hidden shadow-sm", styles(result.status), asPrompt && "max-w-lg w-full")}>
       <FeedbackBody
@@ -255,7 +268,7 @@ export function AdmissionScanFeedback({
       {asPrompt && onDismissPrompt && (
         <div className="px-6 pb-5">
           <Button className="w-full" onClick={onDismissPrompt}>
-            {result.status === "valid" ? "Scan next guest" : "Dismiss"}
+            {result.status === "valid" ? t("qr_admission.prompt_next") : t("qr_admission.prompt_dismiss")}
           </Button>
         </div>
       )}
@@ -269,7 +282,7 @@ export function AdmissionScanFeedback({
       className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/55 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={promptTitle(result.status)}
+      aria-label={promptTitle(result.status, t)}
       onClick={(e) => {
         if (e.target === e.currentTarget) onDismissPrompt?.();
       }}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import Link from "next/link";
 import {
   Armchair,
@@ -66,11 +67,17 @@ import {
 } from "@/lib/seating/venue-feature-presets";
 import { downloadVenueMapPng } from "@/lib/seating/venue-map-export";
 import {
-  seatingCapacityLabel,
   seatingPlanDefaultName,
-  seatingPlanDisplayName,
-  seatingPlanShortLabel,
 } from "@/lib/seating/plan-display";
+import {
+  localizeSeatingConflictText,
+  localizeSeatingPlanningStatus,
+  localizeSeatingSuggestionReason,
+  localizeSeatingTableKind,
+  localizeSeatingZoneName,
+  localizeVenueFeatureHint,
+  localizeVenueFeatureLabel,
+} from "@/lib/dashboard/organizer-chrome-i18n";
 import {
   tableOccupancyCount,
   type SeatingCompanionHoldView,
@@ -169,6 +176,7 @@ function venueElementSize(kind: VenueElementKind): { width: number; height: numb
 }
 
 export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -246,7 +254,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     const res = await fetch(`/api/events/${eventId}/seating`);
     const json = await res.json();
     if (!res.ok || !json.success) {
-      setLoadError(json.error ?? "Could not load seating studio");
+      setLoadError(json.error ?? t("dashboard.seat_load_fail"));
       if (!silent) setLoading(false);
       return;
     }
@@ -395,7 +403,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
       dirtyRef.current = false;
     }
     if (!silent) setLoading(false);
-  }, [eventId, planType]);
+  }, [eventId, planType, t]);
 
   useEffect(() => {
     void load();
@@ -454,7 +462,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         const guest = guests.find((row) => row.id === assignment.guestId);
         return {
           guestId: assignment.guestId,
-          guestName: guest?.name ?? "Guest",
+          guestName: guest?.name ?? t("dashboard.seat_guest_fallback"),
           guestEmail: guest?.email,
           guestStatus: guest?.status,
           tableNumber: assignment.tableNumber,
@@ -673,8 +681,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
 
     const message =
       planType === "CEREMONY"
-        ? "Clear all ceremony rows and venue features from this draft?\n\nAssignments on cleared chairs will be removed. You can Undo immediately after."
-        : "Clear all tables and venue features from this draft?\n\nGuests on cleared tables will be unassigned. You can Undo immediately after.";
+        ? t("dashboard.seat_clear_ceremony")
+        : t("dashboard.seat_clear_tables");
     if (!window.confirm(message)) return;
 
     pushHistory();
@@ -736,7 +744,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     const rows = ceremonyRows.filter((row) => selectedRowIds.includes(row.id));
     if (!rows.length) return;
     const ok = window.confirm(
-      `Remove ${rows.length} selected row${rows.length === 1 ? "" : "s"}?\n\nYou can Undo right after.`
+      t(rows.length === 1 ? "dashboard.seat_remove_row" : "dashboard.seat_remove_rows", { count: rows.length })
     );
     if (!ok) return;
     pushHistory();
@@ -802,11 +810,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         if (planRes.status === 409 || planData.code === "STALE_REVISION") {
           setSaveError(
             planData.error ??
-              "This seating plan was updated by another organiser. Review the latest version before saving."
+              t("dashboard.seat_conflict")
           );
           return;
         }
-        setSaveError(planData.error ?? "Failed to save seating studio");
+        setSaveError(planData.error ?? t("dashboard.seat_save_studio_fail"));
         return;
       }
       const assignRes = await fetch(`/api/events/${eventId}/seating/assignments`, {
@@ -819,7 +827,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
       });
       const assignData = await assignRes.json();
       if (!assignRes.ok || !assignData.success) {
-        setSaveError(assignData.error ?? "Failed to save seat assignments");
+        setSaveError(assignData.error ?? t("dashboard.seat_assign_fail"));
         return;
       }
       setLayout(nextLayout);
@@ -828,11 +836,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
       await load(true, planType);
       if (nextStatus === "published") {
         setMapExportNotice(
-          "Published. Download the guest venue map PNG to share for navigation on the day."
+          t("dashboard.seat_published_note")
         );
       }
     } catch {
-      setSaveError("Could not save seating studio. Check your connection and try again.");
+      setSaveError(t("dashboard.seat_save_conn"));
     } finally {
       setSaving(false);
     }
@@ -841,7 +849,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
   async function downloadGuestVenueMap() {
     const isPublished = layout.status === "published";
     if (!isPublished) {
-      setSaveError("Publish this seating plan first, then download the guest venue map.");
+      setSaveError(t("dashboard.seat_publish_first"));
       return;
     }
     const hasContent =
@@ -849,7 +857,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         ? ceremonyRows.length > 0 || (layout.elements ?? []).length > 0
         : tables.length > 0 || (layout.elements ?? []).length > 0;
     if (!hasContent) {
-      setSaveError("Add rows/tables or venue features before downloading the map.");
+      setSaveError(t("dashboard.seat_need_content"));
       return;
     }
     setMapExporting(true);
@@ -874,10 +882,10 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         directions,
         scale: 2,
       });
-      setMapExportNotice("Venue map downloaded. Share the PNG with guests for easy navigation.");
+      setMapExportNotice(t("dashboard.seat_map_ok"));
     } catch (error) {
       setSaveError(
-        error instanceof Error ? error.message : "Could not download the venue map image."
+        error instanceof Error ? error.message : t("dashboard.seat_map_fail")
       );
     } finally {
       setMapExporting(false);
@@ -899,7 +907,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
       const json = await res.json();
       if (!res.ok || !json.success) {
         setAutoSaveState("failed");
-        setSaveError(json.error ?? "Assignment auto-save failed");
+        setSaveError(json.error ?? t("dashboard.seat_autosave_fail"));
         return;
       }
       setAutoSaveState("saved");
@@ -920,7 +928,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
         setAutoSaveState("failed");
-        setSaveError(json.error ?? "Could not unassign seat");
+        setSaveError(json.error ?? t("dashboard.seat_unassign_fail"));
         return;
       }
       setAutoSaveState("saved");
@@ -934,7 +942,9 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     if (next === planType) return;
     if (dirtyRef.current) {
       const ok = window.confirm(
-        `Switch to ${next === "CEREMONY" ? "Main Ceremony" : "Reception"}? Unsaved layout edits on this plan stay local until you Save Draft or Publish.`
+        t("dashboard.seat_switch", {
+          plan: next === "CEREMONY" ? t("dashboard.seat_ceremony_name") : t("dashboard.seat_reception_name"),
+        })
       );
       if (!ok) return;
     }
@@ -1397,14 +1407,17 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     const peopleForPlan = usingStarter ? 32 : expected; // 4 starter tables when guest count unknown
     const plan = requiredTablesForPeople(peopleForPlan, seatsPerTable);
     if (plan.tables <= 0) {
-      setSaveError("Could not generate tables. Try Add Table instead.");
+      setSaveError(t("dashboard.seat_gen_tables_fail"));
       return;
     }
     if (tables.length > 0) {
       const ok = window.confirm(
-        `Replace the current ${tables.length} table(s) with ${plan.tables} round tables of ${seatsPerTable} for ${
-          usingStarter ? "a starter floor plan" : `${expected} expected people`
-        }?`
+        t("dashboard.seat_replace_tables", {
+          current: tables.length,
+          next: plan.tables,
+          seats: seatsPerTable,
+          for: usingStarter ? t("dashboard.seat_starter_plan") : `${expected}`,
+        })
       );
       if (!ok) return;
     }
@@ -1459,10 +1472,10 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
-        setSaveError(json.error ?? "Could not release companion place");
+        setSaveError(json.error ?? t("dashboard.seat_release_fail"));
       }
     } catch {
-      setSaveError("Could not release companion place. Check your connection and try again.");
+      setSaveError(t("dashboard.seat_release_conn"));
     }
   }
 
@@ -1503,7 +1516,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     });
     if (occupants > 0) {
       const choice = window.confirm(
-        `This table contains ${occupants} assigned places.\n\nOK = return everyone to Unassigned and delete table\nCancel = keep table`
+        t("dashboard.seat_delete_table", { count: occupants })
       );
       if (!choice) return;
     }
@@ -1796,7 +1809,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
 
     if (planType === "CEREMONY") {
       if (!ceremonyRows.length) {
-        setSaveError("Generate ceremony rows before auto-assigning guests.");
+        setSaveError(t("dashboard.seat_need_rows"));
         return;
       }
       const occupied = new Set(
@@ -1921,7 +1934,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     pushHistory();
     const tableOnly = settings.receptionMode === "TABLE_ONLY";
     const mode: "FULL_PARTY" | "SELECTED_ONLY" = window.confirm(
-      "Assign the full party (including companion places) to this table?\n\nOK = Full party\nCancel = Selected guest only"
+      t("dashboard.seat_party_confirm")
     )
       ? "FULL_PARTY"
       : "SELECTED_ONLY";
@@ -1948,14 +1961,14 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         if (!res.ok) {
           if (json.code === "PARTY_DOES_NOT_FIT" && !confirmPartial) {
             const force = window.confirm(
-              `${json.error}\n\nAssign what fits and leave the rest unassigned?`
+              t("dashboard.seat_party_partial", { error: json.error ?? t("dashboard.seat_party_fail") })
             );
             if (force) {
               await attempt(true);
               return;
             }
           }
-          setSaveError(json.error ?? "Could not assign party");
+          setSaveError(json.error ?? t("dashboard.seat_party_fail"));
           return;
         }
         const createdAssignments = (json.data?.assignments ?? []) as Array<{
@@ -1983,7 +1996,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         dirtyRef.current = false;
         await load(true, "RECEPTION");
       } catch {
-        setSaveError("Could not assign party. Check your connection and try again.");
+        setSaveError(t("dashboard.seat_party_conn"));
       }
     };
 
@@ -2130,13 +2143,13 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
     [filteredGuests, guestListPage]
   );
 
-  if (loading) return <PageLoader label="Opening Seating Studio…" />;
+  if (loading) return <PageLoader label={t("dashboard.seat_opening")} />;
   if (loadError) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-800">
         <p className="font-medium">{loadError}</p>
         <Button variant="outline" className="mt-4" onClick={() => void load()}>
-          Retry
+          {t("dashboard.seat_retry")}
         </Button>
       </div>
     );
@@ -2161,10 +2174,10 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               onClick={() => void downloadGuestVenueMap()}
             >
               <Download className="h-4 w-4" />
-              {mapExporting ? "Preparing…" : "Download guest map"}
+              {mapExporting ? t("dashboard.seat_preparing") : t("dashboard.seat_download_guest")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setMapExportNotice(null)}>
-              Dismiss
+              {t("dashboard.seat_dismiss")}
             </Button>
           </div>
         </div>
@@ -2174,32 +2187,32 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-              Seating Studio
+              {t("dashboard.seat_kicker")}
             </p>
             <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
               <Armchair className="h-6 w-6 text-[#0B8A83]" />
-              {seatingPlanDisplayName(planType)}
+              {planType === "CEREMONY" ? t("dashboard.seat_ceremony_name") : t("dashboard.seat_reception_name")}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
               {planType === "CEREMONY"
-                ? "Chairs only. Rows, aisles and ceremony sections."
-                : "Tables with table-only or table-and-chair assignment."}
+                ? t("dashboard.seat_ceremony_lede")
+                : t("dashboard.seat_tables_lede")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={layout.status === "published" ? "default" : "secondary"}>
-              {layout.status === "published" ? "Published" : "Draft"}
+              {layout.status === "published" ? t("dashboard.seat_published") : t("dashboard.seat_draft")}
             </Badge>
             {autoSaveState !== "idle" && (
               <Badge variant="outline">
                 {autoSaveState === "saving"
-                  ? "Saving…"
+                  ? t("dashboard.seat_saving")
                   : autoSaveState === "saved"
-                    ? "Saved"
-                    : "Save failed"}
+                    ? t("dashboard.seat_saved")
+                    : t("dashboard.seat_save_fail")}
               </Badge>
             )}
-            {previewMode && <Badge className="bg-slate-800">Preview</Badge>}
+            {previewMode && <Badge className="bg-slate-800">{t("dashboard.seat_preview")}</Badge>}
           </div>
         </div>
 
@@ -2210,7 +2223,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             className={planType === "CEREMONY" ? "bg-[#0B8A83]" : ""}
             onClick={() => void switchPlanType("CEREMONY")}
           >
-            Main Ceremony
+            {t("dashboard.seat_ceremony_name")}
           </Button>
           <Button
             size="sm"
@@ -2218,14 +2231,14 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             className={planType === "RECEPTION" ? "bg-[#0B8A83]" : ""}
             onClick={() => void switchPlanType("RECEPTION")}
           >
-            {seatingPlanShortLabel("RECEPTION")}
+            {t("dashboard.seat_reception_name")}
           </Button>
         </div>
 
         {planType === "RECEPTION" && (
           <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Assignment mode
+              {t("dashboard.seat_mode")}
             </p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:gap-6">
               <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800">
@@ -2236,7 +2249,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   onChange={() => setReceptionMode("TABLE_ONLY")}
                   disabled={previewMode}
                 />
-                Table only
+                {t("dashboard.seat_table_only")}
               </label>
               <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800">
                 <input
@@ -2246,7 +2259,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   onChange={() => setReceptionMode("TABLE_AND_CHAIR")}
                   disabled={previewMode}
                 />
-                Table and specific chair
+                {t("dashboard.seat_table_chair")}
               </label>
             </div>
           </div>
@@ -2255,16 +2268,16 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(planType === "CEREMONY"
             ? [
-                { label: "Expected people", value: peopleStats.expectedPeople },
-                { label: "Chairs", value: ceremonyChairCount },
-                { label: "Assigned", value: peopleStats.assignedPeople },
-                { label: "Unassigned", value: peopleStats.unassignedPeople },
+                { label: t("dashboard.seat_expected"), value: peopleStats.expectedPeople },
+                { label: t("dashboard.seat_chairs"), value: ceremonyChairCount },
+                { label: t("dashboard.seat_assigned"), value: peopleStats.assignedPeople },
+                { label: t("dashboard.seat_unassigned"), value: peopleStats.unassignedPeople },
               ]
             : [
-                { label: "Expected people", value: peopleStats.expectedPeople },
-                { label: seatingCapacityLabel("RECEPTION"), value: capacity.totalSeats },
-                { label: "Assigned", value: peopleStats.assignedPeople },
-                { label: "Unassigned", value: peopleStats.unassignedPeople },
+                { label: t("dashboard.seat_expected"), value: peopleStats.expectedPeople },
+                { label: t("dashboard.seat_capacity"), value: capacity.totalSeats },
+                { label: t("dashboard.seat_assigned"), value: peopleStats.assignedPeople },
+                { label: t("dashboard.seat_unassigned"), value: peopleStats.unassignedPeople },
               ]
           ).map((item) => (
             <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center">
@@ -2281,12 +2294,17 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
           >
             <div className="min-w-0">
               <p className="text-sm font-semibold text-amber-950">
-                {peopleStats.unassignedPeople} guest
-                {peopleStats.unassignedPeople === 1 ? "" : "s"} still need{" "}
-                {planType === "CEREMONY" ? "a ceremony chair" : "an event table"}
+                {peopleStats.unassignedPeople === 1
+                  ? t("dashboard.seat_need_one", {
+                      place: planType === "CEREMONY" ? t("dashboard.seat_place_chair") : t("dashboard.seat_place_table"),
+                    })
+                  : t("dashboard.seat_need_many", {
+                      count: peopleStats.unassignedPeople,
+                      place: planType === "CEREMONY" ? t("dashboard.seat_place_chair") : t("dashboard.seat_place_table"),
+                    })}
               </p>
               <p className="mt-0.5 text-xs text-amber-900/80">
-                Assignments auto-save as you edit. Publish when this plan is ready for guests to see.
+                {t("dashboard.seat_autosave_note")}
               </p>
             </div>
             <Button
@@ -2296,7 +2314,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               className="shrink-0 border-amber-300 bg-white text-amber-950 hover:bg-amber-100"
               onClick={() => focusAssignGuests()}
             >
-              Work on unassigned
+              {t("dashboard.seat_work_unassigned")}
             </Button>
           </div>
         )}
@@ -2305,34 +2323,34 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
           {planType === "CEREMONY" ? (
             <>
               <Button variant="secondary" disabled={previewMode} onClick={generateCeremony}>
-                <Wand2 className="h-4 w-4" /> Auto-Generate Rows
+                <Wand2 className="h-4 w-4" /> {t("dashboard.seat_gen_rows")}
               </Button>
               <Button variant="outline" disabled={previewMode} onClick={addCeremonySection}>
-                <Plus className="h-4 w-4" /> New Zone
+                <Plus className="h-4 w-4" /> {t("dashboard.seat_new_zone")}
               </Button>
               <Button variant="outline" disabled={previewMode} onClick={addCeremonyRow}>
-                <Plus className="h-4 w-4" /> Add Row
+                <Plus className="h-4 w-4" /> {t("dashboard.seat_add_row")}
               </Button>
             </>
           ) : (
             <>
               <Button variant="secondary" disabled={previewMode} onClick={autoGenerateTables}>
-                <Wand2 className="h-4 w-4" /> Auto-Generate Tables
+                <Wand2 className="h-4 w-4" /> {t("dashboard.seat_gen_tables")}
               </Button>
               <Button variant="outline" disabled={previewMode} onClick={() => addTable("round")}>
-                <Plus className="h-4 w-4" /> Add Table
+                <Plus className="h-4 w-4" /> {t("dashboard.seat_add_table")}
               </Button>
             </>
           )}
           <Button variant="outline" disabled={previewMode} onClick={focusAssignGuests}>
-            <Users className="h-4 w-4" /> Assign Guests
+            <Users className="h-4 w-4" /> {t("dashboard.seat_assign_guests")}
           </Button>
           <div className="flex items-center gap-1.5">
             <Button variant="outline" disabled={previewMode} onClick={runAutoAssign}>
-              <Sparkles className="h-4 w-4" /> Smart Assign
+              <Sparkles className="h-4 w-4" /> {t("dashboard.seat_smart")}
             </Button>
             <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-              AGI Engine powered
+              {t("dashboard.seat_agi")}
             </span>
           </div>
           <Button
@@ -2340,13 +2358,13 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             className={previewMode ? "bg-slate-800" : ""}
             onClick={() => setPreviewMode((value) => !value)}
           >
-            <Eye className="h-4 w-4" /> {previewMode ? "Exit Preview" : "Preview"}
+            <Eye className="h-4 w-4" /> {previewMode ? t("dashboard.seat_exit_preview") : t("dashboard.seat_preview")}
           </Button>
           <Button variant="outline" size="sm" onClick={undo} disabled={!past.length || previewMode}>
-            <Undo2 className="h-4 w-4" /> Undo
+            <Undo2 className="h-4 w-4" /> {t("dashboard.seat_undo")}
           </Button>
           <Button variant="outline" size="sm" onClick={redo} disabled={!future.length || previewMode}>
-            <Redo2 className="h-4 w-4" /> Redo
+            <Redo2 className="h-4 w-4" /> {t("dashboard.seat_redo")}
           </Button>
           <Button
             variant="outline"
@@ -2354,44 +2372,44 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             className="border-rose-200 text-rose-700 hover:bg-rose-50"
             onClick={() => clearAllCanvas()}
             disabled={!hasCanvasContent || previewMode}
-            title="Clear canvas. Undo restores the previous draft state"
+            title={t("dashboard.seat_clear_title")}
           >
-            <Eraser className="h-4 w-4" /> Clear All
+            <Eraser className="h-4 w-4" /> {t("dashboard.seat_clear")}
           </Button>
           {hasStagedCanvasEdits && (
             <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">
-              Staged edits. Undo or Clear All
+              {t("dashboard.seat_staged")}
             </Badge>
           )}
           <Button variant="outline" onClick={() => void persist("draft")} disabled={saving || previewMode}>
-            <Save className="h-4 w-4" /> {saving ? "Saving…" : "Save Draft"}
+            <Save className="h-4 w-4" /> {saving ? t("dashboard.seat_saving") : t("dashboard.seat_save_draft")}
           </Button>
           <Button
             className="bg-[#0B8A83]"
             onClick={() => void persist("published")}
             disabled={saving || previewMode}
           >
-            Publish
+            {t("dashboard.seat_publish_btn")}
           </Button>
           <Button
             variant="outline"
             disabled={mapExporting || previewMode || layout.status !== "published"}
             title={
               layout.status === "published"
-                ? "Download a guest-ready venue map PNG"
-                : "Publish the plan first to unlock the guest map download"
+                ? t("dashboard.seat_map_ready")
+                : t("dashboard.seat_map_need_publish")
             }
             onClick={() => void downloadGuestVenueMap()}
           >
             <Download className="h-4 w-4" />
-            {mapExporting ? "Preparing map…" : "Download map"}
+            {mapExporting ? t("dashboard.seat_preparing_map") : t("dashboard.seat_download_map")}
           </Button>
         </div>
 
         {planType === "CEREMONY" && (
           <div className="grid max-w-3xl gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1">
-              <Label>Rows to generate</Label>
+              <Label>{t("dashboard.seat_rows_gen")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -2407,7 +2425,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               />
             </div>
             <div className="space-y-1">
-              <Label>Chairs per row</Label>
+              <Label>{t("dashboard.seat_chairs_row")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -2423,7 +2441,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               />
             </div>
             <div className="space-y-1">
-              <Label>Aisle</Label>
+              <Label>{t("dashboard.seat_aisle")}</Label>
               <select
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 value={ceremonyGen.aisle}
@@ -2435,14 +2453,14 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   }))
                 }
               >
-                <option value="centre">Centre aisle</option>
-                <option value="left">Left aisle</option>
-                <option value="right">Right aisle</option>
-                <option value="two_side">Side aisles</option>
+                <option value="centre">{t("dashboard.seat_aisle_centre")}</option>
+                <option value="left">{t("dashboard.seat_aisle_left")}</option>
+                <option value="right">{t("dashboard.seat_aisle_right")}</option>
+                <option value="two_side">{t("dashboard.seat_aisle_sides")}</option>
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Default section</Label>
+              <Label>{t("dashboard.seat_default_section")}</Label>
               <select
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 value={ceremonyGen.sectionId}
@@ -2454,10 +2472,10 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   }))
                 }
               >
-                <option value="">Unassigned</option>
+                <option value="">{t("dashboard.seat_unassigned")}</option>
                 {(layout.ceremonySections ?? []).map((section) => (
                   <option key={section.id} value={section.id}>
-                    {section.name}
+                    {localizeSeatingZoneName(section.name, t)}
                   </option>
                 ))}
               </select>
@@ -2467,10 +2485,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
 
         {planType === "RECEPTION" && (
           <p className="text-xs text-slate-500">
-            Auto-Generate Tables creates{" "}
-            {requiredTablesForPeople(peopleStats.expectedPeople, 8).tables} round tables of 8 for{" "}
-            {peopleStats.expectedPeople} expected people (
-            {requiredTablesForPeople(peopleStats.expectedPeople, 8).spare} spare seats).
+            {t("dashboard.seat_tables_note", {
+              tables: requiredTablesForPeople(peopleStats.expectedPeople, 8).tables,
+              people: peopleStats.expectedPeople,
+              spare: requiredTablesForPeople(peopleStats.expectedPeople, 8).spare,
+            })}
           </p>
         )}
       </div>
@@ -2527,7 +2546,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               <div className="mx-auto max-h-[min(52vh,420px)] overflow-y-auto rounded-b-2xl border border-white/10 bg-slate-950/95 px-3 pb-2 pt-3 text-white shadow-2xl backdrop-blur-md">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold tracking-wide text-white/90">
-                    {seatingPlanDisplayName(planType)} tools
+                    {t("dashboard.seat_tools", { plan: planType === "CEREMONY" ? t("dashboard.seat_ceremony_name") : t("dashboard.seat_reception_name") })}
                   </p>
                   <div className="ml-auto flex flex-wrap items-center gap-1">
                     <span className="mr-1 text-[11px] tabular-nums text-white/60">
@@ -2562,7 +2581,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       className="h-8 gap-1.5 bg-[#0B8A83] hover:bg-[#097a74]"
                       onClick={() => void toggleStudioFullscreen()}
                     >
-                      <Minimize2 className="h-3.5 w-3.5" /> Exit
+                      <Minimize2 className="h-3.5 w-3.5" /> {t("dashboard.seat_exit")}
                     </Button>
                   </div>
                 </div>
@@ -2570,13 +2589,13 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                 <div className="mb-3 flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: "all" as const, label: "All", icon: SquareStack },
+                      { id: "all" as const, label: t("dashboard.seat_select_all"), icon: SquareStack },
                       {
                         id: "rows" as const,
-                        label: planType === "CEREMONY" ? "Rows" : "Tables",
+                        label: planType === "CEREMONY" ? t("dashboard.seat_rows") : t("dashboard.seat_tables"),
                         icon: planType === "CEREMONY" ? Rows3 : LayoutGrid,
                       },
-                      { id: "features" as const, label: "Features", icon: MapPin },
+                      { id: "features" as const, label: t("dashboard.seat_features"), icon: MapPin },
                     ] as const
                   ).map((mode) => {
                     const Icon = mode.icon;
@@ -2616,7 +2635,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         disabled={previewMode}
                         onClick={addCeremonyRow}
                       >
-                        <Plus className="h-3.5 w-3.5" /> Add row
+                        <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_add_row")}
                       </Button>
                       <Button
                         size="sm"
@@ -2625,7 +2644,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         disabled={previewMode}
                         onClick={addCeremonySection}
                       >
-                        <Plus className="h-3.5 w-3.5" /> New zone
+                        <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_new_zone")}
                       </Button>
                     </>
                   ) : (
@@ -2636,7 +2655,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         disabled={previewMode}
                         onClick={autoGenerateTables}
                       >
-                        <Wand2 className="h-3.5 w-3.5" /> Auto tables
+                        <Wand2 className="h-3.5 w-3.5" /> {t("dashboard.seat_auto_tables")}
                       </Button>
                       <Button
                         size="sm"
@@ -2645,7 +2664,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         disabled={previewMode}
                         onClick={() => addTable("round")}
                       >
-                        <Plus className="h-3.5 w-3.5" /> Add table
+                        <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_add_table")}
                       </Button>
                     </>
                   )}
@@ -2657,13 +2676,13 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       key={`fs-${preset.kind}`}
                       type="button"
                       disabled={previewMode}
-                      title={preset.hint}
+                      title={localizeVenueFeatureHint(preset.hint, t)}
                       className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white text-left shadow-sm"
                       onClick={() => addVenueElement(preset.kind, preset.label)}
                     >
                       <VenueFeatureVisual
                         kind={preset.kind}
-                        label={preset.label}
+                        label={localizeVenueFeatureLabel(preset.label, t)}
                         color={preset.color}
                         variant="palette"
                       />
@@ -2674,7 +2693,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                 {(selectedElement || selectedTable || selectedCeremonyRow) && !previewMode && (
                   <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2 py-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-white/70">
-                      Rotate
+                      {t("dashboard.seat_rotate")}
                     </span>
                     <Button
                       size="sm"
@@ -2790,11 +2809,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
         >
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Plan</CardTitle>
+              <CardTitle className="text-base">{t("dashboard.seat_plan_card")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-1">
-                <Label>Plan name</Label>
+                <Label>{t("dashboard.seat_plan_name")}</Label>
                 <Input
                   value={planName}
                   disabled={previewMode}
@@ -2804,8 +2823,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               {planType === "RECEPTION" ? (
                 <div className="space-y-2">
                   <p className="text-[11px] leading-relaxed text-slate-500">
-                    Drag a table onto the canvas, or tap to place. Select any item to rename or
-                    delete it in the inspector.
+                    {t("dashboard.seat_drag_hint")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(TABLE_KIND_PRESETS) as StudioTableKind[]).slice(0, 8).map((kind) => (
@@ -2820,7 +2838,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         onClick={() => addTable(kind)}
                       >
                         <GripVertical className="h-3.5 w-3.5 opacity-50" />
-                        {TABLE_KIND_PRESETS[kind].label}
+                        {localizeSeatingTableKind(TABLE_KIND_PRESETS[kind].label, t)}
                       </Button>
                     ))}
                   </div>
@@ -2828,8 +2846,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               ) : (
                 <div className="space-y-3">
                   <ZoneManager
-                    title="Row zones"
-                    hint="Create, rename, recolour, or delete zones. With rows selected, tap a zone to highlight them (Reserved / Family / Special Guests, or your own)."
+                    title={t("dashboard.seat_row_zones")}
+                    hint={t("dashboard.seat_row_zones_hint")}
                     zones={(layout.ceremonySections ?? []).map((section) => ({
                       id: section.id,
                       name: section.name,
@@ -2857,7 +2875,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       disabled={previewMode || ceremonyRows.length === 0}
                       onClick={selectAllCeremonyRows}
                     >
-                      Select all rows
+                      {t("dashboard.seat_select_all_rows")}
                     </Button>
                     <Button
                       type="button"
@@ -2867,7 +2885,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       disabled={previewMode || selectedRowIds.length === 0}
                       onClick={clearRowSelection}
                     >
-                      Clear selection
+                      {t("dashboard.seat_clear_sel")}
                     </Button>
                     <Button
                       type="button"
@@ -2877,7 +2895,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       disabled={previewMode}
                       onClick={addCeremonyRow}
                     >
-                      <Plus className="h-3.5 w-3.5" /> Add row
+                      <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_add_row")}
                     </Button>
                     <Button
                       type="button"
@@ -2888,7 +2906,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       onClick={clearSelectedRows}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Delete selected
+                      {t("dashboard.seat_delete_sel")}
                     </Button>
                     <Button
                       type="button"
@@ -2898,7 +2916,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       disabled={previewMode || selectedRowIds.length === 0}
                       onClick={() => applyHighlightToRows(selectedRowIds, null)}
                     >
-                      Clear highlight
+                      {t("dashboard.seat_clear_hl")}
                     </Button>
                   </div>
                 </div>
@@ -2909,7 +2927,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                 disabled={previewMode}
                 onClick={runAutoAssign}
               >
-                <Wand2 className="h-4 w-4" /> Auto-assign guests
+                <Wand2 className="h-4 w-4" /> {t("dashboard.seat_auto_assign")}
               </Button>
             </CardContent>
           </Card>
@@ -2917,16 +2935,16 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
           {planType === "RECEPTION" && (
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Zones</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.seat_zones")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  Quick presets, or create your own zone and edit or delete anytime.
+                  {t("dashboard.seat_zones_lede")}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {ZONE_PRESETS.slice(0, 6).map((zone) => (
                     <Button
-                      key={zone.name}
+                      key={localizeSeatingZoneName(zone.name, t)}
                       size="sm"
                       variant="outline"
                       className="h-8"
@@ -2937,12 +2955,12 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         className="mr-1.5 h-2.5 w-2.5 rounded-full"
                         style={{ background: zone.color }}
                       />
-                      {zone.name}
+                      {localizeSeatingZoneName(zone.name, t)}
                     </Button>
                   ))}
                 </div>
                 <ZoneManager
-                  title="Your zones"
+                  title={t("dashboard.seat_your_zones")}
                   zones={(layout.zones ?? []).map((zone) => ({
                     id: zone.id,
                     name: zone.name,
@@ -2959,12 +2977,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Venue features</CardTitle>
+              <CardTitle className="text-base">{t("dashboard.seat_venue_features")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-[11px] leading-relaxed text-slate-500">
-                Drag map markers onto the floor plan, or add a custom feature. Select a placed
-                marker to rotate (top handle or ±15°), resize, recolour, or delete.
+                {t("dashboard.seat_venue_lede")}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {VENUE_FEATURE_PRESETS.map((preset) => (
@@ -2973,7 +2990,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                     type="button"
                     disabled={previewMode}
                     draggable={!previewMode}
-                    title={preset.hint}
+                    title={localizeVenueFeatureHint(preset.hint, t)}
                     className={cn(
                       "group flex h-[72px] flex-col overflow-hidden rounded-xl border border-[#0B8A83]/25 bg-white text-left shadow-sm transition",
                       "hover:border-[#0B8A83]/55 hover:shadow-md",
@@ -2990,7 +3007,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   >
                     <VenueFeatureVisual
                       kind={preset.kind}
-                      label={preset.label}
+                      label={localizeVenueFeatureLabel(preset.label, t)}
                       color={preset.color}
                       variant="palette"
                     />
@@ -2999,11 +3016,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               </div>
 
               <div className="space-y-2 rounded-xl border border-dashed border-[#0B8A83]/30 bg-[#0B8A83]/5 p-3">
-                <p className="text-xs font-semibold text-slate-700">Custom feature</p>
+                <p className="text-xs font-semibold text-slate-700">{t("dashboard.seat_custom_feature")}</p>
                 <Input
                   value={customVenueLabel}
                   disabled={previewMode}
-                  placeholder="Name. E.g. Coat check"
+                  placeholder={t("dashboard.seat_custom_ph")}
                   onChange={(event) => setCustomVenueLabel(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -3036,14 +3053,14 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   disabled={previewMode}
                   onClick={addCustomVenueFeature}
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add custom feature
+                  <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_add_custom")}
                 </Button>
               </div>
 
               {(layout.elements ?? []).length > 0 && (
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    On the map
+                    {t("dashboard.seat_on_map")}
                   </p>
                   {(layout.elements ?? []).map((element) => {
                     const active = selectedElementId === element.id;
@@ -3064,10 +3081,15 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                           onClick={() => selectElement(element.id)}
                         >
                           <span className="block truncate text-sm font-medium text-slate-800">
-                            {element.label}
+                            {localizeVenueFeatureLabel(element.label, t)}
                           </span>
                           <span className="text-[10px] capitalize text-slate-500">
-                            {element.kind.replace(/_/g, " ")}
+                            {localizeVenueFeatureLabel(
+                              element.kind === "custom"
+                                ? "Custom feature"
+                                : element.kind.replace(/_/g, " "),
+                              t
+                            )}
                           </span>
                         </button>
                         <Button
@@ -3076,7 +3098,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                           variant="ghost"
                           className="h-7 w-7 text-rose-600 hover:bg-rose-50"
                           disabled={previewMode}
-                          title="Delete feature"
+                          title={t("dashboard.seat_delete_feature")}
                           onClick={() => removeVenueElement(element.id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -3135,15 +3157,15 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{selectedCeremonyRow.label}</CardTitle>
                 <p className="text-xs text-slate-500">
-                  {selectedCeremonyRow.chairs.length} chairs
+                  {t("dashboard.seat_chairs_count", { count: selectedCeremonyRow.chairs.length })}
                   {selectedCeremonyRow.sectionId
-                    ? ` · ${(layout.ceremonySections ?? []).find((s) => s.id === selectedCeremonyRow.sectionId)?.name ?? "section"}`
+                    ? ` · ${localizeSeatingZoneName((layout.ceremonySections ?? []).find((s) => s.id === selectedCeremonyRow.sectionId)?.name ?? t("dashboard.seat_section_fallback"), t)}`
                     : ""}
                 </p>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="space-y-1">
-                  <Label>Row name</Label>
+                  <Label>{t("dashboard.seat_row_name")}</Label>
                   <Input
                     key={`${selectedCeremonyRow.id}:${selectedCeremonyRow.label}`}
                     defaultValue={selectedCeremonyRow.label}
@@ -3151,7 +3173,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Chairs in this row</Label>
+                  <Label>{t("dashboard.seat_chairs_this")}</Label>
                   <Input
                     type="number"
                     min={1}
@@ -3163,7 +3185,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Highlight zone</Label>
+                  <Label>{t("dashboard.seat_hl_zone")}</Label>
                   <div className="flex flex-wrap gap-1.5">
                     {(layout.ceremonySections ?? []).map((section) => {
                       const active = selectedCeremonyRow.sectionId === section.id;
@@ -3190,7 +3212,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               style={{ background: section.color }}
                             />
                           )}
-                          {section.name}
+                          {localizeSeatingZoneName(section.name, t)}
                         </button>
                       );
                     })}
@@ -3205,12 +3227,12 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         )
                       }
                     >
-                      None
+                      {t("dashboard.seat_none")}
                     </button>
                   </div>
                   {selectedRowIds.length > 1 && (
                     <p className="text-[11px] text-slate-500">
-                      Applying to all {selectedRowIds.length} selected rows.
+                      {t("dashboard.seat_apply_rows", { count: selectedRowIds.length })}
                     </p>
                   )}
                 </div>
@@ -3226,7 +3248,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                       });
                     }}
                   >
-                    {selectedCeremonyRow.locked ? "Unlock row" : "Lock row"}
+                    {selectedCeremonyRow.locked ? t("dashboard.seat_unlock_row") : t("dashboard.seat_lock_row")}
                   </Button>
                   <Button
                     variant="destructive"
@@ -3234,7 +3256,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                     className="flex-1"
                     onClick={() => removeCeremonyRow(selectedCeremonyRow.id)}
                   >
-                    <Trash2 className="h-4 w-4" /> Remove
+                    <Trash2 className="h-4 w-4" /> {t("dashboard.seat_remove")}
                   </Button>
                 </div>
               </CardContent>
@@ -3257,23 +3279,23 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             <Tabs value={view} onValueChange={(value) => setView(value as "canvas" | "list")}>
               <TabsList>
                 <TabsTrigger value="canvas" className="gap-1.5">
-                  <LayoutGrid className="h-4 w-4" /> Canvas
+                  <LayoutGrid className="h-4 w-4" /> {t("dashboard.seat_canvas")}
                 </TabsTrigger>
                 <TabsTrigger value="list" className="gap-1.5">
-                  <List className="h-4 w-4" /> Accessible list
+                  <List className="h-4 w-4" /> {t("dashboard.seat_a11y_list")}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="inline-flex rounded-xl border bg-slate-50 p-1">
               {(
                 [
-                  { id: "all" as const, label: "All", icon: SquareStack },
+                  { id: "all" as const, label: t("dashboard.seat_all"), icon: SquareStack },
                   {
                     id: "rows" as const,
-                    label: planType === "CEREMONY" ? "Rows" : "Tables",
+                    label: planType === "CEREMONY" ? t("dashboard.seat_rows") : t("dashboard.seat_tables"),
                     icon: planType === "CEREMONY" ? Rows3 : LayoutGrid,
                   },
-                  { id: "features" as const, label: "Features", icon: MapPin },
+                  { id: "features" as const, label: t("dashboard.seat_features"), icon: MapPin },
                 ] as const
               ).map((mode) => {
                 const Icon = mode.icon;
@@ -3287,7 +3309,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                     className={cn("h-8 gap-1.5 px-2.5", active && "bg-[#0B8A83] hover:bg-[#097a74]")}
                     disabled={previewMode}
                     aria-pressed={active}
-                    title={`Select ${mode.label.toLowerCase()} only`}
+                    title={t("dashboard.seat_select_only", { label: mode.label })}
                     onClick={() => setCanvasSelectMode(mode.id)}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -3299,19 +3321,19 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             {planType === "CEREMONY" && selectedRowIds.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-slate-500">
-                  {selectedRowIds.length} selected
+                  {t("dashboard.seat_selected", { count: selectedRowIds.length })}
                 </span>
                 {(layout.ceremonySections ?? []).slice(0, 6).map((section) => (
                   <button
                     key={`bar-${section.id}`}
                     type="button"
                     disabled={previewMode}
-                    title={`Mark as ${section.name}`}
+                    title={t("dashboard.seat_mark_as", { name: localizeSeatingZoneName(section.name, t) })}
                     className="h-7 rounded-full px-2.5 text-[11px] font-semibold text-white shadow-sm"
                     style={{ background: section.color }}
                     onClick={() => applyHighlightToRows(selectedRowIds, section.id)}
                   >
-                    {section.name}
+                    {localizeSeatingZoneName(section.name, t)}
                   </button>
                 ))}
                 <Button
@@ -3322,7 +3344,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   disabled={previewMode}
                   onClick={addCeremonyRow}
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add after
+                  <Plus className="h-3.5 w-3.5" /> {t("dashboard.seat_add_after")}
                 </Button>
                 <Button
                   type="button"
@@ -3332,7 +3354,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   disabled={previewMode}
                   onClick={clearSelectedRows}
                 >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                  <Trash2 className="h-3.5 w-3.5" /> {t("dashboard.seat_delete")}
                 </Button>
               </div>
             )}
@@ -3343,8 +3365,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               <Button
                 size="icon"
                 variant="outline"
-                title="Zoom in"
-                aria-label="Zoom in"
+                title={t("dashboard.seat_zoom_in")}
+                aria-label={t("dashboard.seat_zoom_in")}
                 onClick={() => zoomBy(0.1)}
               >
                 <ZoomIn className="h-4 w-4" />
@@ -3352,8 +3374,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               <Button
                 size="icon"
                 variant="outline"
-                title="Zoom out"
-                aria-label="Zoom out"
+                title={t("dashboard.seat_zoom_out")}
+                aria-label={t("dashboard.seat_zoom_out")}
                 onClick={() => zoomBy(-0.1)}
               >
                 <ZoomOut className="h-4 w-4" />
@@ -3361,8 +3383,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
               <Button
                 size="icon"
                 variant="outline"
-                title="Reset view"
-                aria-label="Reset view"
+                title={t("dashboard.seat_reset_view")}
+                aria-label={t("dashboard.seat_reset_view")}
                 onClick={resetCanvasView}
               >
                 <Focus className="h-4 w-4" />
@@ -3371,8 +3393,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                 size="icon"
                 variant={isFullscreen ? "default" : "outline"}
                 className={isFullscreen ? "bg-[#0B8A83] hover:bg-[#097a74]" : undefined}
-                title={isFullscreen ? "Exit fullscreen" : "Open fullscreen"}
-                aria-label={isFullscreen ? "Exit fullscreen" : "Open fullscreen"}
+                title={isFullscreen ? t("dashboard.seat_exit_fs") : t("dashboard.seat_open_fs")}
+                aria-label={isFullscreen ? t("dashboard.seat_exit_fs") : t("dashboard.seat_open_fs")}
                 aria-pressed={isFullscreen}
                 onClick={() => void toggleStudioFullscreen()}
               >
@@ -3645,24 +3667,24 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                             }}
                             title={
                               previewMode
-                                ? element.label
+                                ? localizeVenueFeatureLabel(element.label, t)
                                 : !featureInteractive
-                                  ? "Switch select mode to Features to edit"
+                                  ? t("dashboard.seat_switch_features")
                                   : element.locked
-                                    ? `${element.label} (locked)`
-                                    : "Drag to move · top handle to rotate · corner to resize"
+                                    ? t("dashboard.seat_locked_paren", { label: localizeVenueFeatureLabel(element.label, t) })
+                                    : t("dashboard.seat_drag_move_rotate_resize")
                             }
                           >
                             <VenueFeatureVisual
                               kind={element.kind}
-                              label={element.label}
+                              label={localizeVenueFeatureLabel(element.label, t)}
                               color={accent}
                               variant="canvas"
                               className="rounded-[inherit]"
                             />
                             {element.locked && (
                               <span className="pointer-events-none absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-500 shadow-sm">
-                                Locked
+                                {t("dashboard.seat_locked")}
                               </span>
                             )}
                             {selected && !previewMode && !element.locked && featureInteractive && (
@@ -3671,8 +3693,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                 <button
                                   type="button"
                                   data-rotate-handle
-                                  aria-label="Rotate venue feature"
-                                  title="Drag to rotate · hold Shift to snap 15°"
+                                  aria-label={t("dashboard.seat_rot_feature")}
+                                  title={t("dashboard.seat_drag_rotate")}
                                   className="absolute left-1/2 top-0 z-20 flex h-6 w-6 -translate-x-1/2 -translate-y-[128%] cursor-grab items-center justify-center rounded-full border-2 border-white bg-[#0B8A83] text-white shadow-md active:cursor-grabbing"
                                   onPointerDown={(event) => {
                                     event.preventDefault();
@@ -3704,8 +3726,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                 <button
                                   type="button"
                                   data-resize-handle
-                                  aria-label="Resize venue feature"
-                                  title="Drag to resize"
+                                  aria-label={t("dashboard.seat_resize_feature")}
+                                  title={t("dashboard.seat_drag_resize")}
                                   className="absolute -bottom-1.5 -right-1.5 z-20 h-4 w-4 cursor-nwse-resize rounded-sm border-2 border-white bg-[#0B8A83] shadow-md"
                                   onPointerDown={(event) => {
                                     event.preventDefault();
@@ -3736,8 +3758,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                             >
                               <button
                                 type="button"
-                                title="Rotate −15° (Shift −90°)"
-                                aria-label="Rotate left"
+                                title={t("dashboard.seat_rotate_m15")}
+                                aria-label={t("dashboard.seat_rot_left")}
                                 className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                 onClick={(event) => {
                                   event.stopPropagation();
@@ -3751,8 +3773,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               </span>
                               <button
                                 type="button"
-                                title="Rotate +15° (Shift +90°)"
-                                aria-label="Rotate right"
+                                title={t("dashboard.seat_rotate_p15")}
+                                aria-label={t("dashboard.seat_rot_right")}
                                 className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                 onClick={(event) => {
                                   event.stopPropagation();
@@ -3763,8 +3785,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               </button>
                               <button
                                 type="button"
-                                title="Reset rotation"
-                                aria-label="Reset rotation"
+                                title={t("dashboard.seat_reset_rot")}
+                                aria-label={t("dashboard.seat_reset_rot")}
                                 className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                 onClick={(event) => {
                                   event.stopPropagation();
@@ -3793,11 +3815,10 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               <Armchair className="h-6 w-6 text-[#0B8A83]" aria-hidden />
                             </div>
                             <p className="text-base font-semibold text-slate-800">
-                              Build your ceremony seating
+                              {t("dashboard.seat_build_ceremony")}
                             </p>
                             <p className="mt-2 max-w-sm text-sm text-slate-500">
-                              Auto-generate rows with a centre aisle, add family sections, then click
-                              chairs to assign guests. Same workflow as reception tables.
+                              {t("dashboard.seat_build_ceremony_lede")}
                             </p>
                             <div className="mt-4 flex flex-wrap justify-center gap-2">
                               <Button
@@ -3811,7 +3832,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                   generateCeremony();
                                 }}
                               >
-                                <Wand2 className="h-4 w-4" /> Auto-Generate Rows
+                                <Wand2 className="h-4 w-4" /> {t("dashboard.seat_gen_rows")}
                               </Button>
                               <Button
                                 type="button"
@@ -3824,7 +3845,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                   addCeremonySection();
                                 }}
                               >
-                                <Plus className="h-4 w-4" /> New Zone
+                                <Plus className="h-4 w-4" /> {t("dashboard.seat_new_zone")}
                               </Button>
                               <Button
                                 type="button"
@@ -3930,7 +3951,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                       ? row.label
                                       : row.locked
                                         ? `${row.label} (locked)`
-                                        : "Drag to move · top handle to rotate"
+                                        : t("dashboard.seat_drag_move_rotate")
                                   }
                                 >
                                   <div className="mb-1.5 flex items-center gap-2">
@@ -3942,12 +3963,12 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                         className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold text-white shadow-sm"
                                         style={{ background: section.color }}
                                       >
-                                        {section.name}
+                                        {localizeSeatingZoneName(section.name, t)}
                                       </span>
                                     )}
                                     {row.locked && (
                                       <span className="text-[9px] font-medium uppercase tracking-wide text-slate-400">
-                                        Locked
+                                        {t("dashboard.seat_locked")}
                                       </span>
                                     )}
                                   </div>
@@ -4014,8 +4035,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                       <button
                                         type="button"
                                         data-rotate-handle
-                                        aria-label="Rotate row"
-                                        title="Drag to rotate · hold Shift to snap 15°"
+                                        aria-label={t("dashboard.seat_rot_row")}
+                                        title={t("dashboard.seat_drag_rotate")}
                                         className="absolute left-1/2 top-0 z-20 flex h-6 w-6 -translate-x-1/2 -translate-y-[128%] cursor-grab items-center justify-center rounded-full border-2 border-white bg-[#0B8A83] text-white shadow-md active:cursor-grabbing"
                                         onPointerDown={(event) => {
                                           event.preventDefault();
@@ -4064,8 +4085,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                   >
                                     <button
                                       type="button"
-                                      title="Rotate −15° (Shift −90°)"
-                                      aria-label="Rotate row left"
+                                      title={t("dashboard.seat_rotate_m15")}
+                                      aria-label={t("dashboard.seat_rot_row_left")}
                                       className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                       onClick={(event) => {
                                         event.stopPropagation();
@@ -4083,8 +4104,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                     </span>
                                     <button
                                       type="button"
-                                      title="Rotate +15° (Shift +90°)"
-                                      aria-label="Rotate row right"
+                                      title={t("dashboard.seat_rotate_p15")}
+                                      aria-label={t("dashboard.seat_rot_row_right")}
                                       className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                       onClick={(event) => {
                                         event.stopPropagation();
@@ -4099,8 +4120,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                     </button>
                                     <button
                                       type="button"
-                                      title="Reset rotation"
-                                      aria-label="Reset row rotation"
+                                      title={t("dashboard.seat_reset_rot")}
+                                      aria-label={t("dashboard.seat_reset_row_rot")}
                                       className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                       onClick={(event) => {
                                         event.stopPropagation();
@@ -4148,7 +4169,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                 autoGenerateTables();
                               }}
                             >
-                              <Wand2 className="h-4 w-4" /> Auto-Generate Tables
+                              <Wand2 className="h-4 w-4" /> {t("dashboard.seat_gen_tables")}
                             </Button>
                             <Button
                               type="button"
@@ -4222,8 +4243,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               previewMode || !tableInteractive
                                 ? table.label
                                 : table.locked
-                                  ? `${table.label} (locked)`
-                                  : "Drag to move · top handle to rotate"
+                                  ? t("dashboard.seat_locked_paren", { label: table.label })
+                                  : t("dashboard.seat_drag_move_rotate")
                             }
                           >
                             <StudioTableVisual
@@ -4256,8 +4277,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                                 <button
                                   type="button"
                                   data-rotate-handle
-                                  aria-label="Rotate table"
-                                  title="Drag to rotate · hold Shift to snap 15°"
+                                  aria-label={t("dashboard.seat_rot_table")}
+                                  title={t("dashboard.seat_drag_rotate")}
                                   className="absolute left-1/2 top-0 z-20 flex h-6 w-6 -translate-x-1/2 -translate-y-[128%] cursor-grab items-center justify-center rounded-full border-2 border-white bg-[#0B8A83] text-white shadow-md active:cursor-grabbing"
                                   onPointerDown={(event) => {
                                     event.preventDefault();
@@ -4297,8 +4318,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                             >
                               <button
                                 type="button"
-                                title="Rotate −15° (Shift −90°)"
-                                aria-label="Rotate table left"
+                                title={t("dashboard.seat_rotate_m15")}
+                                aria-label={t("dashboard.seat_rot_table_left")}
                                 className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                 onClick={(event) => {
                                   event.stopPropagation();
@@ -4316,8 +4337,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               </span>
                               <button
                                 type="button"
-                                title="Rotate +15° (Shift +90°)"
-                                aria-label="Rotate table right"
+                                title={t("dashboard.seat_rotate_p15")}
+                                aria-label={t("dashboard.seat_rot_table_right")}
                                 className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                 onClick={(event) => {
                                   event.stopPropagation();
@@ -4332,8 +4353,8 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               </button>
                               <button
                                 type="button"
-                                title="Reset rotation"
-                                aria-label="Reset table rotation"
+                                title={t("dashboard.seat_reset_rot")}
+                                aria-label={t("dashboard.seat_reset_table_rot")}
                                 className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 shadow-sm hover:border-[#0B8A83] hover:text-[#0B8A83]"
                                 onClick={(event) => {
                                   event.stopPropagation();
@@ -4355,7 +4376,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Accessible guest list</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.seat_a11y_guests")}</CardTitle>
               </CardHeader>
               <CardContent className="max-h-[70vh] space-y-2 overflow-y-auto">
                 {guests.map((guest) => {
@@ -4364,22 +4385,22 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                     <div key={guest.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
                       <div className="min-w-[140px] flex-1">
                         <p className="font-medium">{guest.name}</p>
-                        <p className="text-xs text-slate-500">{seatingPlanningLabel(guest.status)}</p>
+                        <p className="text-xs text-slate-500">{localizeSeatingPlanningStatus(seatingPlanningLabel(guest.status), t)}</p>
                       </div>
                       {assignment ? (
                         <Badge variant="outline">
-                          {tableDisplayName(assignment.tableNumber)} · Seat {assignment.seatLabel ?? "None"}
+                          {tableDisplayName(assignment.tableNumber)} · {t("dashboard.seat_seat_label", { label: assignment.seatLabel ?? t("dashboard.seat_seat_none") })}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="text-slate-400">
-                          Unassigned
+                          {t("dashboard.seat_unassigned_badge")}
                         </Badge>
                       )}
                       <Link
                         href={guest.qrToken ? `/seat/${guest.qrToken}` : "#"}
                         className="text-xs text-[#0B8A83] underline"
                       >
-                        Preview
+                        {t("dashboard.seat_preview_link")}
                       </Link>
                     </div>
                   );
@@ -4397,28 +4418,28 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
             <CardHeader className="pb-2">
               <CardTitle className="text-base">
                 {guestFilter === "unassigned"
-                  ? `Unassigned · ${filteredGuests.length}`
-                  : "Guests"}
+                  ? t("dashboard.seat_unassigned_count", { count: filteredGuests.length })
+                  : t("dashboard.seat_guests")}
               </CardTitle>
               {guestFilter === "unassigned" && filteredGuests.length > 0 && (
                 <p className="text-xs text-slate-500">
-                  Select a table or row, then assign from this list. Changes save as you go.
+                  {t("dashboard.seat_assign_hint")}
                 </p>
               )}
             </CardHeader>
             <CardContent className="space-y-3">
               <Input
-                placeholder="Search guests"
+                placeholder={t("dashboard.seat_search")}
                 value={guestQuery}
                 onChange={(event) => setGuestQuery(event.target.value)}
               />
               <div className="flex flex-wrap gap-1">
                 {[
-                  ["unassigned", "Unassigned"],
-                  ["assigned", "Assigned"],
-                  ["vip", "VIP"],
-                  ["admitted", "Admitted"],
-                  ["all", "All"],
+                  ["unassigned", t("dashboard.seat_unassigned")],
+                  ["assigned", t("dashboard.seat_assigned")],
+                  ["vip", t("dashboard.seat_vip")],
+                  ["admitted", t("dashboard.seat_admitted")],
+                  ["all", t("dashboard.seat_select_all")],
                 ].map(([key, label]) => (
                   <Button
                     key={key}
@@ -4439,9 +4460,9 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         <div>
                           <p className="text-sm font-medium">{guest.name}</p>
                           <p className="text-[11px] text-slate-500">
-                            Party of {guest.partySize}
+                            {t("dashboard.seat_party", { count: guest.partySize })}
                             {guest.admission
-                              ? ` · ${guest.admission.admittedCount}/${guest.admission.allowance} in`
+                              ? ` · ${t("dashboard.seat_in", { admitted: guest.admission.admittedCount, allowance: guest.admission.allowance })}`
                               : ""}
                           </p>
                         </div>
@@ -4454,7 +4475,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               : settings.receptionMode === "TABLE_ONLY"
                                 ? tableDisplayName(assignment.tableNumber)
                                 : `${tableDisplayName(assignment.tableNumber)}${
-                                    assignment.seatLabel ? ` · Seat ${assignment.seatLabel}` : ""
+                                    assignment.seatLabel ? ` · ${t("dashboard.seat_seat_label", { label: assignment.seatLabel })}` : ""
                                   }`}
                           </Badge>
                         ) : (
@@ -4462,13 +4483,13 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                             variant="secondary"
                             className="bg-amber-100 text-[10px] text-amber-900 hover:bg-amber-100"
                           >
-                            Needs seat
+                            {t("dashboard.seat_needs")}
                           </Badge>
                         )}
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1">
                         <Button size="sm" variant="outline" onClick={() => runSuggestions(guest.id)}>
-                          <Sparkles className="h-3.5 w-3.5" /> Suggest
+                          <Sparkles className="h-3.5 w-3.5" /> {t("dashboard.seat_suggest")}
                         </Button>
                         {assignment && (
                           <Button
@@ -4484,7 +4505,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                               void autoRemoveAssignment(guest.id);
                             }}
                           >
-                            Unassign
+                            {t("dashboard.seat_unassign")}
                           </Button>
                         )}
                       </div>
@@ -4505,19 +4526,20 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Smart suggestions</CardTitle>
+              <CardTitle className="text-base">{t("dashboard.seat_smart")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {suggestions.length === 0 ? (
-                <p className="text-sm text-slate-500">Select a guest and tap Suggest.</p>
+                <p className="text-sm text-slate-500">{t("dashboard.seat_smart_empty")}</p>
               ) : (
                 suggestions.map((suggestion) => (
                   <div key={suggestion.id} className="rounded-xl border p-3">
                     <p className="text-sm font-medium">{suggestion.tableLabel}</p>
-                    <p className="mt-1 text-xs text-slate-500">{suggestion.reason}</p>
+                    <p className="mt-1 text-xs text-slate-500">{localizeSeatingSuggestionReason(suggestion.reason, t)}</p>
                     <Button size="sm" className="mt-2" onClick={() => applySuggestion(suggestion)}>
-                      Assign {planType === "CEREMONY" ? "chairs" : "seats"}{" "}
-                      {suggestion.seatLabels.join(", ")}
+                      {planType === "CEREMONY"
+                        ? t("dashboard.seat_assign_chairs", { seats: suggestion.seatLabels.join(", ") })
+                        : t("dashboard.seat_assign_seats", { seats: suggestion.seatLabels.join(", ") })}
                     </Button>
                   </div>
                 ))
@@ -4527,11 +4549,11 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Conflicts</CardTitle>
+              <CardTitle className="text-base">{t("dashboard.seat_conflicts")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {conflicts.length === 0 ? (
-                <p className="text-sm text-emerald-700">No seating conflicts detected.</p>
+                <p className="text-sm text-emerald-700">{t("dashboard.seat_no_conflicts")}</p>
               ) : (
                 conflicts.slice(0, 8).map((conflict: SeatingConflict) => (
                   <div
@@ -4543,9 +4565,9 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                         : "border-amber-200 bg-amber-50 text-amber-900"
                     )}
                   >
-                    <p className="font-medium">{conflict.message}</p>
+                    <p className="font-medium">{localizeSeatingConflictText(conflict.message, t)}</p>
                     {conflict.actionHint && (
-                      <p className="mt-1 text-xs opacity-80">{conflict.actionHint}</p>
+                      <p className="mt-1 text-xs opacity-80">{localizeSeatingConflictText(conflict.actionHint, t)}</p>
                     )}
                   </div>
                 ))

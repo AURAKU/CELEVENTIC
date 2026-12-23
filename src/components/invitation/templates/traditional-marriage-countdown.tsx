@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { TM_PALETTE as PALETTE } from "./traditional-marriage-palette";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export interface TraditionalMarriageCountdownProps {
   targetIso: string;
@@ -71,11 +72,17 @@ function Unit({ value, unit, delay }: { value: number; unit: string; delay: numb
  */
 export function TraditionalMarriageCountdown({
   targetIso,
-  label = "Until we gather",
-  begunLabel = "The celebration has begun",
+  label,
+  begunLabel,
   className,
 }: TraditionalMarriageCountdownProps) {
+  const { t } = useLocale();
   const { d, h, m, begun } = useTmCountdown(targetIso);
+  const resolvedLabel = !label || label === "Until we gather" ? t("invite.tm_until_gather") : label;
+  const resolvedBegun =
+    !begunLabel || begunLabel === "The celebration has begun"
+      ? t("invite.tm_begun")
+      : begunLabel;
 
   if (!targetIso) return null;
 
@@ -119,14 +126,14 @@ export function TraditionalMarriageCountdown({
           className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.36em] uppercase"
           style={{ color: PALETTE.bronzeDeep }}
         >
-          Countdown
+          {t("invite.countdown")}
         </p>
         <h2
           id="tm-countdown-heading"
           className="font-[family-name:var(--font-great-vibes)] text-[2.35rem] sm:text-[2.65rem] leading-none"
           style={{ color: PALETTE.bronze }}
         >
-          {begun ? "It begins" : label}
+          {begun ? t("invite.tm_it_begins") : resolvedLabel}
         </h2>
       </div>
 
@@ -141,13 +148,13 @@ export function TraditionalMarriageCountdown({
           className="relative font-[family-name:var(--font-cormorant)] text-base sm:text-lg leading-relaxed max-w-sm mx-auto"
           style={{ color: PALETTE.dress }}
         >
-          {begunLabel}
+          {resolvedBegun}
         </p>
       ) : (
         <div className="relative flex justify-center gap-2.5 sm:gap-3.5">
-          <Unit value={d} unit="Days" delay={80} />
-          <Unit value={h} unit="Hours" delay={180} />
-          <Unit value={m} unit="Minutes" delay={280} />
+          <Unit value={d} unit={t("invite.fashion_days")} delay={80} />
+          <Unit value={h} unit={t("invite.fashion_hours")} delay={180} />
+          <Unit value={m} unit={t("invite.fashion_minutes")} delay={280} />
         </div>
       )}
     </section>

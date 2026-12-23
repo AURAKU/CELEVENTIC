@@ -34,6 +34,8 @@ import {
   type BlushGateOpeningCopy,
 } from "@/components/invitation-os/reveal/blush-gate-reveal";
 import { LuxuryFashionOpeningExperience } from "@/components/experience/luxury-fashion/luxury-fashion-opening-experience";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeFashionHouse } from "@/lib/experience/luxury-fashion/fashion-house-i18n";
 import { LUXURY_FASHION_HOUSE_DEFAULTS, mergeFashionHouse } from "@/lib/experience/luxury-fashion";
 import type { LuxuryFashionHouseConfig } from "@/lib/experience/luxury-fashion";
 import { AureliaEditorialOpening } from "@/components/experience/aurelia-editorial/aurelia-editorial-opening";
@@ -119,6 +121,7 @@ export function OpeningExperienceRouter({
   layoutSlug = null,
   children,
 }: OpeningExperienceRouterProps) {
+  const { t } = useLocale();
   const [revealed, setRevealed] = useState(false);
   const reducedMotion = useReducedMotion();
   /** Memorial dove ceremony always plays through an envelope mechanic. */
@@ -267,15 +270,18 @@ export function OpeningExperienceRouter({
   }
 
   if (resolvedExperienceId === "luxury-fashion-flagship") {
-    const house = mergeFashionHouse(LUXURY_FASHION_HOUSE_DEFAULTS, {
-      ...fashionHouse,
-      houseName: hostName?.trim() || fashionHouse?.houseName,
-      eventTitle: eventTitle || fashionHouse?.eventTitle,
-      monogram:
-        openingCopy?.monogram?.trim() ||
-        sealInitials?.trim() ||
-        fashionHouse?.monogram,
-    });
+    const house = localizeFashionHouse(
+      mergeFashionHouse(LUXURY_FASHION_HOUSE_DEFAULTS, {
+        ...fashionHouse,
+        houseName: hostName?.trim() || fashionHouse?.houseName,
+        eventTitle: eventTitle || fashionHouse?.eventTitle,
+        monogram:
+          openingCopy?.monogram?.trim() ||
+          sealInitials?.trim() ||
+          fashionHouse?.monogram,
+      }),
+      t
+    );
     return (
       <div className={embedded ? "absolute inset-0 z-20" : "pointer-events-auto fixed inset-0 z-[70]"}>
         <LuxuryFashionOpeningExperience

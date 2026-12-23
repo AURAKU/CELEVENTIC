@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { FashionLookbookItem } from "@/lib/experience/luxury-fashion";
+import { localizeFashionLookCaption } from "@/lib/experience/luxury-fashion/fashion-house-i18n";
 import { lockRevealScroll } from "@/lib/experience-engine/reveal-runtime";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
 
 export function FashionStoreBrowse({
@@ -12,6 +14,7 @@ export function FashionStoreBrowse({
   items: FashionLookbookItem[];
   onOpen?: () => void;
 }) {
+  const { t } = useLocale();
   const [focus, setFocus] = useState<FashionLookbookItem | null>(null);
 
   useEffect(() => {
@@ -30,7 +33,7 @@ export function FashionStoreBrowse({
   if (!items.length) {
     return (
       <div className={styles.placeholder} data-testid="fashion-store-browse-empty">
-        <p>Store stills will appear here when the organizer adds gallery images in Studio.</p>
+        <p>{t("invite.fashion_store_stills_empty")}</p>
       </div>
     );
   }
@@ -52,22 +55,22 @@ export function FashionStoreBrowse({
               <video src={item.url} poster={item.posterUrl ?? undefined} muted playsInline preload="metadata" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={item.url} alt={item.caption || "Store still"} loading="lazy" />
+              <img src={item.url} alt={item.caption ? localizeFashionLookCaption(item.caption, t) : t("invite.fashion_store_still")} loading="lazy" />
             )}
             <span>{item.caption}</span>
           </button>
         ))}
       </div>
       {focus ? (
-        <div className={styles.focus} role="dialog" aria-modal="true" aria-label={focus.caption || "Store preview"}>
+        <div className={styles.focus} role="dialog" aria-modal="true" aria-label={focus.caption ? localizeFashionLookCaption(focus.caption, t) : t("invite.fashion_store_preview")}>
           <button type="button" className={styles.focusClose} onClick={() => setFocus(null)}>
-            Close
+            {t("common.close")}
           </button>
           {focus.type === "video" ? (
             <video src={focus.url} poster={focus.posterUrl ?? undefined} controls playsInline />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={focus.url} alt={focus.caption || "Store still"} />
+            <img src={focus.url} alt={focus.caption ? localizeFashionLookCaption(focus.caption, t) : t("invite.fashion_store_still")} />
           )}
         </div>
       ) : null}

@@ -6,8 +6,10 @@ import { EntranceReveal } from "@/components/motion/entrance-reveal";
 import { RsvpBlock } from "./blocks/rsvp-block";
 import { resolveDeceasedName } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { InvitePageProps } from "@/lib/invite-blueprints/blueprint-types";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function RsvpPage({ context, page }: InvitePageProps) {
+  const { t } = useLocale();
   const isFuneral = context.category === "funeral";
   const deceasedName = isFuneral ? resolveDeceasedName(context.event) : null;
 
@@ -18,12 +20,16 @@ export function RsvpPage({ context, page }: InvitePageProps) {
           <EntranceReveal>
             <div className="inv-memorial-panel-header">
               <MotifGlyph glyphId={context.theme.motif.placements.coverTop} size={40} />
-              <p className="inv-eyebrow">Attendance</p>
-              <h2 className="inv-heading">Will you join the family?</h2>
+              <p className="inv-eyebrow">{t("invite.rsvp_attendance")}</p>
+              <h2 className="inv-heading">{t("invite.rsvp_join_family")}</h2>
               <p className="inv-body inv-muted inv-memorial-lead">
-                Your presence would comfort the family of{" "}
-                <span className="inv-memorial-name">{deceasedName}</span> during this solemn
-                gathering.
+                {t("invite.rsvp_presence_comfort", { name: "\u0001" })
+                  .split("\u0001")
+                  .flatMap((part, index) =>
+                    index === 0
+                      ? [part]
+                      : [<span key="name" className="inv-memorial-name">{deceasedName}</span>, part]
+                  )}
               </p>
             </div>
           </EntranceReveal>
@@ -39,8 +45,8 @@ export function RsvpPage({ context, page }: InvitePageProps) {
       ) : (
         <>
           <EntranceReveal>
-            <p className="inv-eyebrow">RSVP</p>
-            <h2 className="inv-heading">Will you celebrate with us?</h2>
+            <p className="inv-eyebrow">{t("invite.rsvp_kicker")}</p>
+            <h2 className="inv-heading">{t("invite.rsvp_celebrate")}</h2>
           </EntranceReveal>
           {context.invitation.message && (
             <EntranceReveal delay={0.08}>

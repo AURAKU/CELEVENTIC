@@ -28,6 +28,8 @@ import { classifyGateInput } from "@/lib/admission/gate-scan";
 import { isMultiEntryPass } from "@/lib/vendor-pass/capacity";
 import type { AdmissionDecision } from "@/lib/admission/pass-decision";
 import { QR_SCAN_SAME_CODE_MS } from "@/lib/qr/qr-constants";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeAdmissionChromeMessage } from "@/lib/admission/admission-chrome-i18n";
 import {
   describeHeldSeats,
   type SeatingContinuity,
@@ -116,7 +118,7 @@ function ToneIcon({ tone }: { tone: AdmissionDecision["tone"] }) {
 }
 
 /**
- * Guest Entry Pass gate, party rosters, admission codes, offline queue.
+ * Entry-pass gate for party rosters, admission codes, and the offline queue.
  * Camera scanning lives on the parent QR Admission page (one scanner for all).
  */
 export function EntryPassGate({
@@ -131,6 +133,7 @@ export function EntryPassGate({
   onAdmitted,
   showPackControls = true,
 }: EntryPassGateProps) {
+  const { t } = useLocale();
   const [manualCode, setManualCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -226,16 +229,21 @@ export function EntryPassGate({
       const next = await downloadGatePack(eventId);
       setPkg(next);
       setSyncMessage(
-        `Offline list ready, ${next.passes.length} passes and ${
-          next.vendorTeamPasses?.length ?? 0
-        } vendor access cards cached.`
+        t("qr_admission.epg_list_ready", {
+          passes: next.passes.length,
+          vendors: next.vendorTeamPasses?.length ?? 0,
+        })
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Offline download failed");
+      setError(
+        err instanceof Error
+          ? localizeAdmissionChromeMessage(err.message, t)
+          : t("qr_admission.epg_download_fail")
+      );
     } finally {
       setBusy(false);
     }
-  }, [eventId]);
+  }, [eventId, t]);
 
   const syncQueue = useCallback(async () => {
     setBusy(true);
@@ -244,15 +252,23 @@ export function EntryPassGate({
       await refreshQueue();
       setSyncMessage(
         result.applied + result.duplicates + result.conflicts === 0
-          ? "Nothing to sync."
-          : `Synced ${result.applied} · ${result.conflicts} need review · ${result.duplicates} already recorded`
+          ? t("qr_admission.epg_sync_none")
+          : t("qr_admission.epg_synced", {
+              applied: result.applied,
+              conflicts: result.conflicts,
+              duplicates: result.duplicates,
+            })
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      setError(
+        err instanceof Error
+          ? localizeAdmissionChromeMessage(err.message, t)
+          : t("qr_admission.epg_sync_fail")
+      );
     } finally {
       setBusy(false);
     }
-  }, [eventId, refreshQueue]);
+  }, [eventId, refreshQueue, t]);
 
   const admitOffline = useCallback(
     async (input: {
@@ -265,7 +281,7 @@ export function EntryPassGate({
       preview?: boolean;
     }): Promise<GateResult | null> => {
       if (!pkg || !localState) {
-        setError("No offline guest list on this device. Download it while you have signal.");
+        setError(t("qr_admission.epg_no_list"));
         return null;
       }
 
@@ -295,7 +311,7 @@ export function EntryPassGate({
               outcome: "DENY",
               tone: "red",
               reason: "NOT_FOUND",
-              message: "No pass in the offline list matches this. Try again online.",
+              message: t("qr_admission.epg_offline_miss"),
               admitQuantity: 0,
               resultingAdmittedCount: 0,
               resultingStatus: "ACTIVE",
@@ -336,7 +352,7 @@ export function EntryPassGate({
               outcome: "ALREADY_ADMITTED",
               tone: "amber",
               reason: "ALREADY_ADMITTED",
-              message: "Team capacity reached.",
+              message: t("qr_admission.epg_team_full"),
               admitQuantity: 0,
               resultingAdmittedCount: admitted,
               resultingStatus: "ADMITTED",
@@ -366,8 +382,15 @@ export function EntryPassGate({
               tone: "amber",
               reason: "NEEDS_REVIEW",
               message: needsQty
-                ? `${vendor.title}: ${admitted} of ${capacity} admitted. Select quantity.`
-                : `Ready to admit for ${vendor.title}. ${remainingVendor} remaining.`,
+                ? t("qr_admission.epg_select_qty", {
+                    title: vendor.title,
+                    admitted,
+                    capacity,
+                  })
+                : t("qr_admission.epg_ready_admit", {
+                    title: vendor.title,
+                    remaining: remainingVendor,
+                  }),
               admitQuantity: needsQty ? 0 : 1,
               resultingAdmittedCount: admitted,
               resultingStatus: admitted > 0 ? "PARTIALLY_ADMITTED" : "ACTIVE",
@@ -414,7 +437,7 @@ export function EntryPassGate({
             outcome: resulting >= capacity ? "ADMIT" : "PARTIAL_ADMIT",
             tone: "green",
             reason: resulting >= capacity ? "OK" : "OK_PARTIAL",
-            message: `Admitted ${qty}. ${resulting} of ${capacity} in. Queued for sync.`,
+            message: t("qr_admission.epg_vendor_admitted", { qty, resulting, capacity }),
             admitQuantity: qty,
             resultingAdmittedCount: resulting,
             resultingStatus: resulting >= capacity ? "ADMITTED" : "PARTIALLY_ADMITTED",
@@ -445,7 +468,11 @@ export function EntryPassGate({
             outcome: "ALREADY_ADMITTED",
             tone: pkg.settings.duplicatePolicy === "BLOCK" ? "red" : "amber",
             reason: "ALREADY_ADMITTED",
-            message: `${pass.n} is already inside (${pass.a} of ${pass.p}).`,
+            message: t("qr_admission.epg_already_inside", {
+              name: pass.n,
+              admitted: pass.a,
+              party: pass.p,
+            }),
             admitQuantity: 0,
             resultingAdmittedCount: pass.a,
             resultingStatus: "ADMITTED",
@@ -478,7 +505,7 @@ export function EntryPassGate({
             outcome: "PARTIAL_ADMIT",
             tone: "amber",
             reason: "OK_PARTIAL",
-            message: `This invitation admits ${pass.p}. ${remaining} places are still open, how many are arriving now?`,
+            message: t("qr_admission.epg_qty_prompt", { party: pass.p, remaining }),
             admitQuantity: 0,
             resultingAdmittedCount: pass.a,
             resultingStatus: pass.a > 0 ? "PARTIALLY_ADMITTED" : "ACTIVE",
@@ -506,7 +533,7 @@ export function EntryPassGate({
             outcome: "DENY",
             tone: "amber",
             reason: "ALLOWANCE_EXCEEDED",
-            message: `Only ${remaining} of ${pass.p} places remain on this pass.`,
+            message: t("qr_admission.epg_allowance_remain", { remaining, party: pass.p }),
             admitQuantity: 0,
             resultingAdmittedCount: pass.a,
             resultingStatus: "PARTIALLY_ADMITTED",
@@ -550,8 +577,12 @@ export function EntryPassGate({
           reason: resulting >= pass.p ? "OK" : "OK_PARTIAL",
           message:
             resulting >= pass.p
-              ? `Admitted ${requested} of ${pass.p}. Queued for sync.`
-              : `Admitted ${requested} of ${pass.p}. ${pass.p - resulting} still to arrive. Queued for sync.`,
+              ? t("qr_admission.epg_admitted_full", { requested, party: pass.p })
+              : t("qr_admission.epg_admitted_partial", {
+                  requested,
+                  party: pass.p,
+                  left: pass.p - resulting,
+                }),
           admitQuantity: requested,
           resultingAdmittedCount: resulting,
           resultingStatus: resulting >= pass.p ? "ADMITTED" : "PARTIALLY_ADMITTED",
@@ -569,7 +600,7 @@ export function EntryPassGate({
         offline: true,
       });
     },
-    [eventId, localState, pkg, queue, queueAdmission]
+    [eventId, localState, pkg, queue, queueAdmission, t]
   );
 
   const admitOnline = useCallback(
@@ -593,7 +624,7 @@ export function EntryPassGate({
         });
         const json = await res.json();
         if (!json.data) {
-          setError(json.error ?? "Admission failed");
+          setError(json.error ?? t("qr_admission.epg_admit_fail"));
           playScanFeedback(false);
           return null;
         }
@@ -625,7 +656,7 @@ export function EntryPassGate({
         if (!input.dryRun && data.decision.admitQuantity > 0) onAdmitted?.();
         return next;
       } catch {
-        setError("Network problem. Switch on offline mode to keep admitting.");
+        setError(t("qr_admission.epg_network"));
         playScanFeedback(false);
         setPromptOpen(false);
         return null;
@@ -633,7 +664,7 @@ export function EntryPassGate({
         setBusy(false);
       }
     },
-    [eventId, gate, onAdmitted]
+    [eventId, gate, onAdmitted, t]
   );
 
   /**
@@ -737,7 +768,7 @@ export function EntryPassGate({
         return;
       }
 
-      setError("That QR isn't a Celeventic entry pass.");
+      setError(t("qr_admission.epg_not_pass"));
       playScanFeedback(false);
       setPromptOpen(false);
       setResult({
@@ -745,7 +776,7 @@ export function EntryPassGate({
           outcome: "DENY",
           tone: "red",
           reason: "NOT_FOUND",
-          message: "That QR isn't a Celeventic entry pass. Ask for the admission QR or 4/6-digit gate code.",
+          message: t("qr_admission.epg_not_pass_ask"),
           admitQuantity: 0,
           resultingAdmittedCount: 0,
           resultingStatus: "ACTIVE",
@@ -764,7 +795,7 @@ export function EntryPassGate({
       });
       setPromptOpen(true);
     },
-    [beginAdmission, busy]
+    [beginAdmission, busy, t]
   );
 
   useEffect(() => {
@@ -780,14 +811,14 @@ export function EntryPassGate({
   const submitManualCode = useCallback(async () => {
     const code = normalizeAdmissionCode(manualCode);
     if (code.length !== 4 && code.length !== 6) {
-      setError("Admission codes are 4 or 6 digits.");
+      setError(t("qr_admission.epg_code_len"));
       return;
     }
     setSelectedMembers([]);
     setError("");
     await beginAdmission({ code });
     setManualCode("");
-  }, [beginAdmission, manualCode]);
+  }, [beginAdmission, manualCode, t]);
 
   const confirmAdmission = useCallback(
     async (quantity?: number) => {
@@ -894,15 +925,15 @@ export function EntryPassGate({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <Users className="h-4 w-4" aria-hidden />
-            Guest Entry Pass gate
+            {t("qr_admission.epg_title")}
           </CardTitle>
           <div className="flex items-center gap-2">
             <Badge variant={online ? "outline" : "destructive"} className="gap-1">
               {online ? <Wifi className="h-3 w-3" aria-hidden /> : <WifiOff className="h-3 w-3" aria-hidden />}
-              {online ? "Online" : "Offline"}
+              {online ? t("qr_admission.qr_online") : t("qr_admission.qr_offline")}
             </Badge>
             {queue.length > 0 && (
-              <Badge variant="secondary">{queue.length} queued</Badge>
+              <Badge variant="secondary">{t("qr_admission.epg_queued", { n: queue.length })}</Badge>
             )}
           </div>
         </div>
@@ -912,22 +943,22 @@ export function EntryPassGate({
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
           <p className="text-xs font-medium text-slate-700">
-            Multi-person passes always confirm the arriving headcount.
+            {t("qr_admission.epg_confirm_heads")}
           </p>
           <label className="flex items-center gap-2 text-sm">
             <Switch
               checked={offlineMode}
               onCheckedChange={setOfflineMode}
-              aria-label="Force offline mode"
+              aria-label={t("qr_admission.epg_force_offline")}
               disabled={!pkg}
             />
-            <span className="font-medium text-slate-700">Offline mode</span>
+            <span className="font-medium text-slate-700">{t("qr_admission.epg_offline_mode")}</span>
           </label>
           {showPackControls ? (
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onClick={downloadPackage} disabled={busy}>
                 <CloudDownload className="mr-1 h-3.5 w-3.5" aria-hidden />
-                {pkg ? "Refresh list" : "Download list"}
+                {pkg ? t("qr_admission.epg_refresh") : t("qr_admission.epg_download")}
               </Button>
               <Button
                 size="sm"
@@ -936,7 +967,9 @@ export function EntryPassGate({
                 disabled={busy || !queue.length}
               >
                 <CloudUpload className="mr-1 h-3.5 w-3.5" aria-hidden />
-                Sync {queue.length > 0 ? `(${queue.length})` : ""}
+                {queue.length > 0
+                  ? t("qr_admission.epg_sync_n", { n: queue.length })
+                  : t("qr_admission.epg_sync")}
               </Button>
               {pkg && (
                 <Button
@@ -949,41 +982,42 @@ export function EntryPassGate({
                     notifyPackChanged(eventId);
                   }}
                   disabled={busy || queue.length > 0}
-                  title={queue.length > 0 ? "Sync queued admissions first" : undefined}
+                  title={queue.length > 0 ? t("qr_admission.epg_sync_first") : undefined}
                 >
-                  Clear
+                  {t("qr_admission.epg_clear")}
                 </Button>
               )}
             </div>
           ) : (
             <p className="ml-auto text-xs text-slate-500">
               {pkg
-                ? `${pkg.passes.length} passes cached · manage the pack above`
-                : "Download the offline gate pack above to admit without signal"}
+                ? t("qr_admission.epg_cached_manage", { n: pkg.passes.length })
+                : t("qr_admission.epg_need_pack")}
             </p>
           )}
         </div>
 
         {pkg && (
           <p className="text-xs text-slate-500">
-            Offline list cached {packageAgeMinutes ?? 0} min ago · {pkg.passes.length} passes ·
-            expires after {pkg.settings.offlinePackageTtlMinutes} min
+            {t("qr_admission.epg_cached_age", {
+              age: packageAgeMinutes ?? 0,
+              n: pkg.passes.length,
+              ttl: pkg.settings.offlinePackageTtlMinutes,
+            })}
           </p>
         )}
         {syncMessage && <p className="text-xs text-emerald-700">{syncMessage}</p>}
 
         {hideCamera ? (
           <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-            Scan with the <span className="font-medium text-slate-800">camera above</span> or type
-            into <span className="font-medium text-slate-800">Enter code manually</span>. Guest
-            passes, vendor access cards and legacy guest QR all admit through that one box.
+            {t("qr_admission.epg_scan_hint")}
           </p>
         ) : null}
 
         {showManualEntry && (
           <div className="space-y-1.5">
             <Label htmlFor="entry-pass-code" className="text-xs">
-              Admission code (4 or 6 digits)
+              {t("qr_admission.epg_code_label")}
             </Label>
             <div className="flex gap-2">
               <Input
@@ -1005,7 +1039,7 @@ export function EntryPassGate({
                 ) : (
                   <Keyboard className="h-4 w-4" aria-hidden />
                 )}
-                <span className="ml-1.5">Look up</span>
+                <span className="ml-1.5">{t("qr_admission.epg_lookup")}</span>
               </Button>
             </div>
           </div>
@@ -1027,9 +1061,9 @@ export function EntryPassGate({
               <ToneIcon tone={result.decision.tone} />
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-semibold leading-tight">
-                  {result.displayName ?? "Unknown pass"}
+                  {result.displayName ?? t("qr_admission.epg_unknown")}
                 </p>
-                <p className="mt-0.5 text-sm">{result.decision.message}</p>
+                <p className="mt-0.5 text-sm">{localizeAdmissionChromeMessage(result.decision.message, t)}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   {result.passCode && (
                     <Badge variant="outline" className="font-mono">
@@ -1038,7 +1072,10 @@ export function EntryPassGate({
                   )}
                   {result.partySize > 0 && (
                     <Badge variant="outline">
-                      {result.admittedCount} of {result.partySize} admitted
+                      {t("qr_admission.epg_admitted_of", {
+                        inside: result.admittedCount,
+                        party: result.partySize,
+                      })}
                     </Badge>
                   )}
                   {result.seating && (
@@ -1049,10 +1086,10 @@ export function EntryPassGate({
                         : ""}
                     </Badge>
                   )}
-                  {result.offline && <Badge variant="secondary">Queued offline</Badge>}
+                  {result.offline && <Badge variant="secondary">{t("qr_admission.epg_queued_offline")}</Badge>}
                 </div>
                 {result.seatingContinuity && (
-                  <SeatingContinuityNote continuity={result.seatingContinuity} />
+                  <SeatingContinuityNote continuity={result.seatingContinuity} t={t} />
                 )}
               </div>
             </div>
@@ -1060,7 +1097,9 @@ export function EntryPassGate({
             {awaitingQuantity && !promptOpen && (
               <div className="mt-4 space-y-3 border-t border-black/10 pt-3">
                 <p className="text-sm font-medium">
-                  {remaining} place{remaining === 1 ? "" : "s"} still open. Choose how many to admit.
+                  {remaining === 1
+                    ? t("qr_admission.epg_places_open", { n: remaining })
+                    : t("qr_admission.epg_places_open_many", { n: remaining })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -1069,7 +1108,9 @@ export function EntryPassGate({
                     }
                     disabled={busy}
                   >
-                    Admit {selectedMembers.length ? selectedHeads : arrivingNow}
+                    {t("qr_admission.epg_admit_n", {
+                      n: selectedMembers.length ? selectedHeads : arrivingNow,
+                    })}
                   </Button>
                   {remaining > 1 && !selectedMembers.length && (
                     <Button
@@ -1077,7 +1118,7 @@ export function EntryPassGate({
                       onClick={() => void confirmAdmission(remaining)}
                       disabled={busy}
                     >
-                      Admit all {remaining}
+                      {t("qr_admission.epg_admit_all", { n: remaining })}
                     </Button>
                   )}
                   <Button
@@ -1089,7 +1130,7 @@ export function EntryPassGate({
                       setArrivingNow(1);
                     }}
                   >
-                    Cancel
+                    {t("qr_admission.epg_cancel")}
                   </Button>
                 </div>
               </div>
@@ -1099,11 +1140,13 @@ export function EntryPassGate({
               <div className="mt-4 space-y-3 border-t border-black/10 pt-3">
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => void confirmAdmission()} disabled={busy}>
-                    Admit {selectedMembers.length ? "selected" : `all ${remaining}`}
+                    {selectedMembers.length
+                      ? t("qr_admission.epg_admit_selected")
+                      : t("qr_admission.epg_admit_all_remaining", { n: remaining })}
                   </Button>
                   {remaining > 1 && !selectedMembers.length && (
                     <Button variant="outline" onClick={() => void confirmAdmission(1)} disabled={busy}>
-                      Admit 1 only
+                      {t("qr_admission.epg_admit_one")}
                     </Button>
                   )}
                   <Button
@@ -1114,7 +1157,7 @@ export function EntryPassGate({
                       setSelectedMembers([]);
                     }}
                   >
-                    Cancel
+                    {t("qr_admission.epg_cancel")}
                   </Button>
                 </div>
               </div>
@@ -1122,12 +1165,12 @@ export function EntryPassGate({
 
             {!awaitingQuantity && !awaitingConfirm && !promptOpen && result.decision.tone === "green" && result.decision.admitQuantity > 0 && (
               <p className="mt-3 text-sm font-medium text-emerald-800">
-                Organiser notified: admission recorded successfully.
+                {t("qr_admission.epg_recorded")}
               </p>
             )}
             {!awaitingQuantity && !awaitingConfirm && !promptOpen && result.decision.outcome === "ALREADY_ADMITTED" && (
               <p className="mt-3 text-sm font-medium text-amber-900">
-                Already admitted. No additional entry was counted.
+                {t("qr_admission.epg_already")}
               </p>
             )}
           </div>
@@ -1141,15 +1184,36 @@ export function EntryPassGate({
  * What the gate tells an operator about a part-arrived party's seats: which
  * seats are live now, and what is still being held for the ones still to come.
  */
-function SeatingContinuityNote({ continuity }: { continuity: SeatingContinuity }) {
+function localizeHeldSeats(
+  held: string,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
+  const oneAt = held.match(/^1 more place is being held for your party at (.+)\.$/);
+  if (oneAt) return t("qr_admission.held_one_at", { where: oneAt[1] });
+  if (held === "1 more place is being held for your party.") return t("qr_admission.held_one");
+  const manyAt = held.match(/^(\d+) more places are being held for your party at (.+)\.$/);
+  if (manyAt) return t("qr_admission.held_many_at", { n: manyAt[1], where: manyAt[2] });
+  const many = held.match(/^(\d+) more places are being held for your party\.$/);
+  if (many) return t("qr_admission.held_many", { n: many[1] });
+  return held;
+}
+
+function SeatingContinuityNote({
+  continuity,
+  t,
+}: {
+  continuity: SeatingContinuity;
+  t: (key: string, params?: Record<string, string | number>) => string;
+}) {
   const held = describeHeldSeats(continuity);
-  if (!continuity.revealed.length && !held) return null;
+  const localizedHeld = held ? localizeHeldSeats(held, t) : null;
+  if (!continuity.revealed.length && !localizedHeld) return null;
 
   return (
     <div className="mt-2 space-y-1 text-xs">
       {continuity.revealed.length > 0 && (
         <p>
-          <span className="font-semibold">Seat now:</span>{" "}
+          <span className="font-semibold">{t("qr_admission.epg_seat_now")}</span>{" "}
           {continuity.revealed
             .map((s) =>
               s.seatLabel
@@ -1159,11 +1223,12 @@ function SeatingContinuityNote({ continuity }: { continuity: SeatingContinuity }
             .join(" · ")}
         </p>
       )}
-      {held && <p className="opacity-80">{held}</p>}
+      {localizedHeld && <p className="opacity-80">{localizedHeld}</p>}
       {continuity.unseatedCount > 0 && (
         <p className="opacity-80">
-          {continuity.unseatedCount} of this party {continuity.unseatedCount === 1 ? "has" : "have"}{" "}
-          no seat assigned, seat them at the host desk.
+          {continuity.unseatedCount === 1
+            ? t("qr_admission.epg_unseated_one", { n: continuity.unseatedCount })
+            : t("qr_admission.epg_unseated_many", { n: continuity.unseatedCount })}
         </p>
       )}
     </div>

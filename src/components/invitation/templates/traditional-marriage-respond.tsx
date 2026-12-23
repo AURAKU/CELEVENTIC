@@ -8,9 +8,8 @@ import { isPreviewInvitationId } from "@/lib/invitation/guest-portal-actions";
 import { buildWhatsAppUrl, buildEmailUrl } from "@/lib/invitation/guest-portal-actions";
 import {
   clampAttendingCount,
-  rsvpGuestFeedback,
-  rsvpPartyCapacityLine,
-  rsvpPartySlotGuidance,
+  localizeRsvpGuestFeedback,
+  localizeRsvpPartyCopy,
 } from "@/lib/invitation/rsvp-party-slots";
 import {
   normalizeRsvpChoice,
@@ -56,11 +55,7 @@ export interface TraditionalMarriageRespondProps {
 
 type RsvpChoice = PersistedRsvpChoice;
 
-const CHOICES: { id: RsvpChoice; label: string; whisper: string }[] = [
-  { id: "ACCEPTED", label: "Accept", whisper: "With joy" },
-  { id: "DECLINED", label: "Decline", whisper: "With regret" },
-  { id: "MAYBE", label: "Maybe", whisper: "Still hoping" },
-];
+const CHOICE_IDS: RsvpChoice[] = ["ACCEPTED", "DECLINED", "MAYBE"];
 
 /**
  * Kindly Respond, theme-native RSVP + quiet host reach.
@@ -129,14 +124,14 @@ export function TraditionalMarriageRespond({
   }, [invitationId, guestId, seededStatus, seededAttending, allowance]);
 
   const showReachHosts = Boolean(reachHosts || organizerPhone || organizerEmail);
-  const capacityLine = rsvpPartyCapacityLine(allowance);
   const slotGuidance = useMemo(
-    () => rsvpPartySlotGuidance(allowance, attendingCount),
-    [allowance, attendingCount]
+    () => localizeRsvpPartyCopy(allowance, attendingCount, t),
+    [allowance, attendingCount, t]
   );
+  const capacityLine = slotGuidance.capacity;
   const needsPartySlots = allowance > 1;
   const feedback = rsvpStatus
-    ? rsvpGuestFeedback(rsvpStatus, confirmedAttending, allowance)
+    ? localizeRsvpGuestFeedback(rsvpStatus, confirmedAttending, allowance, t)
     : null;
 
   if (!showRsvp && !showReachHosts) return null;
@@ -144,7 +139,7 @@ export function TraditionalMarriageRespond({
   async function handleRsvp(response: RsvpChoice) {
     if (staticPreview) return;
     if (isPreviewInvitationId(invitationId)) {
-      setError("Preview mode, RSVP works on your published invitation link.");
+      setError(t("invite.rsvp_preview_mode"));
       return;
     }
     setError("");
@@ -251,17 +246,17 @@ export function TraditionalMarriageRespond({
           className="font-[family-name:var(--font-great-vibes)] text-[2.5rem] sm:text-[2.85rem] leading-none"
           style={{ color: PALETTE.bronze }}
         >
-          Kindly Respond
+          {t("invite.tm_kindly_respond")}
         </h2>
         <p
           className="font-[family-name:var(--font-cormorant)] text-sm sm:text-[0.95rem] leading-relaxed max-w-[18.5rem] mx-auto"
           style={{ color: PALETTE.dress }}
         >
           {showRsvp && showReachHosts
-            ? "Share whether you will join us, or quietly reach the hosts."
+            ? t("invite.tm_share_or_reach")
             : showRsvp
-              ? "We would be honoured by your reply."
-              : "Reach the hosts with a question or kind note."}
+              ? t("invite.tm_honoured_reply")
+              : t("invite.tm_reach_note")}
         </p>
         {showRsvp ? (
           <p
@@ -300,7 +295,7 @@ export function TraditionalMarriageRespond({
             outlineColor: PALETTE.mustard,
           }}
         >
-          {replyOpen ? "Hide" : showRsvp ? "Leave a reply" : "Reach the hosts"}
+          {replyOpen ? t("common.hide") : showRsvp ? t("invite.tm_leave_reply") : t("invite.tm_reach_hosts")}
           <span
             aria-hidden
             className="inline-block h-1.5 w-1.5 border-b-[1.5px] border-r-[1.5px]"
@@ -335,7 +330,7 @@ export function TraditionalMarriageRespond({
               data-testid="rsvp-guest-feedback"
             >
               <p className="font-[family-name:var(--font-great-vibes)] text-[1.85rem] leading-none mb-1.5">
-                Thank you
+                {t("rsvp.thank_you")}
               </p>
               <p className="font-[family-name:var(--font-cormorant)] text-[12px] sm:text-[13px] tracking-[0.18em] uppercase font-medium">
                 {feedback.headline}
@@ -413,21 +408,20 @@ export function TraditionalMarriageRespond({
                         className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.2em] uppercase font-semibold"
                         style={{ color: PALETTE.bronzeDeep }}
                       >
-                        Party seats
+                        {t("rsvp.party_seats")}
                       </p>
                       <p
                         className="mt-1 font-[family-name:var(--font-cormorant)] text-[14px] leading-snug"
                         style={{ color: PALETTE.dress }}
                       >
-                        Choose how many people from this invitation will attend. The hosts use this
-                        exact number for planning.
+                        {t("invite.tm_party_choose")}
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between gap-3">
                       <button
                         type="button"
-                        aria-label="Fewer attending"
+                        aria-label={t("invite.tm_fewer_attending")}
                         disabled={staticPreview || loading || attendingCount <= 1}
                         onClick={() =>
                           setAttendingCount((n) => clampAttendingCount(n - 1, allowance))
@@ -467,7 +461,7 @@ export function TraditionalMarriageRespond({
                       </div>
                       <button
                         type="button"
-                        aria-label="More attending"
+                        aria-label={t("invite.tm_more_attending")}
                         disabled={staticPreview || loading || attendingCount >= allowance}
                         onClick={() =>
                           setAttendingCount((n) => clampAttendingCount(n + 1, allowance))
@@ -506,17 +500,29 @@ export function TraditionalMarriageRespond({
 
               <div
                 role="group"
-                aria-label="RSVP response"
+                aria-label={t("rsvp.attendance_reply")}
                 className="grid grid-cols-3 gap-2 sm:gap-2.5"
               >
-                {CHOICES.map((choice) => {
-                  const isBusy = loading && pressed === choice.id;
+                {CHOICE_IDS.map((choiceId) => {
+                  const isBusy = loading && pressed === choiceId;
+                  const choiceLabel =
+                    choiceId === "ACCEPTED"
+                      ? t("rsvp.accept")
+                      : choiceId === "DECLINED"
+                        ? t("rsvp.decline")
+                        : t("rsvp.maybe");
+                  const choiceWhisper =
+                    choiceId === "ACCEPTED"
+                      ? t("rsvp.whisper_accept")
+                      : choiceId === "DECLINED"
+                        ? t("rsvp.whisper_decline")
+                        : t("rsvp.whisper_maybe");
                   return (
                     <button
-                      key={choice.id}
+                      key={choiceId}
                       type="button"
                       disabled={staticPreview || loading}
-                      onClick={() => void handleRsvp(choice.id)}
+                      onClick={() => void handleRsvp(choiceId)}
                       className={cn(
                         "group relative flex flex-col items-center justify-center gap-1 min-h-[72px] px-1.5 py-3 rounded-sm border transition-all duration-300",
                         "touch-manipulation select-none",
@@ -541,13 +547,13 @@ export function TraditionalMarriageRespond({
                       ) : (
                         <>
                           <span className="font-[family-name:var(--font-cormorant)] text-[12px] sm:text-[13px] tracking-[0.18em] uppercase font-medium">
-                            {choice.label}
+                            {choiceLabel}
                           </span>
                           <span
                             className="font-[family-name:var(--font-great-vibes)] text-[1.05rem] leading-none opacity-80 group-hover:opacity-100 transition-opacity"
                             style={{ color: PALETTE.bronze }}
                           >
-                            {choice.whisper}
+                            {choiceWhisper}
                           </span>
                         </>
                       )}
@@ -570,7 +576,7 @@ export function TraditionalMarriageRespond({
             className="text-center font-[family-name:var(--font-cormorant)] text-[10px] tracking-[0.3em] uppercase mb-3"
             style={{ color: `${PALETTE.bronzeDeep}CC` }}
           >
-            Reach the hosts
+            {t("invite.tm_reach_hosts")}
           </p>
           {reachHosts ? (
             <div className="mx-auto w-full max-w-[22rem]">{reachHosts}</div>
@@ -582,7 +588,7 @@ export function TraditionalMarriageRespond({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-[family-name:var(--font-cormorant)] text-[12px] tracking-[0.14em] uppercase opacity-50"
                   style={{ color: PALETTE.bronzeDeep }}
                 >
-                  <Phone className="h-3 w-3" aria-hidden /> Call
+                  <Phone className="h-3 w-3" aria-hidden /> {t("invite.contact_call")}
                 </span>
               ) : (
                 <a
@@ -590,7 +596,7 @@ export function TraditionalMarriageRespond({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-[family-name:var(--font-cormorant)] text-[12px] tracking-[0.14em] uppercase underline-offset-[3px] hover:underline transition-opacity hover:opacity-80"
                   style={{ color: PALETTE.bronzeDeep }}
                 >
-                  <Phone className="h-3 w-3" aria-hidden /> Call
+                  <Phone className="h-3 w-3" aria-hidden /> {t("invite.contact_call")}
                 </a>
               ))}
             {organizerPhone && organizerEmail && (
@@ -610,7 +616,7 @@ export function TraditionalMarriageRespond({
                 <a
                   href={buildWhatsAppUrl(
                     organizerPhone,
-                    `Hi! I received your invitation for ${eventTitle}.`
+                    t("invite.whatsapp_invite_prefill", { title: eventTitle })
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -631,15 +637,15 @@ export function TraditionalMarriageRespond({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-[family-name:var(--font-cormorant)] text-[12px] tracking-[0.14em] uppercase opacity-50"
                   style={{ color: PALETTE.bronzeDeep }}
                 >
-                  <Mail className="h-3 w-3" aria-hidden /> Email
+                  <Mail className="h-3 w-3" aria-hidden /> {t("invite.contact_email")}
                 </span>
               ) : (
                 <a
-                  href={buildEmailUrl(organizerEmail, `Regarding: ${eventTitle}`)}
+                  href={buildEmailUrl(organizerEmail, t("invite.email_regarding", { title: eventTitle }))}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-[family-name:var(--font-cormorant)] text-[12px] tracking-[0.14em] uppercase underline-offset-[3px] hover:underline transition-opacity hover:opacity-80"
                   style={{ color: PALETTE.bronzeDeep }}
                 >
-                  <Mail className="h-3 w-3" aria-hidden /> Email
+                  <Mail className="h-3 w-3" aria-hidden /> {t("invite.contact_email")}
                 </a>
               ))}
           </div>

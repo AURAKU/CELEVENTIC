@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   evaluateMemoryBookAccess,
   initialAccessPolicy,
+  readAccessPolicy,
   readPackageMemoryEntitlements,
   writeAccessPolicy,
   type AccessFacts,
@@ -56,6 +57,19 @@ describe("memory book access policy", () => {
       assert.equal(decision.requiresAdmission, false);
       assert.equal(decision.public, true);
     }
+  });
+
+  it("treats legacy public_link books as public readers", () => {
+    const policy = readAccessPolicy({ mode: "public_link", passwordRequired: false });
+    assert.equal(policy.mode, "PUBLIC");
+    const decision = evaluateMemoryBookAccess(baseFacts({ policy }));
+    assert.equal(decision.allowed, true);
+    assert.equal(decision.public, true);
+    const rewritten = writeAccessPolicy(
+      { mode: "public_link", passwordRequired: false },
+      { mode: "public_link" }
+    );
+    assert.equal(rewritten.mode, "PUBLIC");
   });
 
   it("keeps drafts private until publish", () => {

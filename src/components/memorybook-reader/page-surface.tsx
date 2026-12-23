@@ -5,6 +5,7 @@ import { useAudioOptional } from "@/components/memorybook-reader/audio-session";
 import { useMemorybookCopy } from "@/components/memorybook-reader/use-memorybook-copy";
 import { memoryMediaSrc, type MediaVariant } from "@/lib/memorybook-templates/media";
 import { fontStack } from "@/lib/memorybook-templates/types";
+import { coverRoleBlock } from "@/lib/memorybook-templates/cover-role";
 import { numberSideFor, resolveLayout } from "@/lib/memorybook-templates/document";
 import type {
   Block,
@@ -819,7 +820,7 @@ function RoleLine({
   italic,
   ...props
 }: CoverProps & { role: BlockRole; className?: string; kicker?: boolean; title?: boolean; muted?: boolean; italic?: boolean }) {
-  const block = props.page.blocksJson.find((item) => item.role === role);
+  const block = coverRoleBlock(props.page.blocksJson, role);
   if (!block?.content) return null;
   const tokens = props.doc.designTokensJson;
   return (

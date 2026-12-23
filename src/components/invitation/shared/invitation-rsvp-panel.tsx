@@ -10,10 +10,8 @@ import { isPreviewInvitationId } from "@/lib/invitation/guest-portal-actions";
 import { styledInvitationButton } from "@/lib/invitation/invitation-button-styles";
 import {
   clampAttendingCount,
-  rsvpAcceptedThankYou,
-  rsvpGuestFeedback,
-  rsvpPartyCapacityLine,
-  rsvpPartySlotGuidance,
+  localizeRsvpGuestFeedback,
+  localizeRsvpPartyCopy,
 } from "@/lib/invitation/rsvp-party-slots";
 import {
   normalizeRsvpChoice,
@@ -105,11 +103,11 @@ export function InvitationRsvpPanel({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [attendingCount, setAttendingCount] = useState(seededAttending);
-  const capacityCopy = rsvpPartyCapacityLine(allowance);
   const slotGuidance = useMemo(
-    () => rsvpPartySlotGuidance(allowance, attendingCount),
-    [allowance, attendingCount]
+    () => localizeRsvpPartyCopy(allowance, attendingCount, t),
+    [allowance, attendingCount, t]
   );
+  const capacityCopy = slotGuidance.capacity;
 
   useEffect(() => {
     setAttendingCount((prev) => clampAttendingCount(prev, allowance));
@@ -194,6 +192,19 @@ export function InvitationRsvpPanel({
         attendingCount: cappedAttending,
       });
       onSubmitted?.(response);
+      const mintedPath =
+        data && typeof data === "object" && data.data && typeof data.data.invitePath === "string"
+          ? data.data.invitePath
+          : "";
+      if (
+        mintedPath.startsWith("/invite/") &&
+        uniqueLink &&
+        mintedPath !== `/invite/${uniqueLink}` &&
+        typeof window !== "undefined"
+      ) {
+        window.location.assign(mintedPath);
+        return;
+      }
     } else setError(data.error || t("rsvp.submit_failed"));
     setLoading(false);
   }
@@ -213,7 +224,7 @@ export function InvitationRsvpPanel({
   if (rsvpStatus) {
     const choice =
       rsvpStatus === "ACCEPTED" || rsvpStatus === "DECLINED" || rsvpStatus === "MAYBE"
-        ? rsvpGuestFeedback(rsvpStatus, confirmedAttending, allowance)
+        ? localizeRsvpGuestFeedback(rsvpStatus, confirmedAttending, allowance, t)
         : null;
     return (
       <div
@@ -239,7 +250,7 @@ export function InvitationRsvpPanel({
             className="text-[10px] uppercase tracking-[0.22em] opacity-70 mb-1"
             data-testid="rsvp-sandbox-badge"
           >
-            Sandbox RSVP · test data only
+            {t("rsvp.sandbox_badge")}
           </p>
         ) : null}
         <p
@@ -279,7 +290,7 @@ export function InvitationRsvpPanel({
                   : "text-sm font-normal opacity-90"
             }
           >
-            {rsvpAcceptedThankYou(confirmedAttending, allowance)}
+            {localizeRsvpGuestFeedback("ACCEPTED", confirmedAttending, allowance, t).body}
           </p>
         ) : null}
       </div>
@@ -296,21 +307,21 @@ export function InvitationRsvpPanel({
     {
       id: "ACCEPTED",
       label: choiceLabels?.accepted ?? t("rsvp.accept"),
-      whisper: memorial ? "With the family" : "",
+      whisper: memorial ? t("rsvp.whisper_memorial_accept") : "",
       icon: Check,
       tone: "accept",
     },
     {
       id: "DECLINED",
       label: choiceLabels?.declined ?? t("rsvp.decline"),
-      whisper: memorial ? "With deep regret" : "",
+      whisper: memorial ? t("rsvp.whisper_memorial_decline") : "",
       icon: X,
       tone: "decline",
     },
     {
       id: "MAYBE",
       label: choiceLabels?.maybe ?? t("rsvp.maybe"),
-      whisper: memorial ? "Still hoping" : "",
+      whisper: memorial ? t("rsvp.whisper_maybe") : "",
       icon: HelpCircle,
       tone: "maybe",
     },
@@ -434,7 +445,7 @@ export function InvitationRsvpPanel({
               }
               data-testid="rsvp-party-label"
             >
-              Party seats
+              {t("rsvp.party_seats")}
             </p>
             <div className={fashion ? "ff-rsvp-party-row" : "flex items-center gap-3"}>
               {fashion ? (
@@ -442,7 +453,7 @@ export function InvitationRsvpPanel({
                   type="button"
                   className="ff-rsvp-party-stepper"
                   disabled={loading || attendingCount <= 1}
-                  aria-label="Fewer attending"
+                  aria-label={t("rsvp.fewer_attending")}
                   onClick={() => setAttendingCount((n) => clampAttendingCount(n - 1, allowance))}
                 >
                   <span aria-hidden>−</span>
@@ -454,7 +465,7 @@ export function InvitationRsvpPanel({
                   variant="outline"
                   className={memorial ? "inv-rsvp-party-stepper" : btnClass}
                   disabled={loading || attendingCount <= 1}
-                  aria-label="Fewer attending"
+                  aria-label={t("rsvp.fewer_attending")}
                   onClick={() => setAttendingCount((n) => clampAttendingCount(n - 1, allowance))}
                 >
                   <Minus className="h-4 w-4" />
@@ -505,7 +516,7 @@ export function InvitationRsvpPanel({
                   type="button"
                   className="ff-rsvp-party-stepper"
                   disabled={loading || attendingCount >= allowance}
-                  aria-label="More attending"
+                  aria-label={t("rsvp.more_attending")}
                   onClick={() => setAttendingCount((n) => clampAttendingCount(n + 1, allowance))}
                 >
                   <span aria-hidden>+</span>
@@ -517,7 +528,7 @@ export function InvitationRsvpPanel({
                   variant="outline"
                   className={memorial ? "inv-rsvp-party-stepper" : btnClass}
                   disabled={loading || attendingCount >= allowance}
-                  aria-label="More attending"
+                  aria-label={t("rsvp.more_attending")}
                   onClick={() => setAttendingCount((n) => clampAttendingCount(n + 1, allowance))}
                 >
                   <Plus className="h-4 w-4" />
@@ -549,7 +560,7 @@ export function InvitationRsvpPanel({
         </p>
       ) : null}
       {fashion ? (
-        <div className="ff-rsvp-choices" role="group" aria-label="Attendance reply">
+        <div className="ff-rsvp-choices" role="group" aria-label={t("rsvp.attendance_reply")}>
           {choices.map((choice) => (
             <button
               key={choice.id}
@@ -567,7 +578,7 @@ export function InvitationRsvpPanel({
         <div
           className="inv-rsvp-choices"
           role="group"
-          aria-label="Attendance reply"
+          aria-label={t("rsvp.attendance_reply")}
         >
           {choices.map((choice) => {
             const Icon = choice.icon;
