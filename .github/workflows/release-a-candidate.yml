@@ -75,6 +75,8 @@ jobs:
           NEXT_DIST_DIR: .next-verify
       - name: Package downloadable Release A runtime artifact
         run: node scripts/ci-package-build-artifact.mjs --workspace "$CELEVENTIC_CI_WORKSPACE" --dist .next-verify
+        env:
+          CELEVENTIC_CI_BUNDLE_NODE_MODULES: "1"
       - name: Verify Release A artifact portability
         run: node scripts/ci-verify-artifact-portability.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
         env:
