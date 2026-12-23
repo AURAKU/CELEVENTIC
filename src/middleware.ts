@@ -4,7 +4,6 @@ import { canAccessAdminPanel } from "@/lib/rbac";
 import { incompleteOnboardingRedirectsToGettingStarted } from "@/lib/auth/first-run-dashboard-access";
 import { localRedirectBase } from "@/lib/auth/local-callback-origin";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
-import { localRedirectBase } from "@/lib/auth/local-callback-origin";
 import type { UserRole } from "@prisma/client";
 
 function redirectUrl(
