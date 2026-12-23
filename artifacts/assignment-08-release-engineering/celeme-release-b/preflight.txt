@@ -1,0 +1,17 @@
+captured_at=2026-12-18T20:09:49Z
+head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+branch=integration/post-hetzner-migration
+=== memory gate ===
+[memory-pressure] available=11986 MiB (min 8192) swap_used=2201 MiB (max 2048)
+memory_gate_exit=1
+=== ports still listening ===
+State  Recv-Q Send-Q                          Local Address:Port  Peer Address:PortProcess                                       
+LISTEN 0      511                                 127.0.0.1:3000       0.0.0.0:*    users:(("next-server (v1",pid=1180151,fd=21))
+LISTEN 0      511                                 127.0.0.1:3001       0.0.0.0:*    users:(("next-server (v1",pid=3532293,fd=21))
+=== preview/prod BUILD identity ===
+preview_dist=.next-a01-promote
+preview_build_id=je9djNHTy7CCdxEHKfR0Q
+preview_started=Fri Dec 18 14:55:37 2026
+prod_cwd=/home/celeadmin/apps/celeventic-production
+=== calling flag after restore (value only) ===
+CELEME_CALLS_ENABLED="false"

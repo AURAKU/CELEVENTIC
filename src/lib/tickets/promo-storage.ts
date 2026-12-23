@@ -2,6 +2,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { PROMO_LIST_LIMIT, listWindow, paginatedResult } from "@/lib/pagination";
 import { getUploadRoot } from "@/lib/uploads/file-storage";
 import { decimalToMinorUnits, GIFT_DEFAULT_CURRENCY } from "@/lib/gifts/money";
 
@@ -87,13 +88,7 @@ function isCurrentlyValid(promo: {
   return true;
 }
 
-export async function listTicketPromos(eventId: string) {
-  const rows = await prisma.ticketPromo.findMany({
-    where: { eventId },
-    orderBy: { createdAt: "desc" },
-  });
-  if (rows.length > 0) return rows.map(toRecord);
-
+async function importLegacyTicketPromos(eventId: string) {
   const legacy = await readLegacyPromos(eventId);
   for (const promo of legacy) {
     try {
@@ -118,11 +113,52 @@ export async function listTicketPromos(eventId: string) {
       // Unique races during import are fine; the row already exists.
     }
   }
-  const imported = await prisma.ticketPromo.findMany({
+}
+
+/** Import file-backed promos once when Prisma has none for the event. Does not load the list. */
+export async function ensureTicketPromosImported(eventId: string) {
+  const total = await prisma.ticketPromo.count({ where: { eventId } });
+  if (total > 0) return;
+  await importLegacyTicketPromos(eventId);
+}
+
+/** Full-list helper for internal callers. Prefer listTicketPromoPage for UI. */
+export async function listTicketPromos(eventId: string) {
+  await ensureTicketPromosImported(eventId);
+  const rows = await prisma.ticketPromo.findMany({
     where: { eventId },
     orderBy: { createdAt: "desc" },
+    // Safety bound. Organizer UI uses listTicketPromoPage.
+    take: 500,
   });
-  return imported.map(toRecord);
+  return rows.map(toRecord);
+}
+
+export async function listTicketPromoPage(eventId: string, page = 1) {
+  await ensureTicketPromosImported(eventId);
+  const total = await prisma.ticketPromo.count({ where: { eventId } });
+  const window = listWindow(page, PROMO_LIST_LIMIT, total);
+  const rows = await prisma.ticketPromo.findMany({
+    where: { eventId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
+    select: {
+      id: true,
+      eventId: true,
+      code: true,
+      discountPercent: true,
+      discountFixedMinor: true,
+      maxUses: true,
+      maxUsesPerUser: true,
+      usedCount: true,
+      active: true,
+      startsAt: true,
+      expiresAt: true,
+      createdAt: true,
+    },
+  });
+  return paginatedResult(rows.map(toRecord), total, window.page, window.limit);
 }
 
 export async function createTicketPromo(

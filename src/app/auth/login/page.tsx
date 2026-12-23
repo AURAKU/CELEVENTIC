@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
+import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
 import Link from "next/link";
 import { resolveAuthCallbackUrl } from "@/lib/auth/logout";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
@@ -19,6 +20,40 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
+
+  useEffect(() => {
+    setPasskeyAvailable(browserSupportsWebAuthn());
+  }, []);
+
+  async function handlePasskey() {
+    setLoading(true);
+    setError("");
+    try {
+      const optionsRes = await fetch("/api/v2/security/webauthn/login/options", { method: "POST" });
+      const optionsBody = await optionsRes.json();
+      if (!optionsRes.ok) throw new Error(optionsBody.error || t("security.passkey_unavailable"));
+      const assertion = await startAuthentication({ optionsJSON: optionsBody.data });
+      const verifyRes = await fetch("/api/v2/security/webauthn/login/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          response: assertion,
+          expectedChallenge: optionsBody.data.challenge,
+        }),
+      });
+      const verifyBody = await verifyRes.json();
+      if (!verifyRes.ok) throw new Error(verifyBody.error || t("security.passkey_unavailable"));
+      const result = await signIn("passkey", { ticket: verifyBody.data.ticket, redirect: false });
+      if (result?.error) throw new Error(result.error);
+      const params = new URLSearchParams(window.location.search);
+      const dest = safeNextPath(params.get("callbackUrl") || params.get("next")) || "/dashboard";
+      window.location.assign(`${window.location.origin}${dest.startsWith("/") ? dest : `/${dest}`}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("security.passkey_unavailable"));
+      setLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -133,6 +168,12 @@ export default function LoginPage() {
         </svg>
         {t("auth.continue_google")}
       </Button>
+
+      {passkeyAvailable ? (
+        <Button variant="outline" className="w-full mt-3" disabled={loading} onClick={() => void handlePasskey()}>
+          {t("security.sign_in_passkey")}
+        </Button>
+      ) : null}
 
       <p className="text-center text-sm text-slate-500 mt-7">
         {t("auth.new_here")}{" "}

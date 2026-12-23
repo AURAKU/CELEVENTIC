@@ -4,8 +4,10 @@ import {
   isDevLoopbackOrigin,
   isCanonicalPublicOrigin,
   isProductionPublicClass,
+  previewOriginMatchesConfigured,
 } from "@/lib/app-url";
 import { sha256Hex } from "@/lib/crypto/sha256-hex";
+import { normalizeAuthEmail } from "@/lib/auth/phone-identity";
 
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 export const PASSWORD_RESET_MIN_LENGTH = 8;
@@ -15,7 +17,7 @@ export const PASSWORD_RESET_PUBLIC_MESSAGE =
 const IDENTIFIER_PREFIX = "pwdreset:";
 
 export function normalizeResetEmail(value?: string | null): string {
-  return (value ?? "").trim().toLowerCase();
+  return normalizeAuthEmail(value);
 }
 
 export function passwordResetIdentifier(email: string): string {
@@ -63,7 +65,13 @@ export function passwordMeetsResetPolicy(password: string): boolean {
 export function approvedPasswordResetOrigin(origin: string, nodeEnv?: string): string {
   if (isProductionPublicClass(nodeEnv)) return CANONICAL_PUBLIC_ORIGIN;
   const trimmed = origin.trim().replace(/\/$/, "");
-  if (isCanonicalPublicOrigin(trimmed) || isDevLoopbackOrigin(trimmed)) return trimmed;
+  if (
+    isCanonicalPublicOrigin(trimmed) ||
+    isDevLoopbackOrigin(trimmed) ||
+    previewOriginMatchesConfigured(trimmed)
+  ) {
+    return trimmed;
+  }
   throw new Error("Refusing to email a password reset link on an unapproved host.");
 }
 

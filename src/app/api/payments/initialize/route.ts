@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
+import { sandboxTicketCheckoutAllowed } from "@/lib/payments/ticket-sandbox";
 
 const initSchema = z.object({
   amount: z.number().positive(),
@@ -31,6 +32,13 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const data = initSchema.parse(body);
+
+    if (data.purpose === "TICKET_PURCHASE" && sandboxTicketCheckoutAllowed()) {
+      return NextResponse.json(
+        { error: "Ticket checkout in this environment uses sandbox settlement. A provider charge was not opened." },
+        { status: 409 }
+      );
+    }
 
     const result = await paymentService.initializePayment(
       session?.user?.id,

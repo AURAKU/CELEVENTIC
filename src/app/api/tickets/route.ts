@@ -3,9 +3,11 @@ import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ticketService } from "@/services/tickets/ticket.service";
+import { sandboxTicketCheckoutAllowed } from "@/lib/payments/ticket-sandbox";
 import { verifyEventAccess } from "@/lib/event-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { requestClientIp } from "@/lib/http/client-ip";
+import { parsePaginationFromUrl } from "@/lib/pagination";
 
 const createSchema = z.object({
   eventId: z.string(),
@@ -38,7 +40,8 @@ export async function GET(req: Request) {
 
   try {
     await verifyEventAccess(eventId, session.user.id, session.user.role);
-    const tickets = await ticketService.getEventTickets(eventId);
+    const { page } = parsePaginationFromUrl(req.url);
+    const tickets = await ticketService.getEventTicketPage(eventId, page);
     return NextResponse.json({ success: true, data: tickets });
   } catch (error) {
     return NextResponse.json(
@@ -66,7 +69,17 @@ export async function POST(req: Request) {
         ...data,
         userId: session?.user?.id,
       });
-      return NextResponse.json({ success: true, data: result }, { status: 201 });
+      // data.retrievalKey lets guests load credentials at GET /api/tickets/orders/[orderId]/credentials?key=
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            ...result,
+            checkoutMode: sandboxTicketCheckoutAllowed() ? "sandbox" : "provider",
+          },
+        },
+        { status: 201 }
+      );
     } catch (error) {
       if (error instanceof z.ZodError) {
         return NextResponse.json({ error: error.errors[0].message }, { status: 400 });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { CHECKOUT_METHODS } from "@/lib/payments/checkout-methods";
+import { sandboxTicketCheckoutAllowed } from "@/lib/payments/ticket-sandbox";
 import { isProviderEnabled } from "@/lib/integrations/integration-runtime";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export async function GET() {
         PAYSTACK: { connected: paystack, methods: ["card", "mobile_money", "bank_transfer"] },
         STRIPE: { connected: stripe, methods: ["alipay", "wechat_pay"] },
       },
+      sandboxTicketCheckout: sandboxTicketCheckoutAllowed(),
     },
   });
 }

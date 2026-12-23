@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
 import { notificationService } from "@/services/notifications/notification.service";
-import { paginatedResult } from "@/lib/pagination";
+import { listWindow, paginatedResult } from "@/lib/pagination";
 import { getDefaultCommissionPercent } from "@/lib/marketplace/feature-flags";
 import type { EscrowHoldStatus } from "@prisma/client";
 
@@ -190,29 +190,26 @@ export class MarketplaceEscrowService {
   }
 
   async listHolds(filters: { status?: EscrowHoldStatus; page?: number; limit?: number }) {
-    const page = filters.page ?? 1;
     const limit = Math.min(filters.limit ?? 20, 100);
     const where = filters.status ? { status: filters.status } : {};
-
-    const [items, total] = await Promise.all([
-      prisma.escrowHold.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: "desc" },
-        include: {
-          booking: {
-            include: {
-              vendor: { select: { businessName: true, slug: true } },
-              organizer: { select: { name: true, email: true } },
-            },
+    const total = await prisma.escrowHold.count({ where });
+    const window = listWindow(filters.page ?? 1, limit, total);
+    const items = await prisma.escrowHold.findMany({
+      where,
+      skip: window.skip,
+      take: window.limit,
+      orderBy: { createdAt: "desc" },
+      include: {
+        booking: {
+          include: {
+            vendor: { select: { businessName: true, slug: true } },
+            organizer: { select: { name: true, email: true } },
           },
         },
-      }),
-      prisma.escrowHold.count({ where }),
-    ]);
+      },
+    });
 
-    return paginatedResult(items, total, page, limit);
+    return paginatedResult(items, total, window.page, window.limit);
   }
 }
 

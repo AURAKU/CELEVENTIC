@@ -35,12 +35,16 @@ export function AdminMarketplaceEscrowClient() {
     const res = await fetch(`/api/admin/marketplace/escrow?${appendToParams(new URLSearchParams())}`);
     const json = await res.json();
     if (json.success) {
-      setHolds(json.data.items);
+      setHolds(json.data.items ?? []);
       setTotal(json.data.total);
       setPages(json.data.pages ?? Math.ceil(json.data.total / ADMIN_TABLE_LIMIT));
+      const returnedPage = Number(json.data.page);
+      if (Number.isFinite(returnedPage) && returnedPage !== page) {
+        setPage(returnedPage);
+      }
     }
     setLoading(false);
-  }, [appendToParams]);
+  }, [appendToParams, page, setPage]);
 
   useEffect(() => {
     void load();
@@ -66,7 +70,7 @@ export function AdminMarketplaceEscrowClient() {
       {loading ? (
         <p className="text-slate-500">Loading escrow holds…</p>
       ) : holds.length === 0 ? (
-        <Card><CardContent className="py-10 text-center text-slate-500">No escrow holds yet.</CardContent></Card>
+        <Card><CardContent className="py-10 text-center text-slate-500">{total > 0 ? "No escrow holds on this page." : "No escrow holds yet."}</CardContent></Card>
       ) : (
         <div className="space-y-3">
           {holds.map((h) => (

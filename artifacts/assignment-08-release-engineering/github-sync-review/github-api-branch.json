@@ -1,0 +1,10 @@
+{
+  "label": "NON_AUTHORITATIVE_STALE_UNTIL_AUTHENTICATED_FETCH",
+  "captured_at": "2026-12-18T20:38:49Z",
+  "name": "integration/post-hetzner-migration",
+  "sha": "ff9a5e86d056ac60eb53b35a71c488b7276c32e4",
+  "commit_date": "2026-12-15T00:00:10Z",
+  "message": "fix(memorybook): move list helpers out of Next route modules",
+  "protected": false,
+  "http_code": 200
+}

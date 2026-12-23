@@ -12,6 +12,7 @@ import {
   userChannel,
   type OutboxEventRecord,
 } from "@/services/ecosystem/realtime-bus.service";
+import { shouldDeliverCeleMeCustomerRealtimeEvent } from "@/lib/celeme/call-capability";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,6 +100,7 @@ export async function GET(req: NextRequest) {
         // Duplicate suppression & monotonic ordering guard
         if (event.streamSeq <= lastSentSeq) return;
         lastSentSeq = event.streamSeq;
+        if (!shouldDeliverCeleMeCustomerRealtimeEvent(event.eventType)) return;
         safeEnqueue(formatSseEventFrame(event));
         if (event.eventType === "session.revoked") {
           void cleanup().finally(() => {

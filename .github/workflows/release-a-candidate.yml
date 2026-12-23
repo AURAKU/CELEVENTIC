@@ -1,0 +1,96 @@
+name: Release A candidate
+
+on:
+  push:
+    branches: [release/a-auth-hotfix]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Exact git ref or SHA that contains the isolated Release A authentication hotfix
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release-a:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: "file:ci.db"
+      NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
+      NEXTAUTH_URL: "http://localhost:3000"
+      NODE_OPTIONS: --max-old-space-size=6144
+      NEXT_DIST_DIR: .next-verify
+      CELEVENTIC_CI_CANDIDATE: release-a
+      CELEVENTIC_CI_ARTIFACT_DIR: ci-artifacts
+      CELEVENTIC_CI_WORKSPACE: ${{ github.workspace }}
+      CELEVENTIC_CI_RETENTION_DAYS: "14"
+      CELEVENTIC_BUILD_COMMIT: ${{ github.sha }}
+      REDIS_URL: "redis://127.0.0.1:6379"
+    steps:
+      - name: Check out the isolated Release A candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.23.0"
+          cache: npm
+      - name: Record exact source commit
+        run: |
+          git rev-parse HEAD
+          echo "CELEVENTIC_BUILD_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          test -f scripts/ci-package-build-artifact.mjs
+          test -f scripts/ci-verify-runtime-compat.mjs
+          test -f scripts/ci-provision-disposable-sqlite.mjs
+          test -f scripts/ci-verify-artifact-portability.mjs
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - name: Generate isolated CeleWallet Prisma client
+        run: npx prisma generate --schema=prisma/celewallet-pg/schema.prisma
+      - name: Provision disposable prisma/ci.db from the candidate schema
+        run: node scripts/ci-provision-disposable-sqlite.mjs --workspace "$CELEVENTIC_CI_WORKSPACE" --db prisma/ci.db
+      - name: Runtime compatibility verification
+        run: node scripts/ci-verify-runtime-compat.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
+      - run: npm run typecheck
+      - run: npm run test:auth
+      - run: npm run test:app-url
+      - name: Production compilation
+        run: npm run build
+        env:
+          NEXT_DIST_DIR: .next-verify
+      - name: Package downloadable Release A runtime artifact
+        run: node scripts/ci-package-build-artifact.mjs --workspace "$CELEVENTIC_CI_WORKSPACE" --dist .next-verify
+        env:
+          CELEVENTIC_CI_BUNDLE_NODE_MODULES: "1"
+      - name: Verify Release A artifact portability
+        run: node scripts/ci-verify-artifact-portability.mjs --workspace "$CELEVENTIC_CI_WORKSPACE"
+        env:
+          CELEVENTIC_PORTABILITY_PORT: "3020"
+      - name: Upload Release A candidate artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-a-build-${{ env.CELEVENTIC_BUILD_COMMIT }}
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Confirm this workflow does not deploy
+        run: |
+          echo "deploy=false"
+          echo "production_secrets_used=false"
+          echo "candidate=release-a"
+          cat ci-artifacts/build-manifest.json

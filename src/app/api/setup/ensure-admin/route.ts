@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ensurePlatformAccounts } from "@/lib/auth/ensure-platform-accounts";
+import {
+  ensurePlatformAccounts,
+  productionPlatformPasswordResetForbidden,
+} from "@/lib/auth/ensure-platform-accounts";
 
 /**
  * One-time / maintenance bootstrap for live environments without shell access.
@@ -27,6 +30,13 @@ export async function POST(req: Request) {
 
   if (!provided || provided !== expected) {
     return NextResponse.json({ error: "Invalid setup secret" }, { status: 401 });
+  }
+
+  if (productionPlatformPasswordResetForbidden()) {
+    return NextResponse.json(
+      { error: "Platform password reset is refused in production" },
+      { status: 403 }
+    );
   }
 
   const results = await ensurePlatformAccounts(prisma);

@@ -21,6 +21,9 @@ export interface CreateEventInput {
   dressCode?: string;
   expectedGuests?: number;
   pricingType?: PricingType;
+  city?: string | null;
+  /** Organizer choice to announce the event on the public billboard. */
+  isPublic?: boolean;
   coverImageUrl?: string;
   qrCenterImageUrl?: string | null;
   qrLogoSize?: string | null;

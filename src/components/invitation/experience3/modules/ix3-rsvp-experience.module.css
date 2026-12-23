@@ -155,6 +155,21 @@
   font-size: clamp(1.05rem, 3vw, 1.35rem);
 }
 
+.ritualMemorial {
+  border-radius: 1.2rem;
+  border-color: color-mix(in srgb, var(--ix3-accent, #78716c) 38%, transparent);
+  background: color-mix(in srgb, var(--ix3-surface, #fafaf9) 96%, var(--ix3-muted) 4%);
+}
+
+.ritualMemorial .ritualTitle {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.ritualMemorial .ritualEyebrow {
+  color: color-mix(in srgb, var(--ix3-text, #1c1917) 72%, var(--ix3-muted));
+}
+
 .ritualDefault {
   border-radius: 1rem;
 }

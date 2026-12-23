@@ -15,10 +15,24 @@ const createSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const eventId = new URL(req.url).searchParams.get("eventId");
+  const url = new URL(req.url);
+  const eventId = url.searchParams.get("eventId");
   if (!eventId) return NextResponse.json({ error: "eventId required" }, { status: 400 });
-  const data = await funeralService.getTimeline(eventId);
-  return NextResponse.json({ success: true, data });
+  const rawPage = url.searchParams.get("page");
+  const data = await funeralService.getTimeline(
+    eventId,
+    rawPage == null || rawPage === "" ? 1 : Number(rawPage)
+  );
+  return NextResponse.json({
+    success: true,
+    data: {
+      page: data.page,
+      pages: data.pages,
+      total: data.total,
+      limit: data.limit,
+      items: data.items,
+    },
+  });
 }
 
 export async function POST(req: Request) {

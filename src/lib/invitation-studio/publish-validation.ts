@@ -89,11 +89,14 @@ export function buildPublishChecklist(ctx: StudioPublishContext): PublishCheckIt
     detail: host ? host : "Guests see the host name on the invite. Worth filling in.",
   });
 
+  // Studio preview labels a missing date "TBD". That string is truthy, but it is
+  // not a ceremony date, and neither is a blank or unparseable value.
+  const dateComplete = ceremonyDateIsComplete(ctx.eventDate);
   items.push({
     id: "date",
     label: "Event date",
-    severity: ctx.eventDate ? "ok" : "warning",
-    detail: ctx.eventDate
+    severity: dateComplete ? "ok" : "warning",
+    detail: dateComplete
       ? "Date set"
       : "Countdown and calendar work best with a date.",
   });
@@ -211,6 +214,99 @@ export function buildPublishChecklist(ctx: StudioPublishContext): PublishCheckIt
   }
 
   return items;
+}
+
+const MONTH_NUMBER: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+/** A stored ceremony date the checklist can honestly mark complete. */
+function ceremonyDateIsComplete(value: StudioPublishContext["eventDate"]): boolean {
+  if (value instanceof Date) return Number.isFinite(value.getTime());
+  if (typeof value !== "string") return false;
+  const raw = value.trim();
+  if (!raw || /^t\.?b\.?d\.?$/i.test(raw)) return false;
+  return isIsoCeremonyDate(raw) || isCalendarCeremonyDate(raw);
+}
+
+function isIsoCeremonyDate(raw: string): boolean {
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/i.exec(
+      raw
+    );
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!isRealCalendarDay(year, month, day)) return false;
+  if (match[4] == null) return true;
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = match[6] == null ? 0 : Number(match[6]);
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  return Number.isFinite(Date.parse(raw));
+}
+
+function isCalendarCeremonyDate(raw: string): boolean {
+  const numeric = /^(\d{1,4})[\/.-](\d{1,2})[\/.-](\d{1,4})$/.exec(raw);
+  if (numeric) return numericCalendarIsReal(numeric[1], numeric[2], numeric[3]);
+
+  const dayFirst = /^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?,?\s+(\d{4})$/.exec(raw);
+  if (dayFirst) {
+    const month = MONTH_NUMBER[dayFirst[2].toLowerCase()];
+    return month != null && isRealCalendarDay(Number(dayFirst[3]), month, Number(dayFirst[1]));
+  }
+
+  const monthFirst = /^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/.exec(raw);
+  if (monthFirst) {
+    const month = MONTH_NUMBER[monthFirst[1].toLowerCase()];
+    return month != null && isRealCalendarDay(Number(monthFirst[3]), month, Number(monthFirst[2]));
+  }
+
+  return false;
+}
+
+function numericCalendarIsReal(first: string, second: string, third: string): boolean {
+  const a = Number(first);
+  const b = Number(second);
+  const c = Number(third);
+  if (first.length === 4) return isRealCalendarDay(a, b, c);
+  if (third.length !== 4) return false;
+  const monthDay = a <= 12 && isRealCalendarDay(c, a, b);
+  const dayMonth = b <= 12 && isRealCalendarDay(c, b, a);
+  if (a > 12) return dayMonth;
+  if (b > 12) return monthDay;
+  return monthDay || dayMonth;
+}
+
+function isRealCalendarDay(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 export function publishChecklistBlocks(items: PublishCheckItem[]): boolean {

@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-12-18T20:05:34Z",
+  "workspace": "/home/celeadmin/apps/celeventic-integration",
+  "branch": "integration/post-hetzner-migration",
+  "head": "549ab1fb1a40163fde991fc1ed12164ca6fc334e",
+  "accounts": {
+    "store": "Prisma User on integration SQLite prisma/integration-test.db",
+    "separateIdentityStoreCreated": false,
+    "passwordHashing": "bcryptjs 12 rounds via src/lib/auth/password.ts",
+    "argon2id": "not introduced; existing bcrypt credentials preserved",
+    "loginLimiter": "src/lib/auth/credentials-login-limit.ts 5/identifier and 10/IP per hour",
+    "sessions": "NextAuth JWT 30 days; forceLogoutUser writes User.sessionInvalidatedAt",
+    "mfa": "TOTP via otplib in src/services/auth/two-factor.service.ts; login enforcement remains planned",
+    "recovery": "password reset tokens hashed; public message does not enumerate accounts",
+    "webauthnBeforeAssignment": "absent except optional NextAuth peer"
+  },
+  "payments": {
+    "ledgerOwner": "CeleWallet PostgreSQL 16 sandbox 127.0.0.1:55432",
+    "pin": "scrypt hashes in cw_payment_pins; 5 attempts / 15 minute lockout",
+    "tokens": "cw_payment_auth_tokens single-use, recipient+amount bound; 0002 adds fee/source/action/details_hash",
+    "liveMoney": "flags remain off"
+  },
+  "identitySharing": {
+    "celeYouQrNfc": "public profile sharing; not debit authority",
+    "celePalmMatcher": "unconfigured; client match booleans ignored"
+  },
+  "admin": {
+    "previousSecurityPage": "status cards",
+    "assignment09": "GET/POST /api/admin/security/authorization enforces requireAdminSession and never returns secrets"
+  },
+  "duplicatesAvoided": [
+    "No second wallet ledger",
+    "PIN and passkey mint the same CeleWallet authorization token",
+    "No camera Face ID imitation",
+    "No smartphone palm matcher for payments"
+  ]
+}

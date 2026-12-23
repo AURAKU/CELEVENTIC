@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-18T20:11:27Z",
+  "preview": {
+    "health": 200,
+    "home": 200,
+    "palm": 200,
+    "scanPalm": 200,
+    "dashboardCelepalm": 200,
+    "recognize": 200,
+    "recognizeMatched": false,
+    "recognizeReason": "MATCHER_NOT_CONFIGURED",
+    "recognizeAuthorizesPayments": false,
+    "discover": 404,
+    "payDiscover": 404
+  },
+  "productionReadOnly": {
+    "health": 200,
+    "home": 200,
+    "palm": 404,
+    "scanPalm": 404,
+    "dashboardCelepalm": 200,
+    "recognize": 404,
+    "discover": 404,
+    "payDiscover": 404
+  },
+  "notes": "Preview BUILD predates Assignment 10 source. New discover routes 404 on the running preview is expected. Production was not restarted. HEAD preview was not built because the memory gate refused."
+}

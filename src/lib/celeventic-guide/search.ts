@@ -1,5 +1,8 @@
+import type { AppLocale } from "@/lib/i18n/constants";
 import type { GuideCatalogEntry, GuideRole, GuideSearchHit } from "./types";
 import { CELEVENTIC_GUIDE_CATALOG } from "./catalog";
+import { guestGuideLocalizedHay } from "./guest-guide-search";
+import { localizeGuestGuideCardForLocale } from "./guest-article-i18n";
 
 /** Intent phrases → boost matching slugs / categories. */
 export const GUIDE_SEARCH_SYNONYMS: Record<string, string[]> = {
@@ -17,7 +20,13 @@ export const GUIDE_SEARCH_SYNONYMS: Record<string, string[]> = {
 };
 
 function normalize(q: string): string {
-  return q.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
+  return q
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function expandQuery(query: string): string[] {
@@ -34,14 +43,37 @@ function expandQuery(query: string): string[] {
   return [...tokens];
 }
 
+/** Tokens used to search the whole eligible guide collection without loading it. */
+export function guideSearchTokens(query: string): string[] {
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+  for (const raw of expandQuery(query)) {
+    const token = raw.replace(/[%_\\]/g, "").trim();
+    if (token.length < 1 || seen.has(token)) continue;
+    seen.add(token);
+    tokens.push(token);
+    if (tokens.length >= 24) break;
+  }
+  return tokens;
+}
+
 export function scoreGuideAgainstQuery(
   guide: Pick<GuideCatalogEntry, "slug" | "title" | "summary" | "synonyms" | "category" | "role" | "featured">,
-  query: string
+  query: string,
+  locale?: AppLocale | null
 ): number {
   const tokens = expandQuery(query);
   if (!tokens.length) return 0;
   const hay = normalize(
-    [guide.title, guide.summary, guide.slug, ...(guide.synonyms ?? []), guide.category, guide.role].join(" ")
+    [
+      guide.title,
+      guide.summary,
+      guide.slug,
+      ...(guide.synonyms ?? []),
+      guide.category,
+      guide.role,
+      guestGuideLocalizedHay(guide.slug, locale),
+    ].join(" ")
   );
   let score = 0;
   for (const t of tokens) {
@@ -62,6 +94,7 @@ export function searchGuides(
     role?: GuideRole | null;
     includeAdmin?: boolean;
     catalog?: GuideCatalogEntry[];
+    locale?: AppLocale | null;
   }
 ): GuideSearchHit[] {
   const catalog = (options?.catalog ?? CELEVENTIC_GUIDE_CATALOG).filter((g) => {
@@ -92,7 +125,7 @@ export function searchGuides(
         summary: g.summary,
         role: g.role,
         category: g.category,
-        score: scoreGuideAgainstQuery(g, q),
+        score: scoreGuideAgainstQuery(g, q, options?.locale),
         featured: !!g.featured,
       }))
       .filter((h) => h.score > 0);
@@ -109,6 +142,10 @@ export function searchGuides(
     if (a.featured !== b.featured) return a.featured ? -1 : 1;
     return a.title.localeCompare(b.title);
   });
+
+  if (options?.locale && options.locale !== "en") {
+    return hits.map((hit) => localizeGuestGuideCardForLocale(hit, options.locale));
+  }
 
   return hits;
 }

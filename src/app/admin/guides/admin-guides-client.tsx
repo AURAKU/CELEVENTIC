@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, Eye, Plus, RefreshCw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
+import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
 
 type GuideRow = {
   id: string;
@@ -17,37 +18,81 @@ type GuideRow = {
   featured: boolean;
   adminOnly: boolean;
   sortOrder: number;
-  videoUrl: string | null;
-  steps: unknown[];
+  hasVideo: boolean;
+  stepCount: number;
 };
 
 export function AdminGuidesClient() {
   const [guides, setGuides] = useState<GuideRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [analytics, setAnalytics] = useState<{ totals: { views: number; yes: number; no: number }; guides: Array<{ slug: string; title: string; viewCount: number; helpfulYes: number; helpfulNo: number }> } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/guides");
-      const data = await res.json();
-      setGuides(data.guides ?? []);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQ(q.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [q]);
 
   useEffect(() => {
-    void load();
+    setPage(1);
+  }, [debouncedQ, status]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    const query = debouncedQ ? `&q=${encodeURIComponent(debouncedQ)}` : "";
+    const statusQuery = status ? `&status=${encodeURIComponent(status)}` : "";
+    void fetch(`/api/admin/guides?page=${page}&limit=${ADMIN_TABLE_LIMIT}${query}${statusQuery}`)
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (!res.ok || !data || !Array.isArray(data.items)) {
+          setError("The guide directory could not be loaded.");
+          setGuides([]);
+          return;
+        }
+        const items = data.items as GuideRow[];
+        setGuides(items);
+        setPages(typeof data.pages === "number" ? data.pages : 1);
+        setTotal(typeof data.total === "number" ? data.total : 0);
+        const returned = Number(data.page);
+        if (Number.isFinite(returned)) {
+          setPage((current) => (current === returned ? current : returned));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError("The guide directory could not be loaded.");
+          setGuides([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedQ, status, reloadKey]);
+
+  useEffect(() => {
     void (async () => {
       try {
         const res = await fetch("/api/admin/guides/analytics");
         if (res.ok) setAnalytics(await res.json());
       } catch { /* ignore */ }
     })();
-  }, [load]);
+  }, [reloadKey]);
+
+  const refresh = () => setReloadKey((current) => current + 1);
 
   const seed = async () => {
     setBusy(true);
@@ -57,19 +102,19 @@ export function AdminGuidesClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "seed" }),
       });
-      await load();
+      refresh();
     } finally {
       setBusy(false);
     }
   };
 
-  const setStatus = async (id: string, status: string) => {
+  const updateStatus = async (id: string, nextStatus: string) => {
     await fetch(`/api/admin/guides/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status: nextStatus }),
     });
-    await load();
+    refresh();
   };
 
   const toggleFeatured = async (g: GuideRow) => {
@@ -78,12 +123,22 @@ export function AdminGuidesClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ featured: !g.featured }),
     });
-    await load();
+    refresh();
   };
 
   const duplicate = async (id: string) => {
     await fetch(`/api/admin/guides/${id}/duplicate`, { method: "POST" });
-    await load();
+    refresh();
+  };
+
+  const remove = async (id: string) => {
+    if (!window.confirm("Delete this guide? This cannot be undone.")) return;
+    const res = await fetch(`/api/admin/guides/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setError("The guide could not be deleted.");
+      return;
+    }
+    refresh();
   };
 
   const createDraft = async () => {
@@ -103,11 +158,6 @@ export function AdminGuidesClient() {
     if (data.guide?.id) window.location.href = `/admin/guides/${data.guide.id}`;
   };
 
-  const filtered = guides.filter((g) => {
-    const hay = `${g.title} ${g.slug} ${g.role} ${g.category}`.toLowerCase();
-    return hay.includes(q.toLowerCase());
-  });
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -121,7 +171,19 @@ export function AdminGuidesClient() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Filter guides…"
           className="max-w-xs"
+          aria-label="Search guides"
         />
+        <select
+          className="rounded-md border border-slate-200 px-2 py-2 text-sm"
+          value={status}
+          aria-label="Filter by status"
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          <option value="DRAFT">DRAFT</option>
+          <option value="PUBLISHED">PUBLISHED</option>
+          <option value="ARCHIVED">ARCHIVED</option>
+        </select>
         <Button type="button" onClick={createDraft}>
           <Plus className="h-4 w-4 mr-1.5" /> New draft
         </Button>
@@ -138,8 +200,20 @@ export function AdminGuidesClient() {
         </div>
       ) : null}
 
+      {error ? (
+        <p role="alert" className="text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
+
       {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <p className="text-sm text-slate-500" role="status">
+          Loading…
+        </p>
+      ) : guides.length === 0 ? (
+        <p className="text-sm text-slate-500" role="status">
+          {total > 0 ? "No guides on this page." : debouncedQ || status ? "No guides match this filter." : "No guides yet."}
+        </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="min-w-full text-sm">
@@ -153,7 +227,7 @@ export function AdminGuidesClient() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((g) => (
+              {guides.map((g) => (
                 <tr key={g.id} className="border-t border-slate-100">
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-900 flex items-center gap-2">
@@ -165,8 +239,8 @@ export function AdminGuidesClient() {
                     <p className="text-xs text-slate-400 mt-0.5">
                       /guide/{g.slug}
                       {g.adminOnly ? " · admin only" : ""}
-                      {g.videoUrl ? " · video" : " · motion"}
-                      {` · ${Array.isArray(g.steps) ? g.steps.length : 0} steps`}
+                      {g.hasVideo ? " · video" : " · motion"}
+                      {` · ${g.stepCount} steps`}
                     </p>
                   </td>
                   <td className="px-4 py-3">{g.role}</td>
@@ -174,7 +248,7 @@ export function AdminGuidesClient() {
                     <select
                       className="rounded-md border border-slate-200 px-2 py-1"
                       value={g.status}
-                      onChange={(e) => void setStatus(g.id, e.target.value)}
+                      onChange={(e) => void updateStatus(g.id, e.target.value)}
                     >
                       <option value="DRAFT">DRAFT</option>
                       <option value="PUBLISHED">PUBLISHED</option>
@@ -198,6 +272,9 @@ export function AdminGuidesClient() {
                       <Button type="button" size="sm" variant="outline" asChild>
                         <Link href={`/admin/guides/${g.id}`}>Edit</Link>
                       </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => void remove(g.id)}>
+                        Delete
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -206,6 +283,30 @@ export function AdminGuidesClient() {
           </table>
         </div>
       )}
+
+      {pages > 1 ? (
+        <nav aria-label="Guide pages" className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-slate-500">
+            Page {page} of {pages}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={page >= pages}
+            onClick={() => setPage((current) => Math.min(pages, current + 1))}
+          >
+            Next
+          </Button>
+        </nav>
+      ) : null}
     </div>
   );
 }

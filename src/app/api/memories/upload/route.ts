@@ -65,7 +65,16 @@ export async function POST(req: Request) {
       settings.maxVideoSizeMb,
       file.name
     );
-    if (!validation.valid) return NextResponse.json({ error: validation.reason }, { status: 400 });
+    if (!validation.valid || !validation.mediaType) {
+      return NextResponse.json({ error: validation.reason }, { status: 400 });
+    }
+
+    await eventMemoryUploadService.assertGuestUploadAllowed({
+      eventId: tokenRecord.eventId,
+      uploaderName,
+      uploaderPhone,
+      mediaType: validation.mediaType,
+    });
 
     const stored = await storeMemoryFile(tokenRecord.eventId, file);
     const upload = await eventMemoryUploadService.createGuestUpload({

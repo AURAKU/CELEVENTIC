@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
 import { notificationService } from "@/services/notifications/notification.service";
-import { paginatedResult } from "@/lib/pagination";
+import { listWindow, paginatedResult } from "@/lib/pagination";
 import type { VendorQuoteStatus, Prisma } from "@prisma/client";
 
 export interface SendQuoteInput {
@@ -153,7 +153,6 @@ export class MarketplaceQuoteService {
     page?: number;
     limit?: number;
   }) {
-    const page = filters.page ?? 1;
     const limit = Math.min(filters.limit ?? 20, 100);
     const where = {
       deletedAt: null,
@@ -161,23 +160,21 @@ export class MarketplaceQuoteService {
       ...(filters.organizerId ? { organizerId: filters.organizerId } : {}),
       ...(filters.status ? { status: filters.status } : {}),
     };
+    const total = await prisma.vendorQuote.count({ where });
+    const window = listWindow(filters.page ?? 1, limit, total);
+    const items = await prisma.vendorQuote.findMany({
+      where,
+      skip: window.skip,
+      take: window.limit,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      include: {
+        versions: { orderBy: { version: "desc" }, take: 1 },
+        vendor: { select: { businessName: true, slug: true, profileImage: true } },
+        lead: { select: { eventType: true, eventDate: true, location: true } },
+      },
+    });
 
-    const [items, total] = await Promise.all([
-      prisma.vendorQuote.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { updatedAt: "desc" },
-        include: {
-          versions: { orderBy: { version: "desc" }, take: 1 },
-          vendor: { select: { businessName: true, slug: true, profileImage: true } },
-          lead: { select: { eventType: true, eventDate: true, location: true } },
-        },
-      }),
-      prisma.vendorQuote.count({ where }),
-    ]);
-
-    return paginatedResult(items, total, page, limit);
+    return paginatedResult(items, total, window.page, window.limit);
   }
 
   async acceptQuote(quoteId: string, organizerId: string) {

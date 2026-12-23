@@ -1,5 +1,5 @@
 /**
- * Idempotent platform admin seed — safe to run on every deploy.
+ * Idempotent platform admin seed. Production deploys must not use this to rewrite hashes.
  * npm run seed:admin
  */
 import { PrismaClient } from "@prisma/client";

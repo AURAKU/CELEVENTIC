@@ -26,7 +26,7 @@ export class ApiClient {
     headers?: Record<string, string>
   ): Promise<{ success: boolean; data?: T; error?: string }> {
     if (!this.baseUrl) {
-      return { success: false, error: "Laravel API not configured" };
+      return { success: false, error: "This service is temporarily unavailable. Please try again later." };
     }
 
     const res = await fetch(`${this.baseUrl}${path}`, {
@@ -42,7 +42,7 @@ export class ApiClient {
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json.message ?? "API request failed" };
+      return { success: false, error: json.message ?? "We couldn’t complete your request. Please try again." };
     }
     return { success: true, data: json.data ?? json };
   }

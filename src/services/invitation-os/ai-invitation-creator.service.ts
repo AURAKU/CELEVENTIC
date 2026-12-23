@@ -39,7 +39,8 @@ const EVENT_TONES: Record<string, { en: string; fr: string }> = {
 
 export class AiInvitationCreatorService {
   async generate(input: AiCreatorInput): Promise<AiCreatorOutput> {
-    const apiKey = process.env.OPENAI_API_KEY;
+    const { getProviderSecret } = await import("@/lib/integrations/integration-runtime");
+    const apiKey = await getProviderSecret("OPENAI");
     if (apiKey) {
       try {
         return await this.generateWithOpenAI(input, apiKey);

@@ -1,0 +1,17 @@
+▶ safeNextPath
+  ✔ allows same-app dashboard paths (0.595418ms)
+  ✔ blocks open redirects and auth loops (0.169174ms)
+✔ safeNextPath (1.801258ms)
+▶ SmartCard signup destinations
+  ✔ sends new users to register with first-card onboarding as next (0.331681ms)
+  ✔ opens studio with plan and theme for signed-in users (0.16571ms)
+  ✔ signs existing Celeventic users into studio without a second registration (0.18552ms)
+✔ SmartCard signup destinations (0.923743ms)
+ℹ tests 5
+ℹ suites 2
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 257.362297

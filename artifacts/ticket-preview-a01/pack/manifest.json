@@ -1,0 +1,234 @@
+{
+  "base": "http://127.0.0.1:3017",
+  "generatedAt": "2026-12-15T23:31:05.473Z",
+  "representatives": [
+    {
+      "id": "live-neon-pulse",
+      "label": "concert",
+      "collection": "live"
+    },
+    {
+      "id": "cinema-premiere-marquee",
+      "label": "cinema",
+      "collection": "cinema"
+    },
+    {
+      "id": "arena-matchday",
+      "label": "sporting",
+      "collection": "arena"
+    },
+    {
+      "id": "summit-keynote",
+      "label": "corporate",
+      "collection": "summit"
+    },
+    {
+      "id": "elite-ivory-salon",
+      "label": "luxury-vip",
+      "collection": "elite"
+    },
+    {
+      "id": "festival-lantern-mile",
+      "label": "festival",
+      "collection": "festival"
+    },
+    {
+      "id": "gate-day-pass",
+      "label": "general-admission",
+      "collection": "gate"
+    },
+    {
+      "id": "elite-noir-crest",
+      "label": "elite",
+      "collection": "elite"
+    }
+  ],
+  "links": [
+    {
+      "label": "concert",
+      "templateId": "live-neon-pulse",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/live-neon-pulse",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=live-neon-pulse"
+    },
+    {
+      "label": "cinema",
+      "templateId": "cinema-premiere-marquee",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/cinema-premiere-marquee",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=cinema-premiere-marquee"
+    },
+    {
+      "label": "sporting",
+      "templateId": "arena-matchday",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/arena-matchday",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=arena-matchday"
+    },
+    {
+      "label": "corporate",
+      "templateId": "summit-keynote",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/summit-keynote",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=summit-keynote"
+    },
+    {
+      "label": "luxury-vip",
+      "templateId": "elite-ivory-salon",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/elite-ivory-salon",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=elite-ivory-salon"
+    },
+    {
+      "label": "festival",
+      "templateId": "festival-lantern-mile",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/festival-lantern-mile",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=festival-lantern-mile"
+    },
+    {
+      "label": "general-admission",
+      "templateId": "gate-day-pass",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/gate-day-pass",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=gate-day-pass"
+    },
+    {
+      "label": "elite",
+      "templateId": "elite-noir-crest",
+      "publicPreview": "http://127.0.0.1:3017/tickets/catalogue/preview/elite-noir-crest",
+      "review": "http://127.0.0.1:3017/dev/ticket-preview-review?template=elite-noir-crest"
+    }
+  ],
+  "results": [
+    {
+      "rep": "live-neon-pulse",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 32251
+    },
+    {
+      "rep": "live-neon-pulse",
+      "label": "concert",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "cinema-premiere-marquee",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 3976
+    },
+    {
+      "rep": "cinema-premiere-marquee",
+      "label": "cinema",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "arena-matchday",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 11470
+    },
+    {
+      "rep": "arena-matchday",
+      "label": "sporting",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "summit-keynote",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 11453
+    },
+    {
+      "rep": "summit-keynote",
+      "label": "corporate",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "elite-ivory-salon",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 32308
+    },
+    {
+      "rep": "elite-ivory-salon",
+      "label": "luxury-vip",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "festival-lantern-mile",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 32503
+    },
+    {
+      "rep": "festival-lantern-mile",
+      "label": "festival",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "gate-day-pass",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 30713
+    },
+    {
+      "rep": "gate-day-pass",
+      "label": "general-admission",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    },
+    {
+      "rep": "elite-noir-crest",
+      "step": "pdf",
+      "pages": 1,
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "bytes": 12851
+    },
+    {
+      "rep": "elite-noir-crest",
+      "label": "elite",
+      "status": 200,
+      "pngOk": true,
+      "pdfOk": true
+    }
+  ]
+}

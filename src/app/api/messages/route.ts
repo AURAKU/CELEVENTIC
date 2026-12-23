@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { messageService } from "@/services/messages/message.service";
 import { parsePaginationFromUrl, DEFAULT_LIMIT } from "@/lib/pagination";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -31,7 +32,8 @@ export async function GET(req: Request) {
   }
 
   const { page, limit } = parsePaginationFromUrl(req.url, { limit: 12 });
-  const inbox = await messageService.getInbox(session.user.id, page, limit);
+  const q = url.searchParams.get("q")?.trim() || undefined;
+  const inbox = await messageService.getInbox(session.user.id, page, limit, q);
   return NextResponse.json({ success: true, data: inbox });
 }
 
@@ -39,14 +41,22 @@ const postSchema = z.object({
   recipientId: z.string().optional(),
   leadId: z.string().optional(),
   subject: z.string().optional(),
-  body: z.string().min(1),
+  body: z.string().min(1).max(8000),
   threadId: z.string().optional(),
+  attachmentId: z.string().min(1).max(120).optional(),
+  replyToMessageId: z.string().min(1).optional(),
+  clientMessageId: z.string().min(8).max(80).optional(),
 });
 
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const limited = await rateLimit(`celeme:send:${session.user.id}`, 60, 60);
+  if (!limited.success) {
+    return NextResponse.json({ error: "Too many messages. Wait a moment and try again." }, { status: 429 });
   }
 
   try {
@@ -56,16 +66,23 @@ export async function POST(req: Request) {
       const message = await messageService.replyToLead(
         session.user.id,
         body.leadId,
-        body.body
+        body.body,
+        {
+          attachmentId: body.attachmentId,
+          replyToMessageId: body.replyToMessageId,
+          clientMessageId: body.clientMessageId,
+        }
       );
       return NextResponse.json({ success: true, data: message });
     }
 
     const recipientId =
       body.recipientId ??
-      (body.threadId
-        ? await messageService.resolveThreadRecipient(session.user.id, body.threadId)
-        : null);
+      (body.threadId?.startsWith("group:")
+        ? session.user.id
+        : body.threadId
+          ? await messageService.resolveThreadRecipient(session.user.id, body.threadId)
+          : null);
 
     if (!recipientId) {
       return NextResponse.json({ error: "recipientId or leadId required" }, { status: 400 });
@@ -77,6 +94,9 @@ export async function POST(req: Request) {
       subject: body.subject,
       body: body.body,
       threadId: body.threadId,
+      attachmentId: body.attachmentId,
+      replyToMessageId: body.replyToMessageId,
+      clientMessageId: body.clientMessageId,
     });
 
     return NextResponse.json({ success: true, data: message });

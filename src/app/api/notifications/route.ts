@@ -61,7 +61,10 @@ export async function PATCH(req: Request) {
   }
 
   if (body.id) {
-    await notificationService.markRead(session.user.id, body.id);
+    const result = await notificationService.markRead(session.user.id, body.id);
+    if (result.count === 0) {
+      return NextResponse.json({ error: "Notification not found" }, { status: 404 });
+    }
     return NextResponse.json({ success: true });
   }
 

@@ -1,0 +1,137 @@
+{
+  "ok": true,
+  "origin": "https://celeventic-dev-01.tailb4e137.ts.net:8443",
+  "results": [
+    {
+      "key": "customer_a",
+      "email": "accept.customer.a@celeventic.test",
+      "steps": [],
+      "loginUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard",
+      "sessionRole": "GUEST",
+      "sessionEmail": "accept.customer.a@celeventic.test",
+      "hasSession": true,
+      "dashboard": {
+        "status": 200,
+        "location": null
+      },
+      "dashboardUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard",
+      "scanUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/scan",
+      "messagesUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/messages",
+      "admin": {
+        "status": 307,
+        "location": "https://localhost:3000/dashboard?error=admin_forbidden"
+      },
+      "adminNavError": "page.goto: net::ERR_SSL_PROTOCOL_ERROR at https://celeventic-dev-01.tailb4e137.ts.net:8443/admin",
+      "adminUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/messages",
+      "cookies": [
+        {
+          "name": "__Host-next-auth.csrf-token",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__Secure-next-auth.callback-url",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__Secure-next-auth.session-token",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        }
+      ],
+      "sessionPersisted": true,
+      "logoutCleared": true
+    },
+    {
+      "key": "organizer",
+      "email": "accept.organizer@celeventic.test",
+      "steps": [],
+      "loginUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard",
+      "sessionRole": "ORGANIZER",
+      "sessionEmail": "accept.organizer@celeventic.test",
+      "hasSession": true,
+      "dashboard": {
+        "status": 200,
+        "location": null
+      },
+      "dashboardUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard",
+      "scanUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/scan",
+      "messagesUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/messages",
+      "admin": {
+        "status": 307,
+        "location": "https://localhost:3000/dashboard?error=admin_forbidden"
+      },
+      "adminNavError": "page.goto: net::ERR_SSL_PROTOCOL_ERROR at https://celeventic-dev-01.tailb4e137.ts.net:8443/admin",
+      "adminUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/messages",
+      "cookies": [
+        {
+          "name": "__Host-next-auth.csrf-token",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__Secure-next-auth.callback-url",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__Secure-next-auth.session-token",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        }
+      ],
+      "sessionPersisted": true,
+      "logoutCleared": true
+    },
+    {
+      "key": "admin",
+      "email": "accept.admin@celeventic.test",
+      "steps": [],
+      "loginUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard",
+      "sessionRole": "ADMIN",
+      "sessionEmail": "accept.admin@celeventic.test",
+      "hasSession": true,
+      "dashboard": {
+        "status": 200,
+        "location": null
+      },
+      "dashboardUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard",
+      "scanUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/scan",
+      "messagesUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard/messages",
+      "admin": {
+        "status": 200,
+        "location": null
+      },
+      "adminUrl": "https://celeventic-dev-01.tailb4e137.ts.net:8443/admin",
+      "cookies": [
+        {
+          "name": "__Host-next-auth.csrf-token",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__Secure-next-auth.callback-url",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__Secure-next-auth.session-token",
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Lax"
+        }
+      ],
+      "sessionPersisted": true,
+      "logoutCleared": true
+    }
+  ]
+}

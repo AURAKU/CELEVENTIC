@@ -1,0 +1,22 @@
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+debug1: Connecting to github.com [140.82.121.3] port 22.
+debug1: Connection established.
+debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic type 3
+debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic-cert type -1
+debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic type 3
+debug1: identity file /home/celeadmin/.ssh/id_ed25519_github_celeventic-cert type -1
+debug1: Local version string SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20
+debug1: Remote protocol version 2.0, remote software version f2a366d0
+debug1: Authenticating to github.com:22 as 'git'
+debug1: Server host key: ssh-ed25519 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+debug1: Host 'github.com' is known and matches the ED25519 host key.
+debug1: Authentications that can continue: publickey
+debug1: Next authentication method: publickey
+debug1: Will attempt key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE explicit
+debug1: Will attempt key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE explicit
+debug1: Offering public key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE explicit
+debug1: Server accepts key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE explicit
+debug1: Offering public key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE explicit
+debug1: Server accepts key: /home/celeadmin/.ssh/id_ed25519_github_celeventic ED25519 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE explicit
+debug1: No more authentication methods to try.
+git@github.com: Permission denied (publickey).

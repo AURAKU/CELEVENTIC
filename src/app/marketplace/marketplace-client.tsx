@@ -31,6 +31,8 @@ export function MarketplaceClient() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [listing, setListing] = useState<"" | "vendors" | "venues">("");
+  const [queryReady, setQueryReady] = useState(false);
   const [city, setCity] = useState("");
   const [debouncedCity, setDebouncedCity] = useState("");
   const [feedTab, setFeedTab] = useState<FeedTab>("foryou");
@@ -62,6 +64,7 @@ export function MarketplaceClient() {
     const params = appendToParams(new URLSearchParams());
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (category) params.set("category", category);
+    if (listing) params.set("listing", listing);
     if (debouncedCity) params.set("city", debouncedCity);
     if (verified) params.set("verified", "true");
     if (feedTab === "featured") params.set("featured", "true");
@@ -69,21 +72,35 @@ export function MarketplaceClient() {
     const res = await fetch(`/api/vendor-os/directory?${params}`);
     const d = await res.json();
     if (d.success) {
-      setVendors(d.data.vendors ?? d.data.items ?? []);
-      setTotal(d.data.total ?? 0);
-      setPages(d.data.pages ?? 1);
+      setVendors(Array.isArray(d.data.items) ? d.data.items : []);
+      setTotal(typeof d.data.total === "number" ? d.data.total : 0);
+      setPages(typeof d.data.pages === "number" && d.data.pages > 0 ? d.data.pages : 1);
       setCategories(mergeStoryCategories(d.data.categories ?? []));
+      const returnedPage = Number(d.data.page);
+      if (Number.isFinite(returnedPage) && returnedPage !== page) {
+        setPage(returnedPage);
+      }
     }
     setLoading(false);
-  }, [debouncedSearch, category, debouncedCity, verified, feedTab, sort, appendToParams]);
+  }, [debouncedSearch, category, listing, debouncedCity, verified, feedTab, sort, appendToParams, page, setPage]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextCategory = params.get("category")?.trim() ?? "";
+    const nextListing = params.get("listing");
+    setCategory(nextCategory);
+    setListing(nextListing === "vendors" || nextListing === "venues" ? nextListing : "");
+    setQueryReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!queryReady) return;
     void load();
-  }, [load]);
+  }, [load, queryReady]);
 
   useEffect(() => {
     resetPage();
-  }, [debouncedSearch, category, debouncedCity, feedTab, resetPage]);
+  }, [debouncedSearch, category, listing, debouncedCity, feedTab, resetPage]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -114,6 +131,11 @@ export function MarketplaceClient() {
       ],
     [t]
   );
+
+  const selectCategory = (name: string) => {
+    setListing("");
+    setCategory(name);
+  };
 
   const selectTab = (id: FeedTab) => {
     setFeedTab(id);
@@ -193,7 +215,7 @@ export function MarketplaceClient() {
             categories={categories}
             selected={category}
             allLabel={t("marketplace.all")}
-            onSelect={setCategory}
+            onSelect={selectCategory}
           />
           <div
             role="tablist"
@@ -240,7 +262,7 @@ export function MarketplaceClient() {
               />
             ))}
           </div>
-        ) : vendors.length === 0 ? (
+        ) : vendors.length === 0 && total === 0 ? (
           <div className="space-y-8">
             <MarketplaceMatchBoard
               kicker={t("marketplace.match_kicker")}
@@ -296,45 +318,53 @@ export function MarketplaceClient() {
               <CategoryExploreGrid
                 categories={categories}
                 openLabel={t("marketplace.open_story")}
-                onSelect={setCategory}
+                onSelect={selectCategory}
               />
             </div>
           </div>
         ) : (
           <>
-            <p className="mb-4 text-sm text-white/55">
-              {total.toLocaleString()} {t("marketplace.results")}
-              {category ? ` · ${category}` : ""}
-            </p>
-            <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-              {vendors.map((vendor, index) => (
-                <SocialVendorPost
-                  key={vendor.id}
-                  vendor={vendor}
-                  index={index}
-                  saved={savedIds.has(vendor.id)}
-                  copied={copiedId === vendor.id}
-                  saveLabel={t("marketplace.save")}
-                  unsaveLabel={t("marketplace.saved")}
-                  shareLabel={t("marketplace.share")}
-                  copiedLabel={t("marketplace.link_copied")}
-                  viewLabel={t("marketplace.view_profile")}
-                  fromLabel={t("marketplace.from_price")}
-                  unverifiedLabel={t("marketplace.unverified")}
-                  noReviewsLabel={t("marketplace.no_reviews")}
-                  onSave={toggleSave}
-                  onShare={shareVendor}
-                />
-              ))}
-            </div>
-            <PaginationBar
-              page={page}
-              pages={pages}
-              total={total}
-              limit={PUBLIC_GRID_LIMIT * 2}
-              onPageChange={setPage}
-              className="text-white/70"
-            />
+            {vendors.length === 0 ? (
+              <p className="text-sm text-white/70">{t("marketplace.empty_page")}</p>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-white/55">
+                  {total.toLocaleString()} {t("marketplace.results")}
+                  {category ? ` · ${category}` : ""}
+                </p>
+                <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+                  {vendors.map((vendor, index) => (
+                    <SocialVendorPost
+                      key={vendor.id}
+                      vendor={vendor}
+                      index={index}
+                      saved={savedIds.has(vendor.id)}
+                      copied={copiedId === vendor.id}
+                      saveLabel={t("marketplace.save")}
+                      unsaveLabel={t("marketplace.saved")}
+                      shareLabel={t("marketplace.share")}
+                      copiedLabel={t("marketplace.link_copied")}
+                      viewLabel={t("marketplace.view_profile")}
+                      fromLabel={t("marketplace.from_price")}
+                      unverifiedLabel={t("marketplace.unverified")}
+                      noReviewsLabel={t("marketplace.no_reviews")}
+                      onSave={toggleSave}
+                      onShare={shareVendor}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+            {pages > 1 ? (
+              <PaginationBar
+                page={page}
+                pages={pages}
+                total={total}
+                limit={PUBLIC_GRID_LIMIT * 2}
+                onPageChange={setPage}
+                className="text-white/70"
+              />
+            ) : null}
           </>
         )}
 

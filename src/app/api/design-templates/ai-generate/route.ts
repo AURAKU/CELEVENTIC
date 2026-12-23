@@ -12,11 +12,16 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Please sign in again to continue." }, { status: 401 });
+  }
 
   const limited = await rateLimit(`ai-design:${session.user.id}`, 10, 60);
   if (!limited.success) {
-    return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
+    return NextResponse.json(
+      { error: "You’ve made several requests. Please wait a moment and try again." },
+      { status: 429 }
+    );
   }
 
   try {

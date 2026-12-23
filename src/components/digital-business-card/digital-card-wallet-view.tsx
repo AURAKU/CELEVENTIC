@@ -46,7 +46,7 @@ import {
 import { shareCeleYouProfile } from "@/lib/celeyou-share/engine";
 import { trackCeleYouGuestEvent } from "@/lib/celeyou-share/events";
 
-const PAY_SHOW_ORDER = ["scan", "mobile-money", "send-a-link", "payment-links", "bank"] as const;
+const PAY_SHOW_ORDER = ["celepay", "scan", "mobile-money", "send-a-link", "payment-links", "bank"] as const;
 
 const WELL = {
   background: "#fffef8",
@@ -55,6 +55,7 @@ const WELL = {
 } as const;
 
 function familyHintKey(id: string) {
+  if (id === "celepay") return "celeyou.hint_celepay";
   if (id === "scan") return "celeyou.hint_scan";
   if (id === "mobile-money") return "celeyou.hint_mobile-money";
   if (id === "bank") return "celeyou.hint_bank";
@@ -63,6 +64,7 @@ function familyHintKey(id: string) {
 }
 
 function familyLabelKey(id: string) {
+  if (id === "celepay") return "celeyou.family_celepay";
   if (id === "scan") return "celeyou.family_scan";
   if (id === "mobile-money") return "celeyou.family_mobile-money";
   if (id === "bank") return "celeyou.family_bank";

@@ -307,7 +307,19 @@ export function GuestMemoryUpload({
   async function preparePhoto(id: string, source: File, previewUrl: string) {
     const maxBytes = maxImageSizeMb * 1024 * 1024;
     try {
-      const result = await smartCompressImage(source, MEMORY_VAULT_IMAGE_COMPRESSION);
+      const result = await new Promise<Awaited<ReturnType<typeof smartCompressImage>>>((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error("preparation-timeout")), 15000);
+        smartCompressImage(source, MEMORY_VAULT_IMAGE_COMPRESSION).then(
+          (value) => {
+            window.clearTimeout(timer);
+            resolve(value);
+          },
+          (error) => {
+            window.clearTimeout(timer);
+            reject(error);
+          }
+        );
+      });
       let nextBlob = result.blob;
       let nextFile = new File([nextBlob], compressedFileName(source.name, nextBlob), {
         type: nextBlob.type || "image/jpeg",

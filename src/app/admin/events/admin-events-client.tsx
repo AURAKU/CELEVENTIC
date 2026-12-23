@@ -11,7 +11,8 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { formatDate } from "@/lib/utils";
 import { usePagination } from "@/hooks/use-pagination";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
-import { ExternalLink, Star, Trash2, Eye } from "lucide-react";
+import { ExternalLink, Star, Trash2 } from "lucide-react";
+import type { UserRole } from "@prisma/client";
 
 interface EventRow {
   id: string;
@@ -20,6 +21,7 @@ interface EventRow {
   eventType: string;
   status: string;
   isPublic: boolean;
+  publicBillboardOverride: "FORCE_PUBLIC" | "FORCE_PRIVATE" | null;
   isFeatured: boolean;
   hostName: string;
   startDate: string;
@@ -27,7 +29,7 @@ interface EventRow {
   _count: { guests: number; tickets: number };
 }
 
-export function AdminEventsClient() {
+export function AdminEventsClient({ actorRole }: { actorRole: UserRole }) {
   const { page, setPage, resetPage, appendToParams } = usePagination(ADMIN_TABLE_LIMIT);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -149,19 +151,25 @@ export function AdminEventsClient() {
                   <td className="p-3">{ev._count.guests}</td>
                   <td className="p-3 text-slate-500">{formatDate(ev.startDate)}</td>
                   <td className="p-3">
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="ghost" title="Feature" onClick={() => updateEvent(ev.id, { isFeatured: !ev.isFeatured })}>
-                        <Star className={`h-3.5 w-3.5 ${ev.isFeatured ? "text-gold-500 fill-gold-500" : ""}`} />
-                      </Button>
-                      <Button size="sm" variant="ghost" title="List on Discover" onClick={() => updateEvent(ev.id, { isPublic: !ev.isPublic })}>
-                        <Eye className={`h-3.5 w-3.5 ${ev.isPublic ? "text-brand-600" : ""}`} />
-                      </Button>
-                      <Button size="sm" variant="ghost" asChild>
-                        <Link href={`/events/${ev.slug}`} target="_blank"><ExternalLink className="h-3.5 w-3.5" /></Link>
-                      </Button>
-                      <Button size="sm" variant="ghost" className="text-red-600" onClick={() => removeEvent(ev.id, ev.title)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                    <div className="flex flex-col items-start gap-2">
+                      <div className="flex gap-1">
+                        <Button size="sm" variant="ghost" title="Feature" onClick={() => updateEvent(ev.id, { isFeatured: !ev.isFeatured })}>
+                          <Star className={`h-3.5 w-3.5 ${ev.isFeatured ? "text-gold-500 fill-gold-500" : ""}`} />
+                        </Button>
+                        <Button size="sm" variant="ghost" asChild>
+                          <Link href={`/events/${ev.slug}`} target="_blank"><ExternalLink className="h-3.5 w-3.5" /></Link>
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-red-600" onClick={() => removeEvent(ev.id, ev.title)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                      {actorRole === "SUPER_ADMIN" ? (
+                        <BillboardOverride
+                          organizerPublic={ev.isPublic}
+                          override={ev.publicBillboardOverride}
+                          onChange={(publicBillboardOverride) => updateEvent(ev.id, { publicBillboardOverride })}
+                        />
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -178,6 +186,47 @@ export function AdminEventsClient() {
           />
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function BillboardOverride({
+  organizerPublic,
+  override,
+  onChange,
+}: {
+  organizerPublic: boolean;
+  override: "FORCE_PUBLIC" | "FORCE_PRIVATE" | null;
+  onChange: (next: "FORCE_PUBLIC" | "FORCE_PRIVATE" | null) => void;
+}) {
+  return (
+    <div className="max-w-[16rem] space-y-1.5">
+      <p className="text-[11px] leading-snug text-slate-500">
+        Organizer {organizerPublic ? "is announcing this" : "kept this private"}. Your choice overrides the organizer.
+      </p>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          size="sm"
+          variant={override === "FORCE_PUBLIC" ? "default" : "outline"}
+          className="h-7 px-2 text-xs"
+          onClick={() => onChange("FORCE_PUBLIC")}
+        >
+          Make public
+        </Button>
+        <Button
+          size="sm"
+          variant={override === "FORCE_PRIVATE" ? "default" : "outline"}
+          className="h-7 px-2 text-xs"
+          onClick={() => onChange("FORCE_PRIVATE")}
+        >
+          Keep private
+        </Button>
+        {override ? (
+          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => onChange(null)}>
+            Use organizer choice
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

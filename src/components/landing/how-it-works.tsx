@@ -12,32 +12,28 @@ export function HowItWorks() {
   const reduce = useReducedMotion();
 
   return (
-    <section id="how-it-works" className="relative overflow-hidden py-16 sm:py-20 lg:py-28">
+    <section id="how-it-works" className="relative overflow-hidden py-12 sm:py-14">
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-brand-50/30 to-transparent" />
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
-        <div className="text-center max-w-3xl mx-auto">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="text-center max-w-2xl mx-auto">
           <h2 className="section-heading">
             {t("landing.how_works_title")}{" "}
             <span className="text-gradient">{t("landing.how_works_brand")}</span>{" "}
             {t("landing.how_works_suffix")}
           </h2>
-          <p className="section-subheading mx-auto">
-            From the first invitation tap to Memory Vault, including CeleYou. Guests, hosts, door
-            staff, and vendors each have a clear path. Open the full walkthrough for the interactive
-            journey, or browse guides for step-by-step detail.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <p className="section-subheading mx-auto">{t("landing.how_subtitle_short")}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link
               href="/guide/how-celeventic-works"
-              className="inline-flex items-center rounded-xl bg-brand-700 text-white px-5 py-2.5 text-sm font-semibold hover:bg-brand-800 transition"
+              className="inline-flex min-h-11 items-center rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800 transition"
             >
-              See How It Works
+              {t("landing.how_open")}
             </Link>
             <Link
               href="/guide"
-              className="inline-flex items-center rounded-xl border border-brand-200 bg-white/80 text-brand-800 px-5 py-2.5 text-sm font-semibold hover:border-brand-400 transition"
+              className="inline-flex min-h-11 items-center rounded-xl border border-brand-200 bg-white/80 px-5 text-sm font-semibold text-brand-800 hover:border-brand-400 transition"
             >
-              Browse Celeventic Guide
+              {t("landing.how_guides")}
             </Link>
           </div>
         </div>

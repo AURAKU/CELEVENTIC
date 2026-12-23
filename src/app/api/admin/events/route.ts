@@ -35,6 +35,7 @@ const updateSchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED", "LIVE", "COMPLETED", "CANCELLED"]).optional(),
   isPublic: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
+  publicBillboardOverride: z.enum(["FORCE_PUBLIC", "FORCE_PRIVATE"]).nullable().optional(),
 });
 
 export async function PATCH(req: Request) {
@@ -43,6 +44,12 @@ export async function PATCH(req: Request) {
 
   try {
     const { id, ...rest } = updateSchema.parse(await req.json());
+    if (rest.publicBillboardOverride !== undefined && session.user.role !== "SUPER_ADMIN") {
+      return NextResponse.json(
+        { error: "Only a super admin can override the public billboard" },
+        { status: 403 }
+      );
+    }
     const event = await adminService.updateEvent(id, rest);
     await createAuditLog({ userId: session.user.id, action: "UPDATE", entity: "event", entityId: id, details: rest });
     return NextResponse.json({ success: true, data: event });

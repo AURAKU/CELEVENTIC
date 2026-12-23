@@ -4,6 +4,7 @@
 - **Branch:** `feature/celeventic-unified-ecosystem` (supplementing `docs/architecture/PHASE0_UNIFIED_ECOSYSTEM_AUDIT_AND_ARCHITECTURE.md`)
 - **Governance Rule:** This document is a **cross-cutting product quality & AI-native architecture standard** applied incrementally across all existing and future Celeventic development phases. It **does not** restart completed work, duplicate existing services, or overwrite `feature/celeyou-production-hub` (`dcac58fc`) or `main`.
 - **Positioning:** *Build for Ghana. Engineer for the world.*
+- **Product name (10 Dec 2026):** Intelligence in this directive is **CelePocket** — "Your Life. Your Agent. Your Pocket." References to CeleAI below are the legacy internal name (`celeai`), not a separate product. The preview flag stays off until explicitly enabled. This note does not mark agent execution, voice, or payments as live.
 
 ---
 
@@ -19,7 +20,7 @@ All services operate through **one account (`CeleID` / `User`)**, **one design s
 | **CeleWallet / CelePay** | Double-entry ledger, balances, transfers, QR payments, invoices | Daily commerce & retention *(SANDBOX until BoG/PSP approval)* |
 | **CeleFind** | Registered accessories, reactive maps, Lost Mode recovery | Hardware lifecycle & optional tracking |
 | **Ticketing / Marketplace / Memory Vault / Studio** | Entertainment admission, vendors/venues, memories, creative designs | Weekly/monthly lifestyle utility |
-| **CeleAI** *(working name, configurable pending brand approval)* | Provider-agnostic AI orchestration & human-in-the-loop specialized agents | Intelligent task assistance across all services |
+| **CelePocket** *(legacy id `celeai`)* | Unified intelligence layer: consented memory, tasks, scheduling, and human-in-the-loop agents | Personal intelligence across services. Preview-gated; not a second product named CeleAI |
 
 ---
 
@@ -62,7 +63,7 @@ Audited directly against `src/app/layout.tsx`, `next.config.ts`, `public/manifes
 
 ### 3.2 Unified 5-Pillar Navigation, Intelligent Home & Universal Scanner
 - **Primary Mobile Navigation:** `Home` · `Discover` · `Scan` · `Messages` · `You` (preserving backward-compatible deep links; public invitations, tickets, NFC links, and profiles remain accessible without forced sign-in).
-- **Intelligent Home:** Modular, lazy-loaded personalized command centre (context-aware greeting, universal search, CeleAI quick prompt, configurable quick actions, privacy-toggleable wallet summary, My CeleYou instant share, upcoming events/tickets, recent CeleMe threads, registered CeleFind devices, favorites, ethical non-manipulative recommendations).
+- **Intelligent Home:** Modular, lazy-loaded personalized command centre (context-aware greeting, universal search, CelePocket entry when the preview is enabled, configurable quick actions, privacy-toggleable wallet summary, My CeleYou instant share, upcoming events/tickets, recent CeleMe threads, registered CeleFind devices, favorites, ethical non-manipulative recommendations).
 - **Universal Scan (`/dashboard/scan`):** Single untrusted-input payload parser validating explicit namespaces before routing: CeleYou profiles (`/u/*`, `/c/*`), event invitations/tickets (`/qr/*`), contact exchange (`/tap/*`), payment requests (`pay-receive`, `pay-fixed`, `pay-invoice`), merchant codes (`merchant`, `pay-vendor`), device registration, lost-card recovery (`/n/*`), and workstation pairing codes. **Scanning a QR never auto-executes a payment, ownership transfer, or security change.**
 
 ### 3.3 Ghana-First, Globally Engineered
@@ -70,7 +71,7 @@ Audited directly against `src/app/layout.tsx`, `next.config.ts`, `public/manifes
 
 ---
 
-## 4. Dedicated CeleAI Foundation Workstream (Separate, Cost-Controlled, Human-in-the-Loop)
+## 4. CelePocket Intelligence Workstream (legacy module name CeleAI; cost-controlled, human-in-the-loop)
 
 ### 4.1 Architecture (`src/modules/celeai/*` — Evolving `src/services/ai/*`)
 Do **not** build a disconnected chatbot. Evolve `ai-provider.registry.ts` into a **provider-agnostic orchestration layer** supporting OpenAI, Anthropic, and approved models with strict separation between **AI reasoning** and **deterministic domain execution**:
@@ -106,7 +107,7 @@ Reconciling the Global Super App priorities (**P0–P8**) with the approved **Ph
 | **P1** | **Phase 10.1B** | Two-color CeleYou design tokens (Light/Dark), custom SVG icon family, font-loading optimization (Ghana low-data LCP), PWA manifest/shortcuts, unified 5-tab navigation (`Home / Discover / Scan / Messages / You`), standardized upload/crop primitives. | Applied across all subsequent phases. |
 | **P2** | **Phase 10.1C + 10.5 + 10.6** | `CeleYou` public profile actions (`CeleMe`/`Pay`/etc.), `CeleMe` virtualized messaging + SSE/Redis + private signed media, `CeleFind` MapLibre reactive map + capability manifest + Lost Mode & restricted finder relay. | Software unblocked; BLE/Find My hardware gated by OEM certification. |
 | **P3** | **Phase 10.3B / Parallel** | Permission-safe **Universal Search**, **Universal QR Scanner** (all namespaces), and modular lazy-loaded **Intelligent Home**. | Depends on P0 & P1 primitives. |
-| **P4** | **Dedicated CeleAI Track** | Provider-agnostic `CeleAI` orchestrator, cost/token metering, human-in-the-loop approval previews, prompt-injection defense, Wave 1–3 specialized agents. | Isolated workstream; zero direct DB/ledger mutation. |
+| **P4** | **CelePocket intelligence** | Provider-agnostic CelePocket orchestrator (legacy module `celeai`), cost/token metering, human-in-the-loop approval previews, prompt-injection defense, Wave 1–3 specialized agents. | Isolated workstream; zero direct DB/ledger mutation. Preview flag default off. |
 | **P5** | **Phase 10.2–10.4 + 10.7** | Double-entry `CeleWallet` GL (`AVAILABLE/PENDING/RESERVED/RESTRICTED`), `CelePay` dashboard, zero-fee internal P2P, namespaced QRs & 60 s single-use `Pay Vendor` codes, `CeleBusiness` merchants/invoices, `CeleMe` financial cards, external rails v2 & Admin Command Centre. | **SANDBOX-only** until BoG Act 987, KYC/AML & provider contracts cleared. |
 | **P6** | **Phase 10.8** | Controlled **SQLite → PostgreSQL 16 + Redis** migration + React Native / Expo native iOS & Android apps (`celeyou-mobile` CoreNFC, BLE, biometrics, push, Find My/Find Hub handoff). | Requires staging Postgres/Redis & Apple/Google developer accounts. |
 | **P7–P8** | **Phase 10.9 & Years 2–5** | Controlled pilot, regulatory production readiness, advanced ethical personalization, regional/multi-currency expansion & licensed partner financial services. | Written executive, legal & security sign-off mandatory. |
@@ -125,6 +126,6 @@ Extends the Phase 0 / Phase 10.0 RTM (`ST-01`..`ST-13`) with Global Super App cr
 | **SA-04** | Universal Untrusted-Payload QR Scanner | **PARTIAL** | `qr-routing.service.ts`, `parse-qr-payload.ts`, `html5-qrcode` | Unify scanner UI & strict namespace validation for all 9 QR/recovery/pairing types. |
 | **SA-05** | PWA Manifest, Secure Offline Shell & Low-Data Ghana Mode | **PARTIAL** | `public/manifest.json`, `public/event-guide-sw.js`, `next.config.ts` | Defer global Google fonts; add app shortcuts, low-data mode, strict no-cache policy for financial/chat/location APIs. |
 | **SA-06** | Performance Budgets (LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1) | **NOT MEASURED** | `optimizePackageImports`, `pagination.ts` | Add `@tanstack/react-virtual`, eliminate `take: 500` in-memory inbox, record real device benchmarks. |
-| **SA-07** | CeleAI Orchestration, Agents, Security & Cost Controls | **PARTIAL (Early Seed)** | `ai-provider.registry.ts`, `planner.service.ts`, `guide-assistant.service.ts` | Build provider-agnostic tool framework, human approval previews, prompt-injection defense, token budgets. |
+| **SA-07** | CelePocket orchestration, agents, security, and cost controls (legacy CeleAI module) | **PARTIAL (Early Seed)** | `ai-provider.registry.ts`, `planner.service.ts`, `guide-assistant.service.ts`, `src/services/celepocket/*` | Build provider-agnostic tool framework, human approval previews, prompt-injection defense, token budgets. Do not present this row as a live assistant. |
 | **SA-08** | Privacy-Preserving Product Intelligence & Ethical Engagement | **PARTIAL** | `InvitationAnalyticsEvent`, `NotificationService`, `POSTHOG_KEY` hook | Define privacy-safe event schema (zero private chat/location content), quiet hours & notification controls. |
 | **SA-09** | Route-Scoped `Permissions-Policy` (`microphone`, `geolocation`) | **BLOCKED BY CONFIG** | `next.config.ts:75` | Scope `microphone`/`geolocation` strictly to CeleMe/CeleFind/recovery routes while keeping public profiles hard-blocked. |

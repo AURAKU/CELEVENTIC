@@ -1,5 +1,6 @@
 import type { TicketStatus } from "@prisma/client";
 import { EVENT_TIME_ZONE } from "@/lib/constants";
+import { publicSalesAccess, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
 
 const PUBLIC_TICKET_STATUS_EXCLUDE: TicketStatus[] = ["CANCELLED", "REFUNDED", "EXPIRED"];
 
@@ -23,6 +24,8 @@ export type PublicDiscoverEvent = {
   status: string;
   hasTickets: boolean;
   ticketsOpen: boolean;
+  /** Host is selling tickets on the public sales page, not a private or unlisted offer. */
+  ticketsSelling: boolean;
   fromPrice: number | null;
   currency: string;
 };
@@ -56,6 +59,8 @@ export const PUBLIC_EVENT_SELECT = {
       soldCount: true,
       maxQuantity: true,
       currency: true,
+      eligibilityJson: true,
+      inventoryState: true,
     },
   },
 };
@@ -66,6 +71,8 @@ type TicketRow = {
   soldCount: number;
   maxQuantity: number | null;
   currency: string;
+  eligibilityJson?: string | null;
+  inventoryState?: string | null;
 };
 
 type EventRow = {
@@ -112,11 +119,27 @@ function clipDescription(value: string | null): string | null {
   return `${base}...`;
 }
 
+function hostIsSelling(status: string, tickets: TicketRow[]): boolean {
+  return tickets.some((ticket) => {
+    if (ticket.inventoryState === "PAUSED" || ticket.inventoryState === "CLOSED" || ticket.inventoryState === "SOLD_OUT") {
+      return false;
+    }
+    if (ticket.maxQuantity != null && ticket.soldCount >= ticket.maxQuantity) return false;
+    const access = publicSalesAccess({
+      eventStatus: status,
+      isPublic: true,
+      visibility: readCommercialPolicy(ticket.eligibilityJson).visibility,
+    });
+    return access === "listed";
+  });
+}
+
 export function toPublicDiscoverEvent(row: EventRow): PublicDiscoverEvent {
   const tickets = row.tickets ?? [];
   const prices = tickets.map(money);
   const fromPrice = prices.length ? Math.min(...prices) : null;
   const ticketsOpen = tickets.some((ticket) => ticket.maxQuantity == null || ticket.soldCount < ticket.maxQuantity);
+  const ticketsSelling = hostIsSelling(row.status, tickets);
 
   return {
     id: row.id,
@@ -138,13 +161,22 @@ export function toPublicDiscoverEvent(row: EventRow): PublicDiscoverEvent {
     status: row.status,
     hasTickets: tickets.length > 0,
     ticketsOpen,
+    ticketsSelling,
     fromPrice,
     currency: tickets[0]?.currency || "GHS",
   };
 }
 
+export function guestPageHref(event: { slug: string }): string {
+  return `/e/${event.slug}`;
+}
+
+export function ticketPageHref(event: { slug: string }): string {
+  return `/events/${event.slug}`;
+}
+
 export function discoverEventHref(event: PublicDiscoverEvent): string {
-  return event.hasTickets ? `/events/${event.slug}` : `/e/${event.slug}`;
+  return event.ticketsSelling ? ticketPageHref(event) : guestPageHref(event);
 }
 
 export function discoverEventCta(event: PublicDiscoverEvent): string {

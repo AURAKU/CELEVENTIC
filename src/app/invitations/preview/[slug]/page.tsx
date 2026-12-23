@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCatalogTemplate } from "@/lib/invitation-mvp/catalogue";
 import { getDefaultDesignConfig } from "@/lib/invitation-templates";
 import { categoryForBlueprint } from "@/lib/invite-blueprints/blueprint-registry";
-import { getSampleEvent, getSampleInvitation } from "@/lib/invite-blueprints/sample-data";
+import { getCatalogPreviewEvent, getSampleInvitation } from "@/lib/invite-blueprints/sample-data";
 import { FUNERAL_THEME_IDS, WEDDING_THEME_IDS } from "@/lib/invitation-theme/theme-registry";
 import { TemplatePreviewShell } from "@/components/invitation-paged/template-preview-shell";
 import { resolveOrderEventType } from "@/lib/invitation/catalog-event-type";
@@ -37,7 +37,7 @@ export default async function TemplatePreviewPage({
       templateName={template.name}
       tier={template.tier ?? (template.isPremium ? "premium" : "free")}
       design={design}
-      event={getSampleEvent(category)}
+      event={getCatalogPreviewEvent(template.slug, category)}
       invitation={getSampleInvitation(template.slug)}
       category={category}
       themeIds={themeIds}

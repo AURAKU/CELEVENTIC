@@ -8,12 +8,7 @@ import { requireEventPermission } from "@/lib/workspace/event-access";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
 import { rateLimit } from "@/lib/rate-limit";
 import type { UserRole } from "@prisma/client";
-
-const verifySchema = z.object({
-  token: z.string().min(1),
-  eventId: z.string().min(1),
-  gate: z.string().optional(),
-});
+import { legacyQrVerifySchema } from "@/lib/qr/legacy-verify-schema";
 
 function clientIp(req: Request) {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -40,7 +35,7 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const data = verifySchema.parse(body);
+    const data = legacyQrVerifySchema.parse(body);
 
     try {
       await requireEventPermission(

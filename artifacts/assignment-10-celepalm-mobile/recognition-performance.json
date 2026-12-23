@@ -1,0 +1,9 @@
+{
+  "capturedAt": "2026-12-18T20:12:00Z",
+  "far": null,
+  "frr": null,
+  "status": "BLOCKED",
+  "reason": "Genuine FAR/FRR measurement requires approved participants and a validated provider. No percentages were invented.",
+  "matcher": "unconfigured",
+  "customerBiometricsCollected": false
+}

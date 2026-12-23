@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 
 function renderInline(text: string) {
@@ -41,6 +42,18 @@ function isListBlock(block: string) {
   return lines.length > 0 && lines.every((l) => /^[-*•]\s/.test(l.trim()) || /^\d+\.\s/.test(l.trim()));
 }
 
+function headingParts(block: string): { level: 2 | 3; title: string; rest: string } | null {
+  const lines = block.split("\n");
+  const first = lines[0]?.trim() ?? "";
+  if (first.startsWith("### ")) {
+    return { level: 3, title: first.replace(/^### /, ""), rest: lines.slice(1).join("\n").trim() };
+  }
+  if (first.startsWith("## ")) {
+    return { level: 2, title: first.replace(/^## /, ""), rest: lines.slice(1).join("\n").trim() };
+  }
+  return null;
+}
+
 export function LegalContentRenderer({ content }: { content: string }) {
   const blocks = content.split(/\n\n+/).filter(Boolean);
 
@@ -48,20 +61,19 @@ export function LegalContentRenderer({ content }: { content: string }) {
     <div className="space-y-5 text-slate-700 leading-relaxed">
       {blocks.map((block, i) => {
         const trimmed = block.trim();
+        const heading = headingParts(trimmed);
 
-        if (trimmed.startsWith("## ")) {
+        if (heading) {
+          const HeadingTag = heading.level === 2 ? "h2" : "h3";
+          const headingClass =
+            heading.level === 2
+              ? "text-lg font-semibold text-slate-900 mt-8 first:mt-0 border-b border-slate-100 pb-2"
+              : "text-base font-semibold text-slate-800 mt-6";
           return (
-            <h2 key={i} className="text-lg font-semibold text-slate-900 mt-8 first:mt-0 border-b border-slate-100 pb-2">
-              {trimmed.replace(/^## /, "")}
-            </h2>
-          );
-        }
-
-        if (trimmed.startsWith("### ")) {
-          return (
-            <h3 key={i} className="text-base font-semibold text-slate-800 mt-6">
-              {trimmed.replace(/^### /, "")}
-            </h3>
+            <div key={i} className="space-y-3">
+              <HeadingTag className={headingClass}>{renderInline(heading.title)}</HeadingTag>
+              {heading.rest ? <p className="whitespace-pre-line">{renderInline(heading.rest)}</p> : null}
+            </div>
           );
         }
 

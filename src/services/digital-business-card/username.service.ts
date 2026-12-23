@@ -12,6 +12,8 @@ import {
   type CeleYouUsernameReason,
   type CeleYouUsernameSeed,
 } from "@/lib/digital-business-card/username";
+import { resolveOwnedCardListPage } from "@/lib/digital-business-card/card-list-page";
+import { clampPage } from "@/lib/pagination";
 
 export class CeleYouUsernameError extends Error {
   constructor(
@@ -390,7 +392,19 @@ export async function celeYouGuestShareUsername(card: {
   return identity.username;
 }
 
-export async function getCeleYouAccountIdentity(userId: string) {
+const identityCardSelect = {
+  id: true,
+  slug: true,
+  displayName: true,
+  company: true,
+  isPublished: true,
+  publicToken: true,
+} as const;
+
+export async function getCeleYouAccountIdentity(
+  userId: string,
+  input?: { page?: number | string | null }
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, name: true, username: true, celeYouPrimaryCardId: true, status: true },
@@ -399,24 +413,82 @@ export async function getCeleYouAccountIdentity(userId: string) {
   const active = await prisma.celeYouUsernameRecord.findFirst({
     where: { userId, kind: "ACTIVE" },
   });
-  const cards = await prisma.digitalBusinessCard.findMany({
-    where: { userId, deletedAt: null },
-    select: { id: true, slug: true, displayName: true, company: true, isPublished: true, publicToken: true },
-    orderBy: { updatedAt: "desc" },
+  const retainedWhere = { userId, deletedAt: null };
+  const total = await prisma.digitalBusinessCard.count({ where: retainedWhere });
+  const requested =
+    typeof input?.page === "string" && input.page.trim()
+      ? clampPage(Number.parseInt(input.page, 10))
+      : typeof input?.page === "number"
+        ? input.page
+        : 1;
+  const window = resolveOwnedCardListPage({ requestedPage: requested, total });
+  const pageCards = await prisma.digitalBusinessCard.findMany({
+    where: retainedWhere,
+    select: identityCardSelect,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
   });
-  const primaryCardId =
-    (user.celeYouPrimaryCardId && cards.some((card) => card.id === user.celeYouPrimaryCardId)
-      ? user.celeYouPrimaryCardId
-      : cards[0]?.id) ?? null;
+  const primary = user.celeYouPrimaryCardId
+    ? await prisma.digitalBusinessCard.findFirst({
+        where: { id: user.celeYouPrimaryCardId, userId, deletedAt: null },
+        select: identityCardSelect,
+      })
+    : null;
+  const cards = primary && !pageCards.some((card) => card.id === primary.id) ? [primary, ...pageCards] : pageCards;
+  const primaryCardId = primary?.id ?? pageCards[0]?.id ?? null;
+  const username = active?.normalized ?? user.username ?? null;
+  const pathCard = primary ?? pageCards[0] ?? null;
+  return {
+    userId: user.id,
+    displayName: user.name,
+    username,
+    publicPath: username ? `/u/${username}` : pathCard ? `/u/${pathCard.slug}` : null,
+    primaryCardId,
+    needsUsername: !username,
+    cards,
+    cardPage: window.page,
+    cardPages: window.pages,
+    cardTotal: total,
+    cardLimit: window.limit,
+  };
+}
+
+/**
+ * Username and primary card for the paged studio list.
+ * Resolves at most two cards. It does not load the owner's full collection.
+ */
+export async function getCeleYouListIdentity(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, username: true, celeYouPrimaryCardId: true },
+  });
+  if (!user) return null;
+  const active = await prisma.celeYouUsernameRecord.findFirst({
+    where: { userId, kind: "ACTIVE" },
+  });
+  const primary = user.celeYouPrimaryCardId
+    ? await prisma.digitalBusinessCard.findFirst({
+        where: { id: user.celeYouPrimaryCardId, userId, deletedAt: null },
+        select: { id: true, slug: true },
+      })
+    : null;
+  const newest = primary
+    ? null
+    : await prisma.digitalBusinessCard.findFirst({
+        where: { userId, deletedAt: null },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        select: { id: true, slug: true },
+      });
+  const card = primary ?? newest;
   const username = active?.normalized ?? user.username ?? null;
   return {
     userId: user.id,
     displayName: user.name,
     username,
-    publicPath: username ? `/u/${username}` : cards[0] ? `/u/${cards[0].slug}` : null,
-    primaryCardId,
+    publicPath: username ? `/u/${username}` : card ? `/u/${card.slug}` : null,
+    primaryCardId: card?.id ?? null,
     needsUsername: !username,
-    cards,
   };
 }
 

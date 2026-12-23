@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { EventPermissionKey } from "@/lib/workspace/permission-keys";
-import { listConflicts, resolveConflict } from "@/services/admission/offline-admission.service";
+import { listConflictPage, resolveConflict } from "@/services/admission/offline-admission.service";
+import { parsePaginationFromUrl } from "@/lib/pagination";
 import { clientIp, isFailure, limit, requireActor, requireGate } from "../_guard";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: false, error: denied.error }, { status: denied.status });
   }
 
-  return NextResponse.json({ success: true, data: await listConflicts(eventId) });
+  const { page } = parsePaginationFromUrl(req.url);
+  return NextResponse.json({ success: true, data: await listConflictPage(eventId, page) });
 }
 
 const resolveSchema = z.object({

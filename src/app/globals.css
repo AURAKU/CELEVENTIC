@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Fixed cookie sheet must not cover the homepage launcher icons. */
+html.cookie-consent-open body {
+  padding-bottom: var(--cookie-consent-pad, 7.5rem);
+}
+
+
 /*
  * Never scan agent worktrees / vendored binaries. Tailwind’s class detector
  * picked up `abi:\0` inside Electron binaries under `.claude/worktrees`, which
@@ -67,6 +73,45 @@
   --text-lg--line-height: 1.75rem;
   --text-xl: 1.3125rem;
   --text-xl--line-height: 1.85rem;
+}
+
+:root {
+  --shell-canvas: #faf8f4;
+  --shell-canvas-image:
+    radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(15, 168, 160, 0.06) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(212, 166, 58, 0.05) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(255, 107, 87, 0.04) 0px, transparent 50%);
+  --shell-surface: rgba(255, 255, 255, 0.92);
+  --shell-surface-solid: #ffffff;
+  --shell-muted: #f1f5f9;
+  --shell-border: rgba(226, 232, 240, 0.9);
+  --shell-text: #0f172a;
+  --shell-text-muted: #475569;
+  --shell-hover: #f8fafc;
+  --shell-ring: #0b8a83;
+  --shell-grid: rgba(11, 138, 131, 0.03);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shell-canvas: #0b1220;
+    --shell-canvas-image:
+      radial-gradient(ellipse 90% 58% at 8% -8%, rgba(11, 138, 131, 0.18), transparent 58%),
+      radial-gradient(ellipse 70% 48% at 100% 0%, rgba(15, 168, 160, 0.08), transparent 52%),
+      radial-gradient(ellipse 62% 42% at 100% 108%, rgba(212, 166, 58, 0.07), transparent 55%);
+    --shell-surface: rgba(15, 23, 42, 0.92);
+    --shell-surface-solid: #111827;
+    --shell-muted: #1e293b;
+    --shell-border: rgba(51, 65, 85, 0.95);
+    --shell-text: #f8fafc;
+    --shell-text-muted: #cbd5e1;
+    --shell-hover: #1e293b;
+    --shell-ring: #5eead4;
+    --shell-grid: rgba(255, 255, 255, 0.045);
+    color-scheme: dark;
+  }
 }
 
 @layer base {
@@ -175,8 +220,73 @@
       linear-gradient(160deg, #020617 0%, #0f172a 45%, #075a54 100%);
   }
 
+  /* Universal Scan page motion — camera-led composition */
+  @keyframes scan-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes scan-glow {
+    0%,
+    100% {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.9;
+      transform: scale(1.06);
+    }
+  }
+
+  .scan-rise {
+    animation: scan-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .scan-rise-delay {
+    animation: scan-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  }
+
+  .scan-rise-late {
+    animation: scan-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+
+  .scan-glow {
+    animation: scan-glow 8s ease-in-out infinite;
+  }
+
+  .scan-glow-slow {
+    animation: scan-glow 10s ease-in-out infinite reverse;
+  }
+
+  .celepay-rise {
+    animation: scan-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .celepay-rise-delay {
+    animation: scan-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scan-rise,
+    .scan-rise-delay,
+    .scan-rise-late,
+    .scan-glow,
+    .scan-glow-slow,
+    .celepay-rise,
+    .celepay-rise-delay {
+      animation: none;
+    }
+  }
+
   .bg-gradient-cta {
-    background: linear-gradient(135deg, #097068 0%, #0b8a83 45%, #0fa8a0 100%);
+    /* Stops stay in the teal range and dark enough for solid white type. */
+    background: linear-gradient(135deg, #064842 0%, #075a54 52%, #097068 100%);
   }
 
   .bg-mesh {
@@ -189,12 +299,9 @@
   }
 
   .bg-dashboard {
-    background-color: #faf8f4;
-    background-image:
-      radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(15, 168, 160, 0.06) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(212, 166, 58, 0.05) 0px, transparent 50%),
-      radial-gradient(at 0% 100%, rgba(255, 107, 87, 0.04) 0px, transparent 50%);
+    background-color: var(--shell-canvas);
+    background-image: var(--shell-canvas-image);
+    color: var(--shell-text);
     min-height: 100%;
   }
 
@@ -958,6 +1065,165 @@
     background-size: 32px 32px;
   }
 
+  .app-shell .grid-pattern {
+    background-image:
+      linear-gradient(var(--shell-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--shell-grid) 1px, transparent 1px);
+  }
+
+  .app-shell {
+    background-color: var(--shell-canvas);
+    color: var(--shell-text);
+  }
+
+  .shell-bar {
+    background-color: var(--shell-surface);
+    color: var(--shell-text);
+    border-color: var(--shell-border);
+  }
+
+  .shell-control {
+    color: var(--shell-text-muted);
+  }
+
+  .shell-control:hover {
+    background-color: var(--shell-hover);
+    color: var(--shell-text);
+  }
+
+  .shell-field {
+    background-color: var(--shell-muted);
+    color: var(--shell-text);
+    border-color: var(--shell-border);
+  }
+
+  .shell-field::placeholder {
+    color: var(--shell-text-muted);
+  }
+
+  @media (max-width: 420px) {
+    .shell-field::placeholder {
+      color: transparent;
+    }
+  }
+
+  .shell-field:focus {
+    background-color: var(--shell-surface-solid);
+    border-color: var(--shell-ring);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--shell-ring) 25%, transparent);
+  }
+
+  .shell-control:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--shell-ring);
+  }
+
+  .shell-control[aria-expanded="true"],
+  .shell-control[aria-current="page"] {
+    background-color: var(--shell-hover);
+    color: var(--shell-text);
+  }
+
+  .shell-control:disabled,
+  .shell-control[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .shell-panel {
+    background-color: var(--shell-surface-solid);
+    color: var(--shell-text);
+    border-color: var(--shell-border);
+  }
+
+  .shell-panel :where(.text-slate-900, .text-slate-800, .text-slate-700) {
+    color: var(--shell-text);
+  }
+
+  .shell-panel :where(.text-slate-600, .text-slate-500, .text-slate-400) {
+    color: var(--shell-text-muted);
+  }
+
+  .shell-panel :where(.bg-white, .bg-slate-50, .bg-slate-50\/80, .bg-slate-50\/90) {
+    background-color: var(--shell-muted);
+  }
+
+  .shell-panel :where(.border-slate-100, .border-slate-200, .border-slate-200\/80) {
+    border-color: var(--shell-border);
+  }
+
+  .shell-panel :where(.hover\:bg-slate-50:hover, .hover\:bg-slate-50\/80:hover, .hover\:bg-slate-100:hover) {
+    background-color: var(--shell-hover);
+  }
+
+  body:has(.app-shell[data-canvas="themed"]) {
+    background-color: var(--shell-canvas);
+    background-image: none;
+    color: var(--shell-text);
+  }
+
+  .shell-menu-item {
+    color: var(--shell-text);
+  }
+
+  .shell-menu-item:hover,
+  .shell-menu-item:focus-visible {
+    background-color: var(--shell-hover);
+    outline: none;
+  }
+
+  .shell-chip {
+    background-color: var(--shell-muted);
+    color: var(--shell-text);
+  }
+
+  .shell-chip:hover {
+    background-color: var(--shell-hover);
+  }
+
+  .shell-chip[aria-pressed="true"] {
+    background-color: #0b8a83;
+    color: #ffffff;
+  }
+
+  .shell-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .page-heading,
+  .app-shell:not([data-canvas="preserve"]) .section-heading {
+    color: var(--shell-text);
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .page-subtitle,
+  .app-shell:not([data-canvas="preserve"]) .section-subheading {
+    color: var(--shell-text-muted);
+  }
+
+  /* Ticket publishing and studio editors keep their own surfaces. */
+  .app-shell[data-canvas="preserve"],
+  .app-shell[data-canvas="preserve"] .bg-dashboard {
+    --shell-canvas: #faf8f4;
+    --shell-canvas-image:
+      radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(15, 168, 160, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(212, 166, 58, 0.05) 0px, transparent 50%),
+      radial-gradient(at 0% 100%, rgba(255, 107, 87, 0.04) 0px, transparent 50%);
+    --shell-surface: rgba(255, 255, 255, 0.92);
+    --shell-surface-solid: #ffffff;
+    --shell-muted: #f1f5f9;
+    --shell-border: rgba(226, 232, 240, 0.9);
+    --shell-text: #0f172a;
+    --shell-text-muted: #475569;
+    --shell-hover: #f8fafc;
+    --shell-grid: rgba(11, 138, 131, 0.03);
+    background-color: var(--shell-canvas);
+    background-image: var(--shell-canvas-image);
+    color: var(--shell-text);
+  }
+
   .table-responsive {
     @apply w-full overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 overscroll-x-contain;
     -webkit-overflow-scrolling: touch;
@@ -1174,22 +1440,131 @@ button.onboarding-intent-tile .onboarding-intent-tile__body {
   }
 }
 
-/* Light UI: muted copy must stay readable (WCAG-ish body contrast) */
-.bg-mesh p.text-slate-400,
-.bg-dashboard p.text-slate-400,
-.page-scaffold .text-slate-400:not(svg):not(button) {
-  color: #475569;
+/*
+ * Readable ink.
+ * Light cards stay light when the shell is dark, so they must not inherit
+ * --shell-text (#f8fafc). Muted slate utilities on those surfaces are pinned
+ * to slate-700. Dark gradients, navy panels, and surfaces that flip with
+ * dark: keep light type. White text below full opacity is made solid so it
+ * still reads on the lightest stop of a dark gradient.
+ */
+@media (prefers-color-scheme: light) {
+  .bg-mesh p.text-slate-400,
+  .bg-dashboard p.text-slate-400,
+  .page-scaffold .text-slate-400:not(svg):not(button) {
+    color: #334155;
+  }
+
+  .bg-mesh .text-slate-500,
+  .bg-dashboard .text-slate-500,
+  .page-scaffold .text-slate-500,
+  .celecard-studio .text-slate-500,
+  .bg-mesh .text-muted-foreground,
+  .bg-dashboard .text-muted-foreground,
+  .page-scaffold .text-muted-foreground,
+  .celecard-studio .text-muted-foreground {
+    color: #334155;
+  }
 }
 
-.bg-mesh .text-slate-500,
-.bg-dashboard .text-slate-500,
-.page-scaffold .text-slate-500,
-.celecard-studio .text-slate-500,
-.bg-mesh .text-muted-foreground,
-.bg-dashboard .text-muted-foreground,
-.page-scaffold .text-muted-foreground,
-.celecard-studio .text-muted-foreground {
-  color: #3f3a36;
+:is(
+  .bg-white,
+  .bg-white\/95,
+  .bg-white\/90,
+  .bg-white\/80,
+  .bg-white\/70,
+  .bg-white\/60,
+  .bg-slate-50,
+  .bg-ivory,
+  .card-premium,
+  .bg-mesh
+) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #334155;
+}
+
+:is(
+  .sidebar-gradient,
+  .bg-gradient-hero,
+  .bg-gradient-brand,
+  .bg-gradient-cta,
+  .glass-dark,
+  .bg-slate-900,
+  .bg-slate-950,
+  .bg-slate-800,
+  .from-slate-900,
+  .from-slate-950
+) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #e2e8f0;
+}
+
+/* Public pages sit on ivory even when the OS theme is dark. */
+body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #334155;
+}
+
+body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(
+  .sidebar-gradient,
+  .bg-gradient-hero,
+  .bg-gradient-brand,
+  .bg-gradient-cta,
+  .glass-dark,
+  .bg-slate-900,
+  .bg-slate-950,
+  .from-slate-900
+) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+  color: #e2e8f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bg-dashboard :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+    color: #cbd5e1;
+  }
+
+  .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :is(.text-slate-400, .text-slate-500, .text-muted-foreground):not(svg) {
+    color: #334155;
+  }
+
+  .bg-dashboard :is(
+    .dark\:bg-slate-950,
+    .dark\:bg-slate-900,
+    .dark\:bg-slate-800,
+    .dark\:to-slate-950,
+    .dark\:via-slate-950,
+    .dark\:from-slate-950,
+    .from-slate-900,
+    .from-slate-950,
+    .sidebar-gradient,
+    .bg-gradient-hero,
+    .bg-gradient-brand,
+    .bg-gradient-cta,
+    .glass-dark
+  ) :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-muted-foreground):not(svg) {
+    color: #e2e8f0;
+  }
+}
+
+:is(.sidebar-gradient, .bg-gradient-hero, .bg-gradient-brand, .bg-gradient-cta)
+  :is(
+    .text-white\/40,
+    .text-white\/50,
+    .text-white\/60,
+    .text-white\/70,
+    .text-white\/75,
+    .text-white\/80,
+    .text-white\/85,
+    .text-white\/90
+  ):not(svg) {
+  color: #f8fafc;
 }
 
 /* Dark invitation / cinematic gold must read as gold, not mud */
@@ -2356,19 +2731,19 @@ html:active-view-transition .celecard-plate-motion {
   pointer-events: auto;
   cursor: pointer;
   display: flex;
-  width: min(100%, 22.5rem);
-  max-width: min(100%, 22.5rem);
+  width: min(100%, 24rem);
+  max-width: min(100%, 24rem);
   flex-direction: column;
   align-items: stretch;
-  gap: 0.7rem;
-  padding: 0.85rem 0.9rem 0.8rem;
-  border: 1px solid rgba(11, 138, 131, 0.22);
-  border-radius: 1.15rem;
+  gap: 0.72rem;
+  padding: 0.78rem 0.9rem 0.85rem;
+  border: 1px solid rgba(11, 138, 131, 0.16);
+  border-radius: 1.35rem;
   background:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.98) 0%, rgba(236, 253, 245, 0.92) 100%);
+    linear-gradient(165deg, rgba(255, 253, 248, 0.96) 0%, rgba(240, 253, 250, 0.9) 52%, rgba(236, 253, 245, 0.88) 100%);
   box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.1),
-    0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+    0 14px 32px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.62) inset;
   text-decoration: none;
   transition:
     transform 0.18s ease,
@@ -2408,20 +2783,29 @@ html:active-view-transition .celecard-plate-motion {
   text-align: left;
 }
 
+.celecard-guest-brand-kicker {
+  align-self: flex-start;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #0b8a83;
+  opacity: 0.72;
+}
+
 .celecard-guest-brand-action {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  column-gap: 0.55rem;
-  row-gap: 0.12rem;
+  display: inline-flex;
   align-items: center;
-  min-height: 2.65rem;
-  padding: 0.55rem 0.75rem;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.55rem;
+  padding: 0.55rem 1rem;
   border-radius: 999px;
   background: #0b8a83;
   color: #fffef8;
-  box-shadow: 0 8px 18px rgba(11, 138, 131, 0.28);
+  box-shadow: 0 8px 18px rgba(11, 138, 131, 0.26);
 }
 
 .celecard-guest-powered {
@@ -2509,35 +2893,30 @@ html:active-view-transition .celecard-plate-motion {
 }
 
 .celecard-guest-brand-tag {
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #57534e;
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #44403c;
 }
 
 .celecard-guest-brand-cta {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  letter-spacing: -0.02em;
+  line-height: 1;
   color: #fffef8;
 }
 
 .celecard-guest-brand-cta-sub {
-  grid-column: 1;
-  grid-row: 2;
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  color: rgba(255, 254, 248, 0.82);
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: #57534e;
 }
 
 .celecard-guest-brand-cta-icon {
-  grid-column: 2;
-  grid-row: 1 / span 2;
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
@@ -2574,7 +2953,15 @@ html:active-view-transition .celecard-plate-motion {
 }
 
 .celecard-guest-footer[data-tone="dark"] .celecard-guest-brand-tag {
-  color: rgba(244, 230, 200, 0.72);
+  color: rgba(244, 230, 200, 0.78);
+}
+
+.celecard-guest-footer[data-tone="dark"] .celecard-guest-brand-kicker {
+  color: #5eead4;
+}
+
+.celecard-guest-footer[data-tone="dark"] .celecard-guest-brand-cta-sub {
+  color: rgba(244, 230, 200, 0.62);
 }
 
 .celecard-guest-mark {
@@ -5745,4 +6132,29 @@ body[data-celecard-sheet="true"] .celecard-dock-bar,
   border-radius: 999px;
   background: transparent;
   color: inherit;
+}
+
+/* Mobile workspace drawer. A closed drawer stays fully off the page, including its border. */
+.dashboard-drawer {
+  translate: calc(-100% - 1.25rem) 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.dashboard-drawer[data-state="open"] {
+  translate: 0 0;
+  visibility: visible;
+  pointer-events: auto;
+}
+@media (min-width: 768px) {
+  .dashboard-drawer,
+  .dashboard-drawer[data-state="open"] {
+    translate: none;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-drawer {
+    transition: translate 300ms ease;
+  }
 }

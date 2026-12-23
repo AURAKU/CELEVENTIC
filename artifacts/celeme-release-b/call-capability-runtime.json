@@ -1,0 +1,12 @@
+{
+  "available": false,
+  "oneToOneAvailable": false,
+  "groupAvailable": false,
+  "reason": "CM4_INFRASTRUCTURE_REQUIRED",
+  "iceServerCount": 0,
+  "turnConfigured": false,
+  "turnBrowserCredentials": "none",
+  "sfuConfigured": false,
+  "e2eeClaimed": false,
+  "flag": "false"
+}

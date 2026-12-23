@@ -1,0 +1,11 @@
+base=http://127.0.0.1:3001
+captured_at=2026-12-18T19:49:38Z
+200 /api/health 
+200 / 
+200 /auth/login 
+200 /discover 
+307 /dashboard http://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard
+307 /dashboard/messages http://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fmessages
+307 /dashboard/celepay http://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fcelepay
+307 /dashboard/celeid/celepalm http://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fceleid%2Fcelepalm
+307 /admin http://localhost:3001/api/auth/signin?callbackUrl=%2Fadmin

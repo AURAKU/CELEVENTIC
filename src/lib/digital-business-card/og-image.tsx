@@ -89,33 +89,56 @@ async function pngResponse(buffer: Buffer, cacheControl: string) {
   });
 }
 
+function dataImageBuffer(src?: string | null) {
+  if (!src?.startsWith("data:image/")) return null;
+  const buffer = Buffer.from(src.slice(src.indexOf(",") + 1), "base64");
+  return buffer.length > 64 ? buffer : null;
+}
+
 async function renderSharpPlateFallback(props: OgRenderProps): Promise<Response> {
   const fill = solidThemeFill(props.theme.cardBackground);
+  const stage = solidThemeFill(props.theme.stageBackground || props.theme.cardBackground);
   const accent = props.theme.accent || "#0B8A83";
+  const ink = solidThemeFill(props.theme.text || "#f8fafc");
+  const muted = solidThemeFill(props.theme.muted || "#94a3b8");
   const name = escapeXml(props.displayName.trim() || "CeleYou");
   const title = escapeXml(props.title?.trim() || "");
-  const company = escapeXml(props.company?.trim() || "");
-  const plateW = Math.round(CELECARD_OG_HEIGHT * (85.6 / 54));
+  const company = escapeXml((props.company?.trim() || "").toUpperCase());
+  const pad = 44;
+  const plateH = CELECARD_OG_HEIGHT - pad * 2;
+  const plateW = Math.round(plateH * (85.6 / 54));
   const plateX = Math.round((CELECARD_OG_WIDTH - plateW) / 2);
+  const plateY = pad;
   const svg = `<svg width="${CELECARD_OG_WIDTH}" height="${CELECARD_OG_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-    <rect width="1200" height="630" fill="#0B8A83"/>
-    <rect x="${plateX}" y="0" width="${plateW}" height="630" rx="28" fill="${fill}"/>
-    <text x="${plateX + 280}" y="280" font-size="44" font-weight="700" fill="${accent}" font-family="sans-serif">${name}</text>
-    ${title ? `<text x="${plateX + 280}" y="330" font-size="24" fill="#475569" font-family="sans-serif">${title}</text>` : ""}
-    ${company ? `<text x="${plateX + 280}" y="372" font-size="20" fill="${accent}" font-family="sans-serif">${company}</text>` : ""}
+    <rect width="1200" height="630" fill="${stage}"/>
+    <rect x="${plateX}" y="${plateY}" width="${plateW}" height="${plateH}" rx="28" fill="${fill}"/>
+    <rect x="${plateX + 18}" y="${plateY + 18}" width="${plateW - 36}" height="${plateH - 36}" rx="20" fill="none" stroke="${accent}" stroke-opacity="0.35"/>
+    <text x="${plateX + 236}" y="${plateY + 250}" font-size="40" font-weight="700" fill="${ink}" font-family="sans-serif">${name}</text>
+    ${title ? `<text x="${plateX + 236}" y="${plateY + 292}" font-size="22" fill="${muted}" font-family="sans-serif">${title}</text>` : ""}
+    ${company ? `<text x="${plateX + 236}" y="${plateY + 328}" font-size="18" fill="${accent}" font-family="sans-serif">${company}</text>` : ""}
+    <text x="${plateX + plateW / 2}" y="${plateY + plateH - 28}" text-anchor="middle" font-size="16" font-weight="700" fill="${accent}" font-family="sans-serif">CeleYou</text>
   </svg>`;
   let image = sharp(Buffer.from(svg));
-  const photoRaw = props.photoSrc?.startsWith("data:image/")
-    ? Buffer.from(props.photoSrc.slice(props.photoSrc.indexOf(",") + 1), "base64")
-    : null;
-  if (photoRaw && photoRaw.length > 64) {
+  const layers: sharp.OverlayOptions[] = [];
+  const photoRaw = dataImageBuffer(props.photoSrc);
+  if (photoRaw) {
     try {
-      const photo = await sharp(photoRaw).resize(168, 168, { fit: "contain" }).png().toBuffer();
-      image = image.composite([{ input: photo, left: plateX + 56, top: 231 }]);
+      const photo = await sharp(photoRaw).resize(168, 168, { fit: "cover" }).png().toBuffer();
+      layers.push({ input: photo, left: plateX + 40, top: plateY + 168 });
     } catch {
       /* keep the name plate */
     }
   }
+  const qrRaw = dataImageBuffer(props.qrSrc);
+  if (qrRaw) {
+    try {
+      const qr = await sharp(qrRaw).resize(168, 168, { fit: "contain", background: "#ffffff" }).png().toBuffer();
+      layers.push({ input: qr, left: plateX + plateW - 208, top: plateY + 168 });
+    } catch {
+      /* name plate still shares */
+    }
+  }
+  if (layers.length) image = image.composite(layers);
   return pngResponse(await image.png({ compressionLevel: 9 }).toBuffer(), props.cacheControl);
 }
 

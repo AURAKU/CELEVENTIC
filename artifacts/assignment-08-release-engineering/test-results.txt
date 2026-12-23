@@ -1,0 +1,9 @@
+captured_at=2026-12-18T19:50:32Z
+head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+memory_gate=REFUSE swap_used=2230
+auth_turn_palm_registry=24/24
+celeme_messaging_and_inbox=6/6
+inbox_pagination_keeps_24_threads_after_520_flood=pass
+celewallet_pg16=30/30
+celepay_settlement=1/1
+celepalm_lifecycle_matcher_paystack_hmac=6/6

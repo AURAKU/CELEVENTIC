@@ -1,0 +1,54 @@
+{
+  "origin": "https://celeventic-dev-01.tailb4e137.ts.net:8443",
+  "capturedAt": "2026-12-21T10:13:01.452Z",
+  "steps": [
+    {
+      "name": "unauth_dashboard_no_follow",
+      "status": 307,
+      "location": "https://localhost:3000/auth/login?callbackUrl=%2Fdashboard"
+    },
+    {
+      "name": "unauth_dashboard_follow",
+      "url": "about:blank",
+      "error": "page.goto: net::ERR_SSL_PROTOCOL_ERROR at https://celeventic-dev-01.tailb4e137.ts.net:8443/dashboard"
+    },
+    {
+      "name": "login_page",
+      "status": 200,
+      "url": "https://celeventic-dev-01.tailb4e137.ts.net:8443/auth/login?callbackUrl=%2Fdashboard",
+      "title": "Celeventic"
+    },
+    {
+      "name": "unauth_admin_no_follow",
+      "status": 307,
+      "location": "https://localhost:3000/auth/login?callbackUrl=%2Fadmin"
+    },
+    {
+      "name": "unauth_scan_no_follow",
+      "status": 307,
+      "location": "https://localhost:3000/auth/login?callbackUrl=%2Fdashboard%2Fscan"
+    }
+  ],
+  "cookies": [
+    {
+      "name": "__Host-next-auth.csrf-token",
+      "secure": true,
+      "httpOnly": true,
+      "sameSite": "Lax",
+      "domain": "celeventic-dev-01.tailb4e137.ts.net"
+    },
+    {
+      "name": "__Secure-next-auth.callback-url",
+      "secure": true,
+      "httpOnly": true,
+      "sameSite": "Lax",
+      "domain": "celeventic-dev-01.tailb4e137.ts.net"
+    }
+  ],
+  "media": {
+    "isSecureContext": true,
+    "camera": "prompt",
+    "microphone": "prompt",
+    "mediaDevices": true
+  }
+}

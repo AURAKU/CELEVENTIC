@@ -207,7 +207,9 @@ function dayWithOrdinal(day: number): string {
 function formatFuneralProgrammeDate(
   dateParts: ReturnType<typeof formatInvitationDateParts> | null
 ): string {
-  if (!dateParts) return "Date to be announced";
+  if (!dateParts || typeof dateParts.day !== "number" || typeof dateParts.year !== "number") {
+    return "Date to be announced";
+  }
   return `${dateParts.weekday} ${dayWithOrdinal(dateParts.day)} ${dateParts.month}, ${dateParts.year}`;
 }
 

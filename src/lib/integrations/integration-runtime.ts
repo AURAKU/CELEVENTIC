@@ -1,6 +1,7 @@
 import { prisma, prismaQueryWithTimeout } from "@/lib/prisma";
 import { decrypt } from "@/lib/encryption";
 import { getCatalogEntry } from "@/lib/integrations/integration-catalog";
+import { resolveRuntimeCredentials } from "@/lib/integrations/runtime-precedence";
 
 export interface ProviderCredentials {
   enabled: boolean;
@@ -68,44 +69,54 @@ function decryptOrNull(encryptedKey: string | null | undefined): string | null {
 
 /**
  * Resolve provider credentials.
- * Env keys are always readable (Paystack must not wait on a stuck database).
- * A stored Admin row still wins when it is present and enabled.
+ *
+ * Precedence:
+ * 1. Admin `api_settings` enable/disable is authoritative when a row exists.
+ * 2. Stored encrypted secrets win over environment values.
+ * 3. Environment fills missing secrets only while the provider is enabled.
+ * 4. If no row exists yet, environment bootstrap remains available.
+ *
+ * Stale environment variables must not silently override an approved disable.
  */
 export async function getProviderCredentials(provider: string): Promise<ProviderCredentials> {
   const envKey = ENV_SECRET_MAP[provider];
   const envSecret = envKey ? process.env[envKey]?.trim() || null : null;
   const envPublic = envPublicKey(provider)?.trim() || null;
-  const fromEnv: ProviderCredentials = {
-    enabled: envConfigured(provider),
-    secret: envSecret,
-    publicKey: envPublic,
-    webhookUrl: null,
-    config: {},
-  };
-
   const row = await readProviderSettingRow(provider);
-  if (!row) return fromEnv;
 
-  const config = (row.config as Record<string, unknown>) ?? {};
-  const secret = decryptOrNull(row.encryptedKey) || envSecret;
+  const resolved = resolveRuntimeCredentials(
+    row
+      ? {
+          isEnabled: row.isEnabled,
+          secret: decryptOrNull(row.encryptedKey),
+          publicKey: row.publicKey,
+          webhookUrl: row.webhookUrl,
+          config: (row.config as Record<string, unknown>) ?? {},
+        }
+      : null,
+    {
+      configured: envConfigured(provider),
+      secret: envSecret,
+      publicKey: envPublic,
+    }
+  );
 
   return {
-    enabled: row.isEnabled || fromEnv.enabled,
-    secret,
-    publicKey: row.publicKey?.trim() || envPublic,
-    webhookUrl: row.webhookUrl,
-    config,
+    enabled: resolved.enabled,
+    secret: resolved.secret,
+    publicKey: resolved.publicKey,
+    webhookUrl: resolved.webhookUrl,
+    config: resolved.config,
   };
 }
 
 export async function isProviderEnabled(provider: string): Promise<boolean> {
   const creds = await getProviderCredentials(provider);
   if (!creds.enabled) return false;
-  // Custom APIs: enabled + secret (or endpoint-only with public base URL) counts
   if (provider.startsWith("CUSTOM_")) {
     return !!(creds.secret || creds.publicKey || creds.config.endpoint || creds.webhookUrl);
   }
-  return !!(creds.secret || envConfigured(provider));
+  return !!creds.secret;
 }
 
 /**

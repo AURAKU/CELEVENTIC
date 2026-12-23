@@ -27,9 +27,9 @@ const STATUS_STYLE: Record<
   HealthStatus,
   { icon: typeof CheckCircle2; color: string; label: string }
 > = {
-  healthy: { icon: CheckCircle2, color: "text-green-600", label: "Healthy" },
-  warning: { icon: AlertTriangle, color: "text-amber-600", label: "Degraded" },
-  critical: { icon: AlertTriangle, color: "text-red-600", label: "Failed" },
+  healthy: { icon: CheckCircle2, color: "text-green-800", label: "Healthy" },
+  warning: { icon: AlertTriangle, color: "text-amber-800", label: "Degraded" },
+  critical: { icon: AlertTriangle, color: "text-red-800", label: "Failed" },
 };
 
 export function SystemHealthCard() {
@@ -73,7 +73,7 @@ export function SystemHealthCard() {
       </CardHeader>
       <CardContent>
         {loading && (
-          <div className="flex items-center gap-2 text-sm text-slate-500">
+          <div className="flex items-center gap-2 text-sm text-slate-700">
             <Loader2 className="h-4 w-4 animate-spin" />
             Running diagnostics…
           </div>
@@ -94,14 +94,14 @@ export function SystemHealthCard() {
                   <div className="flex items-start justify-between gap-3 text-sm">
                     <button
                       type="button"
-                      className="text-left min-w-0 flex-1"
+                      className="text-left min-w-0 flex-1 text-slate-900"
                       onClick={() =>
                         setExpandedId(isOpen ? null : hasDetails || service.href ? service.id : null)
                       }
                       aria-expanded={isOpen}
                     >
-                      <p className="font-medium">{service.label}</p>
-                      <p className="text-xs text-slate-500">{service.message}</p>
+                      <p className="font-medium text-slate-900">{service.label}</p>
+                      <p className="whitespace-normal text-xs text-slate-700">{service.message}</p>
                     </button>
                     <div className="flex items-center gap-2 shrink-0 mt-0.5">
                       <span className={`text-[10px] font-semibold uppercase tracking-wide ${style.color}`}>
@@ -113,7 +113,7 @@ export function SystemHealthCard() {
                   {isOpen && (
                     <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 space-y-1.5">
                       {service.details?.map((line) => (
-                        <p key={line} className="text-xs text-slate-600">
+                        <p key={line} className="text-xs text-slate-700">
                           {line}
                         </p>
                       ))}

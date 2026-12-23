@@ -1,0 +1,4 @@
+captured_at=2026-12-18T20:12:57Z
+[memory-pressure] available=12191 MiB (min 8192) swap_used=2201 MiB (max 2048)
+[memory-pressure] REFUSE: swap used 2201 MiB is above 2048 MiB
+memory_gate_exit=1

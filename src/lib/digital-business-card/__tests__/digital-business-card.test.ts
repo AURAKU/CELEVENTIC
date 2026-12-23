@@ -760,6 +760,14 @@ describe("celecard social catalog", () => {
     assert.equal(digitalCardSocialHref("tiktok", "amaserwaa"), "https://www.tiktok.com/@amaserwaa");
     assert.equal(digitalCardSocialHref("instagram", "amaserwaa"), "https://www.instagram.com/amaserwaa");
     assert.equal(digitalCardSocialHref("wechat", "https://u.wechat.com/ama"), "https://u.wechat.com/ama");
+    assert.equal(
+      digitalCardSocialHref("wechat", "wxid_73nr50cw423812"),
+      "weixin://dl/add?username=wxid_73nr50cw423812"
+    );
+    assert.equal(
+      digitalCardSocialHref("wechat", "weixin://dl/chat?wxid_73nr50cw423812"),
+      "weixin://dl/add?username=wxid_73nr50cw423812"
+    );
     assert.ok(DIGITAL_CARD_SOCIAL_NETWORKS.some((n) => n.key === "trendshub"));
     assert.ok(DIGITAL_CARD_SOCIAL_NETWORKS.some((n) => n.key === "location"));
     assert.ok(DIGITAL_CARD_SOCIAL_NETWORKS.length >= 20);
@@ -814,6 +822,15 @@ describe("celecard social catalog", () => {
     assert.match(momo, /<title>MTN<\/title>/);
     assert.match(momo, /#FFCB05/);
     assert.doesNotMatch(momo, /circle cx="23\.85"/);
+    const celepayMark = readFileSync(join(process.cwd(), "public", PAY_BRAND_IMAGES.celepay.replace(/^\//, "")), "utf8");
+    assert.match(celepayMark, /<title>CelePay<\/title>/);
+    assert.match(celepayMark, /#0B8A83/);
+    assert.match(celepayMark, /#D4AF37/);
+    assert.equal(hasOfficialBrandMark("celeme"), true);
+    const celemeMark = readFileSync(join(process.cwd(), "public/digital-cards/brands/celeme.svg"), "utf8");
+    assert.match(celemeMark, /<title>CeleMe<\/title>/);
+    assert.match(celemeMark, /#0EA5A4/);
+    assert.match(celemeMark, /width="48"/);
     const paypal = readFileSync(join(process.cwd(), "public", PAY_BRAND_IMAGES.paypal.replace(/^\//, "")), "utf8");
     assert.match(paypal, /<title>PayPal<\/title>/);
     assert.match(paypal, /#003087/);
@@ -876,12 +893,14 @@ describe("celecard social catalog", () => {
     const { DEMO_CARD } = await import("@/lib/digital-business-card/demo-card");
     const { serializeBankAccount } = await import("@/lib/digital-business-card/socials");
     const pay = listDigitalCardPayItems(DEMO_CARD);
-    assert.deepEqual([...new Set(pay.map((item) => item.brand))].sort(), ["momo", "paypal"]);
+    assert.deepEqual([...new Set(pay.map((item) => item.brand))].sort(), ["celepay", "momo", "paypal"]);
+    assert.equal(pay[0]?.brand, "celepay");
+    assert.equal(pay[0]?.title, "CelePay");
     assert.equal(pay.some((item) => item.brand === "phone" || item.brand === "whatsapp"), false);
     const groups = groupDigitalCardPayItems(pay);
     assert.deepEqual(
       groups.map((group) => group.id),
-      ["mobile-money", "send-a-link"]
+      ["celepay", "mobile-money", "send-a-link"]
     );
     assert.equal(groups.some((group) => group.id === "bank"), false);
     assert.equal(listDigitalCardPayItems({ socials: { momo: [""], zelle: ["", ""] } }).length, 0);
@@ -899,7 +918,7 @@ describe("celecard social catalog", () => {
     );
     assert.deepEqual(
       withBank.map((group) => group.id),
-      ["mobile-money", "bank"]
+      ["celepay", "mobile-money", "bank"]
     );
     const locked = listDigitalCardPayItems({
       guestReach: [
@@ -922,9 +941,10 @@ describe("celecard social catalog", () => {
         },
       ],
     });
-    assert.equal(locked.length, 1);
-    assert.equal(locked[0]?.brand, "momo");
-    assert.equal(locked[0]?.locked, true);
+    assert.equal(locked.length, 2);
+    assert.equal(locked[0]?.brand, "celepay");
+    assert.equal(locked[1]?.brand, "momo");
+    assert.equal(locked[1]?.locked, true);
     const view = readFileSync(
       join(process.cwd(), "src/components/digital-business-card/digital-card-wallet-view.tsx"),
       "utf8"
@@ -962,6 +982,8 @@ describe("celecard social catalog", () => {
     assert.equal(payFamilyIdForKey("cashapp"), "send-a-link");
     assert.equal(payFamilyIdForKey("zelle"), "send-a-link");
     assert.equal(payFamilyIdForKey("bank"), "bank");
+    assert.equal(payFamilyIdForKey("celepay"), "celepay");
+    assert.equal(payFamilyIdForKey("alipay"), "scan");
   });
 
   it("lets cardholders publish bank details for guests to copy", async () => {
@@ -1610,6 +1632,7 @@ describe("celecard multiple reach", () => {
     );
     assert.ok(DIGITAL_CARD_PAY_KEYS.includes("momo"));
     assert.ok(DIGITAL_CARD_PAY_KEYS.includes("wechatpay"));
+    assert.ok(DIGITAL_CARD_PAY_KEYS.includes("celepay"));
     const items = listDigitalCardReachItems({
       email: null,
       phone: null,
@@ -1626,6 +1649,165 @@ describe("celecard multiple reach", () => {
     assert.equal(items.some((item) => item.brand === "alipay"), false);
   });
 
+  it("puts CelePay on the guest payment dock beside published wallets", async () => {
+    const {
+      DIGITAL_CARD_PAY_KEYS,
+      digitalCardSocialHref,
+      listDigitalCardPayItems,
+      listDigitalCardReachItems,
+      withCelePayWalletChannel,
+    } = await import("@/lib/digital-business-card/socials");
+    const { asGuestWalletDock, guestIdentitySections } = await import("@/lib/celeyou-share/profile-sections");
+    assert.equal(DIGITAL_CARD_PAY_KEYS.includes("celepay"), true);
+    assert.equal(digitalCardSocialHref("celepay", "ama-serwaa"), "/card/ama-serwaa/wallet");
+    const published = listDigitalCardReachItems({
+      email: null,
+      phone: null,
+      website: null,
+      socials: {
+        celepay: "ama-serwaa",
+        payQr: { "celepay-0": "/digital-cards/pay/demo-celepay.png" },
+      },
+    });
+    const own = published.find((item) => item.brand === "celepay");
+    assert.equal(own?.title, "CelePay");
+    assert.equal(own?.qrUrl, "/digital-cards/pay/demo-celepay.png");
+    assert.equal(own?.href, "/card/ama-serwaa/wallet");
+    const blank = withCelePayWalletChannel([], "ama-serwaa");
+    assert.equal(blank.some((item) => item.brand === "celepay"), false);
+    const dock = asGuestWalletDock(
+      [
+        {
+          id: "bank-0",
+          brand: "bank",
+          title: "CalBank",
+          subtitle: null,
+          href: "",
+          surface: "stack",
+        },
+        {
+          id: "alipay-0",
+          brand: "alipay",
+          title: "Alipay",
+          subtitle: "Scan to pay",
+          href: "",
+          qrUrl: "/digital-cards/pay/demo-alipay.png",
+          surface: "dock",
+        },
+      ],
+      "ama-serwaa"
+    );
+    assert.deepEqual(
+      dock.map((item) => item.brand),
+      ["celepay", "bank", "alipay"]
+    );
+    assert.equal(dock[0]?.title, "CelePay");
+    assert.equal(dock[0]?.href, "");
+    const wallet = listDigitalCardPayItems({
+      slug: "ama-serwaa",
+      socials: { momo: ["0240000000"], wechatpay: "", payQr: { "wechatpay-0": "/digital-cards/pay/demo-wechat.png" } },
+    });
+    assert.equal(wallet[0]?.brand, "celepay");
+    assert.equal(wallet.some((item) => item.brand === "momo"), true);
+    assert.equal(wallet.some((item) => item.brand === "wechatpay"), true);
+    const sections = guestIdentitySections(
+      { slug: "ama-serwaa", displayName: "Ama Serwaa", socials: {} } as import("@/lib/digital-business-card/types").DigitalCardPublicPayload,
+      [
+        {
+          id: "momo-0",
+          brand: "momo",
+          title: "MTN MoMo",
+          subtitle: "0240000000",
+          href: "",
+          copyValue: "0240000000",
+          surface: "stack",
+        },
+      ]
+    );
+    const products = sections.find((section) => section.id === "products");
+    assert.equal(products?.items[0]?.brand, "celepay");
+    assert.equal(products?.items[0]?.surface, "dock");
+  });
+
+  it("puts CeleMe on the guest social dock beside published profiles", async () => {
+    const { celeMeProfileActionHref, digitalCardSocialHref, listDigitalCardReachItems, withCeleMeSocialChannel } =
+      await import("@/lib/digital-business-card/socials");
+    const { asGuestSocialDock, guestIdentitySections } = await import("@/lib/celeyou-share/profile-sections");
+    assert.equal(
+      digitalCardSocialHref("celeme", "ama-serwaa"),
+      "/api/v2/celeme/profile-action?handle=ama-serwaa&action=message"
+    );
+    assert.equal(celeMeProfileActionHref("ama-serwaa"), digitalCardSocialHref("celeme", "ama-serwaa"));
+    const published = listDigitalCardReachItems({
+      email: null,
+      phone: null,
+      website: null,
+      socials: { celeme: "ama-serwaa" },
+    });
+    const own = published.find((item) => item.brand === "celeme");
+    assert.equal(own?.title, "CeleMe");
+    assert.equal(own?.href, "/api/v2/celeme/profile-action?handle=ama-serwaa&action=message");
+    assert.equal(own?.surface, "dock");
+    assert.equal(withCeleMeSocialChannel([], { slug: "ama-serwaa" }).some((item) => item.brand === "celeme"), false);
+    const dock = asGuestSocialDock(
+      [
+        {
+          id: "instagram-0",
+          brand: "instagram",
+          title: "Instagram",
+          subtitle: null,
+          href: "https://instagram.com/ama",
+          surface: "dock",
+        },
+        {
+          id: "tiktok-0",
+          brand: "tiktok",
+          title: "TikTok",
+          subtitle: null,
+          href: "https://tiktok.com/@ama",
+          surface: "dock",
+        },
+      ],
+      { slug: "ama-serwaa", username: "ama-serwaa" }
+    );
+    assert.deepEqual(
+      dock.map((item) => item.brand),
+      ["celeme", "instagram", "tiktok"]
+    );
+    assert.equal(dock[0]?.title, "CeleMe");
+    assert.match(dock[0]?.href ?? "", /\/api\/v2\/celeme\/profile-action/);
+    const demoDock = asGuestSocialDock(
+      [
+        {
+          id: "instagram-0",
+          brand: "instagram",
+          title: "Instagram",
+          subtitle: null,
+          href: "https://instagram.com/ama",
+          surface: "dock",
+        },
+      ],
+      { slug: "ama-serwaa", isDemo: true }
+    );
+    assert.equal(demoDock.some((item) => item.brand === "celeme"), false);
+    const social = guestIdentitySections(
+      { slug: "ama-serwaa", username: "ama-serwaa", displayName: "Ama Serwaa", socials: {} } as import("@/lib/digital-business-card/types").DigitalCardPublicPayload,
+      [
+        {
+          id: "snapchat-0",
+          brand: "snapchat",
+          title: "Snapchat",
+          subtitle: null,
+          href: "https://www.snapchat.com/add/ama",
+          surface: "dock",
+        },
+      ]
+    ).find((section) => section.id === "social");
+    assert.equal(social?.items[0]?.brand, "celeme");
+    assert.equal(social?.items[0]?.surface, "dock");
+    assert.equal(social?.items.some((item) => item.brand === "snapchat"), true);
+  });
+
   it("lets QR-share apps keep an add-friend scan and open the installed app", async () => {
     const {
       compactDigitalCardSocials,
@@ -1638,16 +1820,22 @@ describe("celecard multiple reach", () => {
     assert.equal(isQrShareNetwork("wechat"), true);
     assert.equal(isQrShareNetwork("line"), true);
     assert.equal(isQrShareNetwork("wechatpay"), false);
-    const native = nativeOpenFor("wechat", "foliohouse", "weixin://dl/chat?foliohouse");
-    assert.match(native.appHref ?? "", /weixin:\/\/dl\/chat\?foliohouse/);
+    const native = nativeOpenFor("wechat", "foliohouse", "weixin://dl/add?username=foliohouse");
+    assert.match(native.appHref ?? "", /weixin:\/\/dl\/add\?username=foliohouse/);
     assert.match(native.androidIntent ?? "", /com\.tencent\.mm/);
     assert.match(native.androidIntent ?? "", /scheme=weixin/);
+    assert.match(native.androidIntent ?? "", /dl\/add\?username=foliohouse/);
     assert.equal(/S\.browser_fallback_url=/.test(native.androidIntent ?? ""), false);
     const fromScheme = nativeOpenFor("wechat", "weixin://dl/chat?foliohouse", "weixin://dl/chat?foliohouse");
-    assert.match(fromScheme.appHref ?? "", /weixin:\/\/dl\/chat\?foliohouse/);
+    assert.match(fromScheme.appHref ?? "", /weixin:\/\/dl\/add\?username=foliohouse/);
     const line = nativeOpenFor("line", "foliohouse", "https://line.me/ti/p/~foliohouse");
     assert.match(line.appHref ?? "", /line:\/\/ti\/p\/~foliohouse/);
     assert.match(line.androidIntent ?? "", /S\.browser_fallback_url=/);
+    const snap = nativeOpenFor("snapchat", "foliohouse", "https://www.snapchat.com/add/foliohouse");
+    assert.match(snap.appHref ?? "", /snapchat:\/\/add\/foliohouse/);
+    const messenger = nativeOpenFor("messenger", "foliohouse", "https://m.me/foliohouse");
+    assert.match(messenger.appHref ?? "", /https:\/\/m\.me\/foliohouse/);
+    assert.equal(/user-thread/.test(messenger.appHref ?? ""), false);
     const packed = compactDigitalCardSocials(
       { wechat: [""] },
       { "wechat-0": "/digital-cards/pay/demo-wechat.png" }
@@ -1672,9 +1860,38 @@ describe("celecard multiple reach", () => {
       },
     });
     const live = withId.find((item) => item.brand === "wechat");
-    assert.match(live?.href ?? "", /weixin:\/\/dl\/chat\?foliohouse/);
-    assert.match(live?.appHref ?? "", /weixin:\/\/dl\/chat\?foliohouse/);
+    assert.match(live?.href ?? "", /weixin:\/\/dl\/add\?username=foliohouse/);
+    assert.match(live?.appHref ?? "", /weixin:\/\/dl\/add\?username=foliohouse/);
     assert.equal(live?.qrUrl, "/digital-cards/pay/demo-wechat.png");
+    assert.equal(live?.subtitle, "");
+    assert.equal(String(live?.subtitle || "").includes("foliohouse"), false);
+    assert.equal(String(live?.title || "").includes("foliohouse"), false);
+    const idOnly = listDigitalCardReachItems({
+      email: null,
+      phone: null,
+      website: null,
+      socials: { wechat: "wxid_73nr50cw423812" },
+    }).find((item) => item.brand === "wechat");
+    assert.equal(idOnly?.title, "WeChat");
+    assert.equal(idOnly?.subtitle, "");
+    assert.equal(String(idOnly?.subtitle || "").includes("wxid_"), false);
+    const waBiz = listDigitalCardReachItems({
+      email: null,
+      phone: null,
+      website: null,
+      socials: { whatsappbusiness: "AuraTheking" },
+    }).find((item) => item.brand === "whatsappbusiness");
+    assert.equal(waBiz?.title, "WhatsApp Business");
+    assert.equal(waBiz?.subtitle, "");
+    assert.equal(String(waBiz?.subtitle || "").toLowerCase().includes("auratheking"), false);
+    const ig = listDigitalCardReachItems({
+      email: null,
+      phone: null,
+      website: null,
+      socials: { instagram: "sparkanddrive" },
+    }).find((item) => item.brand === "instagram");
+    assert.equal(ig?.subtitle, "");
+    assert.equal(String(ig?.subtitle || "").includes("sparkanddrive"), false);
   });
 });
 
@@ -2064,7 +2281,9 @@ describe("CeleYou guest public layout", () => {
     assert.match(view, /data-span=\{sectionTitle.length > 18 \? "wide" : "tight"\}/);
     const sections = readFileSync(join(process.cwd(), "src/lib/celeyou-share/profile-sections.ts"), "utf8");
     assert.match(sections, /asGuestWalletDock/);
-    assert.match(sections, /id === "products" \? asGuestWalletDock\(items\) : items/);
+    assert.match(sections, /asGuestSocialDock/);
+    assert.match(sections, /asGuestWalletDock\(items, card\.slug\)/);
+    assert.match(sections, /asGuestSocialDock\(items, card\)/);
     assert.match(css, /\[data-span="wide"\]/);
     assert.match(view, /data-voice=\{typeVoice.originStyle\}/);
     assert.match(view, /celecard-guest-copy/);
@@ -2086,11 +2305,16 @@ describe("CeleYou guest public layout", () => {
     assert.match(view, /celecard-share-plate/);
     assert.match(view, /celeyou\.share_card/);
     assert.match(view, /celeyou\.preparing_card/);
+    assert.match(view, /celeyou\.share_sheet_hint/);
     assert.match(view, /celeCardShareCommentary/);
     assert.match(view, /celeyou\.share_this/);
     assert.match(view, /capturePlate: true/);
     assert.match(view, /copyCeleYouProfile/);
     assert.match(view, /copyCard/);
+    assert.doesNotMatch(view, /CELEYOU_GUEST_SHARE_CHANNELS/);
+    assert.doesNotMatch(view, /openCeleYouShareChannel/);
+    assert.doesNotMatch(view, /celeyou\.share_via/);
+    assert.doesNotMatch(view, /copying \? t\("celeyou\.copying"\) : t\("celeyou\.copy_link"\)/);
     assert.doesNotMatch(view, /Share plate/);
     assert.doesNotMatch(view, /clipboard\.writeText\(celeCardShareClipboard/);
     assert.match(view, /<Contact/);
@@ -2111,6 +2335,9 @@ describe("CeleYou guest public layout", () => {
     assert.match(css, /celecard-stage-field/);
     assert.match(view, /demoCardPreviewExplorePath/);
     assert.match(view, /celeyou.create_aria/);
+    assert.match(view, /celecard-guest-brand/);
+    assert.match(view, /celeyou.create_ad_kicker/);
+    assert.match(view, /celeyou.create_ad_personal/);
     assert.match(view, /celecard-guest-footer/);
     assert.match(view, /celecard-guest-powered/);
     assert.match(view, /celecard-guest-powered-mark/);
@@ -2132,9 +2359,13 @@ describe("CeleYou guest public layout", () => {
     assert.doesNotMatch(css, /celecard-guest-powered-by/);
     assert.match(css, /\.celecard-guest-footer,[\s\S]*\.celecard-dock-bar/);
     const footerAt = view.indexOf("celecard-guest-footer");
+    const brandAt = view.indexOf("celecard-guest-brand");
+    const poweredAt = view.indexOf("celecard-guest-powered");
     const dockAt = view.indexOf("celecard-dock-bar");
     const columnClose = view.lastIndexOf("celecard-guest-column");
     assert.equal(footerAt > columnClose, true);
+    assert.equal(brandAt > footerAt, true);
+    assert.equal(poweredAt > brandAt, true);
     assert.equal(dockAt > footerAt, true);
     assert.match(css, /@media \(max-width: 479px\)/);
     assert.match(css, /flex: 1 1 100%/);

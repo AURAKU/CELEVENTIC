@@ -67,7 +67,8 @@ export function CurrencySwitcher({
             type="button"
             onClick={() => setCurrency(c)}
             className={cn(
-              "inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition-all touch-manipulation",
+              "inline-flex items-center justify-center gap-1 rounded-lg font-semibold transition-all touch-manipulation",
+              compact ? "text-[11px]" : "text-xs",
               touchFriendly ? "min-h-[44px] min-w-[44px] px-2.5 py-2 sm:min-h-0 sm:min-w-0 sm:px-2 sm:py-1" : "px-2 py-1",
               currency === c
                 ? "bg-[#0B8A83] text-white shadow-sm"
@@ -76,14 +77,14 @@ export function CurrencySwitcher({
             aria-pressed={currency === c}
             aria-label={c}
           >
-            {showFlags && (
+            {showFlags && CURRENCY_FLAGS[c] !== c && (
               <span
                 className={cn("text-sm leading-none", flagsOnDesktopOnly && "hidden sm:inline")}
               >
                 {CURRENCY_FLAGS[c]}
               </span>
             )}
-            <span>{compact ? c : c}</span>
+            <span>{c}</span>
           </button>
         </span>
       ))}

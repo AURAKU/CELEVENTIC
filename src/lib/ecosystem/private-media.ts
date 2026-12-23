@@ -189,7 +189,11 @@ export function verifyPrivateMediaToken(
   }
 }
 
-export function privateMediaResponseHeaders(mimeType: string, contentLength: number): Record<string, string> {
+export function privateMediaResponseHeaders(
+  mimeType: string,
+  contentLength: number,
+  download = false
+): Record<string, string> {
   return {
     "Content-Type": mimeType,
     "Content-Length": String(contentLength),
@@ -197,7 +201,7 @@ export function privateMediaResponseHeaders(mimeType: string, contentLength: num
     "Cache-Control": "private, no-store, no-cache, must-revalidate, max-age=0",
     Pragma: "no-cache",
     "X-Content-Type-Options": "nosniff",
-    "Content-Disposition": "inline",
+    "Content-Disposition": download ? "attachment" : "inline",
     "Content-Encoding": "identity",
   };
 }

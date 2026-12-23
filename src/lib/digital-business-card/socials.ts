@@ -295,6 +295,52 @@ function asUrlOr(value: string, make: (clean: string) => string) {
   return make(handle(v));
 }
 
+/** WeChat ID from a handle, wxid, or a weixin:// add/chat/profile link. */
+export function wechatHandleFromValue(value: string): string {
+  const v = value.trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return "";
+  if (/^weixin:/i.test(v)) {
+    const query = v.split("?")[1] || "";
+    try {
+      const params = new URLSearchParams(query);
+      const named = params.get("username") || params.get("id") || "";
+      if (named) return handle(named);
+    } catch {
+      /* raw query */
+    }
+    try {
+      return handle(decodeURIComponent(query.replace(/^(id|username)=/i, "")));
+    } catch {
+      return handle(query.replace(/^(id|username)=/i, ""));
+    }
+  }
+  return handle(v);
+}
+
+/**
+ * WeChat cannot tell from the web whether the guest is already a contact.
+ * Add-by-ID is the scheme that works for both: new guests get Add, existing
+ * contacts land on the profile with Chat. `dl/chat` fails when not accepted.
+ */
+export function wechatAddHref(id: string): string {
+  const clean = handle(id);
+  return clean ? `weixin://dl/add?username=${encodeURIComponent(clean)}` : "";
+}
+
+function wechatGuestHref(value: string): string {
+  const exact = canonicalizeShareHref(value);
+  if (exact) return exact;
+  return wechatAddHref(wechatHandleFromValue(value) || handle(value));
+}
+
+/** Privacy-enforced CeleMe launch from a public CeleYou. Server still gates eligibility. */
+export function celeMeProfileActionHref(handle: string): string {
+  const clean = handle.trim().replace(/^@/, "");
+  if (!clean) return "";
+  return `/api/v2/celeme/profile-action?handle=${encodeURIComponent(clean)}&action=message`;
+}
+
 function digits(value: string) {
   return value.replace(/\D/g, "");
 }
@@ -438,7 +484,7 @@ export const DIGITAL_CARD_SOCIAL_NETWORKS = [
     group: "chat",
     icon: "message",
     placeholder: "WeChat ID or link",
-    href: (v) => asUrlOr(v, (clean) => `weixin://dl/chat?${encodeURIComponent(clean)}`),
+    href: (v) => wechatGuestHref(v),
     acceptsQr: true,
   },
   {
@@ -475,6 +521,14 @@ export const DIGITAL_CARD_SOCIAL_NETWORKS = [
     placeholder: "number or share link",
     href: (v) => asUrlOr(v, (clean) => `viber://chat?number=${digits(clean)}`),
     acceptsQr: true,
+  },
+  {
+    key: "celeme",
+    label: "CeleMe",
+    group: "social",
+    icon: "message",
+    placeholder: "CeleYou username",
+    href: (v) => asUrlOr(v, (clean) => celeMeProfileActionHref(clean)),
   },
   {
     key: "instagram",
@@ -668,6 +722,15 @@ export const DIGITAL_CARD_SOCIAL_NETWORKS = [
     icon: "globe",
     placeholder: "Bank account",
     href: () => "",
+  },
+  {
+    key: "celepay",
+    label: "CelePay",
+    group: "pay",
+    icon: "globe",
+    placeholder: "CeleYou username or receive link",
+    acceptsQr: true,
+    href: (v) => asUrlOr(v, (clean) => (clean ? `/card/${encodeURIComponent(clean)}/wallet` : "")),
   },
   {
     key: "momo",
@@ -939,6 +1002,11 @@ export const DIGITAL_CARD_PAY_KEYS = DIGITAL_CARD_SOCIAL_NETWORKS.filter((n) => 
 
 export const DIGITAL_CARD_PAY_FAMILIES = [
   {
+    id: "celepay",
+    label: "CelePay",
+    keys: ["celepay"],
+  },
+  {
     id: "mobile-money",
     label: "Mobile money",
     keys: ["momo", "telecelcash", "airteltigo", "mpesa", "gcash"],
@@ -1153,7 +1221,7 @@ const NATIVE_APPS: Partial<Record<string, NativeAppSpec>> = {
   },
   messenger: {
     packageName: "com.facebook.orca",
-    appHref: (h) => `fb-messenger://user-thread/${encodeURIComponent(h)}`,
+    appHref: (h) => `https://m.me/${encodeURIComponent(h)}`,
     intentPath: (h) => `m.me/${encodeURIComponent(h)}`,
   },
   snapchat: {
@@ -1213,8 +1281,8 @@ const NATIVE_APPS: Partial<Record<string, NativeAppSpec>> = {
   },
   wechat: {
     packageName: "com.tencent.mm",
-    appHref: (h) => `weixin://dl/chat?${encodeURIComponent(h)}`,
-    intentPath: (h) => `dl/chat?${encodeURIComponent(h)}`,
+    appHref: (h) => wechatAddHref(h),
+    intentPath: (h) => `dl/add?username=${encodeURIComponent(h)}`,
   },
   paypal: {
     packageName: "com.paypal.android.p2pmobile",
@@ -1316,13 +1384,9 @@ export function extractReachHandle(brand: string, value: string): string {
   const v = value.trim();
   if (!v) return "";
   const href = canonicalizeShareHref(v) || v;
-  if (brand === "wechat" && /^weixin:/i.test(href)) {
-    const query = href.split("?")[1] || "";
-    try {
-      return handle(decodeURIComponent(query.replace(/^id=/i, "")));
-    } catch {
-      return handle(query);
-    }
+  if (brand === "wechat") {
+    const fromWeixin = wechatHandleFromValue(href) || wechatHandleFromValue(v);
+    if (fromWeixin) return fromWeixin;
   }
   if (
     brand === "whatsapp" ||
@@ -1807,6 +1871,7 @@ export function isLiveReachHref(href: string): boolean {
   if (/^https?:\/\/$/i.test(value)) return false;
   if (/^https?:\/\/wa\.me\/?$/i.test(value)) return false;
   if (/^weixin:\/\/dl\/chat\?$/i.test(value)) return false;
+  if (/^weixin:\/\/dl\/add\?(username=|id=)?$/i.test(value)) return false;
   if (/^viber:\/\/chat\?number=$/i.test(value)) return false;
   if (/^whatsapp:\/\/send\?phone=$/i.test(value)) return false;
   if (/^tg:\/\/resolve\?domain=$/i.test(value)) return false;
@@ -2190,8 +2255,18 @@ export function websiteHref(value: string): string {
   return websiteHrefFromValue(value);
 }
 
+function hidesGuestHandle(key: string): boolean {
+  const network = DIGITAL_CARD_SOCIAL_NETWORKS.find((item) => item.key === key);
+  if (!network) return key === "wechat";
+  if (network.group === "pay") return false;
+  if (network.key === "website" || network.key === "location" || network.key === "other") return false;
+  return network.group === "chat" || network.group === "social" || network.group === "create";
+}
+
 function reachHint(key: DigitalCardSocialKey, value: string): string {
   const v = value.trim();
+  // Guest rows show the brand only. Handles, wxids, and @names stay off the card.
+  if (hidesGuestHandle(key)) return "";
   const href = looksLikeShareUrl(v) ? digitalCardSocialHref(key, v) : "";
   if (href && /^https?:\/\//i.test(href)) {
     try {
@@ -2206,10 +2281,6 @@ function reachHint(key: DigitalCardSocialKey, value: string): string {
     }
   }
   if (
-    key === "whatsapp" ||
-    key === "whatsappbusiness" ||
-    key === "viber" ||
-    key === "signal" ||
     key === "momo" ||
     key === "telecelcash" ||
     key === "airteltigo" ||
@@ -2357,7 +2428,12 @@ export function reachChoiceLabel(item: DigitalCardReachItem): string {
   if (item.brand === "email" || item.brand === "phone" || item.brand === "website" || item.brand === "other") {
     return item.title;
   }
-  return item.subtitle?.replace(/^@/, "") ? item.subtitle : item.title;
+  if (item.subtitle?.replace(/^@/, "")) return item.subtitle;
+  const ident = (item.copyValue || "").trim();
+  if (ident && !looksLikeShareUrl(ident)) {
+    return ident.startsWith("@") ? ident : `@${handle(ident)}`;
+  }
+  return item.title;
 }
 
 export function reachAccountPreview(item: DigitalCardReachItem): {
@@ -2646,6 +2722,7 @@ export function listDigitalCardPayItems(card: {
   email?: string | null;
   phone?: string | null;
   website?: string | null;
+  slug?: string | null;
   socials?: DigitalCardSocials | null;
   guestReach?: DigitalCardReachItem[] | null;
 }): DigitalCardReachItem[] {
@@ -2657,7 +2734,69 @@ export function listDigitalCardPayItems(card: {
         website: card.website,
         socials: card.socials ?? {},
       });
-  return source.filter(isPayReachItem);
+  return withCelePayWalletChannel(source.filter(isPayReachItem), card.slug);
+}
+
+/** First-party CelePay tile. Copy/scan only — never claims a live collection. */
+export function firstPartyCelePayItem(slug?: string | null): DigitalCardReachItem {
+  const handle = String(slug ?? "").trim();
+  return {
+    id: "celepay-0",
+    brand: "celepay",
+    title: "CelePay",
+    subtitle: "Celeventic wallet",
+    href: "",
+    copyValue: handle || undefined,
+    surface: "dock",
+  };
+}
+
+/** Keep CelePay beside published wallets on guest docks and the Wallet card. */
+export function withCelePayWalletChannel(
+  items: DigitalCardReachItem[],
+  slug?: string | null
+): DigitalCardReachItem[] {
+  const cele = items.filter((item) => item.brand === "celepay");
+  const rest = items.filter((item) => item.brand !== "celepay");
+  if (cele.length) return [...cele, ...rest];
+  if (!rest.some(isPayReachItem)) return items;
+  return [firstPartyCelePayItem(slug), ...rest];
+}
+
+/** First-party CeleMe tile. Opens the public-profile message gateway, never a raw inbox URL. */
+export function firstPartyCeleMeItem(options?: {
+  slug?: string | null;
+  username?: string | null;
+  isDemo?: boolean;
+}): DigitalCardReachItem | null {
+  if (options?.isDemo) return null;
+  const handle = String(options?.username || options?.slug || "")
+    .trim()
+    .replace(/^@/, "");
+  if (!handle) return null;
+  return {
+    id: "celeme-0",
+    brand: "celeme",
+    title: "CeleMe",
+    subtitle: "Message on Celeventic",
+    href: celeMeProfileActionHref(handle),
+    copyValue: handle,
+    surface: "dock",
+  };
+}
+
+/** Keep CeleMe beside published socials on the guest Profiles dock. */
+export function withCeleMeSocialChannel(
+  items: DigitalCardReachItem[],
+  options?: { slug?: string | null; username?: string | null; isDemo?: boolean }
+): DigitalCardReachItem[] {
+  const cele = items.filter((item) => item.brand === "celeme");
+  const rest = items.filter((item) => item.brand !== "celeme");
+  if (cele.length) return [...cele, ...rest];
+  if (!rest.length) return items;
+  const next = firstPartyCeleMeItem(options);
+  if (!next) return items;
+  return [next, ...rest];
 }
 
 export function groupDigitalCardPayItems(items: DigitalCardReachItem[]): DigitalCardPayFamilyGroup[] {

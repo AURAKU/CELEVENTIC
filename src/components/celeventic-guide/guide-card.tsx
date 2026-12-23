@@ -9,6 +9,7 @@ export interface GuideCardData {
   category: GuideCategory | string;
   featured: boolean;
   posterUrl: string | null;
+  thumbnailUrl?: string | null;
   hasVideo: boolean;
   stepCount: number;
   isNew?: boolean;
@@ -21,12 +22,15 @@ export function GuideCard({ guide }: { guide: GuideCardData }) {
       className="group block rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-sm overflow-hidden transition hover:border-brand-300 hover:shadow-[0_12px_40px_rgba(11,138,131,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
     >
       <div className="relative aspect-[16/10] bg-gradient-to-br from-brand-700 via-brand-600 to-slate-900 overflow-hidden">
-        {guide.posterUrl ? (
+        {guide.thumbnailUrl || guide.posterUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={guide.posterUrl}
+            src={guide.thumbnailUrl || guide.posterUrl || ""}
             alt=""
             loading="lazy"
+            decoding="async"
+            width={640}
+            height={400}
             className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.03]"
           />
         ) : (

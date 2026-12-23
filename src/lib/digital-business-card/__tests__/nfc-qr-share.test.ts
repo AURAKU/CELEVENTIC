@@ -120,7 +120,7 @@ describe("CeleYou NFC QR and universal sharing", () => {
 
   it("falls back to WhatsApp, email, and copy when native share is missing", () => {
     const href = celeYouWhatsAppShareHref(
-      "Meet Kojo Mensah. Their live CeleYou Card.",
+      "Meet Kojo Mensah, Their Live CeleYou Card",
       "https://www.celeventic.com/u/kojo-mensah"
     );
     assert.match(href, /^https:\/\/wa\.me\/\?text=/);
@@ -128,7 +128,7 @@ describe("CeleYou NFC QR and universal sharing", () => {
     assert.equal(href.includes("+233"), false);
     const mail = celeYouEmailShareHref(
       "Kojo Mensah on CeleYou",
-      "Meet Kojo Mensah. Their live CeleYou Card.",
+      "Meet Kojo Mensah, Their Live CeleYou Card",
       "https://www.celeventic.com/u/kojo-mensah"
     );
     assert.match(mail, /^mailto:\?subject=/);
@@ -144,7 +144,7 @@ describe("CeleYou NFC QR and universal sharing", () => {
   it("builds guest Share Card channel intents for major socials", () => {
     const payload = {
       title: "Kojo Mensah on CeleYou",
-      text: "Meet Kojo Mensah. Their live CeleYou Card.",
+      text: "Meet Kojo Mensah, Their Live CeleYou Card",
       url: "https://www.celeventic.com/u/kojo-mensah",
     };
     assert.match(celeYouShareChannelHref("whatsapp", payload), /^https:\/\/wa\.me\/\?text=/);
@@ -155,8 +155,11 @@ describe("CeleYou NFC QR and universal sharing", () => {
     assert.match(celeYouShareChannelHref("linkedin", payload), /linkedin\.com\/sharing/);
     assert.match(celeYouShareChannelHref("email", payload), /^mailto:\?subject=/);
     const guest = source("src/components/digital-business-card/digital-card-public-view.tsx");
-    assert.match(guest, /openCeleYouShareChannel/);
-    assert.match(guest, /CELEYOU_GUEST_SHARE_CHANNELS/);
-    assert.match(guest, /share_pick_app/);
+    assert.match(guest, /shareCeleYouProfile/);
+    assert.match(guest, /celeyou\.share_sheet_hint/);
+    assert.doesNotMatch(guest, /openCeleYouShareChannel/);
+    assert.doesNotMatch(guest, /CELEYOU_GUEST_SHARE_CHANNELS/);
+    assert.doesNotMatch(guest, /share_via/);
+    assert.doesNotMatch(guest, /share_pick_app/);
   });
 });

@@ -6,14 +6,21 @@ import { JourneyWalkthroughTeaser } from "@/components/celeventic-guide/journey-
 import { StartHereJourneys } from "@/components/celeventic-guide/start-here-journeys";
 import { GuideFaqAccordion } from "@/components/celeventic-guide/guide-faq-accordion";
 import { GuideAssistantChat } from "@/components/celeventic-guide/guide-assistant-chat";
-import { listPublicGuides, seedCeleventicGuides } from "@/services/celeventic-guide/guide.service";
+import {
+  countUnseededPublicCatalogGuides,
+  listPublicGuideCategories,
+  listPublicGuides,
+  seedCeleventicGuides,
+} from "@/services/celeventic-guide/guide.service";
 import { CELEVENTIC_GUIDE_CATALOG } from "@/lib/celeventic-guide/catalog";
+import { PUBLIC_GRID_LIMIT, paginatedResult } from "@/lib/pagination";
 import { roleFromUserRole } from "@/lib/celeventic-guide/visibility";
 import {
   GUIDE_SUPPORT_CONTACT,
   guideSupportCallHref,
   guideSupportWhatsAppUrl,
 } from "@/lib/celeventic-guide/support-contact";
+import { GUIDE_CATEGORY_LABELS, PUBLIC_GUIDE_ROLES } from "@/lib/celeventic-guide/types";
 import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 
 /**
@@ -22,17 +29,26 @@ import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
  */
 export async function CeleventicGuideHome({
   showClassicFaq = true,
+  page,
+  q,
+  role,
+  category,
 }: {
   showClassicFaq?: boolean;
+  page?: string | number | null;
+  q?: string | null;
+  role?: string | null;
+  category?: string | null;
 }) {
-  const existing = await listPublicGuides().catch((error) => {
-    console.warn("[celeventic-guide] listPublicGuides unavailable", error);
-    return [];
-  });
+  const requested = typeof page === "string" ? Number(page) : (page ?? 1);
   const publishedCatalog = CELEVENTIC_GUIDE_CATALOG.filter(
     (g) => (g.status ?? "PUBLISHED") === "PUBLISHED" && !g.adminOnly
   ).length;
-  if (existing.length < publishedCatalog) {
+  const unseeded = await countUnseededPublicCatalogGuides().catch((error) => {
+    console.warn("[celeventic-guide] catalog seed check unavailable", error);
+    return publishedCatalog;
+  });
+  if (unseeded > 0) {
     await seedCeleventicGuides().catch((error) => {
       console.warn("[celeventic-guide] seed skipped", error);
     });
@@ -47,9 +63,29 @@ export async function CeleventicGuideHome({
   } catch (error) {
     console.warn("[celeventic-guide] session unavailable", error);
   }
-  const guides = await listPublicGuides({ viewerRole }).catch((error) => {
+  const sessionRole = preferredRole && preferredRole !== "ADMIN" ? preferredRole : null;
+  const rawRole = role?.trim().toUpperCase() ?? "";
+  const requestedRole = (PUBLIC_GUIDE_ROLES as readonly string[]).includes(rawRole)
+    ? (rawRole as GuideRole)
+    : null;
+  const directoryRole = requestedRole ?? sessionRole;
+  const rawCategory = category?.trim().toUpperCase().replace(/\s+/g, "_") ?? "";
+  const requestedCategory = rawCategory in GUIDE_CATEGORY_LABELS ? (rawCategory as GuideCategory) : null;
+  const requestedQuery = q?.trim() ? q.trim() : null;
+  const loaded = await listPublicGuides({
+    viewerRole,
+    role: directoryRole,
+    category: requestedCategory,
+    q: requestedQuery,
+    page: requested,
+  }).catch((error) => {
     console.warn("[celeventic-guide] listPublicGuides unavailable", error);
-    return existing;
+    return null;
+  });
+  const directory = loaded ?? paginatedResult([], 0, 1, PUBLIC_GRID_LIMIT);
+  const categories = await listPublicGuideCategories().catch((error) => {
+    console.warn("[celeventic-guide] categories unavailable", error);
+    return [] as GuideCategory[];
   });
 
   return (
@@ -80,11 +116,18 @@ export async function CeleventicGuideHome({
         <StartHereJourneys preferredRole={preferredRole} />
 
         <GuideHomeClient
-          initialGuides={guides.map((g) => ({
+          initialGuides={directory.items.map((g) => ({
             ...g,
             role: g.role as GuideRole,
             category: g.category as GuideCategory,
           }))}
+          initialPage={directory.page}
+          initialPages={directory.pages}
+          initialTotal={directory.total}
+          initialQuery={requestedQuery ?? ""}
+          initialRole={(directoryRole as GuideRole | null) ?? "ALL"}
+          initialCategory={(requestedCategory as GuideCategory | null) ?? "ALL"}
+          categories={categories}
           preferredRole={preferredRole}
         />
 

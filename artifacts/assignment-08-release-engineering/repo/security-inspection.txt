@@ -1,0 +1,16 @@
+outgoing_base=origin/integration/post-hetzner-migration (stale; fetch failed)
+outgoing_tip=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+outgoing_commit_count=26
+files_touched=190
+files_deleted_in_range=0
+github_ssh=Permission denied (publickey)
+key_fingerprint=SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE
+key_comment=celeventic-hetzner-dev
+replacement_key_generated=false
+push_attempted=false
+force_push=false
+history_rewrite=false
+oversized_blob=design/ticketing-creative/references/warner-concert-tickets-mockup.png size=3034966 commit=87fcafe34362
+secret_pattern_hits=2 test-fixture password strings in MemoryBook tests (quiet-room); not production credentials
+production_db_or_customer_export=none found in outgoing blobs
+note=Assignment 08 working-tree changes after 549ab1fb are uncommitted and are not in the outgoing range

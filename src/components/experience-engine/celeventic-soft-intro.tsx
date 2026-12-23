@@ -89,6 +89,15 @@ export function CeleventicSoftIntro({
   const [playError, setPlayError] = useState<string | null>(null);
   const [playbackStarted, setPlaybackStarted] = useState(false);
   const [openingBusy, setOpeningBusy] = useState(false);
+  const [skipOffered, setSkipOffered] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSkipOffered(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const completed = useRef(false);
   const exitingRef = useRef(false);
@@ -250,11 +259,20 @@ export function CeleventicSoftIntro({
    * worst restart the 720ms fade, never cancel it and strand the guest on the
    * faded-out black overlay with the invitation still unmounted beneath it.
    */
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
   useEffect(() => {
     if (!exiting || completed.current) return;
-    const timer = setTimeout(finish, reduceMotion ? 0 : SOFT_INTRO_EXIT_MS);
-    return () => clearTimeout(timer);
-  }, [exiting, finish, reduceMotion]);
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled || completed.current) return;
+      finishRef.current();
+    }, reduceMotion ? 0 : SOFT_INTRO_EXIT_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [exiting, reduceMotion]);
 
   // Mount: preload media. Live path never autoplays. Embedded may muted-autoplay.
   useEffect(() => {
@@ -335,7 +353,28 @@ export function CeleventicSoftIntro({
     playCallCountRef.current += 1;
     diagnose("open-invitation-gesture");
 
-    const result = await playIntroFromUserGesture(video);
+    const result = await Promise.race([
+      playIntroFromUserGesture(video),
+      new Promise<{
+        playing: boolean;
+        muted: boolean;
+        volume: number;
+        currentTime: number;
+        reason: string;
+      }>((resolve) => {
+        window.setTimeout(
+          () =>
+            resolve({
+              playing: false,
+              muted: false,
+              volume: 1,
+              currentTime: 0,
+              reason: "play-timeout",
+            }),
+          2500
+        );
+      }),
+    ]);
     if (result.playing && !result.muted) {
       lastPlayRejection.current = undefined;
       markPlaybackStarted();
@@ -344,7 +383,8 @@ export function CeleventicSoftIntro({
       return;
     }
 
-    lastPlayRejection.current = result.reason ?? result.name ?? "play-rejected";
+    const playName = "name" in result ? result.name : undefined;
+    lastPlayRejection.current = result.reason ?? playName ?? "play-rejected";
     diagnose("open-invitation-rejected");
     openingInFlightRef.current = false;
     setOpeningBusy(false);
@@ -552,7 +592,8 @@ export function CeleventicSoftIntro({
               className={styles.openGateButton}
               onClick={() => void openInvitation()}
               onKeyDown={handleOpenKeyDown}
-              disabled={openingBusy}
+              disabled={openingBusy || !hydrated}
+              data-hydrated={hydrated ? "true" : "false"}
               aria-label={
                 videoFailed
                   ? "Continue to your invitation"
@@ -570,11 +611,31 @@ export function CeleventicSoftIntro({
                     ? "Try again"
                     : "Open Invitation"}
             </button>
+            {playError ? (
+              <button
+                type="button"
+                className={styles.openGateButton}
+                onClick={beginExit}
+                data-testid="invitation-intro-continue"
+              >
+                Continue without sound
+              </button>
+            ) : null}
+            {skipOffered ? (
+              <button
+                type="button"
+                className={styles.skipButton}
+                onClick={handleSkip}
+                aria-label="Skip invitation intro video"
+              >
+                Skip intro
+              </button>
+            ) : null}
           </div>
         </div>
       )}
 
-      {!embedded && !exiting && playbackStarted && (
+      {!exiting && !showOpenGate && (playbackStarted || skipOffered || Boolean(playError)) && (
         <div className={styles.controls}>
           <button
             type="button"

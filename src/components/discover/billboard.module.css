@@ -1,0 +1,78 @@
+.ticker {
+  overflow: hidden;
+  border-bottom: 1px solid rgba(212, 166, 58, 0.45);
+  background: rgba(2, 6, 23, 0.28);
+}
+
+.track,
+.trackStill {
+  display: flex;
+  width: max-content;
+  gap: 2.5rem;
+  padding: 0.65rem 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.track {
+  animation: billboard-crawl 46s linear infinite;
+}
+
+.ticker:hover .track,
+.ticker:focus-within .track {
+  animation-play-state: paused;
+}
+
+.track span,
+.trackStill span {
+  white-space: nowrap;
+  padding-left: 2.5rem;
+}
+
+.fade {
+  animation: billboard-fade 0.7s ease;
+}
+
+.rise {
+  animation: billboard-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.liveDot {
+  animation: billboard-dot 2.4s ease-in-out infinite;
+}
+
+@keyframes billboard-crawl {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes billboard-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes billboard-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes billboard-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .fade,
+  .rise,
+  .liveDot {
+    animation: none;
+  }
+
+  .track {
+    transform: none;
+  }
+}

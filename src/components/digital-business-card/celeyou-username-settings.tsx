@@ -14,6 +14,9 @@ type Identity = {
   primaryCardId: string | null;
   needsUsername: boolean;
   cards: Array<{ id: string; slug: string; displayName: string; company: string | null }>;
+  cardPage?: number;
+  cardPages?: number;
+  cardTotal?: number;
 };
 
 export function CeleYouUsernameSettings({ displayName }: { displayName: string }) {
@@ -24,19 +27,22 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cardPage, setCardPage] = useState(1);
   const origin = getCeleYouShareOrigin();
 
   useEffect(() => {
-    void fetch("/api/digital-business-cards/username")
+    void fetch(`/api/digital-business-cards/username?cardPage=${cardPage}`)
       .then(async (res) => (res.ok ? ((await res.json()) as { data?: Identity }).data : null))
       .then((data) => {
         if (!data) return;
         setIdentity(data);
         setUsername(data.username ?? "");
         setPrimaryCardId(data.primaryCardId ?? data.cards[0]?.id ?? "");
+        const returned = Number(data.cardPage ?? cardPage);
+        setCardPage((current) => (current === returned ? current : returned));
       })
       .catch(() => undefined);
-  }, []);
+  }, [cardPage]);
 
   async function save(confirm = false) {
     setSaving(true);
@@ -68,9 +74,11 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
       return;
     }
     setConfirming(false);
-    if (json.data) {
-      setIdentity(json.data);
-      setUsername(json.data.username ?? username);
+    if (json.data) setUsername(json.data.username ?? username);
+    const refreshed = await fetch(`/api/digital-business-cards/username?cardPage=${cardPage}`);
+    if (refreshed.ok) {
+      const next = ((await refreshed.json()) as { data?: Identity }).data;
+      if (next) setIdentity(next);
     }
     setMessage("Username saved. QR and NFC links stay the same.");
   }
@@ -90,7 +98,16 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
       setError(json.error ?? "Could not set the primary card.");
       return;
     }
-    if (json.data) setIdentity(json.data);
+    const refreshed = await fetch(`/api/digital-business-cards/username?cardPage=${cardPage}`);
+    if (refreshed.ok) {
+      const next = ((await refreshed.json()) as { data?: Identity }).data;
+      if (next) {
+        setIdentity(next);
+        setPrimaryCardId(next.primaryCardId ?? primaryCardId);
+      }
+    } else if (json.data) {
+      setIdentity(json.data);
+    }
     setMessage("Primary public card updated.");
   }
 
@@ -135,6 +152,29 @@ export function CeleYouUsernameSettings({ displayName }: { displayName: string }
             <p className="text-xs text-slate-500">
               /u/{identity.username || "yourname"} opens this card. Other cards stay independently shareable.
             </p>
+            {(identity.cardPages ?? 1) > 1 ? (
+              <p className="flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                  Page {identity.cardPage ?? cardPage} of {identity.cardPages}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={(identity.cardPage ?? cardPage) <= 1}
+                  onClick={() => setCardPage((current) => Math.max(1, current - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={(identity.cardPage ?? cardPage) >= (identity.cardPages ?? 1)}
+                  onClick={() => setCardPage((current) => current + 1)}
+                >
+                  Next
+                </button>
+              </p>
+            ) : null}
           </div>
         ) : null}
         <div className="flex flex-wrap gap-2">

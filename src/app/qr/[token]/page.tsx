@@ -6,6 +6,9 @@ import Link from "next/link";
 
 export default async function QrScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  if (token.trim().toLowerCase() === "scan") {
+    redirect("/dashboard/scan");
+  }
   const result = await qrRoutingService.resolveScan(token);
 
   if (result.action === "redirect" && result.url) {

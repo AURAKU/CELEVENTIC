@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { listWindow, parsePaginationInput, PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import { celeYouProductionOrigin, getAppUrlFromEnv } from "@/lib/app-url";
 import {
   getCeleYouConnectFlags,
@@ -12,6 +13,7 @@ import { isCeleCardPubliclyReachable } from "@/lib/digital-business-card/access"
 import { toPublicPayload } from "@/services/digital-business-card/digital-business-card.service";
 import { getCeleCardLifecyclePolicy } from "@/services/digital-business-card/lifecycle-policy.service";
 import { scheduleCeleYouConnectSideEffects } from "@/services/celeyou-connect/delivery.service";
+import { deliverConnectBackToCeleMe } from "@/services/celeme/connect-back-delivery.service";
 
 function shareOrigin(): string {
   return celeYouProductionOrigin(getAppUrlFromEnv());
@@ -57,6 +59,11 @@ export async function finalizeGuestConnectBack(input: {
   ownerEmail?: string | null;
   visitorName: string;
   visitorEmail?: string | null;
+  visitorPhone?: string | null;
+  visitorCompany?: string | null;
+  visitorTitle?: string | null;
+  note?: string | null;
+  visitorUserId?: string | null;
   followupConsent: boolean;
   source?: string;
 }) {
@@ -73,6 +80,17 @@ export async function finalizeGuestConnectBack(input: {
     kind: "CONNECTION_CREATED",
     meta: { source: input.source || "connect_back" },
   });
+  await deliverConnectBackToCeleMe({
+    connectionId: input.connectionId,
+    ownerUserId: input.ownerUserId,
+    visitorName: input.visitorName,
+    visitorEmail: input.visitorEmail,
+    visitorPhone: input.visitorPhone,
+    visitorCompany: input.visitorCompany,
+    visitorTitle: input.visitorTitle,
+    note: input.note,
+    visitorUserId: input.visitorUserId,
+  }).catch(() => undefined);
   await scheduleCeleYouConnectSideEffects({
     flags,
     kind: "connect_back",
@@ -91,6 +109,7 @@ export async function previewCeleYouExchange(input: {
   visitorUserId: string;
   hostSlug: string;
   visitorCardId?: string | null;
+  page?: number | string | null;
 }) {
   const flags = await getCeleYouConnectFlags();
   if (!isCeleYouConnectFlagOn(flags, "connect_two_way_exchange")) {
@@ -128,7 +147,8 @@ export async function previewCeleYouExchange(input: {
   const existing = await prisma.smartCardConnection.findUnique({ where: { pairKey } });
   const you = await snapshotForCard(visitorCard);
   const them = await snapshotForCard(host);
-  const eligible = await listExchangeableVisitorCards(input.visitorUserId, policy);
+  const listed = await listExchangeableVisitorCards(input.visitorUserId, policy, { page: input.page });
+  const eligible = listed.items;
   return {
     status: 200 as const,
     canExchange: true,
@@ -143,42 +163,98 @@ export async function previewCeleYouExchange(input: {
     them,
     visitorCardId: visitorCard.id,
     cards: eligible,
+    cardPage: listed.page,
+    cardPages: listed.pages,
+    cardTotal: listed.total,
+    cardLimit: listed.limit,
     pairKey,
   };
+}
+
+/** Shareable CeleYou cards shown at once in Exchange Cards. */
+export const CELEYOU_EXCHANGE_CARD_PAGE_SIZE = PUBLIC_GRID_LIMIT;
+
+/** Page window for Exchange Cards. An empty roster stays on page 1. */
+export function exchangeCardListWindow(page: number, limit: number, total: number) {
+  return listWindow(page, limit, total);
+}
+
+const exchangeRosterSelect = {
+  id: true,
+  isPublished: true,
+  subscriptionStatus: true,
+  subscriptionExpiresAt: true,
+  adminSuspendedAt: true,
+  adminDeactivatedAt: true,
+  deletedAt: true,
+  lastActivatedAt: true,
+  lastCourtesyAt: true,
+} as const;
+
+type ExchangePolicy = Awaited<ReturnType<typeof getCeleCardLifecyclePolicy>>;
+
+async function exchangeRoster(userId: string, policy: ExchangePolicy) {
+  const rows = await prisma.digitalBusinessCard.findMany({
+    where: { userId, deletedAt: null, adminSuspendedAt: null },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    select: exchangeRosterSelect,
+  });
+  return rows.filter((card) => isCeleCardPubliclyReachable(card, policy));
 }
 
 async function pickVisitorCard(
   userId: string,
   requestedId: string | null | undefined,
-  policy: Awaited<ReturnType<typeof getCeleCardLifecyclePolicy>>
+  policy: ExchangePolicy
 ) {
-  const cards = await prisma.digitalBusinessCard.findMany({
-    where: { userId, deletedAt: null, adminSuspendedAt: null },
-    orderBy: { updatedAt: "desc" },
-  });
-  const live = cards.filter((card) => isCeleCardPubliclyReachable(card, policy));
-  if (requestedId) {
-    return live.find((card) => card.id === requestedId) ?? null;
+  const requested = requestedId?.trim() || "";
+  if (requested) {
+    const card = await prisma.digitalBusinessCard.findFirst({
+      where: { id: requested, userId, deletedAt: null, adminSuspendedAt: null },
+    });
+    return card && isCeleCardPubliclyReachable(card, policy) ? card : null;
   }
-  return live[0] ?? null;
+  const first = (await exchangeRoster(userId, policy))[0];
+  if (!first) return null;
+  return prisma.digitalBusinessCard.findFirst({
+    where: { id: first.id, userId, deletedAt: null },
+  });
 }
 
 async function listExchangeableVisitorCards(
   userId: string,
-  policy: Awaited<ReturnType<typeof getCeleCardLifecyclePolicy>>
+  policy: ExchangePolicy,
+  input?: { page?: number | string | null }
 ) {
-  const cards = await prisma.digitalBusinessCard.findMany({
-    where: { userId, deletedAt: null, adminSuspendedAt: null },
-    orderBy: { updatedAt: "desc" },
-  });
-  return cards
-    .filter((card) => isCeleCardPubliclyReachable(card, policy))
-    .map((card) => ({
+  const requested = parsePaginationInput(
+    { page: input?.page },
+    { limit: CELEYOU_EXCHANGE_CARD_PAGE_SIZE }
+  );
+  const reachable = await exchangeRoster(userId, policy);
+  const total = reachable.length;
+  const window = exchangeCardListWindow(requested.page, CELEYOU_EXCHANGE_CARD_PAGE_SIZE, total);
+  const pageIds = reachable.slice(window.skip, window.skip + window.limit).map((card) => card.id);
+  const rows = pageIds.length
+    ? await prisma.digitalBusinessCard.findMany({
+        where: { id: { in: pageIds }, userId, deletedAt: null },
+        select: { id: true, displayName: true, title: true, company: true },
+        take: window.limit,
+      })
+    : [];
+  const rank = new Map(pageIds.map((id, index) => [id, index]));
+  rows.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  return {
+    items: rows.map((card) => ({
       id: card.id,
       displayName: card.displayName,
       title: card.title,
       company: card.company,
-    }));
+    })),
+    page: window.page,
+    pages: window.pages,
+    total,
+    limit: window.limit,
+  };
 }
 
 export async function confirmCeleYouExchange(input: {
