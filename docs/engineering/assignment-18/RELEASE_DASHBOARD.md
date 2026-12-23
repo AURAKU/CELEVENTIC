@@ -1,13 +1,14 @@
 # Release dashboard (Assignment 18)
 
-**Last updated:** 2026-12-23T11:42Z  
-**Assignment 17 dashboard:** [`../assignment-17/RELEASE_DASHBOARD.md`](../assignment-17/RELEASE_DASHBOARD.md) (historical Gate A / candidate detail)
+**Last updated:** 2026-12-23T17:10Z  
+**Cutover preparation:** [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md)  
+**Administrator P0:** **CLOSED — ACCEPTED**
 
 ## Live surfaces
 
 | Surface | Commit | BUILD_ID | Notes |
 |---|---|---|---|
-| www / `:3001` | `c1c5b0f6` | `UmflPCxFWV_iMjl7_kGb_` | Release A — **Gate A complete** |
+| www / `:3001` | `c1c5b0f6` | `UmflPCxFWV_iMjl7_kGb_` | Release A — Gate A; admin login **ACCEPTED** |
 | Preview `:3000` | `c1e88f98` | `nJPaPoDUN1DI9keYa-RsZ` | Not production |
 | `celeventic-worker` | Dec 9 tree | — | cwd `/home/celeadmin/apps/celeventic-production` |
 
@@ -15,37 +16,22 @@
 
 | Field | Value |
 |---|---|
-| Ref | `release/a17-unified-candidate` |
-| Commit | `a191961f` |
-| BUILD_ID | `YYEdFxSit4ujyiLVVq87-` |
-| CI | [`51291344289`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51291344289) success |
+| Commit | `e2518b707a5d7a5acca06dbabd20c445c9ee59f4` |
+| BUILD_ID | `2zVi4Pdq32YKYfmRt_cjr` |
+| Artifact SHA-256 | `f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8` |
+| Password-hash baseline | `f01519512a869c276dc6765bf456773525542b6b20cc9adf30b9364b10650ff9` |
 | Gate B | **CLOSED** |
-| Addendum A | **PARTIAL** — see `ADDENDUM_A_*.md`; live provider credentials missing; `a191961f` is not the Addendum A final candidate |
+| Cutover scripts | prepared; production **NO-GO** until founder authorization of the checksums in the cutover prep |
 
-## GitHub refs (HTTPS fetch 11:30Z)
+## Database (fresh preflight copy 17:10Z)
 
-| Ref | SHA |
-|---|---|
-| `main` | `8e44c9ea` |
-| `integration/post-hetzner-migration` | `6a2b091c` |
-| `release/a-auth-hotfix` | `c1c5b0f6` |
-
-## Workspace
-
-| Item | Value |
-|---|---|
-| Path | `/home/celeadmin/apps/celeventic-integration` |
-| HEAD | `6a2b091c` (published integration; not preview, not www) |
-| Porcelain | **487** |
-| Parity vs www | **NOT ACHIEVED** (`/shop`, `/tickets/catalogue` **404** on www) |
-
-## Database
-
-| | Live | After Gate B (rehearsed) |
+| | Live | Isolated migrate copy |
 |---|---|---|
 | Migrations | **42** | **61** |
-| Users | **22** | **22** (rehearsal) |
+| Users | **22** | **22** |
+| User-id SHA | `838aa027…` | unchanged |
+| Password-hash SHA | `f0151951…` | unchanged on copy |
 
 ## Next founder action
 
-See [`RELEASE_B_PRODUCTION_APPROVAL_PACKAGE.md`](./RELEASE_B_PRODUCTION_APPROVAL_PACKAGE.md) §7–§8 — verify sign-in, then authorize exact triad or newer CI-green candidate.
+Authorize the exact block in [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) §9, then run the deploy command from an interactive sudo session. Unsigned = no production execution.

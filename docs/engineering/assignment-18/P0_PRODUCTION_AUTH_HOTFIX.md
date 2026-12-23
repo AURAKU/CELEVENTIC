@@ -56,4 +56,4 @@ Attempt-level credential mismatch is **not confirmed** until the founder confirm
 
 ## Production cutover
 
-**NO-GO** for Release B until founder www login is proven and the founder re-authorizes the pinned Release B triad `e2518b70` / `2zVi4Pdq32YKYfmRt_cjr`. Gate B remains closed.
+**Administrator www login:** founder confirmed **PASSED** 2026-12-23 after authorized recovery. Administrator P0 is **closed**. Gate A was **not** redeployed. Customer forgot-password mail is **not** verified (Resend missing; live endpoint 503 without Redis in-process). Gate B remains closed until written authorization of frozen triad `e2518b70` / `2zVi4Pdq32YKYfmRt_cjr`.

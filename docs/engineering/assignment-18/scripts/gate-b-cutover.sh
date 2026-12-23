@@ -29,6 +29,9 @@ BUILD=2zVi4Pdq32YKYfmRt_cjr
 ART_SHA=f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8
 ART_DIR=/home/celeadmin/celeventic-release-artifacts/release-b-e2518b70
 ARCHIVE="$ART_DIR/integration-e2518b707a5d-2zVi4Pdq32YKYfmRt_cjr.tar.gz"
+# Packaged tarball ships schema.prisma only. Frozen-commit SQL lives beside the artifact.
+MIGRATIONS_DIR="$ART_DIR/prisma-migrations"
+MIGRATIONS_CONTENT_SHA=a2c376622dbc47d37b6a5d4db576994c63ff394f81a6d3581cdbaee300f2ebc9
 PREFIX=runtime-integration-e2518b707a5d-2zVi4Pdq32YKYfmRt_cjr
 DEST_ROOT=/home/celeadmin/apps/celeventic-production-runtime-2zVi4Pdq32YKYfmRt_cjr
 STAGE="$DEST_ROOT/$PREFIX"
@@ -161,6 +164,14 @@ GOT_SHA="$(gate_b_sha256 "$ARCHIVE")"
 [[ "$GOT_SHA" == "$ART_SHA" ]] || gate_b_die "artifact SHA mismatch"
 echo "OK: artifact SHA $GOT_SHA"
 
+[[ -d "$MIGRATIONS_DIR" ]] || gate_b_die "pinned prisma-migrations missing at $MIGRATIONS_DIR"
+GOT_MIG_SHA="$(
+  cd "$MIGRATIONS_DIR"
+  find . -type f | sort | xargs sha256sum | awk '{print $1}' | sha256sum | awk '{print $1}'
+)"
+[[ "$GOT_MIG_SHA" == "$MIGRATIONS_CONTENT_SHA" ]] || gate_b_die "prisma-migrations content SHA mismatch"
+echo "OK: frozen prisma-migrations $GOT_MIG_SHA"
+
 gate_b_assert_health http://127.0.0.1:3001/api/health "$GATE_A_COMMIT" "$GATE_A_BUILD" "production :3001 pre-cutover"
 gate_b_assert_health https://www.celeventic.com/api/health "$GATE_A_COMMIT" "$GATE_A_BUILD" "www pre-cutover"
 gate_b_assert_health http://127.0.0.1:3000/api/health "$PREVIEW_COMMIT" "$PREVIEW_BUILD" "preview :3000 must remain untouched"
@@ -285,6 +296,10 @@ fi
 [[ -x "$STAGE/start-runtime.sh" ]] || gate_b_die "extracted runtime missing start-runtime.sh"
 GOT_BUILD="$(tr -d '\n' < "$STAGE/.next-verify/BUILD_ID")"
 [[ "$GOT_BUILD" == "$BUILD" ]] || gate_b_die "extracted BUILD_ID $GOT_BUILD != $BUILD"
+
+rm -rf "$STAGE/prisma/migrations"
+cp -a "$MIGRATIONS_DIR" "$STAGE/prisma/migrations"
+echo "OK: installed frozen prisma-migrations into runtime"
 
 (
   cd "$STAGE"
