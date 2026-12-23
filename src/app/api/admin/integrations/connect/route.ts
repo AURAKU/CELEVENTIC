@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       },
     });
 
-    let test: { ok: boolean; message: string } | null = null;
+    let test: { ok: boolean; message: string; restoreOnFailure?: boolean } | null = null;
     if (body.test !== false) {
       test = await integrationService.testConnection(integration.id);
       if (!test.ok && test.restoreOnFailure !== false) {
