@@ -1,5 +1,5 @@
 /**
- * Ensures demo admin/organizer accounts exist with known passwords on production.
+ * Ensures demo admin/organizer accounts exist. Production must not rewrite existing hashes.
  * Run: npm run db:ensure-admin
  */
 import { PrismaClient } from "@prisma/client";

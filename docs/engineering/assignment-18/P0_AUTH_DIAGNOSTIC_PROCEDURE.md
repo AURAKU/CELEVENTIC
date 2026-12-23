@@ -28,7 +28,7 @@ Use this path first. It does not touch `:3001`, `:3000`, `celeventic.service`, o
 1. Confirm live health is still Gate A `c1c5b0f6` / `UmflPCxFWV_iMjl7_kGb_`.
 2. Make a fresh read-only SQLite backup of live `production.db` into a mode-`700` directory. Do not open the live file for write.
 3. The founder types the identifier and password **locally**. The verifier never echoes them.
-4. Run the same Gate A email stages used on www:
+4. Prefer [`scripts/p0-isolated-email-verify.mjs`](./scripts/p0-isolated-email-verify.mjs). It reads identifier and password from the environment, never echoes them, and prints only `reason`, `userId`, and `role`. Run the same Gate A email stages used on www:
    - missing identifier or password → `MISSING_CREDENTIALS`
    - email: trim, lowercase, exact `email` match
    - 0 hits → `USER_NOT_FOUND`
