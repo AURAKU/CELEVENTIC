@@ -20,6 +20,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { customerShareOrigin } from "@/lib/app-url";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { INTEGRATION_CATEGORIES, type IntegrationCatalogEntry } from "@/lib/integrations/integration-catalog";
 import {
   deriveIntegrationOperationalStatus,
@@ -59,6 +60,7 @@ const EMPTY_FORM = {
 };
 
 export function AdminIntegrationsClient() {
+  const { t } = useLocale();
   const [integrations, setIntegrations] = useState<IntegrationRow[]>([]);
   const [catalog, setCatalog] = useState<IntegrationCatalogEntry[]>([]);
   const [search, setSearch] = useState("");
@@ -261,7 +263,7 @@ export function AdminIntegrationsClient() {
     const res = await fetch(`/api/admin/integrations/${selectedId}/test`, { method: "POST" });
     const d = await res.json();
     setTesting(false);
-    if (d.success) setTestResult(d.data);
+    if (d.data && typeof d.data.ok === "boolean") setTestResult(d.data);
     else setTestResult({ ok: false, message: d.error || "Test failed" });
     load();
   }
@@ -327,10 +329,10 @@ export function AdminIntegrationsClient() {
   );
   const operationalCount = statusRows.filter(
     (i) =>
-      i.operationalStatus === "operational" || i.operationalStatus === "operational_via_env"
+      i.operationalStatus === "operational" || i.operationalStatus === "configured_via_env"
   ).length;
   const envOperationalCount = statusRows.filter(
-    (i) => i.operationalStatus === "operational_via_env"
+    (i) => i.operationalStatus === "configured_via_env"
   ).length;
   const notConfiguredCount = statusRows.filter(
     (i) => i.operationalStatus === "not_configured"
@@ -340,14 +342,14 @@ export function AdminIntegrationsClient() {
   return (
     <div className="space-y-6">
       <AdminToolbar
-        title="Integrations & API Hub"
-        subtitle="Connect every API with public/secret keys from this page — no database, server shell, or .env edit required. Secrets are encrypted at rest; env fallbacks still work if already set."
+        title={t("admin.integrations_title")}
+        subtitle={t("admin.integrations_subtitle")}
         count={integrations.length}
         search={search}
         onSearchChange={setSearch}
         onRefresh={load}
         onAdd={() => { setShowAdd(!showAdd); setError(""); }}
-        addLabel="Add Integration"
+        addLabel={t("admin.integrations_add")}
       >
         <Badge variant="success">{operationalCount} operational</Badge>
         {envOperationalCount > 0 ? (
@@ -953,8 +955,9 @@ export function AdminIntegrationsClient() {
                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 flex gap-2">
                   <Shield className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-amber-900 leading-relaxed">
-                    Secrets are AES-256 encrypted. Env variables still work as fallback when no DB secret is set.
-                    {!selected.isCustom && " Built-in providers cannot be deleted."}
+                    Secrets are AES-256 encrypted. Environment keys fill gaps only while this provider is enabled. Disable is authoritative.
+                    Custom URLs are connectivity probes only; they do not create a new Celeventic adapter.
+                    {!selected.isCustom && " Built-in providers cannot be deleted; disable or archive by turning them off."}
                   </p>
                 </div>
               </CardContent>

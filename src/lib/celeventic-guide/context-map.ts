@@ -95,6 +95,11 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     label: "Marketplace help",
   },
   {
+    routePrefix: "/venues",
+    guideSlugs: ["venues-organizer", "marketplace-basics"],
+    label: "Venues help",
+  },
+  {
     routePrefix: "/dashboard/venues",
     guideSlugs: ["venues-organizer", "marketplace-organizer"],
     label: "Venues help",
@@ -251,6 +256,21 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     routePrefix: "/dashboard/scan",
     guideSlugs: ["celepalm"],
     label: "CelePalm help",
+  },
+  {
+    routePrefix: "/qr/scan",
+    guideSlugs: ["celepalm"],
+    label: "Scanner help",
+  },
+  {
+    routePrefix: "/admin/integrations",
+    guideSlugs: ["admin-integrations"],
+    label: "Integrations help",
+  },
+  {
+    routePrefix: "/admin/api-settings",
+    guideSlugs: ["admin-integrations"],
+    label: "Integrations help",
   },
 ];
 

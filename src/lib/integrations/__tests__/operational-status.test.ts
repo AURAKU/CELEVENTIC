@@ -15,30 +15,27 @@ describe("deriveIntegrationOperationalStatus", () => {
       }),
       "operational"
     );
+    assert.equal(integrationOperationalLabel("operational"), "Configured");
   });
 
-  it("marks env credentials with DB toggle off as operational_via_env", () => {
+  it("does not treat a disabled admin row as operational via environment", () => {
     assert.equal(
       deriveIntegrationOperationalStatus({
         isEnabled: false,
         hasSecret: false,
         hasEnvFallback: true,
       }),
-      "operational_via_env"
-    );
-    assert.equal(
-      integrationOperationalLabel("operational_via_env"),
-      "Operational via environment"
+      "configured_disabled"
     );
   });
 
-  it("does not force re-entry when env already supplies credentials", () => {
+  it("does not force re-entry when env already supplies credentials on an enabled row", () => {
     const status = deriveIntegrationOperationalStatus({
-      isEnabled: false,
+      isEnabled: true,
       hasSecret: false,
       hasEnvFallback: true,
     });
-    assert.notEqual(status, "not_configured");
+    assert.equal(status, "configured_via_env");
   });
 
   it("flags enabled rows that lack both DB and env credentials", () => {
