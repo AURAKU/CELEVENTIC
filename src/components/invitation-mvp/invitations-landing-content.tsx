@@ -63,7 +63,12 @@ export function InvitationsLandingContent({ packages, templates }: Props) {
             <Button size="lg" variant="secondary" asChild>
               <Link href="/invitations/catalogue">{t("invitations.explore_catalogue")} <ArrowRight className="h-4 w-4" /></Link>
             </Button>
-            <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10" asChild>
+            <Button
+              size="lg"
+              variant="outline"
+              className="border-white/70 !bg-transparent !text-white shadow-sm hover:!bg-white/15 hover:!text-white"
+              asChild
+            >
               <Link href="/auth/register?intent=host">{t("invitations.start_free")}</Link>
             </Button>
           </div>

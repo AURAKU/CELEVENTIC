@@ -13,13 +13,14 @@ const updatePrivacySchema = z.object({
   allowPublicProfileMessage: z.boolean().optional(),
   allowPublicProfilePay: z.boolean().optional(),
   discoverableInSearch: z.boolean().optional(),
+  shareOnlinePresence: z.boolean().optional(),
   locationCacheRetentionMinutes: z.number().int().min(0).max(120).optional(),
 });
 
 export async function GET() {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Please sign in again to continue." }, { status: 401 });
   }
 
   const setting = await prisma.userEcosystemPrivacySetting.findUnique({
@@ -40,6 +41,7 @@ export async function GET() {
     allowPublicProfileMessage: setting.allowPublicProfileMessage,
     allowPublicProfilePay: setting.allowPublicProfilePay,
     discoverableInSearch: setting.discoverableInSearch,
+    shareOnlinePresence: setting.shareOnlinePresence,
     locationCacheRetentionMinutes: setting.locationCacheRetentionMinutes,
     updatedAt: setting.updatedAt.toISOString(),
     isDefault: false,
@@ -49,25 +51,28 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Please sign in again to continue." }, { status: 401 });
   }
 
   const rl = await rateLimit(`ecosystem-privacy:${session.user.id}`, 30, 60);
   if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return NextResponse.json(
+      { error: "You’ve made several requests. Please wait a moment and try again." },
+      { status: 429 }
+    );
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return NextResponse.json({ error: "Please check the information you’ve entered." }, { status: 400 });
   }
 
   const parsed = updatePrivacySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten().fieldErrors },
+      { error: "Please check the information you’ve entered." },
       { status: 400 }
     );
   }
@@ -84,6 +89,8 @@ export async function PATCH(req: NextRequest) {
         data.allowPublicProfilePay ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.allowPublicProfilePay,
       discoverableInSearch:
         data.discoverableInSearch ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.discoverableInSearch,
+      shareOnlinePresence:
+        data.shareOnlinePresence ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.shareOnlinePresence,
       locationCacheRetentionMinutes:
         data.locationCacheRetentionMinutes ?? DEFAULT_PRIVACY_CONSENT_PREFERENCES.locationCacheRetentionMinutes,
     },
@@ -104,6 +111,7 @@ export async function PATCH(req: NextRequest) {
     allowPublicProfileMessage: updated.allowPublicProfileMessage,
     allowPublicProfilePay: updated.allowPublicProfilePay,
     discoverableInSearch: updated.discoverableInSearch,
+    shareOnlinePresence: updated.shareOnlinePresence,
     locationCacheRetentionMinutes: updated.locationCacheRetentionMinutes,
     updatedAt: updated.updatedAt.toISOString(),
     isDefault: false,

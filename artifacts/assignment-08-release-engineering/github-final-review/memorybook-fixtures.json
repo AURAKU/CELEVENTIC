@@ -1,0 +1,436 @@
+{
+  "files": [
+    {
+      "path": "src/server/memorybook/__tests__/draft-restore.test.ts",
+      "present_on_base": true,
+      "base_blob": "9e720afd442d078bd0bc3b510be55e74a88f3558",
+      "head_blob": "9e720afd442d078bd0bc3b510be55e74a88f3558",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "9e720afd442d078bd0bc3b510be55e74a88f3558",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/media-list.test.ts",
+      "present_on_base": true,
+      "base_blob": "f8cfc9f58bf47b229c7a9088168dfac5961702f0",
+      "head_blob": "463eb16aef58660de0edc959281bc88bf2a2b12a",
+      "identical_base_head": false,
+      "commits_touching": [
+        "9000d8dfb0d06dfe23916b9adc5a94faaf3122f4"
+      ],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "f8cfc9f58bf47b229c7a9088168dfac5961702f0",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 2
+        },
+        {
+          "label": "9000d8dfb0d06dfe23916b9adc5a94faaf3122f4",
+          "blob": "463eb16aef58660de0edc959281bc88bf2a2b12a",
+          "same_blob_on_public_base": false,
+          "fixture_literal_count": 2
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/page-order.test.ts",
+      "present_on_base": true,
+      "base_blob": "babe0e51cc723dc987038289483ea65170b50475",
+      "head_blob": "babe0e51cc723dc987038289483ea65170b50475",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "babe0e51cc723dc987038289483ea65170b50475",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/policy.test.ts",
+      "present_on_base": true,
+      "base_blob": "70440ab5ba014ec8d8478a112c725c5c1513fdef",
+      "head_blob": "70440ab5ba014ec8d8478a112c725c5c1513fdef",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "70440ab5ba014ec8d8478a112c725c5c1513fdef",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 3
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/public-reader.test.ts",
+      "present_on_base": true,
+      "base_blob": "2ccb9714b7307ac9fdc00239e22c7ab4c8b2b4a1",
+      "head_blob": "2ccb9714b7307ac9fdc00239e22c7ab4c8b2b4a1",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "2ccb9714b7307ac9fdc00239e22c7ab4c8b2b4a1",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/publication-password.test.ts",
+      "present_on_base": true,
+      "base_blob": "d4cc31cb108c8bcd78568ff0d2e8ae9ed86cbfca",
+      "head_blob": "d4cc31cb108c8bcd78568ff0d2e8ae9ed86cbfca",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "d4cc31cb108c8bcd78568ff0d2e8ae9ed86cbfca",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 3
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/publication.test.ts",
+      "present_on_base": true,
+      "base_blob": "1997945ffabd7c410b306d5fac62ff824234d6f8",
+      "head_blob": "1997945ffabd7c410b306d5fac62ff824234d6f8",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "1997945ffabd7c410b306d5fac62ff824234d6f8",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/rejected-tribute.test.ts",
+      "present_on_base": true,
+      "base_blob": "ceb204ab39ac95b393acc138674efab7cec829e0",
+      "head_blob": "ceb204ab39ac95b393acc138674efab7cec829e0",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "ceb204ab39ac95b393acc138674efab7cec829e0",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/revision-list.test.ts",
+      "present_on_base": true,
+      "base_blob": "7628a29dfd14421a806ef476c576cc82b8fe0e12",
+      "head_blob": "c0faf4a65c163704d25b540f673ed5f5633d6e0b",
+      "identical_base_head": false,
+      "commits_touching": [
+        "9000d8dfb0d06dfe23916b9adc5a94faaf3122f4"
+      ],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "7628a29dfd14421a806ef476c576cc82b8fe0e12",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 1
+        },
+        {
+          "label": "9000d8dfb0d06dfe23916b9adc5a94faaf3122f4",
+          "blob": "c0faf4a65c163704d25b540f673ed5f5633d6e0b",
+          "same_blob_on_public_base": false,
+          "fixture_literal_count": 1
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/routes.test.ts",
+      "present_on_base": true,
+      "base_blob": "efe7bc0eec067bbbfaac69160df33932b4602642",
+      "head_blob": "efe7bc0eec067bbbfaac69160df33932b4602642",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "efe7bc0eec067bbbfaac69160df33932b4602642",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/service.test.ts",
+      "present_on_base": true,
+      "base_blob": "4931ee02dfe1643c9d1429792f61ef7577bb5b68",
+      "head_blob": "4931ee02dfe1643c9d1429792f61ef7577bb5b68",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "4931ee02dfe1643c9d1429792f61ef7577bb5b68",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 4
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/studio-list.test.ts",
+      "present_on_base": true,
+      "base_blob": "3d889dc3bfcb2ccb6ace5516c97fc2b888a38b58",
+      "head_blob": "3d889dc3bfcb2ccb6ace5516c97fc2b888a38b58",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "3d889dc3bfcb2ccb6ace5516c97fc2b888a38b58",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook/__tests__/tribute-moderation.test.ts",
+      "present_on_base": true,
+      "base_blob": "b33787265aa17ce27b8a6d55c7562f833f09a7ae",
+      "head_blob": "b33787265aa17ce27b8a6d55c7562f833f09a7ae",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "b33787265aa17ce27b8a6d55c7562f833f09a7ae",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 0
+        }
+      ],
+      "worktree_differs_from_head": false
+    },
+    {
+      "path": "src/server/memorybook-export/__tests__/access.test.ts",
+      "present_on_base": true,
+      "base_blob": "f543ee7405266eba4dd275df2adeb5fec2796523",
+      "head_blob": "f543ee7405266eba4dd275df2adeb5fec2796523",
+      "identical_base_head": true,
+      "commits_touching": [],
+      "versions": [
+        {
+          "label": "base:ff9a5e86",
+          "blob": "f543ee7405266eba4dd275df2adeb5fec2796523",
+          "same_blob_on_public_base": true,
+          "fixture_literal_count": 5
+        }
+      ],
+      "worktree_differs_from_head": false
+    }
+  ],
+  "fixture_values": [
+    {
+      "value_sha256": "ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce",
+      "value_len": 4,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": false,
+      "high_entropy_like": false,
+      "fields": [
+        "password"
+      ],
+      "paths": [
+        "src/server/memorybook/__tests__/policy.test.ts"
+      ],
+      "sources": [
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    },
+    {
+      "value_sha256": "8810ad581e59f2bc3928b261707a71308f7e139eb04820366dc4d5c18d980225",
+      "value_len": 5,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": false,
+      "high_entropy_like": false,
+      "fields": [
+        "password"
+      ],
+      "paths": [
+        "src/server/memorybook-export/__tests__/access.test.ts"
+      ],
+      "sources": [
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    },
+    {
+      "value_sha256": "ee0874170b7f6f32b8c2ac9573c428d35b575270a66b757c2c0185d2bd09718d",
+      "value_len": 8,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": false,
+      "high_entropy_like": false,
+      "fields": [
+        "password"
+      ],
+      "paths": [
+        "src/server/memorybook-export/__tests__/access.test.ts"
+      ],
+      "sources": [
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    },
+    {
+      "value_sha256": "96a65711c1956ff5743b1614bbf4e43c48e3e0ac585eb250d49a48c0096353e3",
+      "value_len": 10,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": true,
+      "high_entropy_like": false,
+      "fields": [
+        "password"
+      ],
+      "paths": [
+        "src/server/memorybook/__tests__/media-list.test.ts",
+        "src/server/memorybook/__tests__/publication-password.test.ts",
+        "src/server/memorybook/__tests__/revision-list.test.ts",
+        "src/server/memorybook/__tests__/service.test.ts"
+      ],
+      "sources": [
+        "9000d8dfb0d06dfe23916b9adc5a94faaf3122f4",
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    },
+    {
+      "value_sha256": "80c071e8d6a1a6be37b9edc806ce6912c5db69810cd2e06920fe244501b26f06",
+      "value_len": 11,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": true,
+      "high_entropy_like": false,
+      "fields": [
+        "password"
+      ],
+      "paths": [
+        "src/server/memorybook-export/__tests__/access.test.ts",
+        "src/server/memorybook/__tests__/policy.test.ts",
+        "src/server/memorybook/__tests__/publication-password.test.ts"
+      ],
+      "sources": [
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    },
+    {
+      "value_sha256": "9dca666eb54730714630d1519264a7bf1eeaad00b8f2edc90d3ecbfad928d163",
+      "value_len": 13,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": true,
+      "high_entropy_like": false,
+      "fields": [
+        "password"
+      ],
+      "paths": [
+        "src/server/memorybook/__tests__/publication-password.test.ts"
+      ],
+      "sources": [
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    },
+    {
+      "value_sha256": "84e6049b9a3a2ae02dda445f4c394ab28a256bf24f3a9cd11f835bb1408a0bb7",
+      "value_len": 13,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "looks_like_placeholder_or_test_pattern": true,
+      "hyphenated_short_words": true,
+      "high_entropy_like": false,
+      "fields": [
+        "token"
+      ],
+      "paths": [
+        "src/server/memorybook/__tests__/service.test.ts"
+      ],
+      "sources": [
+        "base:ff9a5e86",
+        "worktree"
+      ],
+      "present_on_public_base_blobs": true
+    }
+  ],
+  "note": "Fixture values are not reproduced. Classification uses length, pattern, and blob identity.",
+  "literal_occurrence_count": 39,
+  "unique_value_count": 7,
+  "synthetic_count": 7,
+  "usable_credential_suspect_count": 0,
+  "working_tree_dirty_for_these_files": false,
+  "conclusion": "All inspected MemoryBook test literals classified as SYNTHETIC_TEST_VALUE; none classified as USABLE_CREDENTIAL.",
+  "hash_access_secret_literals": [
+    {
+      "path": "src/server/memorybook-export/__tests__/access.test.ts",
+      "field": "hashAccessSecret argument",
+      "value_len": 10,
+      "looks_like_placeholder_or_test_pattern": true,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "same_blob_already_on_public_remote_tip": true
+    },
+    {
+      "path": "src/server/memorybook-export/__tests__/access.test.ts",
+      "field": "hashAccessSecret argument",
+      "value_len": 13,
+      "looks_like_placeholder_or_test_pattern": true,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "same_blob_already_on_public_remote_tip": true
+    },
+    {
+      "path": "src/server/memorybook-export/__tests__/access.test.ts",
+      "field": "hashAccessSecret argument",
+      "value_len": 17,
+      "looks_like_placeholder_or_test_pattern": true,
+      "classification": "SYNTHETIC_TEST_VALUE",
+      "same_blob_already_on_public_remote_tip": true
+    }
+  ],
+  "usable_credentials": 0,
+  "real_shared_password_found": false,
+  "outgoing_commits_introduced_new_fixture_values": false,
+  "outgoing_change_summary": "Commit 9000d8df modified media-list.test.ts and revision-list.test.ts for route-auth assertions. Fixture literals were shifted, not newly introduced. All MemoryBook test files already existed on ff9a5e86. Working tree is clean for these files."
+}

@@ -102,6 +102,9 @@ export function CeleYouTapConnect({
   const router = useRouter();
   const capability = useMemo(() => detectTapCapability(), []);
   const [cards, setCards] = useState<CardOption[]>([]);
+  const [cardPage, setCardPage] = useState(1);
+  const [cardPages, setCardPages] = useState(1);
+  const [cardTotal, setCardTotal] = useState(0);
   const [cardId, setCardId] = useState(initialCardId || "");
   const [accountUsername, setAccountUsername] = useState<string | null>(null);
   const [primaryCardId, setPrimaryCardId] = useState<string | null>(null);
@@ -128,9 +131,12 @@ export function CeleYouTapConnect({
   const { hold, holdAxis, holdReady, setHoldIntent, onPlateActivate } = useCelecardSilentHold();
   const plateThemeId = card?.themeId || "teal-pulse";
 
-  const loadCards = useCallback(async () => {
+  const loadCards = useCallback(async (nextPage = 1, pinInitial = false) => {
     try {
-      const res = await fetch("/api/digital-business-cards");
+      const params = new URLSearchParams();
+      if (pinInitial && initialCardId) params.set("card", initialCardId);
+      else params.set("page", String(nextPage));
+      const res = await fetch(`/api/digital-business-cards?${params.toString()}`);
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(json.error || "Could not load your CeleYou.");
@@ -140,10 +146,20 @@ export function CeleYouTapConnect({
       const identity = (
         json as { identity?: { username?: string | null; primaryCardId?: string | null } }
       ).identity;
+      const page = typeof json.page === "number" ? json.page : nextPage;
+      const pages = typeof json.pages === "number" ? json.pages : 1;
+      const total = typeof json.total === "number" ? json.total : list.length;
       setAccountUsername(identity?.username ?? null);
       setPrimaryCardId(identity?.primaryCardId ?? list[0]?.id ?? null);
       setCards(list);
-      setCardId((current) => current || initialCardId || list[0]?.id || "");
+      setCardPage(page);
+      setCardPages(pages);
+      setCardTotal(total);
+      setCardId((current) => {
+        if (current && list.some((row) => row.id === current)) return current;
+        if (initialCardId && list.some((row) => row.id === initialCardId)) return initialCardId;
+        return list[0]?.id || "";
+      });
     } catch {
       setError("Could not load your CeleYou.");
     } finally {
@@ -152,7 +168,7 @@ export function CeleYouTapConnect({
   }, [initialCardId]);
 
   useEffect(() => {
-    void loadCards();
+    void loadCards(1, Boolean(initialCardId));
   }, [loadCards]);
 
   useEffect(() => {
@@ -538,21 +554,46 @@ export function CeleYouTapConnect({
 
       {!session ? (
         <div className="relative z-10 mt-6 space-y-4">
-          {cards.length > 1 ? (
-            <label className="block text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
-              Share this CeleYou
-              <select
-                className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-white/5 px-3 text-sm text-white"
-                value={card?.id || ""}
-                onChange={(event) => setCardId(event.target.value)}
-              >
-                {cards.map((row) => (
-                  <option key={row.id} value={row.id} className="text-slate-900">
-                    {row.displayName}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {cards.length > 1 || cardPages > 1 ? (
+            <div className="space-y-2">
+              <label className="block text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
+                Share this CeleYou
+                <select
+                  className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-white/5 px-3 text-sm text-white"
+                  value={card?.id || ""}
+                  onChange={(event) => setCardId(event.target.value)}
+                >
+                  {cards.map((row) => (
+                    <option key={row.id} value={row.id} className="text-slate-900">
+                      {row.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {cardTotal > 0 && cards.length === 0 ? (
+                <p className="text-center text-xs text-white/70">No cards on this page.</p>
+              ) : null}
+              {cardPages > 1 ? (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-white/15 text-sm disabled:opacity-40"
+                    disabled={cardPage <= 1}
+                    onClick={() => void loadCards(cardPage - 1)}
+                  >
+                    Previous cards
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-white/15 text-sm disabled:opacity-40"
+                    disabled={cardPage >= cardPages}
+                    onClick={() => void loadCards(cardPage + 1)}
+                  >
+                    Next cards
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ) : null}
           <p className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7FF0E4]">
             {UNIVERSAL_CONNECT_KICKER}

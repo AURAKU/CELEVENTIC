@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { paginatedResult } from "@/lib/pagination";
+import { listWindow, paginatedResult } from "@/lib/pagination";
 import { getMarketplaceFeatureFlags } from "@/lib/marketplace/feature-flags";
 
 export interface CreateVerifiedReviewInput {
@@ -70,22 +70,20 @@ export class MarketplaceReviewService {
     });
   }
 
-  async listReviews(vendorId: string, page = 1, limit = 20) {
-    const safeLimit = Math.min(limit, 100);
-    const where = { vendorId, status: "published" };
+  async listReviews(vendorId: string, page = 1, limit = 10) {
+    const safeLimit = Math.min(Math.max(1, limit), 100);
+    const where = { vendorId, status: "published" as const };
+    const total = await prisma.vendorReview.count({ where });
+    const window = listWindow(page, safeLimit, total);
+    const items = await prisma.vendorReview.findMany({
+      where,
+      skip: window.skip,
+      take: window.limit,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      include: { user: { select: { name: true, avatarUrl: true } } },
+    });
 
-    const [items, total] = await Promise.all([
-      prisma.vendorReview.findMany({
-        where,
-        skip: (page - 1) * safeLimit,
-        take: safeLimit,
-        orderBy: { createdAt: "desc" },
-        include: { user: { select: { name: true, avatarUrl: true } } },
-      }),
-      prisma.vendorReview.count({ where }),
-    ]);
-
-    return paginatedResult(items, total, page, safeLimit);
+    return paginatedResult(items, total, window.page, window.limit);
   }
 }
 

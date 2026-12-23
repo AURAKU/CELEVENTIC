@@ -50,11 +50,13 @@ function coverPlateSize(tileW: number, tileH: number) {
   return { width: tileW, height: Math.round(tileW / CELECARD_CARD_ASPECT) };
 }
 
-function containPlateSize(tileW: number, tileH: number) {
-  if (tileW / tileH > CELECARD_CARD_ASPECT) {
-    return { width: Math.round(tileH * CELECARD_CARD_ASPECT), height: tileH };
+function containPlateSize(tileW: number, tileH: number, inset = 0) {
+  const w = Math.max(1, tileW - inset * 2);
+  const h = Math.max(1, tileH - inset * 2);
+  if (w / h > CELECARD_CARD_ASPECT) {
+    return { width: Math.round(h * CELECARD_CARD_ASPECT), height: h };
   }
-  return { width: tileW, height: Math.round(tileW / CELECARD_CARD_ASPECT) };
+  return { width: w, height: Math.round(w / CELECARD_CARD_ASPECT) };
 }
 
 /** Satori-safe live plate. OG tiles letterbox the full ID-1 face. Export keeps the uncropped card. */
@@ -74,7 +76,12 @@ export function CeleCardPlateBitmap({
   paperSrc,
   companyLogoSrc,
 }: CeleCardPlateBitmapProps) {
-  const plate = cover ? coverPlateSize(width, height) : contain ? containPlateSize(width, height) : { width, height };
+  const containInset = contain ? Math.max(32, Math.round(Math.min(width, height) * 0.08)) : 0;
+  const plate = cover
+    ? coverPlateSize(width, height)
+    : contain
+      ? containPlateSize(width, height, containInset)
+      : { width, height };
   const s = plate.height / 558;
   const photo = Math.max(120, Math.round(188 * s));
   const qr = Math.max(128, Math.round(196 * s));
@@ -106,7 +113,7 @@ export function CeleCardPlateBitmap({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: theme.cardBackground,
+        background: contain ? theme.stageBackground || theme.cardBackground : theme.cardBackground,
         position: "relative",
         overflow: "hidden",
       }}
@@ -133,6 +140,7 @@ export function CeleCardPlateBitmap({
             color: theme.text,
             overflow: "hidden",
             position: "relative",
+            boxShadow: contain ? "0 22px 54px rgba(15,23,42,0.28)" : undefined,
           }}
         >
           {isEmbeddedImage(paperSrc) ? (

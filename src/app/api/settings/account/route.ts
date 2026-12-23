@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { phoneIdentityTaken } from "@/lib/auth/auth-identifier-lookup";
+import { canonicalizeSignupPhone } from "@/lib/auth/phone-identity";
 
 const updateSchema = z.object({
   name: z.string().min(2).max(80).optional(),
@@ -93,12 +95,12 @@ export async function PATCH(req: Request) {
   try {
     const body = updateSchema.parse(await req.json());
 
-    if (body.phone) {
-      const clash = await prisma.user.findFirst({
-        where: { phone: body.phone, NOT: { id: session.user.id } },
-        select: { id: true },
-      });
-      if (clash) {
+    const nextPhone =
+      body.phone === undefined ? undefined : body.phone === null ? null : canonicalizeSignupPhone(body.phone);
+
+    if (nextPhone) {
+      const taken = await phoneIdentityTaken(nextPhone, { excludeUserId: session.user.id });
+      if (taken !== "available") {
         return NextResponse.json(
           { error: "That phone number is already used on another account." },
           { status: 409 }
@@ -110,7 +112,7 @@ export async function PATCH(req: Request) {
       where: { id: session.user.id },
       data: {
         ...(body.name ? { name: body.name } : {}),
-        ...(body.phone !== undefined ? { phone: body.phone } : {}),
+        ...(nextPhone !== undefined ? { phone: nextPhone } : {}),
         ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
       },
       select: {

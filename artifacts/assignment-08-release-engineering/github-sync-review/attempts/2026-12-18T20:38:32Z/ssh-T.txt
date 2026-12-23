@@ -1,0 +1,15 @@
+captured_at=2026-12-18T20:38:32Z
+command=ssh -i /home/celeadmin/.ssh/id_ed25519_github_celeventic -o IdentitiesOnly=yes -o BatchMode=yes -T git@github.com
+identity_file=/home/celeadmin/.ssh/id_ed25519_github_celeventic
+identities_only=yes
+batch_mode=yes
+fingerprint=SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE
+comment=celeventic-hetzner-dev
+result=FAILURE
+exact_error=git@github.com: Permission denied (publickey).
+ssh_exit=255
+stdout<<EOF
+EOF
+stderr<<EOF
+git@github.com: Permission denied (publickey).
+EOF

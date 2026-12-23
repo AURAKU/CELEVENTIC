@@ -57,6 +57,29 @@ export interface BiometricCapability {
   authenticate(reason: string): Promise<boolean>;
 }
 
+export interface CameraCapability {
+  status: CapabilityStatus;
+  /** Photo/video capture for CeleMe / commerce media — not a WebView */
+  capturePhoto?(): Promise<{ uri: string } | null>;
+}
+
+export interface VoiceCaptureCapability {
+  status: CapabilityStatus;
+  /** CeleMe voice notes — upload via shared media API */
+  recordClip?(maxMs: number): Promise<{ uri: string; durationMs: number } | null>;
+}
+
+export interface NativeShareCapability {
+  status: CapabilityStatus;
+  share(payload: { title?: string; url?: string; message?: string }): Promise<void>;
+}
+
+export interface DeepLinkCapability {
+  status: CapabilityStatus;
+  /** Universal / app links for events, tickets, storefronts, CeleYou */
+  supportedHosts: string[];
+}
+
 export interface OfflinePolicy {
   /** Show last-known balance with stale label when offline */
   staleBalanceAllowed: true;
@@ -67,4 +90,19 @@ export interface OfflinePolicy {
 export const DEFAULT_OFFLINE_POLICY: OfflinePolicy = {
   staleBalanceAllowed: true,
   financialRequiresOnline: true,
+};
+
+/** Capability boundary matrix — status must stay honest until native verified */
+export const NATIVE_CAPABILITY_BOUNDARIES = {
+  biometrics: "unverified" as CapabilityStatus,
+  secureStorage: "unverified" as CapabilityStatus,
+  camera: "unverified" as CapabilityStatus,
+  qrScanning: "unverified" as CapabilityStatus,
+  nfc: "unsupported" as CapabilityStatus,
+  bluetooth: "unsupported" as CapabilityStatus,
+  push: "unverified" as CapabilityStatus,
+  deepLinks: "unverified" as CapabilityStatus,
+  voiceRecording: "unverified" as CapabilityStatus,
+  nativeShare: "unverified" as CapabilityStatus,
+  webViewShell: "unsupported" as CapabilityStatus,
 };

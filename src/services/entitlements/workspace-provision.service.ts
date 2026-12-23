@@ -140,6 +140,8 @@ export class WorkspaceProvisionService {
     dressCode?: string;
     expectedGuests?: number;
     pricingType?: "FREE" | "PAID";
+    city?: string;
+    isPublic?: boolean;
     coverImageUrl?: string;
     themeId?: string;
     packageId?: string;
@@ -192,6 +194,8 @@ export class WorkspaceProvisionService {
           dressCode: input.dressCode,
           expectedGuests: input.expectedGuests,
           pricingType: input.pricingType ?? "FREE",
+          city: input.city,
+          isPublic: input.isPublic === true,
           coverImageUrl: input.coverImageUrl,
           themeId,
           packageId,

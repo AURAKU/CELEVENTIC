@@ -1,0 +1,31 @@
+range=ff9a5e86d056ac60eb53b35a71c488b7276c32e4..549ab1fb1a40163fde991fc1ed12164ca6fc334e
+count=26
+local_head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+order=oldest-first
+
+01 2003682b91d5f2defb1aa8f8f1def4216bda939b 2026-12-15 07:47:17 +0000 fix(acceptance): secure lab seed and MemoryBook publish path
+02 3d1309404cae548c63f1a3bf6b04629c25106640 2026-12-15 23:19:50 +0000 feat(ticketing): template-first preview, guest pass shell, designed PDF export
+03 631f7b110f919f9a71d6b78be24989bdedb10840 2026-12-15 23:50:29 +0000 docs(ticketing): Assignment 01 evidence, Guide, and preview-admission hardening
+04 17a010008c6dddcb75df89390d0215b82563f156 2026-12-15 23:50:35 +0000 docs(ticketing): record Assignment 01 follow-up checkpoint identity
+05 0d2196f9eabdeb555370d337821789b02908f1e7 2026-12-16 00:24:33 +0000 fix(ticketing): stamp published design revisions on issued tickets
+06 21a14c1a118021e13665f8acf04bca8fedaf299c 2026-12-16 00:24:43 +0000 docs(ticketing): record design-linkage checkpoint identity
+07 87fcafe343624e97f1275d80bd8dcfd698a71aeb 2026-12-16 03:18:51 +0000 fix(ticketing): correct Atelier preview QR and seed artwork rendering
+08 a26fe744ad8ae10421951cfb78e3fe5c9e74b367 2026-12-16 03:18:57 +0000 docs(ticketing): record corrective checkpoint and build identity
+09 68da0954d6e2cd170cdaa3ee9d28333f04939542 2026-12-18 14:34:01 +0000 docs(engineering): preserve 2026-12-18 weekly acceptance and controlled build script
+10 ee67308b4b43527b1055bd47e33410f4440cee4a 2026-12-18 14:44:05 +0000 fix(build): avoid nested flock in controlled integration build
+11 216ba23aea46eef734eaeec8e1dac7b7353446bc 2026-12-18 14:53:45 +0000 docs(engineering): close Assignment 04 corrective with hardened build controls
+12 270de571433820e1fd5664c842cbd65da563d9df 2026-12-18 14:53:50 +0000 docs(engineering): stamp Assignment 04 closure HEAD after B1 commit
+13 01bf58921b957310dffb144add4a19d2d6384498 2026-12-18 14:54:01 +0000 docs(engineering): align A04 closure return card with tip HEAD
+14 da8876f148dbd7e67bb704956e7b85143704ff63 2026-12-18 14:55:12 +0000 docs(engineering): record A04 takeover evidence on closure return card
+15 f160cea085c36fccea6d765a3dec7636adb6d128 2026-12-18 14:59:03 +0000 docs(engineering): refresh Assignment 04 closure return card with verified evidence
+16 c91eea81526c31dfb60d694eb619ff3d626ed0df 2026-12-18 14:59:10 +0000 docs(engineering): stamp Assignment 04 closure HEAD after evidence refresh
+17 236c33d322099fd9681f3a039fb599f58bd022e6 2026-12-18 15:00:20 +0000 docs(engineering): record founder refusal of memory-check skip for A04 promote
+18 9000d8dfb0d06dfe23916b9adc5a94faaf3122f4 2026-12-18 15:06:11 +0000 fix(build): recheck memory after lock; align MemoryBook route auth tests
+19 59d9791e29555f94522a12e6ab1d9f169ab5205e 2026-12-18 16:46:44 +0000 chore(git): keep local runtime data and Cursor rules out of accidental commits
+20 3c38b20530bfcbd9ddc4750772ea6b96cf4ef341 2026-12-18 16:46:46 +0000 fix(celewallet): run the isolated PostgreSQL 16 sandbox from user-space binaries
+21 765a906696ba576722416f252f234d62ef0627c6 2026-12-18 16:46:47 +0000 feat(schema): add call sessions, CelePalm lifecycle records, and settled intents
+22 3f4b046c8e23698ce0540dc2f5df02cc5ce9140f 2026-12-18 16:46:51 +0000 feat(celepay): settle sandbox payment requests on the isolated wallet ledger
+23 03bdc6a4280ff98a9b559f420b57773d015d27b5 2026-12-18 16:46:55 +0000 feat(celeme): complete messaging authorization, forwarding, and synthetic acceptance
+24 a1b5a919c64bfc8ebfcedbf4efb9594d5ec8d2a6 2026-12-18 16:46:58 +0000 feat(celeme): add authenticated call signaling without claiming connected media
+25 ccd4febc46a908b80964ffb1faaefc17145791a1 2026-12-18 16:47:02 +0000 feat(celepalm): add software device lifecycle while matching stays gated
+26 549ab1fb1a40163fde991fc1ed12164ca6fc334e 2026-12-18 16:47:19 +0000 feat(admin): record commercial readiness and honest Guide copy for CeleMe, CelePay, and CelePalm

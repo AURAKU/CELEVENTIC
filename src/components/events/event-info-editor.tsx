@@ -16,6 +16,7 @@ export type EventInfoDraftFields = {
   hostName: string;
   description: string;
   venueName: string;
+  city: string;
   landmark: string;
   mapsLink: string;
   contactPhone: string;
@@ -31,6 +32,7 @@ const EMPTY: EventInfoDraftFields = {
   hostName: "",
   description: "",
   venueName: "",
+  city: "",
   landmark: "",
   mapsLink: "",
   contactPhone: "",
@@ -56,6 +58,7 @@ interface EventInfoEditorProps {
     hostName: string;
     description?: string | null;
     venueName?: string | null;
+    city?: string | null;
     landmark?: string | null;
     mapsLink?: string | null;
     contactPhone?: string | null;
@@ -87,6 +90,7 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
     hostName: initial.hostName ?? "",
     description: initial.description ?? "",
     venueName: initial.venueName ?? "",
+    city: initial.city ?? "",
     landmark: initial.landmark ?? "",
     mapsLink: initial.mapsLink ?? "",
     contactPhone: initial.contactPhone ?? "",
@@ -117,7 +121,7 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
       eventId,
     });
     if (saved && !isBlankFormDraft(saved) && JSON.stringify(saved) !== JSON.stringify(server)) {
-      setForm(saved);
+      setForm({ ...server, ...saved, city: saved.city ?? server.city });
       setRestoredFromDraft(true);
       setOpen(true);
     } else {
@@ -152,6 +156,7 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
         hostName: form.hostName.trim(),
         description: form.description || undefined,
         venueName: form.venueName || undefined,
+        city: form.city.trim() || null,
         landmark: form.landmark || undefined,
         mapsLink: form.mapsLink || undefined,
         contactPhone: form.contactPhone || undefined,
@@ -235,6 +240,10 @@ export function EventInfoEditor({ eventId, initial }: EventInfoEditorProps) {
         <div className="space-y-1.5">
           <Label>Venue</Label>
           <Input value={form.venueName} onChange={(e) => update("venueName", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>City</Label>
+          <Input value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Accra" />
         </div>
         <div className="space-y-1.5">
           <Label>Expected guests</Label>

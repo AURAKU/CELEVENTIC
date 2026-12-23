@@ -7,14 +7,96 @@ import { ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CeleYouShareSnapshot } from "@/lib/celeyou-connect/snapshots";
 
+type ExchangeCard = { id: string; displayName: string; title: string | null; company: string | null };
+
 type Preview = {
   alreadyConnected: boolean;
   host: { displayName: string };
   you: CeleYouShareSnapshot;
   them: CeleYouShareSnapshot;
   visitorCardId: string;
-  cards?: Array<{ id: string; displayName: string; title: string | null; company: string | null }>;
+  cards?: ExchangeCard[];
+  cardPage?: number;
+  cardPages?: number;
+  cardTotal?: number;
+  cardLimit?: number;
 };
+
+function ExchangeCardPicker({
+  preview,
+  cardId,
+  cardPage,
+  shareLabel,
+  onSelect,
+  onPage,
+}: {
+  preview: Preview;
+  cardId: string;
+  cardPage: number;
+  shareLabel: string;
+  onSelect: (id: string) => void;
+  onPage: (page: number) => void;
+}) {
+  const pageCards = preview.cards ?? [];
+  const total = preview.cardTotal ?? pageCards.length;
+  const pages = preview.cardPages ?? 1;
+  const page = preview.cardPage ?? cardPage;
+  const selectedId = cardId || preview.visitorCardId;
+  const selectedOnPage = pageCards.some((row) => row.id === selectedId);
+  const showChoices = total > 1 || pages > 1;
+
+  if (total === 0) {
+    return <p className="text-xs text-slate-500">No CeleYou to share yet.</p>;
+  }
+  if (!showChoices && pageCards.length === 0) {
+    return <p className="text-xs text-slate-500">No CeleYou on this page.</p>;
+  }
+  if (!showChoices) return null;
+
+  return (
+    <div className="space-y-2">
+      {pageCards.length === 0 ? <p className="text-xs text-slate-500">No CeleYou on this page.</p> : null}
+      <label className="block text-xs font-medium text-slate-700">
+        {shareLabel}
+        <select
+          className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
+          value={selectedId}
+          onChange={(event) => onSelect(event.target.value)}
+        >
+          {!selectedOnPage && selectedId ? <option value={selectedId}>{preview.you.displayName}</option> : null}
+          {pageCards.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.displayName}
+            </option>
+          ))}
+        </select>
+      </label>
+      {pages > 1 ? (
+        <p className="flex items-center gap-3 text-xs text-slate-500">
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page <= 1}
+            onClick={() => onPage(Math.max(1, page - 1))}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className="font-semibold text-[#0B8A83] disabled:opacity-40"
+            disabled={page >= pages}
+            onClick={() => onPage(page + 1)}
+          >
+            Next
+          </button>
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export function DigitalCardConnectExchange({
   slug,
@@ -47,11 +129,12 @@ export function DigitalCardConnectExchange({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [cardId, setCardId] = useState("");
+  const [cardPage, setCardPage] = useState(1);
 
   useEffect(() => {
     if (isDemo || status !== "authenticated") return;
     const ac = new AbortController();
-    const params = new URLSearchParams({ slug });
+    const params = new URLSearchParams({ slug, page: String(cardPage) });
     if (cardId) params.set("visitorCardId", cardId);
     void fetch(`/api/digital-business-cards/connect/exchange?${params}`, {
       signal: ac.signal,
@@ -59,14 +142,16 @@ export function DigitalCardConnectExchange({
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.data?.canExchange) {
-          setPreview(json.data as Preview);
-          if (json.data.alreadyConnected) setDone(true);
-          if (!cardId && json.data.visitorCardId) setCardId(json.data.visitorCardId);
+          const next = json.data as Preview;
+          setPreview(next);
+          if (next.alreadyConnected) setDone(true);
+          if (!cardId && next.visitorCardId) setCardId(next.visitorCardId);
+          if (typeof next.cardPage === "number" && next.cardPage !== cardPage) setCardPage(next.cardPage);
         }
       })
       .catch(() => undefined);
     return () => ac.abort();
-  }, [isDemo, slug, status, cardId]);
+  }, [isDemo, slug, status, cardId, cardPage]);
 
   if (isDemo || status !== "authenticated" || !preview) return null;
 
@@ -146,25 +231,17 @@ export function DigitalCardConnectExchange({
             <p className="text-xs leading-relaxed text-slate-600">
               {t("celeyou.exchange_body", { name: preview.host.displayName })}
             </p>
-            {preview.cards && preview.cards.length > 1 ? (
-              <label className="block text-xs font-medium text-slate-700">
-                {t("celeyou.share_this")}
-                <select
-                  className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"
-                  value={cardId || preview.visitorCardId}
-                  onChange={(event) => {
-                    setCardId(event.target.value);
-                    setDone(false);
-                  }}
-                >
-                  {preview.cards.map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {row.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
+            <ExchangeCardPicker
+              preview={preview}
+              cardId={cardId}
+              cardPage={cardPage}
+              shareLabel={t("celeyou.share_this")}
+              onSelect={(id) => {
+                setCardId(id);
+                setDone(false);
+              }}
+              onPage={setCardPage}
+            />
             <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-700">
               <p className="font-semibold text-slate-900">{preview.you.displayName}</p>
               <p>{[preview.you.title, preview.you.company].filter(Boolean).join(" · ") || t("celeyou.your_celeyou")}</p>

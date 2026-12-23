@@ -4,7 +4,8 @@ import { ownerMayRenewSubscription } from "@/lib/digital-business-card/billing-r
 import { pickAccountPaidEntitlement, resolveCeleCardLifecycle } from "@/lib/digital-business-card/lifecycle";
 import { isDigitalCardLive } from "@/services/digital-business-card/digital-business-card.service";
 import { getCeleCardLifecyclePolicy } from "@/services/digital-business-card/lifecycle-policy.service";
-import { parsePaginationInput } from "@/lib/pagination";
+import { clampPage, parsePaginationInput } from "@/lib/pagination";
+import { CELEYOU_OWNED_CARD_PAGE_SIZE, resolveOwnedCardListPage } from "@/lib/digital-business-card/card-list-page";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -73,59 +74,120 @@ export async function findOpenCeleYouCheckout(userId: string, cardId: string, pl
   });
 }
 
+/** Page window for CeleYou charges. An empty history stays on page 1. */
+export function celeYouPaymentListWindow(page: number, limit: number, total: number) {
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const pages = count === 0 ? 1 : Math.ceil(count / limit);
+  const current = Math.min(page, pages);
+  return { page: current, pages, skip: (current - 1) * limit, limit };
+}
+
+function celeYouAdvertisingWhere(userId: string, cardId?: string) {
+  const kind = { metadata: { path: "$.kind", equals: SMARTCARD_PAYMENT_KIND } };
+  return {
+    userId,
+    purpose: "ADVERTISING" as const,
+    AND: cardId ? [kind, { metadata: { path: "$.cardId", equals: cardId } }] : [kind],
+  };
+}
+
+async function pageCeleYouAdvertisingPayments(input: {
+  userId: string;
+  cardId?: string;
+  page?: number | string | null;
+  limit?: number | string | null;
+}) {
+  const requested = parsePaginationInput(
+    { page: input.page, limit: input.limit },
+    { limit: 20 }
+  );
+  const where = celeYouAdvertisingWhere(input.userId, input.cardId);
+  const total = await prisma.payment.count({ where });
+  const window = celeYouPaymentListWindow(requested.page, requested.limit, total);
+  const rows = await prisma.payment.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
+  });
+  return {
+    items: rows
+      .filter((row) => isCeleYouAdvertisingMeta(row.metadata, input.cardId))
+      .map(serializeCeleYouPayment),
+    total,
+    page: window.page,
+    limit: window.limit,
+    pages: window.pages,
+  };
+}
+
 export async function listCeleYouPaymentsForCard(input: {
   cardId: string;
   userId: string;
   page?: number | string | null;
   limit?: number | string | null;
 }) {
-  const { page, limit, skip } = parsePaginationInput(
-    { page: input.page, limit: input.limit },
-    { limit: 20 }
-  );
-  const rows = await prisma.payment.findMany({
-    where: { userId: input.userId, purpose: "ADVERTISING" },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  });
-  const history = rows
-    .filter((row) => isCeleYouAdvertisingMeta(row.metadata, input.cardId))
-    .map(serializeCeleYouPayment);
-  return {
-    items: history.slice(skip, skip + limit),
-    total: history.length,
-    page,
-    limit,
-  };
+  return pageCeleYouAdvertisingPayments(input);
 }
+
+const billingCardSelect = {
+  id: true,
+  slug: true,
+  displayName: true,
+  themeId: true,
+  isPublished: true,
+  subscriptionStatus: true,
+  subscriptionExpiresAt: true,
+  adminSuspendedAt: true,
+  adminDeactivatedAt: true,
+  deletedAt: true,
+  lastActivatedAt: true,
+  lastCourtesyAt: true,
+} as const;
 
 export async function getSmartCardBilling(
   userId: string,
-  paging?: { page?: number | string | null; limit?: number | string | null }
+  paging?: { page?: number | string | null; limit?: number | string | null; cardPage?: number | string | null }
 ) {
-  const { page, limit, skip } = parsePaginationInput(paging, { limit: 20 });
-  const [cards, payments] = await Promise.all([
-    prisma.digitalBusinessCard.findMany({
-      where: { userId },
-      orderBy: { updatedAt: "desc" },
+  const retainedWhere = { userId, deletedAt: null };
+  const [cardTotal, payments, latestDated, openEnded] = await Promise.all([
+    prisma.digitalBusinessCard.count({ where: retainedWhere }),
+    pageCeleYouAdvertisingPayments({ userId, page: paging?.page, limit: paging?.limit }),
+    prisma.digitalBusinessCard.findFirst({
+      where: { ...retainedWhere, subscriptionExpiresAt: { not: null } },
+      orderBy: { subscriptionExpiresAt: "desc" },
+      select: billingCardSelect,
     }),
-    prisma.payment.findMany({
-      where: { userId, purpose: "ADVERTISING" },
-      orderBy: { createdAt: "desc" },
-      take: 200,
+    prisma.digitalBusinessCard.findFirst({
+      where: { ...retainedWhere, subscriptionExpiresAt: null, subscriptionStatus: "ACTIVE" },
+      orderBy: { updatedAt: "desc" },
+      select: billingCardSelect,
     }),
   ]);
-
-  const history = payments
-    .filter((payment) => isCeleYouAdvertisingMeta(payment.metadata))
-    .map(serializeCeleYouPayment);
+  const cardWindow = resolveOwnedCardListPage({
+    requestedPage:
+      typeof paging?.cardPage === "string" && paging.cardPage.trim()
+        ? clampPage(Number.parseInt(paging.cardPage, 10))
+        : paging?.cardPage,
+    total: cardTotal,
+  });
+  const cards = await prisma.digitalBusinessCard.findMany({
+    where: retainedWhere,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    skip: cardWindow.skip,
+    take: cardWindow.limit,
+    select: billingCardSelect,
+  });
 
   const policy = await getCeleCardLifecyclePolicy();
   const now = new Date();
-  const retained = cards.filter((card) => !card.deletedAt);
-  const canRenew = ownerMayRenewSubscription(pickAccountPaidEntitlement(retained, now, policy), now);
+  const entitlementCards = [latestDated, openEnded].filter(
+    (card, index, list): card is NonNullable<typeof card> =>
+      card != null && list.findIndex((item) => item?.id === card.id) === index
+  );
+  const canRenew = ownerMayRenewSubscription(pickAccountPaidEntitlement(entitlementCards, now, policy), now);
   return {
-    cards: retained.map((card) => ({
+    cards: cards.map((card) => ({
       id: card.id,
       slug: card.slug,
       displayName: card.displayName,
@@ -139,9 +201,14 @@ export async function getSmartCardBilling(
         ? (card.subscriptionExpiresAt.getTime() - Date.now()) / 3_600_000
         : null,
     })),
-    payments: history.slice(skip, skip + limit),
-    paymentTotal: history.length,
-    paymentPage: page,
-    paymentLimit: limit,
+    payments: payments.items,
+    paymentTotal: payments.total,
+    paymentPage: payments.page,
+    paymentPages: payments.pages,
+    paymentLimit: payments.limit,
+    cardPage: cardWindow.page,
+    cardPages: cardWindow.pages,
+    cardTotal,
+    cardLimit: CELEYOU_OWNED_CARD_PAGE_SIZE,
   };
 }

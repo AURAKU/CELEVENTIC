@@ -16,7 +16,6 @@ import { Label } from "@/components/ui/label";
 import { Store, MessageSquare, ExternalLink, Send, Calendar, Users, Package, Clock, Star, Receipt, Trash2 } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
-import { useClientPagination } from "@/hooks/use-client-pagination";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
 
 interface VendorMediaItem {
@@ -77,6 +76,10 @@ export default function VendorPortalClient() {
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [portfolioMedia, setPortfolioMedia] = useState<VendorMediaItem[]>([]);
+  const [mediaPage, setMediaPage] = useState(1);
+  const [mediaPages, setMediaPages] = useState(1);
+  const [mediaTotal, setMediaTotal] = useState(0);
+  const [mediaLoaded, setMediaLoaded] = useState(false);
   const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
 
   function applyLeadsPayload(data: unknown) {
@@ -95,6 +98,7 @@ export default function VendorPortalClient() {
     setLeads(payload.items ?? []);
     setLeadTotal(payload.total ?? 0);
     setLeadPages(payload.pages ?? 1);
+    if (typeof payload.page === "number") setLeadPage(payload.page);
   }
 
   function loadLeads() {
@@ -111,6 +115,7 @@ export default function VendorPortalClient() {
       setBookings(res.data.items ?? []);
       setBookingTotal(res.data.total ?? res.data.items?.length ?? 0);
       setBookingPages(Math.max(1, res.data.pages ?? 1));
+      if (typeof res.data.page === "number") setBookingPage(res.data.page);
     });
   }
 
@@ -121,13 +126,20 @@ export default function VendorPortalClient() {
       setQuotes(res.data.items ?? []);
       setQuoteTotal(res.data.total ?? res.data.items?.length ?? 0);
       setQuotePages(Math.max(1, res.data.pages ?? 1));
+      if (typeof res.data.page === "number") setQuotePage(res.data.page);
     });
   }
 
-  function loadPortfolioMedia() {
-    return fetch("/api/vendor-os/media").then((r) => r.json()).then((res) => {
-      if (res.success) setPortfolioMedia(Array.isArray(res.data) ? res.data : res.data?.items ?? []);
-    });
+  function loadPortfolioMedia(page = mediaPage) {
+    return fetch(`/api/vendor-os/media?page=${page}`).then((r) => r.json()).then((res) => {
+      if (!res.success) return;
+      const data = res.data;
+      const items = Array.isArray(data) ? data : (data?.items ?? []);
+      setPortfolioMedia(items);
+      setMediaTotal(Number(Array.isArray(data) ? items.length : (data?.total ?? items.length)));
+      setMediaPages(Number(Array.isArray(data) ? 1 : (data?.pages ?? 1)));
+      setMediaPage(Number(Array.isArray(data) ? 1 : (data?.page ?? page)));
+    }).finally(() => setMediaLoaded(true));
   }
 
   async function deletePortfolioMedia(id: string) {
@@ -135,7 +147,7 @@ export default function VendorPortalClient() {
     try {
       const res = await fetch(`/api/vendor-os/media/${id}`, { method: "DELETE" });
       if (res.ok) {
-        setPortfolioMedia((prev) => prev.filter((m) => m.id !== id));
+        await loadPortfolioMedia(mediaPage);
         await refreshUsage();
       }
     } finally {
@@ -160,6 +172,7 @@ export default function VendorPortalClient() {
         setBookings(bookingsRes.data.items ?? []);
         setBookingTotal(bookingsRes.data.total ?? bookingsRes.data.items?.length ?? 0);
         setBookingPages(Math.max(1, bookingsRes.data.pages ?? 1));
+        if (typeof bookingsRes.data.page === "number") setBookingPage(bookingsRes.data.page);
       }
       setLoading(false);
     });
@@ -248,14 +261,6 @@ export default function VendorPortalClient() {
     }
   }
 
-  const {
-    page: mediaPage,
-    pages: mediaPages,
-    total: mediaTotal,
-    items: pagedMedia,
-    setPage: setMediaPage,
-  } = useClientPagination(portfolioMedia, 12);
-
   if (loading) return <p className="text-slate-500 py-12 text-center">Loading...</p>;
 
   if (!vendor) {
@@ -274,8 +279,10 @@ export default function VendorPortalClient() {
 
   const leadsList = (
     <div className="space-y-3">
-      {leads.length === 0 ? (
+      {leadTotal === 0 ? (
         <p className="text-slate-500 text-sm">No leads yet. Share your profile to get enquiries.</p>
+      ) : leads.length === 0 ? (
+        <p className="text-slate-500 text-sm">No leads on this page.</p>
       ) : leads.map((l) => (
         <div key={l.id} className={`rounded-lg border p-3 text-sm space-y-2 ${highlightLead === l.id ? "border-brand-400 bg-brand-50/30" : ""}`}>
           <div className="flex justify-between items-start gap-2">
@@ -419,7 +426,7 @@ export default function VendorPortalClient() {
               <VendorPortfolioUpload
                 onUploaded={() => {
                   void refreshUsage();
-                  void loadPortfolioMedia();
+                  void loadPortfolioMedia(10_000);
                 }}
               />
               <p className="text-xs text-slate-500 mt-3">Images up to 10MB · Videos up to 25MB</p>
@@ -428,12 +435,16 @@ export default function VendorPortalClient() {
           <Card>
             <CardHeader><CardTitle className="text-base">Your Portfolio</CardTitle></CardHeader>
             <CardContent>
-              {portfolioMedia.length === 0 ? (
+              {!mediaLoaded ? (
+                <p className="text-sm text-slate-500">Loading portfolio…</p>
+              ) : mediaTotal === 0 ? (
                 <p className="text-sm text-slate-500">No portfolio media yet, upload photos or videos above.</p>
+              ) : portfolioMedia.length === 0 ? (
+                <p className="text-sm text-slate-500">No portfolio media on this page.</p>
               ) : (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {pagedMedia.map((m) => (
+                    {portfolioMedia.map((m) => (
                       <div key={m.id} className="relative rounded-lg border overflow-hidden aspect-square bg-slate-100">
                         <UploadedMedia
                           src={m.url}
@@ -457,13 +468,33 @@ export default function VendorPortalClient() {
                       </div>
                     ))}
                   </div>
-                  <PaginationBar
-                    page={mediaPage}
-                    pages={mediaPages}
-                    total={mediaTotal}
-                    limit={12}
-                    onPageChange={setMediaPage}
-                  />
+                  {mediaPages > 1 ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-slate-500">
+                        Page {mediaPage} of {mediaPages}
+                      </p>
+                      <div className="flex gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={mediaPage <= 1}
+                          onClick={() => void loadPortfolioMedia(mediaPage - 1)}
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={mediaPage >= mediaPages}
+                          onClick={() => void loadPortfolioMedia(mediaPage + 1)}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               )}
             </CardContent>
@@ -474,10 +505,13 @@ export default function VendorPortalClient() {
           <Card>
             <CardHeader><CardTitle className="text-base flex items-center gap-2"><Calendar className="h-4 w-4" /> Active Bookings</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              {bookings.length === 0 ? (
+              {bookingTotal === 0 ? (
                 <p className="text-slate-500 text-sm">No confirmed bookings yet. Send quotes from the Quotes tab.</p>
               ) : (
                 <>
+                  {bookings.length === 0 ? (
+                    <p className="text-slate-500 text-sm">No bookings on this page.</p>
+                  ) : null}
                   {bookings.map((b) => (
                     <div key={b.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
                       <div>
@@ -517,10 +551,13 @@ export default function VendorPortalClient() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {quotes.length === 0 ? (
+              {quoteTotal === 0 ? (
                 <p className="text-sm text-slate-500">No quotes yet. Open a lead under Bookings to send one.</p>
               ) : (
                 <>
+                  {quotes.length === 0 ? (
+                    <p className="text-sm text-slate-500">No quotes on this page.</p>
+                  ) : null}
                   {quotes.map((q) => (
                     <div key={q.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
                       <div>

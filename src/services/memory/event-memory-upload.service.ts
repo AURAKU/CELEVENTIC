@@ -28,7 +28,18 @@ export class EventMemoryUploadService {
     return prisma.eventMemoryUpload.findUnique({ where: { id } });
   }
 
-  async createGuestUpload(input: CreateGuestUploadInput) {
+  /**
+   * Permission and per-guest quota for a guest photo or video.
+   * Callers must run this before writing the file.
+   * Guest-only mode accepts a guest id or phone only when that guest belongs to this event.
+   */
+  async assertGuestUploadAllowed(input: {
+    eventId: string;
+    guestId?: string;
+    uploaderName?: string;
+    uploaderPhone?: string;
+    mediaType: "image" | "video";
+  }) {
     const settings = await eventMemorySettingsService.getOrCreate(input.eventId);
     if (!settings.isEnabled) throw new Error("Memory uploads are disabled for this event");
     if (!eventMemorySettingsService.isUploadWindowOpen(settings)) {
@@ -53,9 +64,41 @@ export class EventMemoryUploadService {
     if (settings.guestOnlyMode && !input.guestId && !input.uploaderPhone) {
       throw new Error("Guest verification required for uploads");
     }
+    if (settings.guestOnlyMode && !(await this.guestBelongsToEvent(input))) {
+      throw new Error("Guest is not verified for this event");
+    }
     if (!settings.allowAnonymousUploads && !input.uploaderName) {
       throw new Error("Name is required for uploads");
     }
+  }
+
+  /**
+   * A guest id must be a row on this event. A phone, used by the upload route,
+   * must match a guest of this event and not a guest of some other event.
+   */
+  private async guestBelongsToEvent(input: {
+    eventId: string;
+    guestId?: string;
+    uploaderPhone?: string;
+  }): Promise<boolean> {
+    if (input.guestId) {
+      const guest = await prisma.guest.findFirst({
+        where: { id: input.guestId, eventId: input.eventId },
+        select: { id: true },
+      });
+      return guest !== null;
+    }
+    if (!input.uploaderPhone) return false;
+    const guest = await prisma.guest.findFirst({
+      where: { eventId: input.eventId, phone: input.uploaderPhone },
+      select: { id: true },
+    });
+    return guest !== null;
+  }
+
+  async createGuestUpload(input: CreateGuestUploadInput) {
+    await this.assertGuestUploadAllowed(input);
+    const settings = await eventMemorySettingsService.getOrCreate(input.eventId);
 
     const status: EventMemoryUploadStatus = settings.approvalRequired ? "PENDING" : "APPROVED";
 

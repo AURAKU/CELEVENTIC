@@ -392,8 +392,8 @@ export function JourneyPreviewStrip({
           <div>
             <h3 className="font-display text-lg font-semibold">Everything in the system</h3>
             <p className="mt-1 text-sm text-white/65 max-w-2xl">
-              From first invite to Memory Vault, including CeleYou. Every major Celeventic surface,
-              with a deep-dive guide for each.
+              From the first invite to Memory Vault, CeleYou, CelePass, the shop, and the account products.
+              Every guide says what that surface can do now.
             </p>
           </div>
           <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

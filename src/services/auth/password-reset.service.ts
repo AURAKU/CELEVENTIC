@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
+import { lookupAuthIdentifier } from "@/lib/auth/auth-identifier-lookup";
+import { classifyAuthIdentifier, normalizeAuthEmail } from "@/lib/auth/phone-identity";
 import {
+  approvedPasswordResetOrigin,
   buildPasswordResetUrl,
   emailFromPasswordResetIdentifier,
   hashPasswordResetToken,
@@ -16,19 +19,28 @@ import { communicationService } from "@/services/communications/communication.se
 const STATUS_MAY_RESET = new Set(["ACTIVE", "PENDING_VERIFICATION"]);
 
 export async function requestPasswordReset(email: string, origin: string): Promise<void> {
-  const normalized = normalizeResetEmail(email);
+  const kind = classifyAuthIdentifier(email);
+  const normalized = kind === "email" ? normalizeResetEmail(email) : email.trim();
   if (!normalized) return;
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalized },
-    select: { id: true, email: true, name: true, status: true },
-  });
-
-  if (!user?.email || !STATUS_MAY_RESET.has(user.status)) {
+  const lookup = await lookupAuthIdentifier(normalized);
+  if (lookup.kind !== "unique") {
     return;
   }
 
-  const identifier = passwordResetIdentifier(user.email);
+  const user = lookup.user;
+  if (!user.email || !STATUS_MAY_RESET.has(user.status)) {
+    return;
+  }
+
+  let emailOrigin: string;
+  try {
+    emailOrigin = approvedPasswordResetOrigin(origin);
+  } catch {
+    return;
+  }
+
+  const identifier = passwordResetIdentifier(normalizeAuthEmail(user.email));
   await prisma.verificationToken.deleteMany({ where: { identifier } });
 
   const issued = newPasswordResetToken();
@@ -40,7 +52,7 @@ export async function requestPasswordReset(email: string, origin: string): Promi
     },
   });
 
-  const resetUrl = buildPasswordResetUrl(origin, issued.token);
+  const resetUrl = buildPasswordResetUrl(emailOrigin, issued.token);
   const greeting = user.name?.trim() || "there";
   try {
     await communicationService.sendTransactionalEmail({

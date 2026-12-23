@@ -167,7 +167,7 @@ export class QrBrandingService {
     const logoSize = mark?.logoSize ?? (await this.getAdminDefaultLogoSize());
 
     if (format === "png" && mode === "brand") {
-      const cached = await getCachedQrPng(token, size, centerImage, logoSize);
+      const cached = await getCachedQrPng(token, targetUrl, size, centerImage, logoSize);
       if (cached) {
         const svg = await generateBrandedQrSvg(targetUrl, centerImage, size, mode, logoSize);
         return {
@@ -188,7 +188,7 @@ export class QrBrandingService {
     ]);
 
     if (mode === "brand") {
-      await setCachedQrPng(token, size, centerImage, png, logoSize);
+      await setCachedQrPng(token, targetUrl, size, centerImage, png, logoSize);
     }
 
     return { dataUrl, png, svg, url: targetUrl, centerImage, logoSize };

@@ -1,0 +1,30 @@
+captured_at=2026-12-18T20:38:32Z
+latest_attempt_window=2026-12-18T20:38:31Z..2026-12-18T20:38:47Z
+command_1=ssh -i /home/celeadmin/.ssh/id_ed25519_github_celeventic -o IdentitiesOnly=yes -o BatchMode=yes -T git@github.com
+command_1_timestamp=2026-12-18T20:38:31Z
+command_1_stdout=
+command_1_stderr=git@github.com: Permission denied (publickey).
+command_1_exit=255
+command_2=GIT_SSH_COMMAND='ssh -i /home/celeadmin/.ssh/id_ed25519_github_celeventic -o IdentitiesOnly=yes -o BatchMode=yes' ssh -T git@github.com
+command_2_timestamp=2026-12-18T20:38:46Z
+command_2_stdout=
+command_2_stderr=git@github.com: Permission denied (publickey).
+command_2_exit=255
+identity_file=/home/celeadmin/.ssh/id_ed25519_github_celeventic
+identities_only=yes
+batch_mode=yes
+fingerprint=SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE
+comment=celeventic-hetzner-dev
+ssh-keygen_lf=256 SHA256:04pwmeAWJFmNEE0Zypo6+jtZOA/LvcWaihmseSxKvuE celeventic-hetzner-dev (ED25519)
+result=FAILURE
+exact_error=git@github.com: Permission denied (publickey).
+ssh_exit=255
+verbose_exit=255
+server_accepts_key_then_denied=true
+replacement_key_generated=false
+ssh_keys_modified=false
+authenticated_fetch_attempted=false
+push_attempted=false
+force_push=false
+history_rewrite=false
+prior_attempt_archived=artifacts/assignment-08-release-engineering/github-sync-review/attempts/2026-12-18T20:10:22Z/

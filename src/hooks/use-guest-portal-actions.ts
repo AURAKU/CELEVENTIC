@@ -10,6 +10,7 @@ import {
   type InvitationActionKey,
   type ResolvedGuestAction,
 } from "@/lib/invitation/guest-portal-actions";
+import { openInviteSection } from "@/lib/invitation/invite-section";
 import {
   pickActionsFromStudioMapping,
   resolveExperienceActions,
@@ -62,13 +63,11 @@ export function useGuestPortalActions(input: UseGuestPortalActionsInput) {
   const isPreview = isPreviewInvitationId(input.invitationId);
 
   const scrollTo = useCallback((sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (openInviteSection(sectionId)) {
       setActionError(null);
-    } else {
-      setActionError("This section is not available on this invitation yet.");
+      return;
     }
+    setActionError("This section is not available on this invitation yet.");
   }, []);
 
   const share = useCallback(async () => {

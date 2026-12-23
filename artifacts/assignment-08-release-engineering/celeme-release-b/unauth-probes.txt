@@ -1,0 +1,19 @@
+captured_at=2026-12-18T20:12:36Z
+preview_build=je9djNHTy7CCdxEHKfR0Q
+preview_dist=.next-a01-promote
+head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+queryInboxThreadPage_in_preview_dist=no
+-- :3000 --
+GET /api/health 200
+GET /api/messages 401
+GET /api/messages/calls 401
+GET /dashboard/messages 307
+POST /api/messages/calls 401
+-- :3001 --
+GET /api/health 200
+GET /api/messages 401
+GET /api/messages/calls 404
+GET /dashboard/messages 307
+POST /api/messages/calls 404
+preview_permissions_policy:
+Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()

@@ -1,0 +1,26 @@
+captured_at=2026-12-18T20:39:50Z
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ CeleMe call capability
+  ✔ stays unavailable until calling is explicitly enabled (1.06958ms)
+  ✔ allows one-to-one acceptance when enabled and still requires SFU for groups (0.189395ms)
+  ✔ never copies long-lived TURN secrets to browser ICE servers (0.112188ms)
+  ✔ mints short-lived TURN REST credentials for the signed-in actor (0.41882ms)
+  ✔ call route never treats signaling as a connected call (0.237287ms)
+✔ CeleMe call capability (3.012013ms)
+▶ CeleMe inbox database pagination
+  ✔ keeps older conversations visible after more than 500 recent messages (277.756299ms)
+  ✔ searches only conversations the actor belongs to (19.4658ms)
+✔ CeleMe inbox database pagination (318.406716ms)
+▶ CeleMe media gallery window
+  ✔ keeps an empty conversation on the first page (0.583398ms)
+  ✔ clamps a page past the end (0.111737ms)
+✔ CeleMe media gallery window (1.478546ms)
+ℹ tests 9
+ℹ suites 3
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 638.766714
+exit=0

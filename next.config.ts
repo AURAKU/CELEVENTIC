@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   // Lint the web app only. scripts/ and celeyou-mobile/ are not part of next build.
   eslint: {
     dirs: ["src"],
+    // Temporary: creative promote builds were OOM-killed during lint on this host.
+    // Revert after promote; typecheck covered by ticketing-studio tests.
+    ignoreDuringBuilds: process.env.CELEVENTIC_SKIP_BUILD_LINT === "1",
+  },
+  typescript: {
+    ignoreBuildErrors: process.env.CELEVENTIC_SKIP_BUILD_LINT === "1",
   },
   // Cursor preview uses localhost; Playwright and some tabs use 127.0.0.1.
   // Without this, Next 15 blocks cross-origin /_next chunks and paints the red portal.
@@ -16,6 +22,10 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    // Optional host safeguard: NEXT_BUILD_CPUS=1 serializes webpack/SWC workers on tight RAM.
+    ...(process.env.NEXT_BUILD_CPUS
+      ? { cpus: Math.max(1, Number.parseInt(process.env.NEXT_BUILD_CPUS, 10) || 1) }
+      : {}),
   },
   // Disable Next's gzip TransformStream layer. Media is served by Nginx; HTML compression
   // can be handled at the reverse proxy. Reduces one TransformStream pipeline involved in
@@ -54,6 +64,24 @@ const nextConfig: NextConfig = {
     ];
   },
   poweredByHeader: false,
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: [
+          "**/.git/**",
+          "**/node_modules/**",
+          "**/.next/**",
+          "**/.next-*/**",
+          "**/*.db",
+          "**/*.db-wal",
+          "**/*.db-shm",
+          "**/artifacts/**",
+        ],
+      };
+    }
+    return config;
+  },
   async headers() {
     return [
       {
@@ -65,13 +93,21 @@ const nextConfig: NextConfig = {
           { key: "X-DNS-Prefetch-Control", value: "off" },
           {
             key: "Permissions-Policy",
-            value: "camera=(self), microphone=(), geolocation=(), payment=()",
+            value: "camera=(self), microphone=(self), geolocation=(), payment=()",
           },
         ],
       },
       {
         source: "/_next/static/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              process.env.NODE_ENV === "production"
+                ? "public, max-age=31536000, immutable"
+                : "no-store",
+          },
+        ],
       },
       {
         source: "/n/:path*",

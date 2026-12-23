@@ -1,0 +1,14 @@
+users|22
+events|11
+tickets|0
+ticket_orders|0
+payments|29
+wallets|10
+wallet_transactions|18
+digital_business_cards|6
+invitation_guest_wishes|157
+guest_passes|626
+qr_codes|647
+celeyou_usernames|14
+celeyou_username_events|2
+smartcard_connections|4

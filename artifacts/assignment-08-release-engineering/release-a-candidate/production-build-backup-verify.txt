@@ -1,0 +1,29 @@
+captured_at=2026-12-18T20:39:04Z
+backup_dir=/home/celeadmin/backups/celeventic-release-a-GeUDPVA1srqOZmr7GsAjB
+source_build_id=GeUDPVA1srqOZmr7GsAjB
+backup_build_id=GeUDPVA1srqOZmr7GsAjB
+source_file_count=4067
+backup_file_count=4067
+source_du=2.0G
+backup_du=2.0G
+==== KEY FILE HASH COMPARE ====
+5e798e367f5664b31ef1bd8943ce34db39928dc82098ee556e75ae70dd6b7aa6  /home/celeadmin/apps/celeventic-production/.next/BUILD_ID
+5e798e367f5664b31ef1bd8943ce34db39928dc82098ee556e75ae70dd6b7aa6  /home/celeadmin/backups/celeventic-release-a-GeUDPVA1srqOZmr7GsAjB/.next/BUILD_ID
+83410943b3714c3737d15f20ab9030530090ef989a0d4bdf176ca1efdfc4cb76  /home/celeadmin/apps/celeventic-production/.next/celeventic-build-meta.json
+83410943b3714c3737d15f20ab9030530090ef989a0d4bdf176ca1efdfc4cb76  /home/celeadmin/backups/celeventic-release-a-GeUDPVA1srqOZmr7GsAjB/.next/celeventic-build-meta.json
+36b21ddb9184fc351c1220c0c6cfb41265d5820bf2601524bce22dd466b348b1  /home/celeadmin/apps/celeventic-production/.next/server/src/middleware.js
+36b21ddb9184fc351c1220c0c6cfb41265d5820bf2601524bce22dd466b348b1  /home/celeadmin/backups/celeventic-release-a-GeUDPVA1srqOZmr7GsAjB/.next/server/src/middleware.js
+673fc06d4030521b08a38b79e336b9763cf1e9d0618f03210ce2cfef33a85af5  /home/celeadmin/apps/celeventic-production/.next/server/middleware-manifest.json
+673fc06d4030521b08a38b79e336b9763cf1e9d0618f03210ce2cfef33a85af5  /home/celeadmin/backups/celeventic-release-a-GeUDPVA1srqOZmr7GsAjB/.next/server/middleware-manifest.json
+==== LATEST HOURLY DB BACKUP IDENTITY ====
+latest_db=/var/backups/celeventic/database/production-20261218-200008.db
+5fb2cc401f5b456c39cb160a2311d59e72e266b2fed28f7f419aaeb792c6b417  /var/backups/celeventic/database/production-20261218-200008.db
+db_backup_mtime=2026-12-18 20:00:08.523997982 +0000
+sha_sidecar=5fb2cc401f5b456c39cb160a2311d59e72e266b2fed28f7f419aaeb792c6b417  production-20261218-200008.db
+==== PRODUCTION STILL INTACT ====
+prod_build_id=GeUDPVA1srqOZmr7GsAjB
+prod_pid=3532293
+preview_pid=1180151
+rollback_procedure_still_valid=yes
+rollback_executed=no
+hashes_match_prior_capture=yes

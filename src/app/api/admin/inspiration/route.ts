@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     const { page, limit } = parsePaginationFromUrl(req.url);
     const params = new URL(req.url).searchParams;
     if (params.get("view") === "domains") {
-      const domains = await inspirationEngineService.listDomainPolicies();
+      const domains = await inspirationEngineService.listDomainPolicies(page, limit);
       return NextResponse.json({ success: true, data: domains });
     }
     const pending = await inspirationEngineService.adminListPending(page, limit);

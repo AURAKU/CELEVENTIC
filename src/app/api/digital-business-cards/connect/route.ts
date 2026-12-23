@@ -19,6 +19,7 @@ import {
 } from "@/services/digital-business-card/proximity.service";
 import { getCeleYouConnectFlags } from "@/lib/celeyou-connect/flags";
 import { isCeleventicDomain } from "@/lib/app-url";
+import { getSession } from "@/lib/auth";
 
 const GUEST_DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
 
@@ -174,6 +175,9 @@ export async function POST(req: NextRequest) {
       where: { id: card.userId },
       select: { email: true },
     });
+    const session = await getSession().catch(() => null);
+    const visitorUserId =
+      session?.user?.id && session.user.id !== card.userId ? session.user.id : null;
     await finalizeGuestConnectBack({
       connectionId: connection.id,
       cardId: card.id,
@@ -182,6 +186,11 @@ export async function POST(req: NextRequest) {
       ownerEmail: owner?.email,
       visitorName: parsed.data.visitorName,
       visitorEmail,
+      visitorPhone,
+      visitorCompany: parsed.data.visitorCompany,
+      visitorTitle: parsed.data.visitorTitle,
+      note: parsed.data.note,
+      visitorUserId,
       followupConsent: parsed.data.followupConsent === true,
       source: tapJoinCode ? "tap_mode_qr" : "connect_back",
     }).catch(() => undefined);

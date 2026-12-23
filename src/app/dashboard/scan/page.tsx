@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function UniversalScanPage() {
   const session = await getSession();
   if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/dashboard/scan");
+    redirect("/auth/login?callbackUrl=/dashboard/scan");
   }
   return <UniversalScannerClient />;
 }

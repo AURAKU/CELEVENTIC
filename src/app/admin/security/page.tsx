@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RBAC_ROLES } from "@/lib/rbac";
+import { AdminAuthorizationPanel } from "@/components/admin/admin-authorization-panel";
 
 const securityFeatures = [
   { title: "Centralized RBAC", status: "Active", desc: `Roles: ${RBAC_ROLES.join(", ")}, permissions enforced via @/lib/rbac` },
@@ -12,12 +13,15 @@ const securityFeatures = [
   { title: "Startup Health Checks", status: "Active", desc: "Database, env vars, and admin account validated on boot" },
   { title: "Rate Limiting", status: "Phase 2", desc: "API rate limiting middleware" },
   { title: "MFA at Login", status: "Future", desc: "2FA setup exists; enforcement at login planned" },
+  { title: "Passkeys", status: "Phase 2", desc: "WebAuthn registration and login exist in source. Production enrollment stays off until the relying-party ID is approved." },
+  { title: "Payment step-up", status: "Active", desc: "Login alone does not authorize a transfer. PIN or passkey assertions mint a transaction-bound token." },
 ];
 
 export default function SecurityPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Security</h1>
+      <AdminAuthorizationPanel />
       <div className="space-y-4">
         {securityFeatures.map((feature) => (
           <Card key={feature.title}>

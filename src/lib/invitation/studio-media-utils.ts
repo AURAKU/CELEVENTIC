@@ -104,10 +104,17 @@ export function syncDesignPageBackground(
 export function resolvePreviewCoverImage(
   design: InvitationDesignConfig,
   galleryUrls?: string[] | null
-): string {
+): string | null {
+  const hero = heroUrlFromDesign(design);
+  if (hero) return hero;
+  if (galleryUrls?.[0]) return galleryUrls[0];
+  // Studio and the publish preview pass the order gallery. An empty list means
+  // the host has no cover yet. Catalogue stock is only for callers that have
+  // not supplied a list; publish does not add those URLs.
+  if (Array.isArray(galleryUrls)) return null;
   const layout = design.layout ?? "classic-gold";
   const theme = resolveEventTheme(layout);
-  return heroUrlFromDesign(design) ?? galleryUrls?.[0] ?? getThemeHeroUrl(layout, theme);
+  return getThemeHeroUrl(layout, theme);
 }
 
 export function resolvePreviewGalleryUrls(
@@ -124,7 +131,9 @@ export function resolvePreviewGalleryUrls(
     )
   );
 
-  if (galleryUrls?.length) {
+  // An explicit list, including an empty one, is the host gallery. Falling
+  // through to catalogue stock made the canvas show photos publish never stores.
+  if (Array.isArray(galleryUrls)) {
     return galleryUrls.filter((url) => url && !reserved.has(url));
   }
   const catalogGallery = catalog?.defaultGalleryUrls;

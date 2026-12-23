@@ -1,6 +1,8 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import { canAccessAdminPanel } from "@/lib/rbac";
+import { incompleteOnboardingRedirectsToGettingStarted } from "@/lib/auth/first-run-dashboard-access";
+import { localRedirectBase } from "@/lib/auth/local-callback-origin";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { localRedirectBase } from "@/lib/auth/local-callback-origin";
 import type { UserRole } from "@prisma/client";
@@ -19,6 +21,16 @@ function redirectUrl(
   return new URL(path, base);
 }
 
+function needsConsumerAccountIntent(
+  token: { accountType?: string | null; onboardingCompletedAt?: string | Date | null } | null | undefined,
+  role: UserRole | undefined
+) {
+  if (!token || token.accountType) return false;
+  if (role === "VENDOR" || role === "STAFF") return false;
+  if (token.onboardingCompletedAt) return false;
+  return true;
+}
+
 function requiresSession(path: string): boolean {
   return (
     path.startsWith("/dashboard") ||
@@ -34,6 +46,9 @@ export default withAuth(
     const adminViewMode = req.cookies.get("admin_view_mode")?.value;
     const role = token?.role as UserRole | undefined;
 
+    // Handle the unauthenticated gate here so Location uses localRedirectBase
+    // (canonical www behind nginx→127.0.0.1). next-auth's default sign-in
+    // redirect builds https://localhost:<port>/api/auth/signin on this host.
     if (requiresSession(path) && (!token || token.invalid)) {
       const login = redirectUrl(req, "/auth/login");
       const callback = `${path}${req.nextUrl.search || ""}`;
@@ -51,7 +66,7 @@ export default withAuth(
       }
       const isVendorIncomplete =
         (token.accountType === "VENDOR" || role === "VENDOR") && !token.onboardingCompletedAt;
-      const needsAccountIntent = !token.accountType && role !== "VENDOR";
+      const needsAccountIntent = needsConsumerAccountIntent(token, role);
       const callback = safeNextPath(req.nextUrl.searchParams.get("callbackUrl"));
       const dest = needsAccountIntent
         ? "/auth/onboarding/intent"
@@ -75,7 +90,7 @@ export default withAuth(
     }
 
     const isVendor = token?.accountType === "VENDOR" || role === "VENDOR";
-    const needsAccountIntent = Boolean(token && !token.accountType && !isVendor);
+    const needsAccountIntent = needsConsumerAccountIntent(token, role);
 
     if (
       needsAccountIntent &&
@@ -90,25 +105,14 @@ export default withAuth(
       return NextResponse.redirect(redirectUrl(req, "/vendor/onboarding"));
     }
 
-    const firstRunAllowed =
-      path === "/dashboard" ||
-      path.startsWith("/dashboard/getting-started") ||
-      path.startsWith("/dashboard/help") ||
-      path.startsWith("/dashboard/events") ||
-      path.startsWith("/dashboard/settings") ||
-      path.startsWith("/dashboard/invitations") ||
-      path.startsWith("/dashboard/messages") ||
-      path.startsWith("/dashboard/guests") ||
-      path.startsWith("/dashboard/design-studio") ||
-      path.startsWith("/dashboard/business-card");
-
     const generalOnboardingIncomplete =
-      token &&
-      !token.onboardingCompletedAt &&
-      !isVendor &&
-      Boolean(token.accountType) &&
-      path.startsWith("/dashboard") &&
-      !firstRunAllowed;
+      Boolean(token) &&
+      incompleteOnboardingRedirectsToGettingStarted({
+        pathname: path,
+        onboardingCompletedAt: token?.onboardingCompletedAt,
+        isVendor,
+        accountType: typeof token?.accountType === "string" ? token.accountType : null,
+      });
 
     if (generalOnboardingIncomplete) {
       const dest = redirectUrl(req, "/dashboard/getting-started");
@@ -132,6 +136,8 @@ export default withAuth(
       signIn: "/auth/login",
     },
     callbacks: {
+      // Always enter the middleware body so unauthenticated redirects use
+      // redirectUrl/localRedirectBase instead of next-auth's localhost Location.
       authorized: () => true,
     },
   }

@@ -12,7 +12,7 @@ export function HomeCta() {
     <section className="relative overflow-hidden bg-gradient-cta py-16 text-center text-white sm:py-20 lg:py-24">
       <div className="absolute inset-0 grid-pattern opacity-10" />
       <div className="relative mx-auto max-w-3xl px-4">
-        <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+        <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
           {t("landing.cta_title")}
         </h2>
         <p className="mt-5 text-lg leading-relaxed text-white">{t("landing.cta_platform")}</p>

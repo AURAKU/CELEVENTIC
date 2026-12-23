@@ -5,8 +5,14 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Plus, QrCode, MessageSquare, Shield, X, ChevronDown, ChevronRight, LogOut,
-} from "lucide-react";
+  CreateIcon,
+  AdmissionIcon,
+  MessagesIcon,
+  ShieldIcon,
+  CloseIcon,
+  LogoutIcon,
+} from "@/components/icons/shell-icon";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { performLogout } from "@/lib/auth/logout";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/layout/logo";
@@ -36,12 +42,21 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
   const { t } = useLocale();
   const [accountWorkspace, setAccountWorkspace] = useState<WorkspaceId>("organizer");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [desktopNav, setDesktopNav] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const [activeEventId, setActiveEventId] = useState("");
   const { workspace: eventWorkspace } = useEventWorkspace(activeEventId || undefined);
 
   const isAdmin = session?.user?.role && isAdminRole(session.user.role as UserRole);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const apply = () => setDesktopNav(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
 
   useEffect(() => {
     setActiveEventId(getActiveEventId());
@@ -112,15 +127,14 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
   return (
     <aside
       id="dashboard-sidebar"
+      data-state={navOpen ? "open" : "closed"}
+      inert={!desktopNav && !navOpen ? true : undefined}
       className={cn(
-        "fixed top-0 left-0 z-[60] flex h-[100dvh] max-h-[100dvh] w-[min(17.5rem,88vw)] flex-col",
+        "dashboard-drawer fixed top-0 left-0 z-[60] flex h-[100dvh] max-h-[100dvh] w-[min(17.5rem,calc(100vw-2.75rem))] max-w-[17.5rem] flex-col",
         "sidebar-gradient border-r border-white/10 pb-[env(safe-area-inset-bottom)] text-slate-200",
-        "transition-transform duration-300 ease-out will-change-transform",
-        navOpen
-          ? "translate-x-0 pointer-events-auto"
-          : "-translate-x-full pointer-events-none"
+        "md:sticky md:z-30 md:w-72 md:max-w-none md:shrink-0"
       )}
-      aria-hidden={!navOpen}
+      aria-hidden={!desktopNav && !navOpen}
       data-tour="nav-browse-desktop"
     >
       <div className="shrink-0 p-4 sm:p-5 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/10 flex items-center justify-between gap-2">
@@ -131,10 +145,10 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 transition-colors touch-manipulation"
+          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 transition-colors touch-manipulation md:hidden"
           aria-label={t("dashboard.close_menu")}
         >
-          <X className="h-5 w-5" />
+          <CloseIcon className="h-5 w-5" />
         </button>
       </div>
 
@@ -143,7 +157,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
           <span
             className="inline-flex w-full min-h-[44px] flex-nowrap items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#D4A63A] to-[#C4952E] hover:from-[#E0B44A] hover:to-[#D4A63A] text-slate-900 font-semibold shadow-md border-0 touch-manipulation px-4 text-sm"
           >
-            <Plus className="h-4 w-4" />
+            <CreateIcon className="h-4 w-4" />
             {t("dashboard.create_event")}
           </span>
         </Link>
@@ -154,7 +168,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
             onClick={onClose}
             className="flex flex-1 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-white/10 px-2 py-2.5 text-xs font-medium text-white touch-manipulation"
           >
-            <QrCode className="h-3.5 w-3.5 shrink-0" />
+            <AdmissionIcon className="h-3.5 w-3.5 shrink-0" />
             {t("dashboard.quick_scan")}
           </Link>
           <Link
@@ -162,7 +176,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
             onClick={onClose}
             className="flex flex-1 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-white/10 px-2 py-2.5 text-xs font-medium text-white touch-manipulation"
           >
-            <MessageSquare className="h-3.5 w-3.5" />
+            <MessagesIcon className="h-3.5 w-3.5" />
             {t("dashboard.nav_messages")}
           </Link>
         </div>
@@ -243,7 +257,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
               className="w-full min-h-[44px]"
               onClick={onClose}
             >
-              <Shield className="h-4 w-4" />
+              <ShieldIcon className="h-4 w-4" />
               {t("dashboard.admin_control_center")}
             </Button>
           </form>
@@ -258,7 +272,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
           onClick={() => void handleLogout()}
           className="w-full min-h-[44px] justify-start text-slate-300 hover:text-red-300 hover:bg-red-500/10 touch-manipulation"
         >
-          <LogOut className="h-4 w-4" />
+          <LogoutIcon className="h-4 w-4" />
           {loggingOut ? t("common.signing_out") : t("common.sign_out")}
         </Button>
       </div>

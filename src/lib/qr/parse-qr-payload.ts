@@ -5,6 +5,7 @@
 
 import { DEFAULT_PRODUCTION_URL, getAppUrlFromEnv } from "@/lib/app-url";
 import { isManualAdmissionCode } from "@/lib/qr/manual-code-pattern";
+import { isTicketDesignPreviewPayload } from "@/lib/ticketing-studio/model";
 
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{16,64}$/;
 
@@ -27,6 +28,7 @@ function normalizeScanText(raw: string): string {
  * Manual codes are event-scoped and resolved in QrService with eventId.
  */
 export function parseQrToken(raw: string): string | null {
+  if (isTicketDesignPreviewPayload(raw)) return null;
   const text = normalizeScanText(raw);
   if (!text) return null;
 

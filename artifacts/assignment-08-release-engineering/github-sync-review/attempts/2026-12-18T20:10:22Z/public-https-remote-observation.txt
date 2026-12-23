@@ -1,0 +1,10 @@
+method=unauthenticated_https_ls_remote_and_github_api
+note=This is a read-only public observation. It is not an authenticated git fetch and did not update local refs.
+ls_remote_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+api_http_code=200
+api_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+api_date=2026-12-15T00:00:10Z
+repo_private=false
+repo_pushed_at=2026-12-15T00:06:42Z
+local_origin_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+local_origin_matches_public_https=true

@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";
 import { GuestMemoryUpload } from "@/components/memory/guest-memory-upload";
+import { customerShareOrigin, pinOwnedCustomerUrl } from "@/lib/app-url";
 import { readOrCreateClientGuestKey } from "@/lib/memory/memory-guest-identity";
 import type { MemoryThemeCssVars } from "@/lib/memory/memory-theme";
 
@@ -43,7 +44,7 @@ export default function MemoryUploadPage() {
   if (loading) return <PageLoader />;
   if (!data) return <p className="text-center py-20 text-slate-500">Upload link invalid or expired.</p>;
 
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const baseUrl = customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "");
   const memoriesUrl = data.viewToken
     ? `${baseUrl}/memory/${data.viewToken}`
     : `${baseUrl}/events/${data.event.slug}/memories`;
@@ -52,7 +53,7 @@ export default function MemoryUploadPage() {
     : `${baseUrl}/events/${data.event.slug}`;
   const thankYouUrl = data.thankYouHref
     ? data.thankYouHref.startsWith("http")
-      ? data.thankYouHref
+      ? pinOwnedCustomerUrl(data.thankYouHref) ?? data.thankYouHref
       : `${baseUrl}${data.thankYouHref}`
     : null;
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isPublicGuestSurface } from "@/lib/discovery/billboard-visibility";
 
 type PublicInvitationLink = {
   id: string;
@@ -32,7 +33,7 @@ export async function getPublicEventSite(slug: string) {
     },
   });
 
-  if (!event || !event.isPublic || !["PUBLISHED", "LIVE"].includes(event.status)) {
+  if (!event || !isPublicGuestSurface(event)) {
     return null;
   }
 

@@ -7,6 +7,7 @@ import { UploadedMedia } from "@/components/media/uploaded-media";
 import { InvitationMediaLightbox } from "@/components/invitation/invitation-media-lightbox";
 import type { SlideshowSettings, SlideshowStyleId } from "@/lib/invitation/slideshow-styles";
 import { DEFAULT_SLIDESHOW_SETTINGS, getGalleryFrameClass, getGalleryTapHint } from "@/lib/invitation/slideshow-styles";
+import { gallerySlideWindow } from "@/lib/invitation/gallery-slide-window";
 
 export interface GalleryItem {
   id?: string;
@@ -172,7 +173,12 @@ export function InvitationGalleryDisplay({
               }}
               onClick={() => openLightbox(i)}
             >
-              <GalleryMedia item={item} className="w-full aspect-[4/5] object-cover" fit="cover" />
+              <GalleryMedia
+                item={item}
+                className="w-full aspect-[4/5] object-cover"
+                fit="cover"
+                playback={i === index ? "active" : "inline"}
+              />
               {interactive && i === index && (
                 <span className="absolute bottom-2 right-2 text-slate-400">
                   <Maximize2 className="h-3.5 w-3.5" />
@@ -237,6 +243,7 @@ export function InvitationGalleryDisplay({
               key={item.id ?? i}
               item={item}
               interactive={interactive}
+              playback={i === index ? "active" : "inline"}
               className={cn(
                 "absolute w-36 sm:w-44 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/80 inv-gallery-item inv-media-entrance-pop-in",
                 i === index && "ring-2 ring-brand-500"
@@ -270,10 +277,11 @@ export function InvitationGalleryDisplay({
       <>
         <div className={cn("space-y-2", frameClass, className)}>
           <div className="grid grid-cols-2 gap-2 rounded-2xl overflow-hidden">
-            <GalleryTile item={left} interactive={interactive} className="aspect-[3/4] inv-gallery-item" onOpen={() => openLightbox(index)} />
+            <GalleryTile item={left} interactive={interactive} playback="active" className="aspect-[3/4] inv-gallery-item" onOpen={() => openLightbox(index)} />
             <GalleryTile
               item={right}
               interactive={interactive}
+              playback="inline"
               className="aspect-[3/4] inv-gallery-item"
               onOpen={() => openLightbox((index + 1) % slides.length)}
             />
@@ -294,6 +302,7 @@ export function InvitationGalleryDisplay({
         <GalleryTile
           item={videoSlide}
           interactive={interactive}
+          playback="active"
           className={cn("relative aspect-video rounded-2xl overflow-hidden bg-black shadow-inner inv-gallery-item", frameClass, className)}
           onOpen={() => openLightbox(slides.indexOf(videoSlide))}
           overlay={
@@ -330,7 +339,9 @@ export function InvitationGalleryDisplay({
           onClick={() => openLightbox(index)}
           aria-label={interactive ? "Open gallery fullscreen" : undefined}
         >
-          {slides.map((item, i) => (
+          {slides.map((item, i) => {
+            if (!gallerySlideWindow(slides.length, index, 1).includes(i)) return null;
+            return (
             <div
               key={item.id ?? i}
               className={cn(
@@ -338,7 +349,12 @@ export function InvitationGalleryDisplay({
                 i === index ? "opacity-100" : "opacity-0 pointer-events-none"
               )}
             >
-              <GalleryMedia item={item} className="absolute inset-0 w-full h-full object-cover" fit="cover" />
+              <GalleryMedia
+                item={item}
+                className="absolute inset-0 w-full h-full object-cover"
+                fit="cover"
+                playback={i === index ? "active" : "adjacent"}
+              />
               {cfg.showCaptions && item.caption && (
                 <p
                   className={cn(
@@ -352,7 +368,8 @@ export function InvitationGalleryDisplay({
                 </p>
               )}
             </div>
-          ))}
+            );
+          })}
 
           {interactive && !isLinen && (
             <span className="absolute top-3 right-3 rounded-full bg-black/45 p-2 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -433,6 +450,7 @@ function GalleryTile({
   style,
   onOpen,
   overlay,
+  playback = "inline",
 }: {
   item: GalleryItem;
   interactive?: boolean;
@@ -440,11 +458,12 @@ function GalleryTile({
   style?: React.CSSProperties;
   onOpen: () => void;
   overlay?: React.ReactNode;
+  playback?: GalleryPlayback;
 }) {
   if (!interactive) {
     return (
-      <div className={cn("overflow-hidden rounded-xl bg-slate-100", className)} style={style}>
-        <GalleryMedia item={item} className="w-full h-full object-cover" fit="cover" />
+      <div className={cn("relative overflow-hidden rounded-xl bg-slate-100", className)} style={style}>
+        <GalleryMedia item={item} className="w-full h-full object-cover" fit="cover" playback={playback} />
         {overlay}
       </div>
     );
@@ -453,13 +472,13 @@ function GalleryTile({
     <button
       type="button"
       className={cn(
-        "overflow-hidden rounded-xl bg-slate-100 text-left relative group touch-manipulation",
+        "relative overflow-hidden rounded-xl bg-slate-100 text-left group touch-manipulation",
         className
       )}
       style={style}
       onClick={onOpen}
     >
-      <GalleryMedia item={item} className="w-full h-full object-cover" fit="cover" />
+      <GalleryMedia item={item} className="w-full h-full object-cover" fit="cover" playback={playback} />
       {overlay}
       <span className="absolute bottom-2 right-2 rounded-full bg-black/50 p-1.5 text-white opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         <Maximize2 className="h-3.5 w-3.5" />
@@ -556,16 +575,24 @@ function GalleryNav({
   );
 }
 
+type GalleryPlayback = "active" | "adjacent" | "inline";
+
 function GalleryMedia({
   item,
   className,
   fit = "cover",
+  playback = "inline",
 }: {
   item: GalleryItem;
   className?: string;
   fit?: "cover" | "contain";
+  playback?: GalleryPlayback;
 }) {
   const isVideo = item.type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(item.url);
+  if (isVideo && playback === "adjacent") {
+    return <div className={cn("bg-slate-900", className)} aria-hidden />;
+  }
+  const active = playback === "active";
   return (
     <UploadedMedia
       src={item.url}
@@ -573,7 +600,13 @@ function GalleryMedia({
       className={cn(className, fit === "cover" ? "object-cover" : "object-contain")}
       video={isVideo}
       controls={isVideo && !className?.includes("pointer-events-none")}
+      autoPlay={isVideo && active}
       muted={isVideo}
+      loop={isVideo && active}
+      priority={active && !isVideo}
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 720px"
+      preload={isVideo ? (active ? "metadata" : "none") : undefined}
+      fill={!isVideo && playback !== "inline"}
     />
   );
 }

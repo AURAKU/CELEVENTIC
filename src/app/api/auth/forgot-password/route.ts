@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerAppUrl } from "@/lib/app-url";
 import { PASSWORD_RESET_PUBLIC_MESSAGE } from "@/lib/auth/password-reset";
+import { normalizeAuthEmail } from "@/lib/auth/phone-identity";
 import { requestClientIp } from "@/lib/http/client-ip";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { requestPasswordReset } from "@/services/auth/password-reset.service";
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = requestClientIp(req);
-  const emailKey = parsed.data.email.trim().toLowerCase();
+  const emailKey = normalizeAuthEmail(parsed.data.email);
   const perEmail = await rateLimitHighRisk(`password-reset:${emailKey}`, 5, 3600);
   const perIp = await rateLimitHighRisk(`password-reset-ip:${ip}`, 10, 3600);
   if (!perEmail.success || !perIp.success) {

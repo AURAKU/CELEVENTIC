@@ -1,0 +1,64 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "production-copy.db" at "file:/tmp/celeventic-db-rehearsal-20261214T112659Z/production-copy.db"
+
+56 migrations found in prisma/migrations
+
+Applying migration `20261205160000_celeme_safety_blocks_reports`
+Applying migration `20261205183000_celeme_message_attachments`
+Applying migration `20261205190000_cm1_celeme_and_celepocket`
+Applying migration `20261205200000_cp2_memory_cp3_tasks`
+Applying migration `20261205210000_cp3_task_reminders`
+Applying migration `20261205220000_com1_tix1_foundations`
+Applying migration `20261205230000_celeme_thread_read_states`
+Applying migration `20261205240000_com2_catalog_tix2_venues`
+Applying migration `20261205250000_cp4_local_calendar`
+Applying migration `20261205260000_com3_saved_products`
+Applying migration `20261210180000_celerewards_points`
+Applying migration `20261210200000_celefind_recovery_marks`
+Applying migration `20261210210000_celepay_payment_intents`
+Applying migration `20261210213000_celepocket_preferences_autonomy`
+Applying migration `20261210220000_celefind_devices`
+Applying migration `20261211012000_commerce_unpaid_orders`
+Applying migration `20261211020000_commerce_sandbox_checkout`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261205160000_celeme_safety_blocks_reports/
+    └─ migration.sql
+  └─ 20261205183000_celeme_message_attachments/
+    └─ migration.sql
+  └─ 20261205190000_cm1_celeme_and_celepocket/
+    └─ migration.sql
+  └─ 20261205200000_cp2_memory_cp3_tasks/
+    └─ migration.sql
+  └─ 20261205210000_cp3_task_reminders/
+    └─ migration.sql
+  └─ 20261205220000_com1_tix1_foundations/
+    └─ migration.sql
+  └─ 20261205230000_celeme_thread_read_states/
+    └─ migration.sql
+  └─ 20261205240000_com2_catalog_tix2_venues/
+    └─ migration.sql
+  └─ 20261205250000_cp4_local_calendar/
+    └─ migration.sql
+  └─ 20261205260000_com3_saved_products/
+    └─ migration.sql
+  └─ 20261210180000_celerewards_points/
+    └─ migration.sql
+  └─ 20261210200000_celefind_recovery_marks/
+    └─ migration.sql
+  └─ 20261210210000_celepay_payment_intents/
+    └─ migration.sql
+  └─ 20261210213000_celepocket_preferences_autonomy/
+    └─ migration.sql
+  └─ 20261210220000_celefind_devices/
+    └─ migration.sql
+  └─ 20261211012000_commerce_unpaid_orders/
+    └─ migration.sql
+  └─ 20261211020000_commerce_sandbox_checkout/
+    └─ migration.sql
+      
+All migrations have been successfully applied.

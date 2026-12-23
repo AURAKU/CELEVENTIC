@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-12-18T20:05:34Z",
+  "authenticatorClass": "virtual-software-authenticator",
+  "physicalDevice": false,
+  "suites": [
+    { "name": "npm run test:authorization", "pass": 17, "fail": 0, "log": "test-authorization.txt" },
+    { "name": "postgres16-enterprise-acceptance", "pass": 30, "fail": 0 },
+    { "name": "celepay settle-intent pg16", "pass": 1, "fail": 0 },
+    { "name": "password-reset + palm + guide", "pass": 21, "fail": 0 },
+    { "name": "locale-catalog", "pass": 4, "fail": 0 }
+  ],
+  "covered": [
+    "passkey registration",
+    "passkey login",
+    "passkey revocation",
+    "incorrect origin refusal",
+    "expired challenge refusal",
+    "replayed challenge refusal",
+    "wrong-user credential refusal",
+    "wrong-transaction binding refusal",
+    "changed-amount refusal",
+    "changed-recipient refusal",
+    "duplicate authorization refusal",
+    "concurrent token consumption",
+    "incorrect PIN refusal",
+    "PIN lockout",
+    "rate limiting",
+    "device revocation",
+    "session termination via sessionInvalidatedAt",
+    "sandbox payment authorization",
+    "balanced ledger execution",
+    "admin route secret refusal in source"
+  ],
+  "notClaimed": [
+    "physical iPhone/Android/Mac/Windows/security-key acceptance",
+    "palm hardware enrollment or matching",
+    "live financial activation",
+    "HEAD preview browser UI of the new security centre"
+  ]
+}

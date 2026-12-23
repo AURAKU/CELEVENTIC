@@ -32,6 +32,14 @@ test("custom QR destinations reject unsafe schemes and admin paths", () => {
   assert.equal(validateCustomQrDestination("data:text/html,hi").ok, false);
   assert.equal(validateCustomQrDestination("/dashboard/gifts").ok, false);
   assert.equal(validateCustomQrDestination("https://maps.google.com/?q=Accra").ok, true);
+  assert.equal(validateCustomQrDestination("http://127.0.0.1:3000/invite/x").ok, false);
+  assert.equal(validateCustomQrDestination("http://192.168.1.20:8080/guide").ok, true);
+  const apex = validateCustomQrDestination("https://celeventic.com/invite/keep?guest=1");
+  assert.equal(apex.ok, true);
+  if (apex.ok) assert.equal(apex.url, "https://www.celeventic.com/invite/keep?guest=1");
+  const media = validateCustomQrDestination("https://media.celeventic.com/posters/a.png");
+  assert.equal(media.ok, true);
+  if (media.ok) assert.equal(media.url, "https://media.celeventic.com/posters/a.png");
 });
 
 test("vendor print roles share presentation-only headings", () => {

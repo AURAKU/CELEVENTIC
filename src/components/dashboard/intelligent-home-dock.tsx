@@ -2,21 +2,28 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import {
-  ArrowRight,
-  Calendar,
-  CreditCard,
-  Mail,
-  MessageSquare,
-  QrCode,
-  Search,
-  Settings2,
-  Shield,
-  Sparkles,
-  Ticket,
-  Wallet,
-} from "lucide-react";
+  CeleYouIcon,
+  EventsIcon,
+  InviteIcon,
+  MessagesIcon,
+  PocketIcon,
+  ScanIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldIcon,
+  TicketingIcon,
+  WalletIcon,
+} from "@/components/icons/shell-icon";
+import type { CeleventicIconId } from "@/components/icons/celeventic-icon";
+import { CeleventicIcon } from "@/components/icons/celeventic-icon";
+import { useLocale } from "@/components/i18n/locale-provider";
 import type { EcosystemFeatureKey } from "@/lib/ecosystem/feature-flags";
+import {
+  CELEPOCKET_PRODUCT_NAME,
+  celepocketCopy,
+} from "@/lib/ecosystem/celepocket-identity";
 import {
   getTimeOfDayGreeting,
   INTELLIGENT_HOME_QUICK_ACTIONS,
@@ -49,6 +56,7 @@ export function IntelligentHomeDock({
   summary: IntelligentHomeSummary;
   featureFlags: Record<EcosystemFeatureKey, boolean>;
 }) {
+  const { locale } = useLocale();
   const [greeting, setGreeting] = useState("Welcome back");
   const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
     INTELLIGENT_HOME_QUICK_ACTIONS.filter((a) => a.defaultPinned).map((a) => a.id)
@@ -136,7 +144,7 @@ export function IntelligentHomeDock({
             href="/dashboard/scan"
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0B8A83] px-4 py-2 text-sm font-semibold text-white hover:bg-[#097068] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] focus-visible:ring-offset-2"
           >
-            <QrCode className="h-4 w-4" aria-hidden="true" />
+            <ScanIcon className="h-4 w-4" aria-hidden="true" />
             Scan QR
           </Link>
           <EcosystemTouchButton
@@ -144,7 +152,7 @@ export function IntelligentHomeDock({
             onClick={() => setCustomizeOpen(true)}
             aria-label="Customize quick actions"
           >
-            <Settings2 className="h-4 w-4" aria-hidden="true" />
+            <SettingsIcon className="h-4 w-4" aria-hidden="true" />
             Customize
           </EcosystemTouchButton>
         </div>
@@ -157,7 +165,7 @@ export function IntelligentHomeDock({
             Search events, services, businesses, people, or quick actions
           </label>
           <div className="relative flex-1">
-            <Search
+            <SearchIcon
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
@@ -220,7 +228,23 @@ export function IntelligentHomeDock({
             href={action.href}
             className="flex min-h-[68px] flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-[#0B8A83]/50 hover:bg-teal-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-teal-700"
           >
-            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {(() => {
+                const iconId = {
+                  "scan-qr": "scan-qr",
+                  "celeyou-card": "contact-card",
+                  "celeme-messages": "celeme-bubble",
+                  "create-event": "events-calendar",
+                  invitations: "invitation-envelope",
+                  tickets: "ticketing-ticket",
+                  marketplace: "marketplace-bag",
+                  studio: "studio-pen",
+                  memory: "memory-vault",
+                  "rsvp-guests": "rsvp-reply",
+                  workspace: "workspace-board",
+                }[action.id] as CeleventicIconId | undefined;
+                return iconId ? <CeleventicIcon id={iconId} size={20} tone="duotone" /> : null;
+              })()}
               {action.label}
             </span>
             <span className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
@@ -236,7 +260,7 @@ export function IntelligentHomeDock({
         <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              <Calendar className="h-4 w-4 text-[#0B8A83]" aria-hidden="true" />
+              <EventsIcon className="h-4 w-4 text-[#0B8A83]" aria-hidden="true" />
               Events & Passes
             </span>
             <Link href="/dashboard/events" className="text-xs font-semibold text-[#0B8A83] hover:underline">
@@ -245,11 +269,11 @@ export function IntelligentHomeDock({
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-300">
             <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+              <InviteIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {summary.invitationCount} invitations
             </span>
             <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
-              <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+              <TicketingIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {summary.ticketOrderCount} ticket orders
             </span>
           </div>
@@ -278,7 +302,7 @@ export function IntelligentHomeDock({
         <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              <CreditCard className="h-4 w-4 text-[#0B8A83]" aria-hidden="true" />
+              <CeleYouIcon className="h-4 w-4 text-[#0B8A83]" aria-hidden="true" />
               CeleYou & CeleMe
             </span>
             <EcosystemStatusBadge tone="success">Active</EcosystemStatusBadge>
@@ -299,7 +323,7 @@ export function IntelligentHomeDock({
                   href="/dashboard/messages"
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-200"
                 >
-                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  <MessagesIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   CeleMe
                   {summary.unreadMessageCount !== null ? ` (${summary.unreadMessageCount})` : ""}
                 </Link>
@@ -307,7 +331,7 @@ export function IntelligentHomeDock({
             </div>
           ) : (
             <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-              Set up your CeleYou digital identity card to share via QR or passive NFC.
+              Set up your CeleYou digital identity card to share via QR or passive NFC. CelePalm stays gated.
             </p>
           )}
         </div>
@@ -316,7 +340,7 @@ export function IntelligentHomeDock({
         <div className="space-y-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              <Shield className="h-4 w-4 text-[#0B8A83]" aria-hidden="true" />
+              <ShieldIcon className="h-4 w-4 text-[#0B8A83]" aria-hidden="true" />
               Accessories & Gated Services
             </span>
           </div>
@@ -329,12 +353,16 @@ export function IntelligentHomeDock({
           </p>
           <div className="flex flex-wrap gap-2">
             <EcosystemStatusBadge tone="gated">
-              <Wallet className="h-3 w-3" aria-hidden="true" />
-              CeleWallet: {featureFlags.sandboxWallet ? "Sandbox" : "Gated (Phase 10.2)"}
+              <WalletIcon className="h-3 w-3" aria-hidden="true" />
+              CelePay wallet: {featureFlags.sandboxWallet ? "Sandbox" : "Restricted"}
             </EcosystemStatusBadge>
             <EcosystemStatusBadge tone="gated">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              CeleAI: {featureFlags.celeaiPreview ? "Preview" : "Gated (AI Workstream)"}
+              <PocketIcon className="h-3 w-3" aria-hidden="true" />
+              {CELEPOCKET_PRODUCT_NAME}:{" "}
+              {celepocketCopy(
+                featureFlags.celeaiPreview ? "availabilityEarlyAccess" : "availabilityGated",
+                locale
+              )}
             </EcosystemStatusBadge>
           </div>
         </div>

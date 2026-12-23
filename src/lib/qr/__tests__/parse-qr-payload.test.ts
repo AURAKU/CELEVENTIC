@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { TICKET_QR_PREVIEW_PAYLOAD } from "@/lib/ticketing-studio/model";
 import { parseQrToken } from "../parse-qr-payload";
 
 test("rejects unrelated and malformed QR payloads", () => {
@@ -14,6 +15,11 @@ test("accepts only supported legacy platform token and code shapes", () => {
   assert.equal(parseQrToken(token), token);
   assert.equal(parseQrToken(`https://celeventic.com/verify/${token}`), token);
   assert.equal(parseQrToken("4821"), "4821");
+});
+
+test("a ticket design preview is not an admission token", () => {
+  assert.equal(parseQrToken(TICKET_QR_PREVIEW_PAYLOAD), null);
+  assert.equal(parseQrToken(`https://celeventic.com/verify/${TICKET_QR_PREVIEW_PAYLOAD}`), null);
 });
 
 test("opaque token-shaped values still require authoritative server lookup", () => {

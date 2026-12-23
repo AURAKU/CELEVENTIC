@@ -42,6 +42,8 @@ interface VerifyResult {
   event?: { title: string } | null;
   selectedEventTitle?: string | null;
   admittedAt?: string | null;
+  serial?: string | null;
+  qrType?: string;
   offline?: boolean;
   feedback?: string | null;
 }
@@ -215,6 +217,8 @@ export default function QrVerifyPage() {
         event: payload?.event ?? null,
         selectedEventTitle: payload?.selectedEventTitle ?? selectedEventTitle,
         admittedAt: payload?.admittedAt ?? null,
+        serial: payload?.serial ?? null,
+        qrType: payload?.qrType,
         feedback: payload?.feedback ?? (data.error || null),
       });
       if (!res.ok && data.error && !payload?.feedback) setError(data.error);

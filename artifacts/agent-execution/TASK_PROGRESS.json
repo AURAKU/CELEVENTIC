@@ -1,0 +1,908 @@
+{
+  "manifest": "agent-execution",
+  "updatedAt": "2026-12-14T11:43:30Z",
+  "workspace": "/home/celeadmin/apps/celeventic-integration",
+  "repository": {
+    "branch": "integration/post-hetzner-migration",
+    "head": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+    "headSubject": "Fix CI workflow YAML so integrity jobs can start.",
+    "headCommitTime": "2026-12-14T05:53:00Z",
+    "parent": "a21236e5b95a3826054f6700103c6138e328c074",
+    "locallyRecordedRemote": "origin/integration/post-hetzner-migration",
+    "recordedRemoteCommit": "001bc4ddb6ffced283f0f413a4fe7354e7d12bff",
+    "leftRightCountAgainstRecordedRemote": "0 17",
+    "unsynchronizedCommits": [
+      {
+        "commit": "bf9afa2d75b855b529a181444159f0228328a527",
+        "subject": "Throttle credentials sign-in before the password check so production cannot accept unlimited guesses when the shared limiter is down.",
+        "commitTime": "2026-12-13T13:02:44Z",
+        "deployed": false
+      },
+      {
+        "commit": "f4561ddb8e42abc48212c3b66c0b9cbb76b24d3d",
+        "subject": "Let the public Guide page through every published tutorial without loading the whole library.",
+        "commitTime": "2026-12-13T13:16:13Z",
+        "deployed": false
+      },
+      {
+        "commit": "25b6068b0d69277f8dfd8f069d816f3a6bce45ab",
+        "subject": "Let door scanning stay open during first-run onboarding so an unfinished setup does not bounce the scanner to getting started.",
+        "commitTime": "2026-12-13T13:24:58Z",
+        "deployed": false
+      },
+      {
+        "commit": "2f780b7a1a9e9432280485d22a776c14f5a0965e",
+        "subject": "Open the homepage services grid onto the real products so guests can enter public pages and signed-in users can enter the account tools.",
+        "commitTime": "2026-12-13T13:35:52Z",
+        "deployed": false
+      },
+      {
+        "commit": "f831e833093167ba0adc595ef1df820961cdd2f4",
+        "subject": "Keep the ceremony time from the details form on the published invitation so guests, the countdown, and the calendar do not show midnight.",
+        "commitTime": "2026-12-13T13:46:21Z",
+        "deployed": false
+      },
+      {
+        "commit": "e02e99c84aaf69c077802467d590a4986587d0e8",
+        "subject": "Keep a missing ceremony date off the publish checklist so the studio placeholder TBD is not treated as ready.",
+        "commitTime": "2026-12-13T13:54:01Z",
+        "deployed": false
+      },
+      {
+        "commit": "de935d4dfe773cf2e0fddebf6db9944d3852f292",
+        "subject": "Give the CeleMe launcher its own teal monogram so the tile sits with CeleYou instead of a stock chat bubble.",
+        "commitTime": "2026-12-13T14:04:10Z",
+        "deployed": false
+      },
+      {
+        "commit": "867ccc3715b4c3d721e5ba053eeb6abade529fee",
+        "subject": "Keep catalogue stock out of the studio preview when the host has not uploaded photos, so the canvas matches the invitation that will publish.",
+        "commitTime": "2026-12-13T14:13:28Z",
+        "deployed": false
+      },
+      {
+        "commit": "de39b148934b699d7cc89656d2793566d20efc30",
+        "subject": "Keep a blank studio date and venue from becoming the catalogue sample, so the canvas and the publish preview match the invitation the host will publish.",
+        "commitTime": "2026-12-13T14:25:16Z",
+        "deployed": false
+      },
+      {
+        "commit": "6bb155cc5e34de70e8a4e3dd3d30b20fe6d3abe7",
+        "subject": "Correct the ten type errors so the integrity job can pass typecheck.",
+        "commitTime": "2026-12-13T16:19:19Z",
+        "deployed": false
+      },
+      {
+        "commit": "eb11a868dba6c9a95ed97ef3d9b4b4c16ea5ce63",
+        "subject": "Hash MemoryBook publication passwords with scrypt and compare webhook shared secrets in constant time, so a fast digest or a timing leak cannot recover them.",
+        "commitTime": "2026-12-13T16:59:59Z",
+        "deployed": false
+      },
+      {
+        "commit": "a745110c7bf35418f64301b52a2d2d2416dceb10",
+        "subject": "Keep the host's memorial name on the studio canvas, so a blank or filled deceased name does not become the catalogue family the published invite never shows.",
+        "commitTime": "2026-12-13T17:25:13Z",
+        "deployed": false
+      },
+      {
+        "commit": "7033ab4d2d7501ee6ca6bbe53a76ea825004b773",
+        "subject": "Open the homepage as a service launcher so guests reach Celeventic apps before the marketing story.",
+        "commitTime": "2026-12-13T17:41:47Z",
+        "deployed": false
+      },
+      {
+        "commit": "a2cfc30abf575414aef1ffb2fb5dd56e17abd313",
+        "subject": "Sync the agent task manifest with homepage launcher HEAD and phase-2 closure state.",
+        "commitTime": "2026-12-13T18:20:35Z",
+        "deployed": false
+      },
+      {
+        "commit": "3a68bcd5821d92a7c5d19f3baf7828e30ba49b50",
+        "subject": "Test legacy QR verify event binding for CEL-QR-003.",
+        "commitTime": "2026-12-13T18:24:48Z",
+        "deployed": false
+      },
+      {
+        "commit": "a21236e5b95a3826054f6700103c6138e328c074",
+        "subject": "Test organizer seating routes so guest roster loads never expose qrToken (CEL-SEC-003).",
+        "commitTime": "2026-12-13T18:29:37Z",
+        "deployed": false
+      },
+      {
+        "commit": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
+        "subject": "Show only app names on the homepage launcher tiles.",
+        "commitTime": "2026-12-13T19:45:54Z",
+        "deployed": false
+      }
+    ],
+    "integrationHeadDeployed": false,
+    "productionCommit": "998b84157e110792693b12e3f72f402127d695ec",
+    "trackedWorkingTree": [
+      "M tsconfig.json"
+    ],
+    "githubSync": {
+      "commit": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+      "status": "VERIFIED",
+      "ciRun": "49271335213",
+      "ciConclusion": "success",
+      "note": "CI repair closed. Integration tip synchronized 0/0 with origin."
+    }
+  },
+  "policy": {
+    "doNotRestartStatuses": [
+      "COMPLETED",
+      "VERIFIED"
+    ],
+    "restartOnlyWhen": "New evidence shows a regression, or the founder explicitly requests the task again.",
+    "doNotTreatAsAgentManifest": [
+      "docs/roadmap/CELEVENTIC_PROGRESS_TRACKER.md",
+      "artifacts/founder-audit/2026-12-13T1142Z/AUDIT_PROGRESS.json"
+    ],
+    "note": "This file is the only task manifest. Audit packs 20261213T130900Z and 20261213T155354Z are CLOSED. DB-001 and DB-002 are CLOSED and stay closed until an isolated rehearsal the founder approves later. GitHub sync of 001bc4dd is CLOSED."
+  },
+  "backlogNote": "Audit packs 20261213T130900Z and 20261213T155354Z are CLOSED. Do not regenerate. DB-001 and DB-002 are CLOSED for a later isolated rehearsal. Do not repeat.",
+  "dbRehearsalApproval": {
+    "packet": "artifacts/agent-execution/DB_REHEARSAL_APPROVAL.md",
+    "status": "ISOLATED_COPY_EXECUTED",
+    "appliedToLive": false,
+    "liveDatabaseOpenedForWrite": false,
+    "rehearsalDir": "/tmp/celeventic-db-rehearsal-20261214T112659Z",
+    "evidence": "artifacts/agent-execution/db-rehearsal-20261214T112659Z",
+    "result": "17 migrations applied on disposable copy; critical row counts unchanged; MemoryBook still absent"
+  },
+  "latestReport": {
+    "at": "2026-12-14T11:43:30Z",
+    "newWorkSincePreviousReport": "Retried RC push (publickey). Confirmed GitHub remote at a1e51151 via REST; e9af3102 absent; release-security-ci.yml not on remote; zero Actions runs on release branch. Added GITHUB_RELEASE_VERIFICATION.md. Skipped duplicate HTTP smoke and limiter tests.",
+    "filesCreatedOrModified": [
+      "artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md",
+      "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+      "artifacts/agent-execution/TASK_PROGRESS.json"
+    ],
+    "testsExecuted": [
+      "npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts (8 pass on integration and RC)"
+    ],
+    "testResult": "Login limiter 8/8. Isolated migrate deploy on copy succeeded with unchanged customer counts.",
+    "releaseCandidate": "a1e5115191c540f8664ecda2897480accd060e43",
+    "releaseBranch": "release/production-origin-security",
+    "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+    "recommendation": "NO-GO until Redis on live unit, RC published, and founder deploy approval",
+    "push": {
+      "command": "GIT_SSH_COMMAND='ssh -o BatchMode=yes' git push -u origin release/production-origin-security (celeventic-security-origin)",
+      "result": "failed_publickey",
+      "localTip": "e9af3102703a93b3aebf197f913b31ad49ff5bec",
+      "githubApiBranchTip": "a1e5115191c540f8664ecda2897480accd060e43",
+      "githubVerification": "artifacts/agent-execution/GITHUB_RELEASE_VERIFICATION.md"
+    },
+    "blockers": [
+      "REDIS_URL not configured on celeventic.service",
+      "RC tip e9af3102 not on GitHub (2 commits unpushed; SSH BatchMode publickey)",
+      "release-security-ci.yml not on remote; zero Actions runs on release branch",
+      "Isolated RC browser/startup deferred by swap memory gate",
+      "Founder deploy approval required"
+    ],
+    "nextOutstandingTask": "REL-001 \u2014 clear Redis + publish RC + founder approval. Do not deploy integration branch."
+  },
+  "nextMilestone": {
+    "id": "REL-001",
+    "title": "First production-compatible security and stability release",
+    "status": "AWAITING_FOUNDER_APPROVAL",
+    "path": "RC a1e51151 on release/production-origin-security. Configure Redis on live unit, publish RC, isolated smoke, founder-approved systemd deploy. Do not deploy integration/post-hetzner-migration. Do not migrate live DB in this release.",
+    "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+    "notes": " Gate 2026-12-14: NO-GO. RC tip e9af3102 local; a1e51151 payload; zero migrations; Redis drop-in prepared; release CI unpushed; smoke+typecheck evidence on disk."
+  },
+  "nextUnblockedProductMilestone": {
+    "area": "invitations",
+    "title": "Invitations and Creative Studio"
+  },
+  "tasks": [
+    {
+      "id": "AUD-2026-12-13T1142Z",
+      "title": "Independent repository inventory",
+      "status": "VERIFIED",
+      "acceptanceCriteria": "PRODUCT_INVENTORY.md, REPOSITORY_BASELINE.md, and AUDIT_PROGRESS.json exist under a timestamped artifacts/founder-audit directory, with recorded byte sizes and SHA-256 checksums.",
+      "evidence": {
+        "directory": "artifacts/founder-audit/2026-12-13T1142Z",
+        "files": [
+          {
+            "path": "artifacts/founder-audit/2026-12-13T1142Z/AUDIT_PROGRESS.json",
+            "bytes": 2672,
+            "sha256": "6ffe9d7714dbf659a9e841e087d0d0dd4666702eb7c513b02a9d7e58ecdb3614"
+          },
+          {
+            "path": "artifacts/founder-audit/2026-12-13T1142Z/PRODUCT_INVENTORY.md",
+            "bytes": 13601,
+            "sha256": "40f36e0c694fbe688eb9a8305a9b13bfd061d0555225ea691c15616672f4640c"
+          },
+          {
+            "path": "artifacts/founder-audit/2026-12-13T1142Z/REPOSITORY_BASELINE.md",
+            "bytes": 2168,
+            "sha256": "95f2052db9ca43a67e8034cd1a54076d002df8145235d33df17fbc64b540df99"
+          }
+        ],
+        "recheckedAt": "2026-12-13T11:56:00Z",
+        "checksumsMatched": true
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "FOL-8dd1c060",
+      "title": "Follow-up on memorial life timeline worker 694108d4-644a-4a6a-b5aa-d589eb73fc21",
+      "status": "VERIFIED",
+      "acceptanceCriteria": "Determine whether commit 8dd1c060 is new work on HEAD or already contained, and whether the recovery bundle tip moved.",
+      "evidence": {
+        "commit": "8dd1c060e359639b24179f1fcc0cd7ed86301198",
+        "subject": "Let a memorial life timeline move past the first page of milestones.",
+        "commitTime": "2026-12-12T11:18:58Z",
+        "ancestorOfHead": true,
+        "commitsBehindHead": 46,
+        "bundleHead": "001bc4ddb6ffced283f0f413a4fe7354e7d12bff",
+        "actionTaken": "None. Source was not changed and the bundle was not rebuilt."
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "POL-2026-12-13T1156Z",
+      "title": "Persist the agent execution and anti-loop policy",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "A task manifest exists on disk with unique task ids, acceptance criteria, and a status of PENDING, IN_PROGRESS, BLOCKED, COMPLETED, or VERIFIED for each recorded task.",
+      "evidence": {
+        "path": "artifacts/agent-execution/TASK_PROGRESS.json"
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "AUD-FOLLOWON",
+      "title": "Collapsed unbounded follow-on audit",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Do not keep a second queue for purpose-checking every page, rerunning every test file, or repeating closed database and source-security passes.",
+      "evidence": {
+        "collapsed": true,
+        "closedAsDuplicateOf": [
+          "DB-001",
+          "DB-002",
+          "SEC-001"
+        ],
+        "notCopiedFromAuditProgress": [
+          "Reclassify each product",
+          "Purpose-check every page and API handler",
+          "Execute every existing test file"
+        ],
+        "remainingWork": "REL-001"
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "DB-001",
+      "title": "Read-only database architecture and production compatibility audit",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "08_DATABASE_AND_ARCHITECTURE_AUDIT.md, DB_SCHEMA_COMPARISON.csv, and DB_MIGRATION_COMPATIBILITY.json exist in artifacts/founder-audit/2026-12-13T1142Z, and AUDIT_PROGRESS.json keeps the earlier inventory.",
+      "evidence": {
+        "primarySnapshot": "/tmp/prod-compat-20261212.db",
+        "schemaSha256": "44ea3c7a8f3fe9802d605f3b3d80bc9e2f90da8703e9ac0a2f37632f2f44b281",
+        "missingProductionTables": 48,
+        "memoryBookTablesPresent": false
+      },
+      "doNotRestart": true,
+      "disposition": "CLOSED",
+      "laterUse": "Isolated rehearsal after a later founder approval. Do not repeat."
+    },
+    {
+      "id": "DB-002",
+      "title": "Identify the live production database and prepare migration remediation",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "The running process database is identified, live schema findings are classified, and proposed SQL stays outside prisma/migrations.",
+      "evidence": {
+        "liveDatabase": "/home/celeadmin/apps/celeventic-production/prisma/production.db",
+        "pid": 192248,
+        "checksumDeployBlock": "NOT_REPRODUCED"
+      },
+      "doNotRestart": true,
+      "disposition": "CLOSED",
+      "laterUse": "Isolated rehearsal after a later founder approval. Do not repeat."
+    },
+    {
+      "id": "SEC-001",
+      "title": "Source-level security and privacy audit",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "A source audit records integration and production commits and distinguishes present controls from gaps without exploiting them.",
+      "evidence": {
+        "report": "artifacts/founder-audit/2026-12-13T1142Z/SEC_SECURITY_PRIVACY_AUDIT.md"
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "SEC-002",
+      "title": "High-risk credentials login rate limit",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Credentials authorize calls rateLimitHighRisk for the client IP and the normalized identifier before verifyCredentials. Production without Redis fails closed. The caller-facing failure does not say whether the account exists. Password hashing, session cookies, and financial flags stay unchanged.",
+      "evidence": {
+        "entry": "src/lib/auth.ts CredentialsProvider.authorize",
+        "helper": "src/lib/auth/credentials-login-limit.ts",
+        "budget": "5 per normalized identifier and 10 per IP per hour, via rateLimitHighRisk",
+        "commit": "bf9afa2d75b855b529a181444159f0228328a527",
+        "test": "npx tsx --test src/lib/auth/__tests__/credentials-login-limit.test.ts",
+        "testResult": "8 passed, 0 failed",
+        "recheckedAt": "2026-12-13T17:00:19Z",
+        "recheckResult": "8 passed, 0 failed. Code unchanged.",
+        "deployedToLiveProcess": false,
+        "productionRedis": "Founder blocker. Live process has no REDIS_URL."
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "SEC-003",
+      "title": "MemoryBook publication password scrypt and Hubtel webhook constant-time compare",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "New MemoryBook publication passwords are scrypt. A legacy salted sha256 or plaintext secret still matches and is rewritten to scrypt on a successful check. Hubtel shared-secret webhook comparison uses timingSafeEqual. A missing or wrong secret fails. Paystack HMAC is unchanged. The login limiter is unchanged.",
+      "evidence": {
+        "commit": "eb11a868dba6c9a95ed97ef3d9b4b4c16ea5ce63",
+        "algorithm": "scrypt",
+        "legacy": "salted sha256 and plaintext still verify, then rehash to scrypt",
+        "hubtel": "sharedSecretWebhookAllowed uses timingSafeEqual; Flutterwave uses the same helper",
+        "loginLimiter": "unchanged, already shipped in bf9afa2d75b855b529a181444159f0228328a527",
+        "tests": "publication-password 3 passed; webhook-guard 6 passed; policy.test.ts 11 passed; credentials-login-limit 8 passed",
+        "push": "failed publickey",
+        "deployedToLiveProcess": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "SCAN-001",
+      "title": "Allow the door scanner during first-run onboarding",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "A signed-in consumer with an account type and unfinished onboarding can open /dashboard/scan through the same gate as /dashboard/qr-admission. The rest of the dashboard still redirects to getting-started. Auth, password hashing, cookies, and the login limiter stay unchanged.",
+      "evidence": {
+        "helper": "src/lib/auth/first-run-dashboard-access.ts",
+        "gate": "src/middleware.ts",
+        "test": "npx tsx --test src/lib/auth/__tests__/first-run-dashboard-access.test.ts",
+        "testResult": "5 passed, 0 failed",
+        "commit": "25b6068b0d69277f8dfd8f069d816f3a6bce45ab",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "TYPECHECK-001",
+      "title": "Correct the ten integrity-job type errors",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "The ten type errors that fail npm run typecheck are corrected without changing product behavior. Typecheck runs only when MemAvailable is at least 8192 MiB and swap used is at most 2048 MiB.",
+      "evidence": {
+        "commit": "6bb155cc5e34de70e8a4e3dd3d30b20fe6d3abe7",
+        "typecheck": "BLOCKED",
+        "reason": "memory",
+        "memAvailableKiB": 1584388,
+        "memAvailableMiB": 1547.25,
+        "swapUsedKiB": 6625028,
+        "swapUsedMiB": 6469.75,
+        "gate": "MemAvailable >= 8192 MiB and swap used <= 2048 MiB",
+        "gateLowered": false,
+        "errorsFixed": [
+          {
+            "file": "src/services/digital-business-card/nfc-device.service.ts",
+            "error": "duplicate identifier parsePaginationInput"
+          },
+          {
+            "file": "src/services/admission/offline-admission.service.ts",
+            "lines": [
+              608,
+              611
+            ],
+            "error": "GuestPassWhereInput"
+          },
+          {
+            "file": "src/server/memorybook/__tests__/revision-list.test.ts",
+            "line": 25,
+            "error": "MemoryBookDocument missing on contract module type"
+          },
+          {
+            "file": "src/server/memorybook/__tests__/draft-restore.test.ts",
+            "line": 217,
+            "error": "string | null not assignable to revision filter"
+          },
+          {
+            "file": "src/lib/tickets/delivery.ts",
+            "line": 112,
+            "error": "string | undefined not assignable to string"
+          },
+          {
+            "file": "src/components/memorybook-studio/inspector.tsx",
+            "line": 253,
+            "error": "onUploaded missing on ImageUploadCropperProps"
+          },
+          {
+            "file": "src/components/experience-engine/celeventic-soft-intro.tsx",
+            "line": 386,
+            "error": "name missing on soundtrack state union"
+          },
+          {
+            "file": "src/components/digital-business-card/digital-card-studio-client.tsx",
+            "line": 586,
+            "error": "?? mixed with ||"
+          },
+          {
+            "file": "src/app/api/funeral-memorybook-export/[jobId]/download/route.ts",
+            "line": 31,
+            "error": "Uint8Array not assignable to BodyInit"
+          }
+        ]
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "INV-STUDIO-MEMORIAL-NAME",
+      "title": "Keep host memorial name off catalogue sample on studio canvas",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Studio preview uses order.deceasedName when set, leaves blank when unset, and never substitutes catalogue family copy.",
+      "evidence": {
+        "commit": "a745110c7bf35418f64301b52a2d2d2416dceb10",
+        "test": "npx tsx --test src/lib/invitation/__tests__/studio-preview-event.test.ts",
+        "testResult": "2 passed, 0 failed",
+        "recheckedAt": "2026-12-13T18:20:00Z",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "HOME-LAUNCHER-001",
+      "title": "Homepage opens as service launcher before marketing story",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Primary launcher grid surfaces frequent services first; account tools and restricted tiles stay honest; existing discovery link tests pass.",
+      "evidence": {
+        "commit": "7033ab4d2d7501ee6ca6bbe53a76ea825004b773",
+        "test": "npx tsx --test src/components/landing/__tests__/discovery-links.test.ts",
+        "testResult": "4 passed, 0 failed",
+        "recheckedAt": "2026-12-13T18:20:00Z",
+        "deployed": false,
+        "phase2Note": "Sealed audit 20261213T155354Z unchanged. POST_AUDIT addendum not extended for this commit."
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "HOME-LAUNCHER-002",
+      "title": "Launcher tiles show names only",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Visible detailKey captions removed from grid; aria-label retains restriction text for assistive tech.",
+      "evidence": {
+        "commit": "623027d48fd8a540a35a2ae7fa0bd2a35440c076",
+        "test": "npx tsx --test src/components/landing/__tests__/discovery-links.test.ts",
+        "testResult": "4 passed, 0 failed",
+        "recheckedAt": "2026-12-13T19:50:00Z",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "CEL-QR-003",
+      "title": "Legacy QR verify requires event binding",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "legacyQrVerifySchema requires eventId; tests assert SCAN_QR before verify.",
+      "evidence": {
+        "commit": "3a68bcd5821d92a7c5d19f3baf7828e30ba49b50",
+        "test": "npx tsx --test src/lib/qr/__tests__/legacy-verify-schema.test.ts",
+        "testResult": "3 passed, 0 failed",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "CEL-SEC-003",
+      "title": "Seating roster must not expose qrToken",
+      "status": "COMPLETED",
+      "acceptanceCriteria": "Contract tests on organizer seating GET handlers forbid qrToken in JSON.",
+      "evidence": {
+        "commit": "a21236e5b95a3826054f6700103c6138e328c074",
+        "test": "npx tsx --test src/lib/seating/__tests__/seating-guest-credential-exposure.test.ts",
+        "testResult": "2 passed, 0 failed",
+        "deployed": false
+      },
+      "doNotRestart": true
+    },
+    {
+      "id": "REL-001",
+      "title": "Narrow first production release on top of the live app",
+      "status": "AWAITING_FOUNDER_APPROVAL",
+      "acceptanceCriteria": "A founder-approved release contains only a reviewed patch on production commit 998b84157e110792693b12e3f72f402127d695ec. Redis is configured before the credentials login limit is included. The live process is not replaced with integration/post-hetzner-migration, and the live database is not migrated in that release.",
+      "path": "Do not deploy the integration branch. Live app stays 998b841. First production slice, when the founder later approves, is Redis configured for the live process, then only the login-limit commit, and only after typecheck is green. Schema rehearsal is a later founder approval.",
+      "blocker": "Redis not on live unit; RC a1e51151 local-only pending GitHub auth; founder approval required.",
+      "doNotRestart": false,
+      "evidence": {
+        "readinessReport": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md",
+        "rcCommit": "a1e5115191c540f8664ecda2897480accd060e43",
+        "ciBaseline": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+        "dbRehearsal": "isolated copy 20261214T112659Z \u2014 counts preserved; not applied to live"
+      },
+      "notes": " Gate 2026-12-14: NO-GO. RC tip e9af3102 local; a1e51151 payload; zero migrations; Redis drop-in prepared; release CI unpushed; smoke+typecheck evidence on disk."
+    },
+    {
+      "id": "PERF-UNBOUNDED-COLLECTIONS",
+      "title": "Paginate remaining unbounded collection reads",
+      "status": "PENDING",
+      "acceptanceCriteria": "Each remaining findMany that renders a collection applies visibility first, then pages with take or a cursor. Do not treat this backlog as finished.",
+      "evidence": {
+        "recordedAt": "2026-12-13T13:20:00Z",
+        "criterion": "src findMany calls outside tests whose argument contains neither take nor cursor",
+        "unboundedCallCount": 225,
+        "fileCount": 112,
+        "files": [
+          "src/app/api/admin/blueprints/route.ts",
+          "src/app/api/admin/commerce/addons/route.ts",
+          "src/app/api/admin/commerce/currencies/route.ts",
+          "src/app/api/admin/workspace/permissions/route.ts",
+          "src/app/api/events/[id]/companion-studio/route.ts",
+          "src/app/api/events/[id]/seating/party/route.ts",
+          "src/app/api/events/route.ts",
+          "src/app/api/guests/admission-identity/bulk-generate/route.ts",
+          "src/app/api/invitation-orders/[id]/fulfillment/route.ts",
+          "src/app/api/public/events/[slug]/memories/route.ts",
+          "src/app/api/public/memories/[token]/route.ts",
+          "src/app/api/public/memory-upload/[token]/route.ts",
+          "src/app/api/rsvp/route.ts",
+          "src/app/api/settings/billing/route.ts",
+          "src/app/api/settings/integrations/route.ts",
+          "src/app/api/settings/team/route.ts",
+          "src/app/invite/[link]/event-day/page.tsx",
+          "src/lib/contact/public-contact.ts",
+          "src/lib/i18n/server-locale.ts",
+          "src/lib/invitation-mvp/catalog-visibility.ts",
+          "src/lib/invitation/edwin-published-design.ts",
+          "src/lib/packages.ts",
+          "src/lib/require-admin.ts",
+          "src/lib/tickets/promo-storage.ts",
+          "src/lib/workspace/permission-store.ts",
+          "src/server/memorybook/service.ts",
+          "src/services/admin/admin.service.ts",
+          "src/services/admin/integration.service.ts",
+          "src/services/admin/invitation-admin.service.ts",
+          "src/services/admission-identity/admission-identity-audit.service.ts",
+          "src/services/admission/admission.service.ts",
+          "src/services/admission/guest-pass.service.ts",
+          "src/services/admission/scan-log.service.ts",
+          "src/services/celefind/recovery.repository.ts",
+          "src/services/celepocket/calendar.service.ts",
+          "src/services/celepocket/memory.service.ts",
+          "src/services/celerewards/points.repository.ts",
+          "src/services/celeventic-guide/freshness.service.ts",
+          "src/services/celeventic-guide/guide.service.ts",
+          "src/services/celeventic-guide/versioning.service.ts",
+          "src/services/celeyou-connect/connect.service.ts",
+          "src/services/celeyou-connect/workspace.service.ts",
+          "src/services/celeyou-production/analytics.service.ts",
+          "src/services/celeyou-production/batch.service.ts",
+          "src/services/celeyou-production/inventory.service.ts",
+          "src/services/celeyou-production/overview.service.ts",
+          "src/services/celeyou-production/print.service.ts",
+          "src/services/celeyou-production/workstation.service.ts",
+          "src/services/commerce/catalog.service.ts",
+          "src/services/commerce/currency.service.ts",
+          "src/services/commerce/sandbox-checkout.service.ts",
+          "src/services/commerce/wishlist.service.ts",
+          "src/services/contributions/contribution.service.ts",
+          "src/services/digital-business-card/celecard-access.service.ts",
+          "src/services/digital-business-card/courtesy-reconnect.service.ts",
+          "src/services/digital-business-card/design-vault.service.ts",
+          "src/services/digital-business-card/digital-business-card.service.ts",
+          "src/services/digital-business-card/nfc-device.service.ts",
+          "src/services/digital-business-card/trial.service.ts",
+          "src/services/digital-business-card/username.service.ts",
+          "src/services/entitlements/entitlement.service.ts",
+          "src/services/events/event.service.ts",
+          "src/services/funeral/funeral.service.ts",
+          "src/services/gifts/gift-admin.service.ts",
+          "src/services/guest-import/delivery.service.ts",
+          "src/services/guest-import/general-pass.service.ts",
+          "src/services/guest-import/guest-import.service.ts",
+          "src/services/guest-import/rollback.service.ts",
+          "src/services/guest-search/rsvp-self-registration.service.ts",
+          "src/services/guests/guest-tags.service.ts",
+          "src/services/i18n/invitation-language.service.ts",
+          "src/services/i18n/language.service.ts",
+          "src/services/i18n/translation.service.ts",
+          "src/services/inspiration/inspiration-engine.service.ts",
+          "src/services/inspiration/inspiration.service.ts",
+          "src/services/invitations/guest-wish.service.ts",
+          "src/services/invitations/invitation-block.service.ts",
+          "src/services/invitations/invitation-order.service.ts",
+          "src/services/invitations/personalised-invitation.ts",
+          "src/services/invitations/published-invitation-sync.service.ts",
+          "src/services/legal/compliance.service.ts",
+          "src/services/memory/event-memory-social.service.ts",
+          "src/services/memory/event-memory-token.service.ts",
+          "src/services/memory/event-memory-upload.service.ts",
+          "src/services/messages/message.service.ts",
+          "src/services/music/music-library.service.ts",
+          "src/services/notifications/notification.service.ts",
+          "src/services/qr-hub/event-qr-hub.service.ts",
+          "src/services/qr/offline-qr.service.ts",
+          "src/services/qr/qr-analytics.service.ts",
+          "src/services/qr/qr.service.ts",
+          "src/services/seating/seating-party.service.ts",
+          "src/services/seating/seating.service.ts",
+          "src/services/security/fraud.service.ts",
+          "src/services/template-engine/asset-library.service.ts",
+          "src/services/template-engine/design-generator.service.ts",
+          "src/services/template-engine/template-marketplace.service.ts",
+          "src/services/ticketing-publishing/publishing.service.ts",
+          "src/services/ticketing-studio/premium-entitlement.ts",
+          "src/services/tickets/ticket-issuance.ts",
+          "src/services/tickets/ticket-offer.service.ts",
+          "src/services/tickets/ticket.service.ts",
+          "src/services/tickets/venue-layout.service.ts",
+          "src/services/vendor-os/vendor-directory.service.ts",
+          "src/services/vendor-os/vendor-os-seed.service.ts",
+          "src/services/vendor-os/vendor-plan.service.ts",
+          "src/services/vendor-os/vendor-profile.service.ts",
+          "src/services/vendor-pass/vendor-pass-type.service.ts",
+          "src/services/vendor-pass/vendor-team-pass.service.ts",
+          "src/services/venues/venue.service.ts",
+          "src/services/wallet/wallet.service.ts",
+          "src/services/workspace/chat.service.ts"
+        ],
+        "calls": [
+          "src/app/api/admin/blueprints/route.ts:17",
+          "src/app/api/admin/commerce/addons/route.ts:13",
+          "src/app/api/admin/commerce/currencies/route.ts:15",
+          "src/app/api/admin/workspace/permissions/route.ts:17",
+          "src/app/api/events/[id]/companion-studio/route.ts:111",
+          "src/app/api/events/[id]/companion-studio/route.ts:140",
+          "src/app/api/events/[id]/seating/party/route.ts:104",
+          "src/app/api/events/route.ts:50",
+          "src/app/api/guests/admission-identity/bulk-generate/route.ts:28",
+          "src/app/api/invitation-orders/[id]/fulfillment/route.ts:53",
+          "src/app/api/public/events/[slug]/memories/route.ts:57",
+          "src/app/api/public/memories/[token]/route.ts:62",
+          "src/app/api/public/memory-upload/[token]/route.ts:37",
+          "src/app/api/rsvp/route.ts:91",
+          "src/app/api/rsvp/route.ts:230",
+          "src/app/api/settings/billing/route.ts:21",
+          "src/app/api/settings/integrations/route.ts:30",
+          "src/app/api/settings/team/route.ts:18",
+          "src/app/invite/[link]/event-day/page.tsx:212",
+          "src/lib/contact/public-contact.ts:14",
+          "src/lib/i18n/server-locale.ts:49",
+          "src/lib/invitation/edwin-published-design.ts:247",
+          "src/lib/invitation-mvp/catalog-visibility.ts:21",
+          "src/lib/packages.ts:333",
+          "src/lib/require-admin.ts:59",
+          "src/lib/tickets/promo-storage.ts:119",
+          "src/lib/tickets/promo-storage.ts:126",
+          "src/lib/workspace/permission-store.ts:36",
+          "src/lib/workspace/permission-store.ts:56",
+          "src/lib/workspace/permission-store.ts:68",
+          "src/server/memorybook/service.ts:209",
+          "src/server/memorybook/service.ts:613",
+          "src/server/memorybook/service.ts:617",
+          "src/server/memorybook/service.ts:665",
+          "src/server/memorybook/service.ts:666",
+          "src/server/memorybook/service.ts:668",
+          "src/server/memorybook/service.ts:669",
+          "src/server/memorybook/service.ts:921",
+          "src/server/memorybook/service.ts:976",
+          "src/server/memorybook/service.ts:977",
+          "src/server/memorybook/service.ts:978",
+          "src/server/memorybook/service.ts:979",
+          "src/services/admin/admin.service.ts:237",
+          "src/services/admin/admin.service.ts:405",
+          "src/services/admin/integration.service.ts:143",
+          "src/services/admin/invitation-admin.service.ts:70",
+          "src/services/admin/invitation-admin.service.ts:234",
+          "src/services/admin/invitation-admin.service.ts:249",
+          "src/services/admin/invitation-admin.service.ts:729",
+          "src/services/admin/invitation-admin.service.ts:778",
+          "src/services/admission/admission.service.ts:353",
+          "src/services/admission/admission.service.ts:381",
+          "src/services/admission/admission.service.ts:746",
+          "src/services/admission/guest-pass.service.ts:89",
+          "src/services/admission/guest-pass.service.ts:265",
+          "src/services/admission/scan-log.service.ts:200",
+          "src/services/admission-identity/admission-identity-audit.service.ts:44",
+          "src/services/admission-identity/admission-identity-audit.service.ts:57",
+          "src/services/admission-identity/admission-identity-audit.service.ts:795",
+          "src/services/celefind/recovery.repository.ts:78",
+          "src/services/celepocket/calendar.service.ts:173",
+          "src/services/celepocket/calendar.service.ts:182",
+          "src/services/celepocket/memory.service.ts:244",
+          "src/services/celerewards/points.repository.ts:64",
+          "src/services/celerewards/points.repository.ts:81",
+          "src/services/celeventic-guide/freshness.service.ts:42",
+          "src/services/celeventic-guide/guide.service.ts:23",
+          "src/services/celeventic-guide/versioning.service.ts:134",
+          "src/services/celeyou-connect/connect.service.ts:197",
+          "src/services/celeyou-connect/workspace.service.ts:115",
+          "src/services/celeyou-production/analytics.service.ts:32",
+          "src/services/celeyou-production/analytics.service.ts:56",
+          "src/services/celeyou-production/analytics.service.ts:75",
+          "src/services/celeyou-production/analytics.service.ts:84",
+          "src/services/celeyou-production/analytics.service.ts:94",
+          "src/services/celeyou-production/analytics.service.ts:98",
+          "src/services/celeyou-production/analytics.service.ts:109",
+          "src/services/celeyou-production/batch.service.ts:143",
+          "src/services/celeyou-production/batch.service.ts:296",
+          "src/services/celeyou-production/inventory.service.ts:27",
+          "src/services/celeyou-production/overview.service.ts:42",
+          "src/services/celeyou-production/overview.service.ts:64",
+          "src/services/celeyou-production/overview.service.ts:68",
+          "src/services/celeyou-production/print.service.ts:37",
+          "src/services/celeyou-production/workstation.service.ts:631",
+          "src/services/celeyou-production/workstation.service.ts:650",
+          "src/services/commerce/catalog.service.ts:44",
+          "src/services/commerce/catalog.service.ts:158",
+          "src/services/commerce/currency.service.ts:132",
+          "src/services/commerce/currency.service.ts:140",
+          "src/services/commerce/sandbox-checkout.service.ts:130",
+          "src/services/commerce/wishlist.service.ts:116",
+          "src/services/contributions/contribution.service.ts:121",
+          "src/services/digital-business-card/celecard-access.service.ts:188",
+          "src/services/digital-business-card/courtesy-reconnect.service.ts:200",
+          "src/services/digital-business-card/design-vault.service.ts:31",
+          "src/services/digital-business-card/digital-business-card.service.ts:84",
+          "src/services/digital-business-card/digital-business-card.service.ts:183",
+          "src/services/digital-business-card/digital-business-card.service.ts:246",
+          "src/services/digital-business-card/digital-business-card.service.ts:341",
+          "src/services/digital-business-card/digital-business-card.service.ts:386",
+          "src/services/digital-business-card/nfc-device.service.ts:257",
+          "src/services/digital-business-card/trial.service.ts:88",
+          "src/services/digital-business-card/trial.service.ts:154",
+          "src/services/digital-business-card/trial.service.ts:363",
+          "src/services/digital-business-card/username.service.ts:161",
+          "src/services/digital-business-card/username.service.ts:583",
+          "src/services/entitlements/entitlement.service.ts:65",
+          "src/services/events/event.service.ts:73",
+          "src/services/events/event.service.ts:94",
+          "src/services/events/event.service.ts:234",
+          "src/services/funeral/funeral.service.ts:161",
+          "src/services/funeral/funeral.service.ts:174",
+          "src/services/funeral/funeral.service.ts:187",
+          "src/services/funeral/funeral.service.ts:207",
+          "src/services/funeral/funeral.service.ts:222",
+          "src/services/funeral/funeral.service.ts:283",
+          "src/services/funeral/funeral.service.ts:298",
+          "src/services/funeral/funeral.service.ts:335",
+          "src/services/funeral/funeral.service.ts:450",
+          "src/services/funeral/funeral.service.ts:470",
+          "src/services/funeral/funeral.service.ts:487",
+          "src/services/funeral/funeral.service.ts:488",
+          "src/services/funeral/funeral.service.ts:489",
+          "src/services/funeral/funeral.service.ts:491",
+          "src/services/funeral/funeral.service.ts:492",
+          "src/services/funeral/funeral.service.ts:527",
+          "src/services/gifts/gift-admin.service.ts:178",
+          "src/services/gifts/gift-admin.service.ts:198",
+          "src/services/guest-import/delivery.service.ts:116",
+          "src/services/guest-import/delivery.service.ts:120",
+          "src/services/guest-import/delivery.service.ts:124",
+          "src/services/guest-import/general-pass.service.ts:484",
+          "src/services/guest-import/guest-import.service.ts:90",
+          "src/services/guest-import/guest-import.service.ts:94",
+          "src/services/guest-import/guest-import.service.ts:114",
+          "src/services/guest-import/guest-import.service.ts:331",
+          "src/services/guest-import/guest-import.service.ts:402",
+          "src/services/guest-import/rollback.service.ts:41",
+          "src/services/guest-import/rollback.service.ts:79",
+          "src/services/guest-import/rollback.service.ts:173",
+          "src/services/guest-search/rsvp-self-registration.service.ts:423",
+          "src/services/guests/guest-tags.service.ts:38",
+          "src/services/guests/guest-tags.service.ts:48",
+          "src/services/guests/guest-tags.service.ts:213",
+          "src/services/guests/guest-tags.service.ts:233",
+          "src/services/guests/guest-tags.service.ts:248",
+          "src/services/i18n/invitation-language.service.ts:62",
+          "src/services/i18n/language.service.ts:54",
+          "src/services/i18n/translation.service.ts:77",
+          "src/services/i18n/translation.service.ts:95",
+          "src/services/inspiration/inspiration-engine.service.ts:99",
+          "src/services/inspiration/inspiration.service.ts:84",
+          "src/services/invitations/guest-wish.service.ts:197",
+          "src/services/invitations/invitation-block.service.ts:251",
+          "src/services/invitations/invitation-block.service.ts:291",
+          "src/services/invitations/invitation-block.service.ts:300",
+          "src/services/invitations/invitation-block.service.ts:435",
+          "src/services/invitations/invitation-order.service.ts:430",
+          "src/services/invitations/personalised-invitation.ts:149",
+          "src/services/invitations/published-invitation-sync.service.ts:141",
+          "src/services/legal/compliance.service.ts:87",
+          "src/services/legal/compliance.service.ts:212",
+          "src/services/legal/compliance.service.ts:224",
+          "src/services/legal/compliance.service.ts:234",
+          "src/services/legal/compliance.service.ts:323",
+          "src/services/memory/event-memory-social.service.ts:294",
+          "src/services/memory/event-memory-token.service.ts:89",
+          "src/services/memory/event-memory-upload.service.ts:125",
+          "src/services/messages/message.service.ts:58",
+          "src/services/messages/message.service.ts:298",
+          "src/services/messages/message.service.ts:496",
+          "src/services/messages/message.service.ts:576",
+          "src/services/messages/message.service.ts:874",
+          "src/services/messages/message.service.ts:939",
+          "src/services/messages/message.service.ts:990",
+          "src/services/music/music-library.service.ts:88",
+          "src/services/music/music-library.service.ts:96",
+          "src/services/music/music-library.service.ts:153",
+          "src/services/notifications/notification.service.ts:30",
+          "src/services/qr/offline-qr.service.ts:105",
+          "src/services/qr/qr-analytics.service.ts:189",
+          "src/services/qr/qr.service.ts:726",
+          "src/services/qr/qr.service.ts:738",
+          "src/services/qr/qr.service.ts:789",
+          "src/services/qr/qr.service.ts:802",
+          "src/services/qr-hub/event-qr-hub.service.ts:57",
+          "src/services/seating/seating-party.service.ts:58",
+          "src/services/seating/seating-party.service.ts:66",
+          "src/services/seating/seating-party.service.ts:134",
+          "src/services/seating/seating-party.service.ts:378",
+          "src/services/seating/seating.service.ts:49",
+          "src/services/seating/seating.service.ts:150",
+          "src/services/security/fraud.service.ts:51",
+          "src/services/template-engine/asset-library.service.ts:44",
+          "src/services/template-engine/asset-library.service.ts:61",
+          "src/services/template-engine/asset-library.service.ts:78",
+          "src/services/template-engine/design-generator.service.ts:115",
+          "src/services/template-engine/template-marketplace.service.ts:90",
+          "src/services/ticketing-publishing/publishing.service.ts:256",
+          "src/services/ticketing-studio/premium-entitlement.ts:21",
+          "src/services/ticketing-studio/premium-entitlement.ts:36",
+          "src/services/tickets/ticket-issuance.ts:105",
+          "src/services/tickets/ticket-issuance.ts:109",
+          "src/services/tickets/ticket-issuance.ts:178",
+          "src/services/tickets/ticket-issuance.ts:193",
+          "src/services/tickets/ticket-issuance.ts:208",
+          "src/services/tickets/ticket-offer.service.ts:189",
+          "src/services/tickets/ticket.service.ts:209",
+          "src/services/tickets/ticket.service.ts:275",
+          "src/services/tickets/venue-layout.service.ts:171",
+          "src/services/tickets/venue-layout.service.ts:236",
+          "src/services/tickets/venue-layout.service.ts:260",
+          "src/services/vendor-os/vendor-directory.service.ts:86",
+          "src/services/vendor-os/vendor-directory.service.ts:101",
+          "src/services/vendor-os/vendor-os-seed.service.ts:53",
+          "src/services/vendor-os/vendor-os-seed.service.ts:70",
+          "src/services/vendor-os/vendor-plan.service.ts:5",
+          "src/services/vendor-os/vendor-profile.service.ts:81",
+          "src/services/vendor-pass/vendor-pass-type.service.ts:58",
+          "src/services/vendor-pass/vendor-team-pass.service.ts:1009",
+          "src/services/vendor-pass/vendor-team-pass.service.ts:1054",
+          "src/services/venues/venue.service.ts:44",
+          "src/services/wallet/wallet.service.ts:343",
+          "src/services/workspace/chat.service.ts:26"
+        ],
+        "notClaimedDone": [
+          "Public Guide directory and search are paged in this pass.",
+          "Guide administration list was already paged and was acceptance-tested here.",
+          "Invitation fade carousels mount the current slide and one neighbour on each side.",
+          "Memory Book reader, Memory Vault gallery, Ticket Design Studio, and CeleYou galleries were not redesigned. Their list queries that still lack take or cursor remain in this backlog."
+        ]
+      },
+      "doNotRestart": false
+    },
+    {
+      "id": "CI-DB-001",
+      "title": "CI database / SQLite acceptance infrastructure",
+      "status": "VERIFIED",
+      "acceptanceCriteria": "CI integrity, admission, accept-sqlite, and production build pass on a published tip without Prisma Error 14 or stale applied-fixture schema.",
+      "evidence": {
+        "commit": "7eca5527c14eebdc33fb60edcb11218f442ed14c",
+        "ciRun": "49271335213",
+        "conclusion": "success"
+      },
+      "doNotRestart": true
+    }
+  ],
+  "closedAuditPacks": [
+    {
+      "id": "20261213T130900Z",
+      "status": "CLOSED",
+      "regenerate": false
+    },
+    {
+      "id": "20261213T155354Z",
+      "status": "CLOSED",
+      "regenerate": false
+    }
+  ],
+  "releaseGate": {
+    "recommendation": "NO-GO",
+    "appSecurityCommit": "a1e5115191c540f8664ecda2897480accd060e43",
+    "proposedDeployTip": "e9af3102703a93b3aebf197f913b31ad49ff5bec",
+    "dbMigrationsRequired": 0,
+    "report": "artifacts/agent-execution/RELEASE_READINESS_REPORT.md"
+  }
+}

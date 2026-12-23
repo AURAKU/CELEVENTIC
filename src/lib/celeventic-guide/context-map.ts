@@ -95,6 +95,11 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     label: "Marketplace help",
   },
   {
+    routePrefix: "/venues",
+    guideSlugs: ["venues-organizer", "marketplace-basics"],
+    label: "Venues help",
+  },
+  {
     routePrefix: "/dashboard/venues",
     guideSlugs: ["venues-organizer", "marketplace-organizer"],
     label: "Venues help",
@@ -171,6 +176,101 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     routePrefix: "/guide",
     guideSlugs: ["how-celeventic-works", "welcome-to-celeventic"],
     label: "Learn Celeventic",
+  },
+  {
+    routePrefix: "/shop",
+    guideSlugs: ["shop", "celebusiness", "celepay"],
+    label: "Shop help",
+  },
+  {
+    routePrefix: "/tickets/catalogue",
+    guideSlugs: ["tickets-organizer", "tickets-overview"],
+    label: "Ticket templates help",
+  },
+  {
+    routePrefix: "/tickets",
+    guideSlugs: ["celepass", "tickets-organizer"],
+    label: "CelePass help",
+  },
+  {
+    routePrefix: "/dashboard/ticketing",
+    guideSlugs: ["celepass", "tickets-organizer"],
+    label: "Venue seating help",
+  },
+  {
+    routePrefix: "/dashboard/celepay",
+    guideSlugs: ["celepay", "payments-overview"],
+    label: "CelePay help",
+  },
+  {
+    routePrefix: "/dashboard/celewallet",
+    guideSlugs: ["celepay", "wallet-organizer"],
+    label: "CelePay help",
+  },
+  {
+    routePrefix: "/dashboard/celepocket",
+    guideSlugs: ["celepocket"],
+    label: "CelePocket help",
+  },
+  {
+    routePrefix: "/dashboard/celefind",
+    guideSlugs: ["celefind", "celeyou"],
+    label: "CeleFind help",
+  },
+  {
+    routePrefix: "/dashboard/celebusiness",
+    guideSlugs: ["celebusiness", "shop"],
+    label: "CeleBusiness help",
+  },
+  {
+    routePrefix: "/dashboard/commerce",
+    guideSlugs: ["celebusiness", "shop"],
+    label: "CeleBusiness help",
+  },
+  {
+    routePrefix: "/dashboard/celerewards",
+    guideSlugs: ["celerewards"],
+    label: "CeleRewards help",
+  },
+  {
+    routePrefix: "/dashboard/messages",
+    guideSlugs: ["celeme", "communications-organizer"],
+    label: "CeleMe help",
+  },
+  {
+    routePrefix: "/dashboard/celeid/celepalm",
+    guideSlugs: ["celepalm", "celeyou"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/scan/palm",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/palm",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/dashboard/scan",
+    guideSlugs: ["celepalm"],
+    label: "CelePalm help",
+  },
+  {
+    routePrefix: "/qr/scan",
+    guideSlugs: ["celepalm"],
+    label: "Scanner help",
+  },
+  {
+    routePrefix: "/admin/integrations",
+    guideSlugs: ["admin-integrations"],
+    label: "Integrations help",
+  },
+  {
+    routePrefix: "/admin/api-settings",
+    guideSlugs: ["admin-integrations"],
+    label: "Integrations help",
   },
 ];
 

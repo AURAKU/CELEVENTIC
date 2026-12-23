@@ -43,6 +43,11 @@ import {
   listWalletTransactionsCursor,
   replayCeleWalletOutbox,
 } from "@/services/celewallet/transfer.service";
+import {
+  parseCeleWalletPgUrl,
+  requireCeleWalletTestDatabaseUrl,
+  withCeleWalletDatabaseName,
+} from "@/lib/celewallet/disposable-pg-url";
 
 const RUN = `pg16_${randomUUID().slice(0, 8)}`;
 const USER_A = `usr_a_${RUN}`;
@@ -54,7 +59,9 @@ const ADMIN_CHECKER = `adm_checker_${RUN}`;
 
 const PIN_VALID = "2580";
 
-const pg = getCeleWalletPgClient();
+const pgUrl = requireCeleWalletTestDatabaseUrl();
+process.env.CELEWALLET_DATABASE_URL = pgUrl;
+const pg = getCeleWalletPgClient(pgUrl);
 
 async function ensureUserWithPin(userId: string, initialAvailMinor: bigint) {
   await setOrCreatePaymentPin(userId, PIN_VALID, pg).catch(() => {});
@@ -1076,9 +1083,7 @@ test("29. Financial account deletion protection blocks hard delete when CeleWall
   assert.equal(cleanElig.ledgerRecordCount, 0);
 
   // Verify real integration with account-lifecycle preflight against isolated SQLite + PostgreSQL 16
-  process.env.CELEWALLET_DATABASE_URL =
-    process.env.CELEWALLET_DATABASE_URL ||
-    "postgresql://celewallet_dev@127.0.0.1:55432/celewallet_sandbox?connection_limit=30";
+  process.env.CELEWALLET_DATABASE_URL = pgUrl;
   const { prisma } = await import("@/lib/prisma");
   const { preflightAccountLifecycle } = await import(
     "@/services/ecosystem/account-lifecycle.service"
@@ -1102,64 +1107,83 @@ test("29. Financial account deletion protection blocks hard delete when CeleWall
 
 // 30. Real PostgreSQL 16 pg_dump backup & populated restore verification
 test("30. Real PostgreSQL 16 pg_dump & populated restore preserves exact balances and passes reconciliation", async () => {
-  const pgBin = "/opt/homebrew/opt/postgresql@16/bin";
+  const pgBinCandidates = [
+    process.env.PG16_BIN,
+    "/usr/lib/postgresql/16/bin",
+    "/opt/homebrew/opt/postgresql@16/bin",
+    `${process.cwd()}/.data/pg16-root/usr/lib/postgresql/16/bin`,
+  ].filter((value): value is string => Boolean(value));
+  const pgBin = pgBinCandidates.find((dir) => {
+    try {
+      execFileSync(`${dir}/pg_dump`, ["--version"], { stdio: "pipe" });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  assert.ok(pgBin, "PostgreSQL 16 client binaries are required for dump/restore acceptance");
   const dumpFile = `/tmp/celewallet_verify_${RUN}.dump`;
   const restoreDb = `celewallet_restore_verify_${RUN}`;
+  const target = parseCeleWalletPgUrl(pgUrl);
+  const clientEnv = {
+    ...process.env,
+    PGPASSWORD: target.password,
+  };
 
   try {
     execFileSync(
       `${pgBin}/pg_dump`,
       [
         "-h",
-        "127.0.0.1",
+        target.host,
         "-p",
-        "55432",
+        target.port,
         "-U",
-        "celewallet_dev",
+        target.user,
         "-Fc",
         "-f",
         dumpFile,
-        "celewallet_sandbox",
+        target.database,
       ],
-      { stdio: "pipe" }
+      { stdio: "pipe", env: clientEnv }
     );
 
     execFileSync(
       `${pgBin}/psql`,
       [
         "-h",
-        "127.0.0.1",
+        target.host,
         "-p",
-        "55432",
+        target.port,
         "-U",
-        "celewallet_dev",
+        target.user,
         "-d",
         "postgres",
         "-c",
-        `CREATE DATABASE "${restoreDb}" OWNER celewallet_dev;`,
+        `CREATE DATABASE "${restoreDb}" OWNER ${target.user};`,
       ],
-      { stdio: "pipe" }
+      { stdio: "pipe", env: clientEnv }
     );
 
     execFileSync(
       `${pgBin}/pg_restore`,
       [
         "-h",
-        "127.0.0.1",
+        target.host,
         "-p",
-        "55432",
+        target.port,
         "-U",
-        "celewallet_dev",
+        target.user,
         "-d",
         restoreDb,
         "--no-owner",
         "--no-acl",
         dumpFile,
       ],
-      { stdio: "pipe" }
+      { stdio: "pipe", env: clientEnv }
     );
 
-    const restoredUrl = `postgresql://celewallet_dev@127.0.0.1:55432/${restoreDb}?connection_limit=10`;
+    const restoredUrl = withCeleWalletDatabaseName(pgUrl, restoreDb);
     const restoredClient = getCeleWalletPgClient(restoredUrl);
     const liveReconcile = await reconcileCeleWalletLedger("SANDBOX", pg);
     const restoredReconcile = await reconcileCeleWalletLedger("SANDBOX", restoredClient);
@@ -1179,17 +1203,17 @@ test("30. Real PostgreSQL 16 pg_dump & populated restore preserves exact balance
         `${pgBin}/psql`,
         [
           "-h",
-          "127.0.0.1",
+          target.host,
           "-p",
-          "55432",
+          target.port,
           "-U",
-          "celewallet_dev",
+          target.user,
           "-d",
           "postgres",
           "-c",
           `DROP DATABASE IF EXISTS "${restoreDb}" WITH (FORCE);`,
         ],
-        { stdio: "pipe" }
+        { stdio: "pipe", env: clientEnv }
       );
     } catch {
       // ignore cleanup error

@@ -287,7 +287,14 @@ export class InvitationService {
     const { dataUrl, token } = await qrService.createGuestQr(input.eventId, guest.id);
     await qrService.createGuestAdmissionQr(input.eventId, guest.id);
 
-    return { guest, qrDataUrl: dataUrl, qrToken: token, manualCode };
+    // createGuestQr rotates qrToken in the database. The create() row still
+    // carries the unused default, and callers that build /seat links from it 404.
+    return {
+      guest: { ...guest, qrToken: token },
+      qrDataUrl: dataUrl,
+      qrToken: token,
+      manualCode,
+    };
   }
 
   async addGuestsBulk(

@@ -17,6 +17,7 @@ import {
 } from "@/services/invitations/published-invitation-sync.service";
 import type { InvitationLanguageMode, UserRole } from "@prisma/client";
 import { getDefaultDesignConfig, mergeDesignConfig } from "@/lib/invitation-templates";
+import { publishedCeremonyStart } from "@/lib/invitation/ceremony-start";
 import { buildPublishedDesignConfig } from "@/lib/invitation/published-design";
 import { hasFullPackageAccess } from "@/lib/access/package-access";
 import { isVideoUrl } from "@/lib/invitation/theme-media-assets";
@@ -483,7 +484,7 @@ export class InvitationOrderService {
         eventType: mapEventType(order.eventType) as never,
         hostName,
         description: order.story,
-        startDate: order.eventDate ?? new Date(),
+        startDate: publishedCeremonyStart(order.eventDate, order.eventTime) ?? new Date(),
         venueName: order.venueName,
         landmark: order.landmark,
         mapsLink: order.mapsLink,

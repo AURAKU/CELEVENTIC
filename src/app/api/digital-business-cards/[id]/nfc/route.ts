@@ -22,7 +22,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
   const origin = celeYouGuestOrigin(await getServerAppUrl());
-  const data = await listNfcDevicesForUser(session.user.id, id, origin);
+  const page = new URL(_req.url).searchParams.get("page");
+  const data = await listNfcDevicesForUser(session.user.id, id, origin, { page });
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ success: true, data });
 }

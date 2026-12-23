@@ -59,7 +59,7 @@ A staging host restore with a populated financial database and `/api/health` aft
 
 1. Keep the previous Next.js build and PM2 app name (`celeventic`)
 2. Point PM2 back at the previous `standalone` output or previous release directory
-3. Restore the database snapshot taken before the migration if the schema moved
+3. Leave the live database in place. The pre-migration snapshot is a reference copy. Never copy an older database over production automatically; that would drop customer records written after the snapshot. An older restore happens only after a separate written owner decision.
 4. Do not `pm2 restart all`
 5. Confirm `/api/health` and a single ticket-ledger reconcile on a staging event
 

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { PaginationBar } from "@/components/ui/pagination";
 import { DigitalCardFace } from "@/components/digital-business-card/digital-card-face";
 import { CeleYouBrandMark } from "@/components/digital-business-card/celeyou-brand-mark";
 import { DigitalCardDesignDesk } from "@/components/digital-business-card/digital-card-design-desk";
@@ -414,6 +415,10 @@ function overlayStudioDraft(server: StudioForm, raw: unknown, published: boolean
 
 export function DigitalCardStudioClient() {
   const [cards, setCards] = useState<CardRow[]>([]);
+  const [cardPage, setCardPage] = useState(1);
+  const [cardPages, setCardPages] = useState(1);
+  const [cardTotal, setCardTotal] = useState(0);
+  const [cardLimit, setCardLimit] = useState(12);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -435,6 +440,7 @@ export function DigitalCardStudioClient() {
   const [previewSheetOpen, setPreviewSheetOpen] = useState(false);
   const themeFromQuery = useRef<DigitalCardThemeId | null>(null);
   const activeIdRef = useRef<string | null>(null);
+  const cardPageRef = useRef(1);
   const noticeTimer = useRef<number>(0);
   const previewCloseRef = useRef<HTMLButtonElement | null>(null);
   activeIdRef.current = activeId;
@@ -521,12 +527,16 @@ export function DigitalCardStudioClient() {
     setForm((prev) => (prev.themeId === themeId ? prev : { ...prev, themeId }));
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { page?: number; cardId?: string | null }) => {
     setLoading(true);
     setError(null);
     try {
+      const params = new URLSearchParams();
+      const pin = options?.cardId?.trim() || "";
+      if (pin) params.set("card", pin);
+      else params.set("page", String(options?.page ?? cardPageRef.current));
       const [res, plansRes] = await Promise.all([
-        fetch("/api/digital-business-cards"),
+        fetch(`/api/digital-business-cards?${params.toString()}`),
         fetch("/api/digital-business-cards/plans"),
       ]);
       const json = await res.json().catch(() => ({}));
@@ -537,50 +547,55 @@ export function DigitalCardStudioClient() {
           setPlans((catalog as { data: { plans: SmartCardPlan[] } }).data.plans);
         }
       }
-      const list = (json.data ?? []) as CardRow[];
-      const identity = (
-        json as {
-          identity?: {
-            username?: string | null;
-            primaryCardId?: string | null;
-          };
-        }
-      ).identity;
+      const payload = json as {
+        data?: CardRow[];
+        page?: number;
+        pages?: number;
+        total?: number;
+        limit?: number;
+        needsFirstCardActivation?: boolean;
+        identity?: {
+          username?: string | null;
+          primaryCardId?: string | null;
+        };
+      };
+      const list = (payload.data ?? []) as CardRow[];
+      const identity = payload.identity;
+      const needsActivation =
+        typeof payload.needsFirstCardActivation === "boolean"
+          ? payload.needsFirstCardActivation
+          : ownerNeedsFirstCardActivation(list);
       if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
+        const search = new URLSearchParams(window.location.search);
         if (
-          params.get("studio") !== "1" &&
-          params.get("welcome") !== "1" &&
-          ownerNeedsFirstCardActivation(list)
+          search.get("studio") !== "1" &&
+          search.get("welcome") !== "1" &&
+          needsActivation
         ) {
           window.location.replace(
-            celeCardOwnerStartPath(params.get("plan"), params.get("theme"))
+            celeCardOwnerStartPath(search.get("plan"), search.get("theme"))
           );
           return;
         }
       }
+      const nextPage = payload.page ?? 1;
+      cardPageRef.current = nextPage;
+      setCardPage(nextPage);
+      setCardPages(payload.pages ?? 1);
+      setCardTotal(payload.total ?? list.length);
+      setCardLimit(payload.limit ?? (list.length || 12));
       setSavedUsername(identity?.username ?? null);
       setAccountUsername(identity?.username ?? "");
       setPrimaryCardId(identity?.primaryCardId ?? list[0]?.id ?? null);
       setCards(list);
-      const wanted =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("card") ||
-            new URLSearchParams(window.location.search).get("adminCard")
-          : null;
-      if (wanted) {
-        const found = list.find((c) => c.id === wanted);
-        if (found) {
-          selectCard(found);
-        } else {
-          setError("Studio only shows CeleYou cards you own. Open a customer's card from Command Center.");
-          if (list.length && !activeIdRef.current) selectCard(list[0]);
-        }
-      } else if (activeIdRef.current) {
-        const found = list.find((c) => c.id === activeIdRef.current);
-        if (found) selectCard(found);
-        else if (list.length) selectCard(list[0]);
-      } else if (list.length) {
+      const prefer = pin || (!options?.page ? activeIdRef.current : null);
+      const found = prefer ? list.find((c) => c.id === prefer) : undefined;
+      if (pin && !found) {
+        setError("Studio only shows CeleYou cards you own. Open a customer's card from Command Center.");
+        if (list[0]) selectCard(list[0]);
+      } else if (found) {
+        selectCard(found);
+      } else if (list[0]) {
         selectCard(list[0]);
       }
       applyThemeQuery();
@@ -593,7 +608,9 @@ export function DigitalCardStudioClient() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get("card") || params.get("adminCard");
+    void load(wanted ? { cardId: wanted } : { page: 1 });
   }, [load]);
 
   useEffect(() => {
@@ -666,7 +683,7 @@ export function DigitalCardStudioClient() {
             );
             if (outcome.kind === "success") {
               setMessage(outcome.text);
-              await load();
+              await load({ cardId: activeIdRef.current });
             } else if (outcome.kind === "error") {
               setError(outcome.text);
             } else {
@@ -848,7 +865,7 @@ export function DigitalCardStudioClient() {
             : "Draft saved. It is not on the public page yet."
           : "Card saved. Your public identity stays on CeleYou Free. Try Pro for 7 days after you publish."
       );
-      await load();
+      await load(savedId ? { cardId: savedId } : { page: 1 });
       if (!activeId && json.data?.id) {
         setActiveId(json.data.id);
         selectCard(json.data as CardRow);
@@ -877,12 +894,12 @@ export function DigitalCardStudioClient() {
       if (!res.ok) throw new Error(json.error || "Checkout failed");
       if (json.data?.inherited) {
         note("This card now uses your current subscription. It has its own QR, link, and NFC.");
-        await load();
+        await load({ cardId: activeIdRef.current });
         return;
       }
       if (json.data?.free) {
         note("Plan activated. Your CeleYou is live.");
-        await load();
+        await load({ cardId: activeIdRef.current });
         return;
       }
       if (json.data?.authorizationUrl) {
@@ -1229,7 +1246,9 @@ export function DigitalCardStudioClient() {
                 </div>
               </div>
             ) : null}
-            {cards.length > 0 ? (
+            {cardTotal === 0 ? null : cards.length === 0 ? (
+              <p className="text-xs text-slate-500">No cards on this page.</p>
+            ) : (
               <div className="flex flex-wrap gap-2">
                 {cards.map((c) => (
                   <button
@@ -1246,6 +1265,15 @@ export function DigitalCardStudioClient() {
                   </button>
                 ))}
               </div>
+            )}
+            {cardTotal > 0 ? (
+              <PaginationBar
+                page={cardPage}
+                pages={cardPages}
+                total={cardTotal}
+                limit={cardLimit}
+                onPageChange={(next) => void load({ page: next })}
+              />
             ) : null}
 
             <StudioPanel

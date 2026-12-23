@@ -21,6 +21,8 @@ export type EcosystemFeatureKey =
   | "celeRewardsPreview"
   | "celePassPreview"
   | "celeaiPreview"
+  | "celepalmCameraPreview"
+  | "celepalmEnrollmentUi"
   | "liveWallet"
   | "liveInternalTransfers"
   | "liveExternalRails"
@@ -79,7 +81,7 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     envVar: "NEXT_PUBLIC_ECOSYSTEM_CELEFIND_PREVIEW",
     defaultEnabled: false,
     regulatedFinancialGate: false,
-    description: "CeleFind capability-aware accessory recovery interface.",
+    description: "CeleFind device and accessory management inside CeleYou. Does not simulate GPS, Bluetooth, or a tracking network.",
   },
   sandboxWallet: {
     key: "sandboxWallet",
@@ -128,7 +130,24 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     envVar: "NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW",
     defaultEnabled: false,
     regulatedFinancialGate: false,
-    description: "CeleAI shared intelligence & agent orchestration preview (working name, gated to AI Foundation workstream).",
+    description:
+      "CelePocket unified intelligence preview. Legacy flag key celeaiPreview and env NEXT_PUBLIC_ECOSYSTEM_CELEAI_PREVIEW stay in place. Default off; does not enable live voice, autonomous execution, or paid models.",
+  },
+  celepalmCameraPreview: {
+    key: "celepalmCameraPreview",
+    envVar: "NEXT_PUBLIC_CELEPALM_CAMERA_PREVIEW",
+    defaultEnabled: false,
+    regulatedFinancialGate: false,
+    description:
+      "CelePalm guided camera UX preview (MediaDevices). Does NOT enable biometric matching or enrollment writes.",
+  },
+  celepalmEnrollmentUi: {
+    key: "celepalmEnrollmentUi",
+    envVar: "NEXT_PUBLIC_CELEPALM_ENROLLMENT_UI",
+    defaultEnabled: false,
+    regulatedFinancialGate: false,
+    description:
+      "CelePalm enrollment/consent settings UI. Real biometric template persistence remains separately gated and OFF.",
   },
   liveWallet: {
     key: "liveWallet",
@@ -180,8 +199,27 @@ export function isEcosystemFeatureEnabled(
       return false;
     }
   }
+
+  // Unified consumer shell: safe testing without baking production ON.
+  // Priority: NEXT_PUBLIC_* → runtime ECOSYSTEM_UNIFIED_NAV → development default ON → otherwise default.
+  if (key === "unifiedNavigation") {
+    const publicParsed = parseBooleanEnv(env[def.envVar]);
+    if (publicParsed !== null) return publicParsed;
+    const runtimeParsed = parseBooleanEnv(env.ECOSYSTEM_UNIFIED_NAV);
+    if (runtimeParsed !== null) return runtimeParsed;
+    if ((env.NODE_ENV ?? process.env.NODE_ENV) === "development") return true;
+    return def.defaultEnabled;
+  }
+
   const parsed = parseBooleanEnv(env[def.envVar]);
   return parsed ?? def.defaultEnabled;
+}
+
+/** Consumer shell Home · Discover · Scan · Messages · You */
+export function isUnifiedConsumerShellEnabled(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return isEcosystemFeatureEnabled("unifiedNavigation", env);
 }
 
 export function getEcosystemFeatureSnapshot(

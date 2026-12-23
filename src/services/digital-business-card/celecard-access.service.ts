@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { clampPage, parsePaginationInput } from "@/lib/pagination";
 import {
   celeCardGrantCookieName,
   hashCeleCardAccessCode,
@@ -110,23 +111,60 @@ async function persistReachVisibilityForCard(
   });
 }
 
-export async function listCeleCardAccessCodes(cardId: string) {
+export const CELECARD_ACCESS_CODE_PAGE_SIZE = 20;
+
+/** Page window for saved access codes. An empty card stays on page 1. */
+export function celeCardAccessCodeWindow(page: number, limit: number, total: number) {
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const pages = count === 0 ? 1 : Math.ceil(count / limit);
+  const current = Math.min(clampPage(page), pages);
+  return { page: current, pages, skip: (current - 1) * limit, limit };
+}
+
+export async function listCeleCardAccessCodes(
+  cardId: string,
+  input?: { page?: number | string | null; limit?: number | string | null }
+) {
+  const requested = parsePaginationInput(input, { limit: CELECARD_ACCESS_CODE_PAGE_SIZE });
+  const [total, liveTotal] = await Promise.all([
+    prisma.smartCardAccessCode.count({ where: { cardId } }),
+    prisma.smartCardAccessCode.count({ where: { cardId, revokedAt: null } }),
+  ]);
+  const window = celeCardAccessCodeWindow(requested.page, requested.limit, total);
   const rows = await prisma.smartCardAccessCode.findMany({
     where: { cardId },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
   });
-  return rows.map((row) => ({
-    id: row.id,
-    label: row.label,
-    code: ownerCodeFromHint(row.codeHint),
-    codeKind: row.codeKind,
-    itemKeys: asItemKeys(row.itemKeys),
-    expiresAt: row.expiresAt,
-    revokedAt: row.revokedAt,
-    maxRedemptions: row.maxRedemptions,
-    redemptionCount: row.redemptionCount,
-    createdAt: row.createdAt,
-  }));
+  const coverRows = await prisma.smartCardAccessCode.findMany({
+    where: { cardId, revokedAt: null },
+    select: { itemKeys: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 100,
+  });
+  const coveredItemKeys = [...new Set(coverRows.flatMap((row) => asItemKeys(row.itemKeys)))];
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      label: row.label,
+      code: ownerCodeFromHint(row.codeHint),
+      codeKind: row.codeKind,
+      itemKeys: asItemKeys(row.itemKeys),
+      expiresAt: row.expiresAt,
+      revokedAt: row.revokedAt,
+      maxRedemptions: row.maxRedemptions,
+      redemptionCount: row.redemptionCount,
+      createdAt: row.createdAt,
+    })),
+    total,
+    liveTotal,
+    page: window.page,
+    pages: window.pages,
+    limit: window.limit,
+    coveredItemKeys,
+    coveredComplete: liveTotal <= coverRows.length,
+  };
 }
 
 export async function revokeCeleCardAccessCode(cardId: string, codeId: string) {
@@ -239,12 +277,22 @@ export async function createCeleCardAccessRequest(input: {
   return request;
 }
 
-export async function listCeleCardAccessRequests(cardId: string) {
-  return prisma.smartCardAccessRequest.findMany({
+export const CELECARD_ACCESS_REQUEST_PAGE_SIZE = 20;
+
+export async function listCeleCardAccessRequests(
+  cardId: string,
+  input?: { page?: number | string | null; limit?: number | string | null }
+) {
+  const requested = parsePaginationInput(input, { limit: CELECARD_ACCESS_REQUEST_PAGE_SIZE });
+  const total = await prisma.smartCardAccessRequest.count({ where: { cardId } });
+  const window = celeCardAccessCodeWindow(requested.page, requested.limit, total);
+  const items = await prisma.smartCardAccessRequest.findMany({
     where: { cardId },
-    orderBy: { createdAt: "desc" },
-    take: 80,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: window.skip,
+    take: window.limit,
   });
+  return { items, total, page: window.page, pages: window.pages, limit: window.limit };
 }
 
 export async function decideCeleCardAccessRequest(input: {

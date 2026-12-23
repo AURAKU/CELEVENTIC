@@ -4,6 +4,9 @@ import { seatDisplayName, tableDisplayName } from "@/lib/seating/seating-types";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
 import type { Prisma, QrScanResult } from "@prisma/client";
 
+/** Cap today's valid-scan rows used for the hourly chart so a busy gate cannot OOM the process. */
+const HOURLY_CHECKIN_SAMPLE_LIMIT = 5_000;
+
 function formatSeatNumber(
   assignment: { tableNumber: string; seatLabel: string | null } | null | undefined
 ): string | null {
@@ -189,6 +192,8 @@ export class QrAnalyticsService {
       prisma.qrScan.findMany({
         where: { eventId, result: "VALID", createdAt: { gte: dayStart } },
         select: { createdAt: true },
+        orderBy: { createdAt: "asc" },
+        take: HOURLY_CHECKIN_SAMPLE_LIMIT,
       }),
       prisma.qrScan.findMany({
         where: { eventId, deviceInfo: { not: null } },

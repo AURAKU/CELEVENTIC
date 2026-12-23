@@ -1,0 +1,16 @@
+▶ Release A checkpoint localRedirectBase
+  ✔ maps nginx→127.0.0.1 bind origin to canonical https www (1.833256ms)
+  ✔ maps loopback next origin even when Host is rewritten to localhost (0.273623ms)
+  ✔ does not follow a spoofed loopback host when next origin is already public (0.257769ms)
+  ✔ does not trust a non-canonical forwarded host when next origin is loopback (0.227853ms)
+  ✔ keeps loopback smoke origin when no public forwarded host is present (0.268776ms)
+  ✔ does not emit localhost after canonical nginx headers (0.308646ms)
+✔ Release A checkpoint localRedirectBase (5.497604ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 355.44972

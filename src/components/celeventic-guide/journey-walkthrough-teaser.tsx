@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { GUIDE_SERVICE_LINE } from "@/lib/celeventic-guide/platform-journey";
+import { GUIDE_GROWTH_LINKS } from "@/lib/celeventic-guide/platform-journey";
 
 /**
  * Compact CTA for landing + /guide. Links to the full interactive walkthrough page.
@@ -26,8 +26,20 @@ export function JourneyWalkthroughTeaser({ className }: { className?: string }) 
             See How Celeventic Works
           </h2>
           <p className="text-sm text-white/75 leading-relaxed">
-            {GUIDE_SERVICE_LINE} Explore the full journey in an interactive walkthrough.
+            Follow the guest journey, then open any product. Each guide says what is live, and what stays restricted.
           </p>
+          <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Product guides">
+            {GUIDE_GROWTH_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="inline-flex min-h-8 items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-white/20"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Link

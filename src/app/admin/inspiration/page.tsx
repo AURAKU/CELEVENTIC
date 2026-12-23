@@ -13,21 +13,34 @@ import { Shield, Sparkles } from "lucide-react";
 export default function AdminInspirationPage() {
   const [pending, setPending] = useState<{ items: { id: string; title: string | null; platform: string; user: { name: string; email: string | null } }[]; page: number; pages: number; total: number }>({ items: [], page: 1, pages: 1, total: 0 });
   const [domains, setDomains] = useState<{ id: string; domain: string; policyType: string; reason: string | null }[]>([]);
+  const [domainTotal, setDomainTotal] = useState(0);
+  const [domainPages, setDomainPages] = useState(1);
+  const [domainsLoaded, setDomainsLoaded] = useState(false);
   const [domainForm, setDomainForm] = useState({ domain: "", policyType: "BANNED", reason: "" });
   const [page, setPage] = useState(1);
+  const [domainPage, setDomainPage] = useState(1);
 
   async function load() {
     const [pRes, dRes] = await Promise.all([
       fetch(`/api/admin/inspiration?page=${page}&limit=20`),
-      fetch("/api/admin/inspiration?view=domains"),
+      fetch(`/api/admin/inspiration?view=domains&page=${domainPage}&limit=20`),
     ]);
     const p = await pRes.json();
     const d = await dRes.json();
     if (p.success) setPending(p.data);
-    if (d.success) setDomains(d.data);
+    if (d.success) {
+      const data = d.data ?? {};
+      const items = Array.isArray(data) ? data : (data.items ?? []);
+      setDomains(items);
+      setDomainTotal(typeof data.total === "number" ? data.total : items.length);
+      setDomainPages(typeof data.pages === "number" ? data.pages : 1);
+      setDomainsLoaded(true);
+      const returned = Number(data.page);
+      if (Number.isFinite(returned) && returned !== domainPage) setDomainPage(returned);
+    }
   }
 
-  useEffect(() => { void load(); }, [page]);
+  useEffect(() => { void load(); }, [page, domainPage]);
 
   async function review(sourceId: string, reviewStatus: "APPROVED" | "REJECTED") {
     await fetch("/api/admin/inspiration", {
@@ -99,13 +112,26 @@ export default function AdminInspirationPage() {
             </div>
             <Button type="submit">Add</Button>
           </form>
-          <div className="flex flex-wrap gap-2">
-            {domains.map((d) => (
-              <Badge key={d.id} variant={d.policyType === "BANNED" ? "destructive" : "outline"}>
-                {d.domain}
-              </Badge>
-            ))}
-          </div>
+          {!domainsLoaded ? null : domains.length === 0 ? (
+            <p className="text-sm text-slate-500 py-4 text-center">
+              {domainTotal > 0 ? "No domain policies on this page." : "No domain policies yet."}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {domains.map((d) => (
+                <Badge key={d.id} variant={d.policyType === "BANNED" ? "destructive" : "outline"}>
+                  {d.domain}
+                </Badge>
+              ))}
+            </div>
+          )}
+          <PaginationBar
+            page={domainPage}
+            pages={domainPages}
+            total={domainTotal}
+            limit={20}
+            onPageChange={setDomainPage}
+          />
         </CardContent>
       </Card>
     </div>

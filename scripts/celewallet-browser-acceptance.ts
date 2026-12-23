@@ -7,7 +7,7 @@
  * - Mobile (375x812 & 320x568) and Desktop (1280x800) layout integrity (zero horizontal overflow)
  * - Touch target sizing (>= 44px on primary controls)
  * - Core Web Vitals / DOMContentLoaded & FCP/LCP timings
- * - Full interactive sandbox flow: set PIN -> +GHS 50 Sandbox -> resolve recipient -> Send Money -> Authoritative Receipt
+ * - Full interactive sandbox flow: set PIN -> +GHS 50 test funds -> resolve recipient -> Send Money -> Authoritative Receipt
  * - Admin Financial Command Centre (/admin/celewallet) rendering & 100% balanced ledger telemetry
  * - Saves screenshots to docs/acceptance-evidence/phase10_2/
  */
@@ -123,8 +123,8 @@ async function main() {
     const tNav0 = Date.now();
     await page.goto(`${BASE_URL}/dashboard/celewallet`, { waitUntil: "domcontentloaded" });
     await dismissBlockingOverlays(page);
-    await page.waitForURL(/\/dashboard\/celewallet/, { timeout: 15_000 });
-    await page.waitForSelector('text=CeleWallet — SANDBOX MODE', { timeout: 20_000 });
+    await page.waitForURL(/\/dashboard\/celepay/, { timeout: 15_000 });
+    await page.waitForSelector('[aria-label="Wallet balances"]', { timeout: 20_000 });
     const navLoadMs = Date.now() - tNav0;
 
     // Check 375px horizontal overflow & touch target dimensions
@@ -186,7 +186,7 @@ async function main() {
     }
 
     // Add GHS 50 sandbox top-up (idempotent — skip wait if already funded)
-    const topUpBtn = page.getByRole("button", { name: /\+GHS 50 Sandbox/i });
+    const topUpBtn = page.getByRole("button", { name: /\+GHS 50 test funds/i });
     if (await topUpBtn.isVisible().catch(() => false)) {
       const topUpRespPromise = page.waitForResponse(
         (r) => r.url().includes("/api/v2/celewallet/summary") && r.request().method() === "POST",
@@ -208,7 +208,7 @@ async function main() {
     // Hard re-enter wallet Overview to avoid mobile-shell navigation races.
     await page.goto(`${BASE_URL}/dashboard/celewallet`, { waitUntil: "domcontentloaded" });
     await dismissBlockingOverlays(page);
-    await page.waitForSelector('text=CeleWallet — SANDBOX MODE', { timeout: 20_000 });
+    await page.waitForSelector('[aria-label="Wallet balances"]', { timeout: 20_000 });
     await page.getByRole("tab", { name: "Overview" }).click({ force: true }).catch(() => undefined);
 
     // Screenshot 1: Mobile CeleWallet Overview (375x812)
@@ -252,7 +252,7 @@ async function main() {
     await page.locator("form").filter({ has: authPin }).evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
-    await page.waitForSelector("text=Authoritative Ledger Receipt", { timeout: 20_000 });
+    await page.waitForSelector("text=Payment receipt", { timeout: 20_000 });
     await page.waitForSelector("text=GHS 12.50", { timeout: 10_000 });
 
     // Screenshot 3: Mobile Authoritative Ledger Receipt
@@ -278,7 +278,7 @@ async function main() {
 
     await dPage.goto(`${BASE_URL}/dashboard/celewallet`, { waitUntil: "networkidle" });
     await dismissBlockingOverlays(dPage);
-    await dPage.waitForSelector('text=CeleWallet — SANDBOX MODE', { timeout: 15_000 });
+    await dPage.waitForSelector('[aria-label="Wallet balances"]', { timeout: 15_000 });
     await dPage.screenshot({
       path: path.join(OUT_DIR, "celewallet-desktop-1280.png"),
       fullPage: true,
@@ -286,7 +286,7 @@ async function main() {
 
     await dPage.goto(`${BASE_URL}/admin/celewallet`, { waitUntil: "networkidle" });
     await dismissBlockingOverlays(dPage);
-    await dPage.waitForSelector("text=CeleWallet Admin Financial Command Centre", { timeout: 15_000 });
+    await dPage.waitForSelector("text=CelePay wallet command centre", { timeout: 15_000 });
     // Wait for reconciliation strip (balanced or explicit mismatch) after API settles.
     await dPage.waitForFunction(
       () =>

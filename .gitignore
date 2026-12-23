@@ -25,7 +25,10 @@
 
 # Local agent / IDE worktrees (binaries here poison Tailwind CSS with NULs)
 .claude/
-.cursor/
+.cursor/*
+# Permanent CELE development standards for Cursor/Grok (tracked)
+!.cursor/rules/
+!.cursor/rules/**
 
 # Nested git worktrees checked out inside this folder — never commit them.
 /CELEVENTIC-event-guide/
@@ -96,6 +99,7 @@ public/uploads/**
 .next-verify/
 .next-live-ready/
 .next-github-verify/
+.next-preview/
 
 # Root SQLite copies (Prisma file:./dev.db also resolves under prisma/)
 /dev.db
@@ -107,6 +111,21 @@ public/uploads/**
 .celeventic-build-meta.json
 
 .next-gate/
+
+# Local CelePalm consent ledger (user id, policy version, timestamps only).
+/.data/
+# CeleYou card preference for a future palm reveal (no biometric payload).
+/data/celepalm-card-preferences.json
+
+# Rendered MemoryBook PDFs for the durable export download. Not source.
+/var/memorybook-exports/
+
+# Founder acceptance credentials must never be committed
+artifacts/acceptance-lab-credentials.txt
+**/acceptance-lab-credentials.txt
+
+# Isolated tip candidate builds (never serve until validated)
+.next-candidate*/
 
 # CI runtime packaging output
 /ci-artifacts/

@@ -3,20 +3,26 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { celeWalletErrorResponse } from "@/lib/celewallet/http-errors";
+import {
+  CUSTOMER_CHECK_DETAILS,
+  CUSTOMER_SIGN_IN_AGAIN,
+  CUSTOMER_TRY_LATER,
+  CUSTOMER_WAIT_A_MOMENT,
+} from "@/lib/celewallet/customer-messages";
 import { toBigIntMinor } from "@/lib/celewallet/pg-pool";
 import {
-  authorizeTransactionWithPin,
   changePaymentPin,
   getPaymentPinStatus,
   setOrCreatePaymentPin,
 } from "@/services/celewallet/payment-auth.service";
+import { authorizePaymentWithPin } from "@/lib/authorization/engine";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
   try {
     const status = await getPaymentPinStatus(session.user.id);
@@ -48,13 +54,13 @@ const pinActionSchema = z.discriminatedUnion("action", [
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
 
   const rl = await rateLimitHighRisk(`celewallet:pin:${session.user.id}`, 12, 300);
   if (!rl.success) {
     return NextResponse.json(
-      { error: rl.failClosed ? "Payment authorization service unavailable" : "Too many PIN requests" },
+      { error: rl.failClosed ? CUSTOMER_TRY_LATER : CUSTOMER_WAIT_A_MOMENT },
       { status: rl.failClosed ? 503 : 429 }
     );
   }
@@ -62,7 +68,7 @@ export async function POST(req: NextRequest) {
   const parsed = pinActionSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.errors[0]?.message || "Invalid PIN payload" },
+      { error: CUSTOMER_CHECK_DETAILS },
       { status: 400 }
     );
   }
@@ -78,14 +84,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true, data: { changed: true } });
       }
       case "authorize_transfer": {
-        const auth = await authorizeTransactionWithPin({
+        const auth = await authorizePaymentWithPin({
           userId: session.user.id,
           pin: parsed.data.pin,
-          purpose: "INTERNAL_TRANSFER",
           recipientUserId: parsed.data.recipientUserId,
           amountMinor: toBigIntMinor(parsed.data.amountMinor),
           currency: parsed.data.currency,
-          deviceFingerprint: req.headers.get("user-agent")?.slice(0, 120) ?? null,
         });
         return NextResponse.json({ success: true, data: auth });
       }

@@ -1,0 +1,17 @@
+captured_at=2026-12-18T20:38:50Z
+method=unauthenticated_https_ls_remote_and_github_api
+label=NON_AUTHORITATIVE_STALE_UNTIL_AUTHENTICATED_FETCH
+note=This is a read-only public observation. It is not an authenticated git fetch and did not update local refs. SSH authentication failed, so no SSH fetch was attempted.
+ls_remote_command=git ls-remote https://github.com/AURAKU/CELEVENTIC.git refs/heads/integration/post-hetzner-migration
+ls_remote_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+api_url=https://api.github.com/repos/AURAKU/CELEVENTIC/branches/integration/post-hetzner-migration
+api_http_code=200
+api_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+api_date=2026-12-15T00:00:10Z
+repo_full_name=AURAKU/CELEVENTIC
+repo_private=false
+repo_pushed_at=2026-12-15T00:06:42Z
+local_origin_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
+local_origin_matches_public_https=true
+https_tip_changed_since_prior_review=false
+prior_public_https_sha=ff9a5e86d056ac60eb53b35a71c488b7276c32e4
