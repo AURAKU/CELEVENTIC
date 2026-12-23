@@ -55,7 +55,7 @@
 | Live www | `c1c5b0f6` | `UmflPCxFWV_iMjl7_kGb_` | Gate A runtime |
 | Preview | `c1e88f98` | `nJPaPoDUN1DI9keYa-RsZ` | running preview |
 | Published RC | `a191961f` | `YYEdFxSit4ujyiLVVq87-` | `a22f466b2a434256bbda2b4d83f6099f653d7e9ae142fd8f9b51eb596d104c30` |
-| This Addendum A workspace | dirty local repairs on `cca0dd83` + uncommitted files | **no new candidate BUILD** | **not packaged** |
+| This Addendum A workspace | `5cbb9bc3` on `integration/post-hetzner-migration` (local; not a Release B candidate BUILD) | **no new candidate BUILD** | **not packaged** |
 
 ## Live production acceptance report
 
