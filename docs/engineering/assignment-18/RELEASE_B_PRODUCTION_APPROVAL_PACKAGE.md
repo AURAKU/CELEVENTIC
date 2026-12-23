@@ -1,8 +1,9 @@
 # Assignment 18 — Release B production approval package
 
-**Captured:** 2026-12-23T11:42Z  
+**Captured:** 2026-12-23T11:42Z; **superseded for execution procedure** by [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) at 12:51Z.  
 **Authorization status:** **NONE** — Gate B **CLOSED**  
-**Technical decision:** **NO-GO** for production deployment and live `prisma migrate deploy` until all GO criteria below are satisfied and founder signs the authorization block.
+**Technical decision:** **NO-GO** for production deployment and live `prisma migrate deploy` until all GO criteria below are satisfied and founder signs the authorization block.  
+**Acknowledged RC now:** `e2518b70` / `2zVi4Pdq32YKYfmRt_cjr` / artifact SHA `f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8`. Execution procedure: [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md).
 
 **Addendum A:** Centralized integration management is now a Gate B acceptance requirement. Published candidate `a191961f` is **not** the final Addendum A candidate. Live Paystack/Google/email credentials are **missing**. See [`ADDENDUM_A_VERIFICATION.md`](./ADDENDUM_A_VERIFICATION.md).
 
