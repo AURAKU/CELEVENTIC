@@ -113,7 +113,7 @@ export function AdminProviderConnectCard({
     setMessage(
       testOk === false
         ? `Saved, but test failed: ${testMsg}`
-        : testMsg || "Connected and verified."
+        : testMsg || "Saved. Run Test connection to verify the provider."
     );
     if (testOk === false) setError(testMsg || "Connection test failed");
     else setError(null);
@@ -129,7 +129,7 @@ export function AdminProviderConnectCard({
         <CardTitle className="text-base flex flex-wrap items-center gap-2 dark:text-slate-100">
           <KeyRound className="h-4 w-4 text-[#0B8A83]" />
           {title}
-          {ready ? <Badge variant="success">Connected</Badge> : <Badge variant="outline">Not ready</Badge>}
+          {ready ? <Badge variant="success">Configured</Badge> : <Badge variant="outline">Not ready</Badge>}
           {row?.hasEnvFallback ? <Badge variant="secondary">Env fallback</Badge> : null}
         </CardTitle>
         <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>

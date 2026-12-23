@@ -24,6 +24,7 @@ export async function POST(req: Request) {
 
   try {
     const body = schema.parse(await req.json());
+    const snapshot = await integrationService.snapshotByProvider(body.provider.trim().toUpperCase());
     const integration = await integrationService.connectByProvider({
       provider: body.provider,
       publicKey: body.publicKey,
@@ -47,9 +48,20 @@ export async function POST(req: Request) {
       },
     });
 
-    let test: { ok: boolean; message: string } | null = null;
+    let test: { ok: boolean; message: string; restoreOnFailure?: boolean } | null = null;
     if (body.test !== false) {
       test = await integrationService.testConnection(integration.id);
+      if (!test.ok && test.restoreOnFailure !== false) {
+        await integrationService.restoreSnapshot(snapshot, snapshot ? undefined : integration.id);
+        const restored = snapshot
+          ? await integrationService.getById(snapshot.id)
+          : await integrationService.getById(integration.id);
+        return NextResponse.json({
+          success: false,
+          error: test.message,
+          data: { integration: restored ?? integration, test, restoredPrevious: Boolean(snapshot) },
+        }, { status: 400 });
+      }
     }
 
     return NextResponse.json({

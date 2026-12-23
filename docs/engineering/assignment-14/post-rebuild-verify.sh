@@ -106,11 +106,17 @@ qr = get(f"{base}/qr/scan")
 if "Invalid Link" in qr:
     failures.append("/qr/scan still shows Invalid Link")
 
-# /venues should redirect, not 404
+# /venues should redirect, not 404 (do not follow redirects — urllib follows by default)
 import urllib.error
-req = urllib.request.Request(f"{base}/venues", method="HEAD")
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+venues_opener = urllib.request.build_opener(_NoRedirect)
+venues_req = urllib.request.Request(f"{base}/venues", method="HEAD")
 try:
-    urllib.request.urlopen(req, timeout=15)
+    venues_opener.open(venues_req, timeout=15)
     failures.append("/venues returned 2xx without redirect (expected 307)")
 except urllib.error.HTTPError as e:
     if e.code == 404:

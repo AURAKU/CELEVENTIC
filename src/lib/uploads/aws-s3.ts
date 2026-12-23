@@ -72,7 +72,7 @@ export async function resolveAwsS3Config(): Promise<AwsS3Config | null> {
   try {
     const { getProviderCredentials } = await import("@/lib/integrations/integration-runtime");
     const creds = await getProviderCredentials("AWS_S3");
-    if (!creds.enabled && !envCfg) return null;
+    if (!creds.enabled) return null;
 
     const cfg = creds.config ?? {};
     const region =
@@ -190,7 +190,7 @@ function getS3Client(cfg: AwsS3Config): S3Client {
  * simple put/get/delete helpers below (multipart, presigning, head).
  */
 export async function getConfiguredS3Client(): Promise<{ client: S3Client; cfg: AwsS3Config } | null> {
-  const cfg = (await resolveAwsS3Config()) ?? getAwsS3Config();
+  const cfg = await resolveAwsS3Config();
   if (!cfg) return null;
   return { client: getS3Client(cfg), cfg };
 }

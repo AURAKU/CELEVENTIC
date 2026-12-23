@@ -1,4 +1,6 @@
 import { hashPassword } from "@/lib/auth/password";
+import { phoneIdentityTaken } from "@/lib/auth/auth-identifier-lookup";
+import { canonicalizeSignupPhone, normalizeAuthEmail } from "@/lib/auth/phone-identity";
 import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/lib/utils";
 import { eventService } from "@/services/events/event.service";
@@ -75,11 +77,19 @@ export class AdminService {
     phone?: string;
   }) {
     const passwordHash = await hashPassword(data.password);
+    const email = normalizeAuthEmail(data.email);
+    const phone = data.phone?.trim() ? canonicalizeSignupPhone(data.phone) : data.phone;
+    if (phone) {
+      const taken = await phoneIdentityTaken(phone);
+      if (taken !== "available") throw new Error("Phone already registered");
+    }
+    const existingEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (existingEmail) throw new Error("Email already registered");
     return prisma.user.create({
       data: {
         name: data.name,
-        email: data.email.toLowerCase(),
-        phone: data.phone,
+        email,
+        phone,
         passwordHash,
         role: data.role,
         status: "ACTIVE",
@@ -112,9 +122,25 @@ export class AdminService {
       }
     }
 
+    const nextEmail = data.email ? normalizeAuthEmail(data.email) : undefined;
+    if (nextEmail) {
+      const clash = await prisma.user.findFirst({
+        where: { email: nextEmail, NOT: { id: userId } },
+        select: { id: true },
+      });
+      if (clash) throw new Error("Email already registered");
+    }
+
+    const nextPhone = data.phone !== undefined ? (data.phone.trim() ? canonicalizeSignupPhone(data.phone) : data.phone) : undefined;
+    if (nextPhone) {
+      const taken = await phoneIdentityTaken(nextPhone, { excludeUserId: userId });
+      if (taken !== "available") throw new Error("Phone already registered");
+    }
+
     const payload = {
       ...data,
-      ...(data.email ? { email: data.email.toLowerCase() } : {}),
+      ...(nextEmail ? { email: nextEmail } : {}),
+      ...(nextPhone !== undefined ? { phone: nextPhone } : {}),
     };
 
     return prisma.user.update({
