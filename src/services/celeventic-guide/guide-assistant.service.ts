@@ -1,18 +1,12 @@
 import {
   buildGuideAssistantKnowledge,
+  formatSupportHandoff,
   GUIDE_ASSISTANT_SYSTEM_PROMPT,
   looksOffTopic,
   retrieveGuideTopics,
   type RetrievalHit,
 } from "@/lib/celeventic-guide/guide-assistant-knowledge";
 import { GUIDE_SUPPORT_CONTACT } from "@/lib/celeventic-guide/support-contact";
-import {
-  guideAssistantTranslate,
-  localizeGuideAssistantHandoff,
-  localizeGuideAssistantHit,
-  resolveGuideAssistantLocale,
-} from "@/lib/celeventic-guide/guide-assistant-i18n";
-import type { AppLocale } from "@/lib/i18n/constants";
 
 export type GuideChatTurn = { role: "user" | "assistant"; content: string };
 
@@ -29,82 +23,80 @@ const HUMAN_ESCALATION =
 const URGENT_ISSUE =
   /\b(refund|charged|payment failed|can't (log|sign) ?in|cannot (log|sign) ?in|locked out|hacked|bug|broken|not working|urgent|dispute)\b/i;
 
-function formatDetailedRetrievalReply(top: RetrievalHit, related: RetrievalHit[], locale: AppLocale): string {
-  const t = guideAssistantTranslate(locale);
-  const localizedTop = localizeGuideAssistantHit(top, locale);
-  const localizedRelated = related.map((hit) => localizeGuideAssistantHit(hit, locale));
+function formatDetailedRetrievalReply(top: RetrievalHit, related: RetrievalHit[]): string {
   const lines: string[] = [];
-  lines.push(t("guide.asst_retrieval_lead", { title: localizedTop.title }));
+  lines.push(`Here’s how to handle that. Based on “${top.title}”.`);
   lines.push("");
-  lines.push(localizedTop.summary);
-  if (localizedTop.body?.trim()) {
+  lines.push(top.summary);
+  if (top.body?.trim()) {
     lines.push("");
-    lines.push(localizedTop.body.trim());
+    lines.push(top.body.trim());
   }
-  if (localizedTop.steps.length > 0) {
+  if (top.steps.length > 0) {
     lines.push("");
-    lines.push(t("guide.asst_follow_steps"));
-    localizedTop.steps.forEach((step, i) => {
+    lines.push("Follow these steps:");
+    top.steps.forEach((step, i) => {
       lines.push(`${i + 1}. ${step.title}: ${step.body}`);
     });
   }
   lines.push("");
-  lines.push(t("guide.asst_when_works"));
+  lines.push(
+    `When it works: you should be able to complete this without leaving Celeventic in the browser (no app install needed for guests).`
+  );
   lines.push("");
-  lines.push(t("guide.asst_walkthrough", { slug: localizedTop.slug }));
-  if (localizedRelated.length > 0) {
+  lines.push(`Full walkthrough: /guide/${top.slug}`);
+  if (related.length > 0) {
     lines.push("");
     lines.push(
-      t("guide.asst_also", {
-        list: localizedRelated.map((h) => `${h.title} (/guide/${h.slug})`).join("; "),
-      })
+      `Also useful: ${related.map((h) => `${h.title} (/guide/${h.slug})`).join("; ")}.`
     );
   }
   return lines.join("\n");
 }
 
-function offTopicReply(locale: AppLocale): GuideAssistantAnswer {
-  const t = guideAssistantTranslate(locale);
+function offTopicReply(): GuideAssistantAnswer {
   return {
-    reply: t("guide.asst_offtopic", { phone: GUIDE_SUPPORT_CONTACT.displayPhone }),
-    relatedGuides: [{ slug: "how-celeventic-works", title: t("guide.asst_how_works") }],
+    reply:
+      "I’m Celeventic Customer Service. I can only help with this platform (invitations, RSVP, QR admission, Event Guide, gifts, vendors, Memory Vault, and dashboard navigation).\n\n" +
+      "Tell me what you’re trying to do in Celeventic, or WhatsApp / call Customer Care on " +
+      `${GUIDE_SUPPORT_CONTACT.displayPhone} for a live agent.`,
+    relatedGuides: [{ slug: "how-celeventic-works", title: "How Celeventic Works" }],
     escalate: false,
     source: "policy",
   };
 }
 
-function greetingReply(locale: AppLocale): GuideAssistantAnswer {
-  const t = guideAssistantTranslate(locale);
+function greetingReply(): GuideAssistantAnswer {
   return {
-    reply: t("guide.asst_greet", { phone: GUIDE_SUPPORT_CONTACT.displayPhone }),
-    relatedGuides: [{ slug: "how-celeventic-works", title: t("guide.asst_how_works") }],
+    reply:
+      "Hello. I’m Celeventic Customer Service. I help you solve platform issues with clear, step-by-step guidance for invitations, RSVP, QR passes, Event Guide, gifts, vendors, Memory Vault, and the organizer dashboard.\n\n" +
+      `Describe what you need help with (for example: “I can’t RSVP” or “How do I scan guest QR codes?”). For a live agent, WhatsApp or call ${GUIDE_SUPPORT_CONTACT.displayPhone}.`,
+    relatedGuides: [{ slug: "how-celeventic-works", title: "How Celeventic Works" }],
     escalate: false,
     source: "policy",
   };
 }
 
-function retrievalReply(message: string, escalate: boolean, locale: AppLocale): GuideAssistantAnswer {
-  const t = guideAssistantTranslate(locale);
-  const hits = retrieveGuideTopics(message, 4, locale).map((hit) => localizeGuideAssistantHit(hit, locale));
+function retrievalReply(message: string, escalate: boolean): GuideAssistantAnswer {
+  const hits = retrieveGuideTopics(message, 4);
   if (hits.length === 0) {
     return {
       reply:
-        t("guide.asst_no_match") +
-        "\n\n" +
-        localizeGuideAssistantHandoff(locale, t("guide.asst_if_rather")),
-      relatedGuides: [{ slug: "how-celeventic-works", title: t("guide.asst_how_works") }],
+        "I couldn’t find an exact match for that yet. Try describing the goal in plain words, for example invitations, RSVP, scanning QR passes, Event Guide, seating, gifts, or Memory Vault.\n\n" +
+        formatSupportHandoff("If you’d rather talk to a person,"),
+      relatedGuides: [{ slug: "how-celeventic-works", title: "How Celeventic Works" }],
       escalate: true,
       source: "retrieval",
     };
   }
 
-  const top = hits[0]!;
+  const top = hits[0];
   const related = hits.slice(1);
-  let reply = formatDetailedRetrievalReply(top, related, locale);
+  let reply = formatDetailedRetrievalReply(top, related);
   if (escalate) {
-    reply += `\n\n${localizeGuideAssistantHandoff(locale, t("guide.asst_if_not_resolve"))}`;
+    reply += `\n\n${formatSupportHandoff("If this doesn’t resolve it,")}`;
   } else {
-    reply += `\n\n${t("guide.asst_still_stuck", { phone: GUIDE_SUPPORT_CONTACT.displayPhone })}`;
+    reply += `\n\nStill stuck? WhatsApp or call Customer Care on ${GUIDE_SUPPORT_CONTACT.displayPhone}.`;
   }
 
   return {
@@ -118,16 +110,13 @@ function retrievalReply(message: string, escalate: boolean, locale: AppLocale): 
 async function answerWithOpenAI(
   message: string,
   history: GuideChatTurn[],
-  apiKey: string,
-  locale: AppLocale
+  apiKey: string
 ): Promise<string> {
   const knowledge = buildGuideAssistantKnowledge();
-  const language =
-    locale === "fr" ? "French" : locale === "zh" ? "Simplified Chinese" : "English";
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     {
       role: "system",
-      content: `${GUIDE_ASSISTANT_SYSTEM_PROMPT}\n\nReply in ${language}. Keep product names such as Celeventic, CeleYou, CelePass, CelePay, CeleMe, and Memory Vault unchanged.\n\n--- KNOWLEDGE PACK ---\n${knowledge}`,
+      content: `${GUIDE_ASSISTANT_SYSTEM_PROMPT}\n\n--- KNOWLEDGE PACK ---\n${knowledge}`,
     },
     ...history.slice(-8).map((m) => ({
       role: m.role as "user" | "assistant",
@@ -165,28 +154,25 @@ async function answerWithOpenAI(
 export async function answerGuideQuestion(input: {
   message: string;
   history?: GuideChatTurn[];
-  locale?: string | null;
 }): Promise<GuideAssistantAnswer> {
   const message = input.message.trim().slice(0, 2000);
   const history = input.history ?? [];
-  const locale = resolveGuideAssistantLocale(input.locale);
-  const t = guideAssistantTranslate(locale);
 
   if (!message) {
     return {
-      reply: t("guide.asst_empty"),
+      reply: "Please type a question about Celeventic. What are you trying to do?",
       relatedGuides: [],
       escalate: false,
       source: "policy",
     };
   }
 
-  if (/^(hi|hello|hey|bonjour|salut|你好|您好|good (morning|afternoon|evening))[\s!.?]*$/i.test(message)) {
-    return greetingReply(locale);
+  if (/^(hi|hello|hey|good (morning|afternoon|evening))[\s!.?]*$/i.test(message)) {
+    return greetingReply();
   }
 
   if (looksOffTopic(message)) {
-    return offTopicReply(locale);
+    return offTopicReply();
   }
 
   const wantsHuman = HUMAN_ESCALATION.test(message);
@@ -194,7 +180,9 @@ export async function answerGuideQuestion(input: {
 
   if (wantsHuman) {
     return {
-      reply: localizeGuideAssistantHandoff(locale, t("guide.asst_human")),
+      reply: formatSupportHandoff(
+        "Absolutely. Our Customer Care team can help you directly."
+      ),
       relatedGuides: [],
       escalate: true,
       source: "policy",
@@ -205,8 +193,8 @@ export async function answerGuideQuestion(input: {
   const apiKey = await getProviderSecret("OPENAI");
   if (apiKey) {
     try {
-      const reply = await answerWithOpenAI(message, history, apiKey, locale);
-      const hits = retrieveGuideTopics(message, 3, locale).map((hit) => localizeGuideAssistantHit(hit, locale));
+      const reply = await answerWithOpenAI(message, history, apiKey);
+      const hits = retrieveGuideTopics(message, 3);
       return {
         reply,
         relatedGuides: hits.map((h) => ({ slug: h.slug, title: h.title })),
@@ -218,5 +206,5 @@ export async function answerGuideQuestion(input: {
     }
   }
 
-  return retrievalReply(message, urgent, locale);
+  return retrievalReply(message, urgent);
 }
