@@ -3,8 +3,8 @@
 **Captured:** 2026-12-23T11:32Z  
 **Workspace:** `/home/celeadmin/apps/celeventic-integration`  
 **Branch:** `integration/post-hetzner-migration`  
-**Local HEAD:** `cca0dd8394b797145cef0cf9d83fb4f3fb8ee1ec` (1 commit ahead of published `origin/integration/post-hetzner-migration`)  
-**Porcelain:** **504** after Addendum A files (was **487**; tree **not reset, not cleaned**)
+**Local HEAD:** `6a2b091cb28156f4965eb99eaafd28bfebc60990` (published to GitHub integration)  
+**Porcelain:** dirty tree **not reset, not cleaned**
 
 Assignment 18 closes the loop between GitHub publication, the Hetzner integration workspace, the published Release B candidate, and live www — without mutating production `:3001`, without redeploying Gate A, and without opening Gate B until founder authorization.
 
@@ -33,7 +33,7 @@ Development → GitHub → Integration → CI → Staging → Acceptance → Fou
 | Stage | Current identity | On www? |
 |---|---|---|
 | Development / preview `:3000` | `c1e88f98dbd7` / `nJPaPoDUN1DI9keYa-RsZ` | No |
-| GitHub `integration/post-hetzner-migration` | `11acf31ad06b` (+ local doc commit `cca0dd83` unpushed) | No |
+| GitHub `integration/post-hetzner-migration` | `6a2b091cb281` (Addendum A repairs; CI in progress at 11:45Z) | No |
 | GitHub `release/a17-unified-candidate` | `a191961ff336b866b53213e96382913cc230d561` | No |
 | GitHub `release/a-auth-hotfix` / Gate A | `c1c5b0f62091` / `UmflPCxFWV_iMjl7_kGb_` | **Yes** |
 | Production `:3001` / www | Same as Gate A row; schema **42** migrations | **Yes** |

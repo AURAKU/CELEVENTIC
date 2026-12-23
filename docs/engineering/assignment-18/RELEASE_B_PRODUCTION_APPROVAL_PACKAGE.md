@@ -211,9 +211,12 @@ Until all are satisfied: **Technical NO-GO. Gate B CLOSED.**
 ```
 I authorize Gate B production cutover for Celeventic www (:3001).
 
-Authorized commit:     a191961ff336b866b53213e96382913cc230d561
-Authorized BUILD_ID:     YYEdFxSit4ujyiLVVq87-
-Authorized artifact SHA: a22f466b2a434256bbda2b4d83f6099f653d7e9ae142fd8f9b51eb596d104c30
+Authorized commit:     [exact CI-green candidate that includes Addendum A repairs]
+Authorized BUILD_ID:     [BUILD_ID of that candidate]
+Authorized artifact SHA: [SHA-256 of that candidate artifact]
+
+Last published RC (NOT sufficient for Addendum A): a191961f / YYEdFxSit4ujyiLVVq87- / a22f466b2a434256bbda2b4d83f6099f653d7e9ae142fd8f9b51eb596d104c30
+Integration repairs published: 6a2b091c (not a Release B BUILD)
 
 I confirm:
 - Pre-cutover www was c1c5b0f6 / UmflPCxFWV_iMjl7_kGb_ with schema 42.

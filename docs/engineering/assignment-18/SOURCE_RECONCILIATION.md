@@ -1,16 +1,16 @@
 # Assignment 18 — Source reconciliation
 
-**Captured:** 2026-12-23T11:32Z  
+**Captured:** 2026-12-23T11:45Z  
 **Fetch method:** `git ls-remote https://github.com/AURAKU/CELEVENTIC.git` (SSH fetch **not** used — permission denied on `git@github.com`)  
-**Live workspace:** not reset, not cleaned, **487** porcelain entries preserved
+**Live workspace:** not reset, not cleaned. Dirty tree preserved. Addendum A repairs published as `6a2b091c`.
 
 ## GitHub refs (HTTPS verify)
 
-| Ref | Commit | Verified 11:32Z |
+| Ref | Commit | Verified 11:45Z |
 |---|---|---|
 | `refs/heads/main` | `8e44c9ea07f18fa236ec69c40aa187c9412c764d` | Yes |
-| `refs/heads/integration/post-hetzner-migration` | `11acf31ad06b3e8bdeca2643eb328c1e035e7d3d` | Yes |
-| `refs/heads/release/a17-unified-candidate` | `a191961ff336b866b53213e96382913cc230d561` | Yes |
+| `refs/heads/integration/post-hetzner-migration` | `6a2b091cb28156f4965eb99eaafd28bfebc60990` | Yes — includes Addendum A repairs `5cbb9bc3` |
+| `refs/heads/release/a17-unified-candidate` | `a191961ff336b866b53213e96382913cc230d561` | Yes — **does not** include Addendum A repairs |
 | `refs/heads/release/a-auth-hotfix` | `c1c5b0f62091457156807c9d200b653ad54be973` | Yes |
 | Any ref containing M4 `a018c2d1` | — | **No** (404 via API per Workstream C) |
 
@@ -21,8 +21,8 @@
 | www `/api/health` 11:30Z | `c1c5b0f62091` | `UmflPCxFWV_iMjl7_kGb_` | **42** live | Gate A Release A |
 | preview `:3000` health 11:30Z | `c1e88f98dbd7` | `nJPaPoDUN1DI9keYa-RsZ` | `integration-test.db` | Not production |
 | RC worktree `/tmp/a17-rc-worktree` | `a191961f` | `YYEdFxSit4ujyiLVVq87-` (isolated boots) | **61** on rehearsed copies | Not on `:3001` |
-| Integration workspace HEAD | `cca0dd83` | — | local dirty | 1 commit ahead of origin integration |
-| Published origin integration | `11acf31a` | — | — | Preview does **not** run this HEAD |
+| Integration workspace HEAD | `6a2b091c` | — | local dirty preserved | Addendum A repairs published; preview still `c1e88f98` |
+| Published origin integration | `6a2b091c` | — | — | CI for this tip was **in progress** at 11:45Z. Preview does **not** run this HEAD |
 
 ## Ancestry and divergence
 

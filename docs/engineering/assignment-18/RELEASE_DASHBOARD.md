@@ -27,7 +27,7 @@
 | Ref | SHA |
 |---|---|
 | `main` | `8e44c9ea` |
-| `integration/post-hetzner-migration` | `11acf31a` |
+| `integration/post-hetzner-migration` | `6a2b091c` |
 | `release/a-auth-hotfix` | `c1c5b0f6` |
 
 ## Workspace
@@ -35,7 +35,7 @@
 | Item | Value |
 |---|---|
 | Path | `/home/celeadmin/apps/celeventic-integration` |
-| HEAD | `cca0dd83` (+1 vs published integration) |
+| HEAD | `6a2b091c` (published integration; not preview, not www) |
 | Porcelain | **487** |
 | Parity vs www | **NOT ACHIEVED** (`/shop`, `/tickets/catalogue` **404** on www) |
 
