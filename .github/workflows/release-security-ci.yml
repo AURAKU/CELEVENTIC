@@ -1,0 +1,42 @@
+# Non-deployment CI for the production security release branch.
+# Integration CI #122 is not a substitute — this workflow must run on the RC ref.
+name: Release security CI
+
+on:
+  push:
+    branches:
+      - release/production-origin-security
+  pull_request:
+    branches:
+      - release/production-origin-security
+  workflow_dispatch:
+
+jobs:
+  security-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Schema-relative sqlite URL (resolves under prisma/).
+      DATABASE_URL: "file:ci.db"
+      NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
+      NEXTAUTH_URL: "http://localhost:3000"
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20.20.2"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:app-url
+      - run: npm run test:auth
+      - run: npx tsx --test src/lib/__tests__/rate-limit-fail-closed.test.ts
+      - run: npm run test:gifts
+      - run: npm run test:integrity
+      - run: npm run build
+        env:
+          NEXT_DIST_DIR: .next-verify
