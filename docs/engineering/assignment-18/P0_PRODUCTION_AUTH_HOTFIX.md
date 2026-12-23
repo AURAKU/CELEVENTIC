@@ -46,9 +46,13 @@ Release B `8d6245b8` already contains country-aware phone identity, fail-closed 
 
 Do **not** deploy a Gate A phone hotfix. Prefer one coordinated Release B deployment after founder authorization. `APPLY_RESTART=1` is **NO-GO**.
 
+## December 9 platform rotation
+
+The three platform hashes were rotated on 9 December. See [`P0_PLATFORM_PASSWORD_ROTATION.md`](./P0_PLATFORM_PASSWORD_ROTATION.md). Hostinger-era platform bootstrap credentials no longer match the live hashes. Customer hashes were not rotated. Production reset recurrence is refused by the Release B ensure-platform guard.
+
 ## Recovery
 
-Credential mismatch is **not confirmed**. Do **not** reset passwords automatically. If the founder later confirms a mismatch, the existing approved recovery path is `/auth/forgot-password` (non-enumerating reset email). That path is not the diagnosis.
+Attempt-level credential mismatch is **not confirmed** until the founder confirms the typed password or completes the isolated diagnostic. Do **not** reset passwords automatically. Administrator recovery, if later authorized, is [`P0_ADMIN_ACCOUNT_RECOVERY.md`](./P0_ADMIN_ACCOUNT_RECOVERY.md). Live RESEND credentials are missing, so `/auth/forgot-password` mail cannot be treated as available.
 
 ## Production cutover
 
