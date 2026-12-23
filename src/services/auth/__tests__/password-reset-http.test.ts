@@ -1,27 +1,33 @@
+import { isolatedPasswordResetHttp } from "@/lib/testing/isolated-sqlite/marks/password-reset-http";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { PASSWORD_RESET_PUBLIC_MESSAGE } from "@/lib/auth/password-reset";
+import { closeTestRedisClient } from "@/lib/testing/close-test-redis";
+import {
+  assertDisposableDatabaseUrl,
+  removeIsolatedSqliteFiles,
+} from "@/lib/testing/isolated-sqlite";
 
 /**
  * HTTP route acceptance for password reset.
  * Mail is written under /tmp. Redis must be reachable. No provider is called.
- * Requires file:/tmp/next1529-http-reset.db.
+ * Self-provisions a unique file under /tmp/next1529-http-reset/ before Prisma loads.
  */
 
 process.env.CELEVENTIC_APP_ENV = "production";
 process.env.NEXT_PUBLIC_APP_URL = "https://www.celeventic.com";
 process.env.NEXTAUTH_URL = "https://www.celeventic.com";
 process.env.CELEVENTIC_EMAIL_CAPTURE = "1";
-process.env.CELEVENTIC_EMAIL_CAPTURE_PATH = "/tmp/next1529-mail.jsonl";
+const RUN = randomUUID().slice(0, 8);
+const MAILBOX = `/tmp/next1529-mail-${process.pid}-${RUN}.jsonl`;
+process.env.CELEVENTIC_EMAIL_CAPTURE_PATH = MAILBOX;
 process.env.REDIS_URL ??= "redis://127.0.0.1:6379";
 delete process.env.RESEND_API_KEY;
 
-const RUN = randomUUID().slice(0, 8);
 const EMAIL = `http-reset-${RUN}@example.test`;
-const MAILBOX = "/tmp/next1529-mail.jsonl";
 const PREVIOUS_PASSWORD = "previous-stable-pass";
 const NEXT_PASSWORD = "correct-horse-battery";
 
@@ -52,7 +58,10 @@ function lastMail(): { to: string; body: string } {
 }
 
 before(async () => {
-  assert.ok(process.env.DATABASE_URL?.includes("/tmp/next1529-http-reset.db"));
+  assert.ok(process.env.DATABASE_URL?.includes("/tmp/next1529-http-reset/"));
+  assert.ok(process.env.DATABASE_URL?.includes(isolatedPasswordResetHttp.dbPath));
+  assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", isolatedPasswordResetHttp.markPath);
+  assert.equal(/production\.db|celeventic-production|customer/.test(process.env.DATABASE_URL ?? ""), false);
   assert.equal(process.env.NODE_ENV, "production");
   fs.rmSync(MAILBOX, { force: true });
   const db = await loadPrisma();
@@ -68,17 +77,19 @@ before(async () => {
 });
 
 after(async () => {
-  const db = await loadPrisma();
-  if (userId) {
-    await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:${EMAIL}` } });
-    await db.user.delete({ where: { id: userId } }).catch(() => {});
+  try {
+    const db = await loadPrisma();
+    if (userId) {
+      await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:${EMAIL}` } });
+      await db.user.delete({ where: { id: userId } }).catch(() => {});
+    }
+    await db.$disconnect();
+  } finally {
+    const { redis } = await import("@/lib/redis");
+    await closeTestRedisClient(redis);
+    removeIsolatedSqliteFiles(isolatedPasswordResetHttp.markPath);
+    fs.rmSync(MAILBOX, { force: true });
   }
-  await db.$disconnect();
-  const { redis } = await import("@/lib/redis");
-  if (redis && redis.status !== "end") {
-    await redis.quit().catch(() => {});
-  }
-  fs.rmSync(MAILBOX, { force: true });
 });
 
 describe("password reset HTTP routes", () => {

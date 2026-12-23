@@ -1,11 +1,16 @@
+import { isolatedPasswordResetJourney } from "@/lib/testing/isolated-sqlite/marks/password-reset-journey";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import {
+  assertDisposableDatabaseUrl,
+  removeIsolatedSqliteFiles,
+} from "@/lib/testing/isolated-sqlite";
 
 /**
  * Password-reset creation and redemption on an isolated database.
  * The mailer is replaced in-process. No message is sent.
- * Requires file:/tmp/next1529-reset.db.
+ * Self-provisions a unique file under /tmp/next1529-reset/ before Prisma loads.
  */
 
 process.env.CELEVENTIC_APP_ENV = "production";
@@ -27,7 +32,11 @@ async function loadPrisma(): Promise<Prisma> {
 }
 
 before(async () => {
-  assert.ok(process.env.DATABASE_URL?.includes("/tmp/next1529-reset.db"));
+  assert.ok(process.env.DATABASE_URL?.includes("/tmp/next1529-reset/"));
+  assert.ok(process.env.DATABASE_URL?.includes(isolatedPasswordResetJourney.dbPath));
+  assertDisposableDatabaseUrl(process.env.DATABASE_URL ?? "", isolatedPasswordResetJourney.markPath);
+  assert.equal(/production\.db|celeventic-production|customer/.test(process.env.DATABASE_URL ?? ""), false);
+  assert.equal(process.env.NODE_ENV, "production");
   const db = await loadPrisma();
   const user = await db.user.create({
     data: {
@@ -42,12 +51,16 @@ before(async () => {
 
 after(async () => {
   restoreMail?.();
-  const db = await loadPrisma();
-  if (userId) {
-    await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:reset-${RUN}@example.test` } });
-    await db.user.delete({ where: { id: userId } }).catch(() => {});
+  try {
+    const db = await loadPrisma();
+    if (userId) {
+      await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:reset-${RUN}@example.test` } });
+      await db.user.delete({ where: { id: userId } }).catch(() => {});
+    }
+    await db.$disconnect();
+  } finally {
+    removeIsolatedSqliteFiles(isolatedPasswordResetJourney.markPath);
   }
-  await db.$disconnect();
 });
 
 describe("password reset journey", () => {
