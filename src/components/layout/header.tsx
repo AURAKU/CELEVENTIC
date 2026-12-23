@@ -1,22 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
+import type { ComponentType } from "react";
 import {
+  ArrowLeft,
+  Calendar,
   Compass,
+  Home,
   LogIn,
-  LogOut,
-  Mail,
-  Menu,
   Sparkles,
-  Store,
   Tag,
-  X,
-  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { CloseIcon, InspirationIcon, LogoutIcon, MenuIcon, YouIcon } from "@/components/icons/shell-icon";
 import { Logo } from "@/components/layout/logo";
 import { PreferencesMenu } from "@/components/layout/preferences-menu";
 import { Button } from "@/components/ui/button";
@@ -30,18 +29,21 @@ interface HeaderProps {
   initialSession?: Session | null;
 }
 
+type NavGlyph = ComponentType<{ className?: string; strokeWidth?: number }>;
+
 const navLinkKeys: ReadonlyArray<{
   href: string;
   key: string;
-  icon: LucideIcon;
+  icon: NavGlyph;
   /** Match pathname for active state (route links only) */
   match?: string;
+  exact?: boolean;
 }> = [
+  { href: "/", key: "header.home", icon: Home, exact: true },
   { href: "/#services", key: "header.services", icon: Sparkles },
-  { href: "/invitations/catalogue", key: "header.invitations", icon: Mail, match: "/invitations" },
-  { href: "/marketplace", key: "header.marketplace", icon: Store, match: "/marketplace" },
-  { href: "/#pricing", key: "header.pricing", icon: Tag },
+  { href: "/#categories", key: "header.events", icon: Calendar },
   { href: "/discover", key: "header.discover", icon: Compass, match: "/discover" },
+  { href: "/#pricing", key: "header.pricing", icon: Tag },
 ];
 
 function NavLink({
@@ -54,7 +56,7 @@ function NavLink({
 }: {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: NavGlyph;
   active: boolean;
   onNavigate?: () => void;
   mobile?: boolean;
@@ -78,8 +80,8 @@ function NavLink({
         className={cn(
           "inline-flex items-center gap-1.5 rounded-[0.88rem] font-semibold tracking-wide transition-colors",
           mobile
-            ? "w-full justify-start px-3.5 py-3 text-sm whitespace-nowrap"
-            : "px-3 py-2 text-sm whitespace-nowrap",
+            ? "min-h-11 w-full justify-start px-3.5 text-sm whitespace-nowrap"
+            : "min-h-11 px-3 text-sm whitespace-nowrap",
           active
             ? "bg-white/70 text-[#0B8A83] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] supports-[backdrop-filter]:bg-white/55 backdrop-blur-md"
             : "bg-transparent text-slate-600 group-hover/nav:bg-white/50 group-hover/nav:text-slate-900 group-hover/nav:backdrop-blur-md supports-[backdrop-filter]:group-hover/nav:bg-white/35"
@@ -136,14 +138,14 @@ function SignInLink({
     >
       <span
         className={cn(
-          "inline-flex h-10 items-center justify-center gap-2 rounded-[1.02rem] px-4",
+          "inline-flex min-h-11 h-11 items-center justify-center gap-2 rounded-[1.02rem] px-4",
           "bg-white/55 backdrop-blur-md supports-[backdrop-filter]:bg-white/40",
           "shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]",
           "text-sm font-semibold tracking-wide text-[#0B8A83]",
           "transition-colors group-hover/signin:bg-white/70 group-hover/signin:text-[#097068]"
         )}
       >
-        <LogIn className="h-4 w-4 shrink-0 opacity-90" strokeWidth={2.2} aria-hidden />
+        <YouIcon className="h-4 w-4 shrink-0 opacity-90" strokeWidth={2.2} aria-hidden />
         {label}
       </span>
     </Link>
@@ -183,10 +185,59 @@ function GetStartedLink({
           "transition-colors group-hover/cta:from-[#097068] group-hover/cta:to-[#0B8A83]"
         )}
       >
-        <Sparkles className="h-3.5 w-3.5 shrink-0 opacity-90" aria-hidden />
+        <InspirationIcon className="h-3.5 w-3.5 shrink-0 opacity-90" aria-hidden />
         {label}
       </span>
     </Link>
+  );
+}
+
+function InnerPageHeader({ session }: { session: Session | null | undefined }) {
+  const { t } = useLocale();
+  const router = useRouter();
+  const dashboardHref =
+    session?.user?.role && isAdminRole(session.user.role as UserRole) && !session.user.isAdminView
+      ? "/admin"
+      : "/dashboard";
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl safe-area-pt">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-hidden px-3 py-2 sm:px-6">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) router.back();
+            else router.push("/");
+          }}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] focus-visible:ring-offset-2"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          {t("common.back")}
+        </button>
+        <div className="min-w-0 shrink">
+          <Logo size="xs" />
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <PreferencesMenu compact iconOnly chrome panelPlacement="below" />
+          {session ? (
+            <Link
+              href={dashboardHref}
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#0B8A83] px-3 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] focus-visible:ring-offset-2"
+            >
+              {t("common.dashboard")}
+            </Link>
+          ) : (
+            <Link
+              href="/auth/login"
+              className="inline-flex min-h-11 max-w-[9.5rem] items-center gap-1.5 rounded-xl border border-[#0B8A83]/25 bg-white px-3 text-sm font-semibold text-[#0B8A83] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] focus-visible:ring-offset-2"
+            >
+              <LogIn className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="truncate">{t("common.sign_in")}</span>
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -197,6 +248,8 @@ export function Header({ initialSession }: HeaderProps) {
   const session = clientSession ?? initialSession;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  if (pathname !== "/") return <InnerPageHeader session={session} />;
 
   const dashboardHref =
     session?.user?.role && isAdminRole(session.user.role as UserRole) && !session.user.isAdminView
@@ -233,7 +286,7 @@ export function Header({ initialSession }: HeaderProps) {
                 href={link.href}
                 label={t(link.key)}
                 icon={link.icon}
-                active={Boolean(link.match && pathname.startsWith(link.match))}
+                active={link.exact ? pathname === "/" : Boolean(link.match && pathname.startsWith(link.match))}
               />
             ))}
           </div>
@@ -258,7 +311,7 @@ export function Header({ initialSession }: HeaderProps) {
                   }}
                   className="text-slate-600 hover:text-red-600"
                 >
-                  <LogOut className="h-4 w-4 mr-1.5" />
+                  <LogoutIcon className="h-4 w-4 mr-1.5" />
                   {loggingOut ? t("common.signing_out") : t("common.sign_out")}
                 </Button>
               </>
@@ -284,7 +337,7 @@ export function Header({ initialSession }: HeaderProps) {
             aria-label={mobileOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
           >
             <span className="inline-flex h-full w-full min-h-[42px] min-w-[42px] items-center justify-center rounded-[0.92rem] bg-white/50 backdrop-blur-md text-slate-700">
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
             </span>
           </button>
         </div>
@@ -304,7 +357,7 @@ export function Header({ initialSession }: HeaderProps) {
                 href={link.href}
                 label={t(link.key)}
                 icon={link.icon}
-                active={Boolean(link.match && pathname.startsWith(link.match))}
+                active={link.exact ? pathname === "/" : Boolean(link.match && pathname.startsWith(link.match))}
                 onNavigate={() => setMobileOpen(false)}
                 mobile
               />
@@ -326,7 +379,7 @@ export function Header({ initialSession }: HeaderProps) {
                   }}
                   className="text-red-600 border-red-200 hover:bg-red-50"
                 >
-                  <LogOut className="h-4 w-4 mr-2" />
+                  <LogoutIcon className="h-4 w-4 mr-2" />
                   {loggingOut ? t("common.signing_out") : t("common.sign_out")}
                 </Button>
               </>

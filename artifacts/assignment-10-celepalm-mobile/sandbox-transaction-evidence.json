@@ -1,0 +1,12 @@
+{
+  "capturedAt": "2026-12-18T20:12:00Z",
+  "database": "postgresql://celewallet_dev@127.0.0.1:55432/celewallet_sandbox",
+  "liveMoney": false,
+  "palmMatchFailureSettled": false,
+  "palmDiscoverRecipientResolved": false,
+  "transferWithoutValidToken": "refused",
+  "pinAuthorizedSandboxTransfer": "VERIFIED",
+  "recipientPalmAuthorizesDebit": false,
+  "test": "src/lib/celepalm/__tests__/assignment-10-sandbox-pay.test.ts",
+  "paymentBindingTests": "3/3 pass"
+}

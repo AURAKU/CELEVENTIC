@@ -221,18 +221,17 @@ function HeroBanner({
 }) {
   const { t } = useLocale();
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500 p-6 sm:p-8 text-white shadow-[0_12px_40px_rgba(11,138,131,0.3)]">
-      <div className="absolute inset-0 grid-pattern opacity-10" />
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-800 via-brand-700 to-brand-600 p-6 sm:p-8 text-white shadow-[0_12px_40px_rgba(11,138,131,0.3)]">
       <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-4 w-4 text-gold-400" />
-            <span className="text-sm font-medium text-white/80">{t("dashboard.home_kicker")}</span>
+            <span className="text-sm font-medium text-white">{t("dashboard.home_kicker")}</span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
             {t("dashboard.welcome_back", { name: firstName })}
           </h1>
-          <p className="text-white/70 mt-1">{subtitle}</p>
+          <p className="mt-1 text-white">{subtitle}</p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
           <PrimaryAction size="lg" asChild>

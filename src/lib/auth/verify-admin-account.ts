@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { canAccessAdminPanel, isPlatformAdmin } from "@/lib/rbac";
 import { authLog } from "@/lib/auth/auth-logger";
+import { normalizeAuthEmail } from "@/lib/auth/phone-identity";
 import type { UserRole, UserStatus } from "@prisma/client";
 
 export interface AdminVerificationCheck {
@@ -20,7 +21,7 @@ export interface AdminVerificationResult {
 }
 
 export async function verifyAdminAccount(email: string): Promise<AdminVerificationResult> {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeAuthEmail(email);
   const checks: AdminVerificationCheck[] = [];
   const errors: string[] = [];
 

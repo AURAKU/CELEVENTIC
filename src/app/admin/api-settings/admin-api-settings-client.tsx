@@ -64,7 +64,10 @@ export function AdminApiSettingsClient() {
         ))}
       </div>
       <AdminQrBrandingCard />
-      <p className="text-xs text-slate-500">API keys are set via environment variables (.env). Never expose secrets in the UI.</p>
+      <p className="text-xs text-slate-500">
+        Prefer Admin → Payments (Paystack) or Admin → Integrations to paste public/secret keys.
+        Secrets are encrypted at rest — no .env or database access required for day-to-day connects.
+      </p>
     </div>
   );
 }

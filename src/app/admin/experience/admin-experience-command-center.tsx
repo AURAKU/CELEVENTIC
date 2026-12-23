@@ -34,7 +34,6 @@ export function AdminExperienceCommandCenter({ stats }: AdminExperienceCommandCe
   return (
     <div className="space-y-8">
       <div className="relative overflow-hidden rounded-2xl sidebar-gradient p-6 sm:p-8 text-white shadow-[0_12px_40px_rgba(15,23,42,0.4)] border border-white/10">
-        <div className="absolute inset-0 grid-pattern opacity-10" />
         <div className="relative">
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-4 w-4 text-gold-400" />

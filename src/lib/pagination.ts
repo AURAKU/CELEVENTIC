@@ -11,7 +11,29 @@ export type PaginatedResult<T> = {
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_LIMIT = 20;
 export const PUBLIC_GRID_LIMIT = 12;
+/** Memory Book studio file list page size. */
+export const MEMORY_BOOK_MEDIA_LIMIT = 8;
+/** Memory Book studio published-version list page size. */
+export const MEMORY_BOOK_REVISION_LIMIT = 8;
 export const ADMIN_TABLE_LIMIT = 20;
+/** Organizer command-center sales-by-date page size. */
+export const SALES_DATE_LIMIT = 7;
+/** Organizer promo-code list page size. */
+export const PROMO_LIST_LIMIT = 8;
+/** Organizer promoter-channel list page size. A code is the channel. */
+export const SALES_CHANNEL_LIMIT = 8;
+/** Organizer ticket-type list page size. */
+export const TICKET_TYPE_LIMIT = 8;
+/** Organizer gate conflict-review list page size. */
+export const CONFLICT_REVIEW_LIMIT = 8;
+/** Guest retrieval page of issued admission credentials. */
+export const ISSUED_CREDENTIAL_LIMIT = 8;
+/** CelePocket calendar events shown for one day, week, month, or year view. */
+export const CALENDAR_EVENT_LIMIT = 8;
+/** Public and organizer memorial life-timeline page size. */
+export const MEMORIAL_TIMELINE_LIMIT = 8;
+/** Public and organizer memorial livestream page size. */
+export const MEMORIAL_LIVESTREAM_LIMIT = 8;
 /** Guest wishes / notification dropdown / feed-style lists */
 export const FEED_LIMIT = 20;
 /** Event picker / switcher bulk list */
@@ -52,6 +74,21 @@ export function parsePaginationFromUrl(
 ): { page: number; limit: number; skip: number } {
   const params = typeof url === "string" ? new URL(url).searchParams : url.searchParams;
   return parsePaginationInput({ page: params.get("page"), limit: params.get("limit") }, defaults);
+}
+
+/** Count first, then choose a page. An empty collection stays on page 1. */
+export function listWindow(page: number, limit: number, total: number) {
+  const count = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
+  const safeLimit = Math.max(1, Math.floor(limit) || DEFAULT_LIMIT);
+  const pages = count === 0 ? 1 : Math.ceil(count / safeLimit);
+  const current = Math.min(clampPage(page), pages);
+  return {
+    page: current,
+    pages,
+    skip: (current - 1) * safeLimit,
+    limit: safeLimit,
+    hasMore: current < pages,
+  };
 }
 
 export function paginatedResult<T>(

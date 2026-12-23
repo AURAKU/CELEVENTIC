@@ -17,6 +17,8 @@ describe("RBAC", () => {
     assert.equal(canAccessAdminPanel("ADMIN"), true);
     assert.equal(canAccessAdminPanel("ORGANIZER"), false);
     assert.equal(canAccessAdminPanel("VENDOR"), false);
+    assert.equal(canAccessAdminPanel("GUEST"), false);
+    assert.equal(canAccessAdminPanel("STAFF"), false);
   });
 
   it("maps ORGANIZER with org to ORGANIZATION rbac role", () => {
@@ -36,10 +38,12 @@ describe("RBAC", () => {
 });
 
 describe("login diagnostics", () => {
-  it("uses same safe message for user not found and wrong password", () => {
+  it("uses same safe message for user not found, wrong password, and ambiguous identity", () => {
     const notFound = toSafeLoginMessage(LoginFailureReason.USER_NOT_FOUND);
     const wrong = toSafeLoginMessage(LoginFailureReason.WRONG_PASSWORD);
+    const ambiguous = toSafeLoginMessage(LoginFailureReason.AMBIGUOUS_IDENTITY);
     assert.equal(notFound, wrong);
+    assert.equal(ambiguous, wrong);
   });
 
   it("returns distinct message for suspended accounts", () => {

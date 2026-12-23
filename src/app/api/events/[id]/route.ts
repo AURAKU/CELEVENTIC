@@ -26,6 +26,7 @@ const updateEventSchema = z.object({
   dressCode: z.string().optional(),
   expectedGuests: z.number().optional(),
   pricingType: z.enum(["FREE", "PAID"]).optional(),
+  city: z.string().nullable().optional(),
   coverImageUrl: z.string().optional(),
   qrCenterImageUrl: z.string().optional().nullable(),
   qrLogoSize: z.enum(["subtle", "balanced", "bold"]).optional().nullable(),

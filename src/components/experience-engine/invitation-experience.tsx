@@ -132,6 +132,8 @@ export function InvitationExperience({
               musicEnabled={musicEnabled}
               enableSounds={enableSounds && !config.flags.suppressSideEffects}
               sealInitials={sealInitials}
+              catalogSlug={catalogSlug}
+              layoutSlug={layoutSlug}
               onComplete={() => onRevealComplete?.()}
             >
               {portal}

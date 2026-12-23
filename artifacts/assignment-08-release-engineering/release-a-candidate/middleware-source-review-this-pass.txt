@@ -1,0 +1,21 @@
+captured_at=2026-12-18T20:41:04Z
+worktree=/home/celeadmin/apps/celeventic-release-a-998b841
+HEAD=998b84157e110792693b12e3f72f402127d695ec
+git_status:
+ M src/middleware.ts
+?? src/lib/auth/local-callback-origin.ts
+sha256:
+ddc4522e0144269a748c9b4239793ef9e986b2da4095fde207c2e3e996ec2089  src/middleware.ts
+868eb44e20ff5bd2510fcb11457e88a21483a20b3ec25bba9e0d5e24e061e485  src/lib/auth/local-callback-origin.ts
+matches_prepared_artifacts=yes
+candidate_next_dist=absent
+unsigned_protected_redirect=/auth/login via localRedirectBase
+pages.signIn=/auth/login
+authorized_callback=true (session gate is in middleware body)
+invalid_session: requiresSession && (!token || token.invalid) -> /auth/login
+admin: non-admin role -> /dashboard?error=admin_forbidden
+matcher: /dashboard/:path* /admin/:path* /auth/:path* /vendor/onboarding
+first_run_allowed includes /dashboard/invitations and /dashboard/business-card
+ticketing public /tickets is outside this matcher (unchanged)
+source_review=PASS
+browser_acceptance=BLOCKED_NO_CANDIDATE_BUILD

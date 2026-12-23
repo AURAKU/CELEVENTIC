@@ -41,7 +41,3 @@ Do not build a customer URL from `Host` or `X-Forwarded-Host` unless the host is
 Do not bulk-replace origins in the database. NFC and QR tokens are not part of the origin and must survive any future migration. Before any stored-URL migration, dry-run it: list distinct hosts, exclude `media.celeventic.com`, venue LAN rows, and third-party hosts, and change only the origin of Celeventic-owned absolute URLs. Keep path and query. Do not apply the write until that dry-run is reviewed.
 
 Public-origin pinning is tested in `src/lib/__tests__/app-url.test.ts` and `src/lib/payments/__tests__/provider-return-url.test.ts`. Those tests do not mark product routes verified.
-
-## Production database
-
-The running production app uses SQLite, not PostgreSQL. This release does not add a migration and does not refuse a `file:` database on `https://www.celeventic.com`. The integration branch's live-charge guard treats every `file:` database as a local copy and would stop production checkouts. That guard is not part of this release. Checkout still refuses a callback whose origin is not the canonical production origin.

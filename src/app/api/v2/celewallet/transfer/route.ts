@@ -4,6 +4,12 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
 import { celeWalletErrorResponse } from "@/lib/celewallet/http-errors";
+import {
+  CUSTOMER_SIGN_IN_AGAIN,
+  CUSTOMER_TRY_LATER,
+  CUSTOMER_WAIT_A_MOMENT,
+  customerRequestProblem,
+} from "@/lib/celewallet/customer-messages";
 import { toBigIntMinor } from "@/lib/celewallet/pg-pool";
 import { executeInternalWalletTransfer } from "@/services/celewallet/transfer.service";
 import { prisma } from "@/lib/prisma";
@@ -22,13 +28,13 @@ const transferSchema = z.object({
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: CUSTOMER_SIGN_IN_AGAIN }, { status: 401 });
   }
 
   const rl = await rateLimitHighRisk(`celewallet:transfer:${session.user.id}`, 20, 300);
   if (!rl.success) {
     return NextResponse.json(
-      { error: rl.failClosed ? "Transfer security check unavailable" : "Too many transfer attempts" },
+      { error: rl.failClosed ? CUSTOMER_TRY_LATER : CUSTOMER_WAIT_A_MOMENT },
       { status: rl.failClosed ? 503 : 429 }
     );
   }
@@ -36,7 +42,7 @@ export async function POST(req: NextRequest) {
   const parsed = transferSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.errors[0]?.message || "Invalid transfer request" },
+      { error: customerRequestProblem(parsed.error.errors[0]?.message) },
       { status: 400 }
     );
   }
@@ -47,7 +53,7 @@ export async function POST(req: NextRequest) {
       select: { id: true, name: true, status: true },
     });
     if (!recipient || recipient.status !== "ACTIVE") {
-      return NextResponse.json({ error: "Recipient account is unavailable." }, { status: 404 });
+      return NextResponse.json({ error: "We couldn’t find that recipient." }, { status: 404 });
     }
 
     const res = await executeInternalWalletTransfer({

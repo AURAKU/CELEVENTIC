@@ -1,0 +1,13 @@
+captured_at=2026-12-18T20:09:39Z
+307 /dashboard https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard
+307 /dashboard/messages https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fmessages
+307 /dashboard/celepay https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fcelepay
+307 /dashboard/celeid/celepalm https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard%2Fceleid%2Fcelepalm
+307 /admin https://localhost:3001/api/auth/signin?callbackUrl=%2Fadmin
+200 /auth/login 
+200 /api/health 
+200 /invite/assignment-08-missing-token 
+404 /tickets/guest 
+307 /card/ama-serwaa /digital-cards
+307 /c/demo-ama-serwaa /digital-cards
+200 /discover 

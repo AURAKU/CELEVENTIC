@@ -15,13 +15,38 @@ export interface EnsurePlatformAccountsResult {
 }
 
 /**
- * Ensures platform demo/admin accounts exist with correct roles on any environment (local or live).
- * Password is only set when the account is new, has no password, or FORCE_RESET_ADMIN_PASSWORD=true.
+ * Production must never rewrite an existing platform password hash.
+ * Local/dev may reset only when FORCE_RESET_ADMIN_PASSWORD=true.
+ */
+export function productionPlatformPasswordResetForbidden(
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  return env.NODE_ENV === "production" && env.FORCE_RESET_ADMIN_PASSWORD === "true";
+}
+
+export function platformPasswordResetAllowed(
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  if (env.NODE_ENV === "production") return false;
+  return env.FORCE_RESET_ADMIN_PASSWORD === "true";
+}
+
+/**
+ * Ensures platform demo/admin accounts exist with correct roles.
+ * Existing password hashes are preserved in production even if a reset flag is set.
+ * Password is set only when the account is new, has no password, or a non-production
+ * FORCE_RESET_ADMIN_PASSWORD=true reset is explicitly requested.
  */
 export async function ensurePlatformAccounts(
   prisma: PrismaClient
 ): Promise<EnsurePlatformAccountsResult[]> {
-  const forceReset = process.env.FORCE_RESET_ADMIN_PASSWORD === "true";
+  if (productionPlatformPasswordResetForbidden()) {
+    throw new Error(
+      "FORCE_RESET_ADMIN_PASSWORD is refused in production. Existing password hashes must be preserved."
+    );
+  }
+
+  const forceReset = platformPasswordResetAllowed();
   const results: EnsurePlatformAccountsResult[] = [];
 
   for (const account of PLATFORM_ACCOUNTS) {
@@ -31,8 +56,8 @@ export async function ensurePlatformAccounts(
       select: { id: true, passwordHash: true },
     });
 
-    const passwordHash = await hashPassword(account.password);
     const shouldSetPassword = !existing || !existing.passwordHash || forceReset;
+    const passwordHash = shouldSetPassword ? await hashPassword(account.password) : existing!.passwordHash!;
 
     const user = await prisma.user.upsert({
       where: { email },

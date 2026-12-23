@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
     visitorUserId: session.user.id,
     hostSlug: slug,
     visitorCardId: req.nextUrl.searchParams.get("visitorCardId"),
+    page: req.nextUrl.searchParams.get("page"),
   });
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json({ success: true, data: result });

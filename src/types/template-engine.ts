@@ -26,12 +26,33 @@ export interface TemplateBlock {
   size?: number;
   font?: string;
   fontSize?: number;
+  /** Optional weight for display typography (defaults to normal / inherit). */
+  fontWeight?: number | string;
+  /** Tracking in CSS-compatible units, e.g. "0.08em". */
+  letterSpacing?: string;
+  /** Line height multiplier or CSS value. */
+  lineHeight?: number | string;
   color?: string;
   align?: "left" | "center" | "right";
   content?: string;
   variable?: string;
   visible?: boolean;
   zIndex?: number;
+  /** Optional drawing hints. Existing canvases keep the original look when these are absent. */
+  variant?: "stroke" | "fill" | "double" | "corners" | "circle" | "pill" | "gradient" | "diagonal";
+  /** CSS background for shapes when variant is gradient (or any pattern_overlay override). */
+  background?: string;
+  /** Soft paper / fabric texture overlay URL for pattern_overlay or canvas layers. */
+  texture?: string;
+  radius?: number;
+  opacity?: number;
+  borderWidth?: number;
+  /** Rotate block in degrees (compositional cuts, stamps). */
+  rotate?: number;
+  /** Decorative motion. The canvas runs it only when the user allows motion. */
+  motion?: "glow";
+  /** Ticket studio locks admission placeholders and the QR payload. */
+  locked?: boolean;
 }
 
 export interface TemplateSchema {
@@ -45,6 +66,8 @@ export interface TemplateSchema {
   colorPalette?: Record<string, string>;
   fontPairing?: { heading: string; body: string; script?: string };
   variables?: string[];
+  /** Stable catalog version. Absent on invitation and Phase 1 starter tickets. */
+  templateVersion?: number;
 }
 
 export interface TemplateRenderContext {

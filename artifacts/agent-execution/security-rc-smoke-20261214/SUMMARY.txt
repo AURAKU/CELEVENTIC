@@ -1,0 +1,34 @@
+Security RC / production-boundary smoke — 2026-12-14
+Tokens and invitation links are NOT recorded here (tmp only).
+
+LIVE SITE (current production 998b8415 — baseline customer journeys):
+- GET / -> 200
+- GET /auth/login -> 200
+- GET /auth/forgot-password -> 200
+- POST /api/auth/forgot-password {} -> 400 {"error":"Enter a valid email address"}
+- GET /invite/{uniqueLink} x5 (ACTIVE invitations from disposable DB copy) -> 200
+- GET /verify/{qrToken} x3 (non-revoked) -> 200
+- GET /u/{celeyou} and /card/{celeyou} x3 -> 200
+- POST /api/payments/webhook?provider=PAYSTACK|FLUTTERWAVE|HUBTEL invalid body -> 401 Invalid signature
+
+RC TREE a1e51151 (+ local CI workflow commit if present):
+- credentials-login-limit.test.ts -> 8/8 pass
+- rate-limit-fail-closed.test.ts -> 2/2 pass
+- Isolated REDIS_URL=redis://127.0.0.1:6379 NODE_ENV=production:
+  rateLimitHighRisk backend=redis success; enforceCredentialsLoginLimit ok=true
+
+MEMORY GATE:
+- MemAvailable ~10 GiB OK; swap_used ~2592 MiB > 2048 MiB → local Playwright/full Next rebuild REFUSED
+- Practical alternative used: live HTTP smoke + RC unit/Redis isolate + release-branch CI workflow (pending GitHub push auth)
+
+SCHEMA / MIGRATIONS FOR THIS SECURITY RC:
+- prisma/schema.prisma identical to production tree
+- prisma/migrations identical to production tree (40 entries)
+- git diff 998b8415..a1e51151 -- prisma/ empty
+- CONCLUSION: security-only release requires ZERO live database migrations
+- The prior 17-migration rehearsal remains integration forward-compat evidence only; do not apply for this release
+
+DB REHEARSAL EVIDENCE (existing, not re-run):
+- artifacts/agent-execution/db-rehearsal-20261214T112659Z/
+- integrity ok; FK empty; counts stable; MemoryBook tables still absent after integration migrations (no migrate file)
+- Live production.db not written by that rehearsal

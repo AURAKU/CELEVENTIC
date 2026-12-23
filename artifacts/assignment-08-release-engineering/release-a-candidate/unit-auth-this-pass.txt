@@ -1,0 +1,27 @@
+captured_at=2026-12-18T20:40:53Z
+method=temporary_symlink_to_production_node_modules_removed_after
+▶ RBAC
+  ✔ grants admin panel to SUPER_ADMIN and ADMIN only (0.606633ms)
+  ✔ maps ORGANIZER with org to ORGANIZATION rbac role (0.129364ms)
+  ✔ vendor portal permission only for VENDOR (0.133632ms)
+  ✔ super admin can force logout (0.120432ms)
+✔ RBAC (1.898439ms)
+▶ login diagnostics
+  ✔ uses same safe message for user not found and wrong password (0.192379ms)
+  ✔ returns distinct message for suspended accounts (0.167753ms)
+✔ login diagnostics (0.508396ms)
+▶ password security
+  ✔ hashes and verifies with bcrypt (912.563342ms)
+  ✔ rejects missing hash (0.323226ms)
+✔ password security (913.354252ms)
+▶ session invalidation
+  ✔ invalidates tokens issued before force logout (0.265671ms)
+✔ session invalidation (0.400974ms)
+ℹ tests 9
+ℹ suites 4
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1142.430558

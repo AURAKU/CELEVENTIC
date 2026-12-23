@@ -1,0 +1,23 @@
+captured_at=2026-12-18T20:38:49Z
+method=curl -sSI (no follow, no credentials)
+
+https://www.celeventic.com/dashboard
+HTTP/2 307
+location: https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard
+
+https://www.celeventic.com/auth/login
+HTTP/2 200
+content-type: text/html; charset=utf-8
+
+https://www.celeventic.com/tickets/guest
+HTTP/2 404
+
+https://www.celeventic.com/digital-cards
+HTTP/2 200
+
+remeasured_at=2026-12-18T20:41:04Z
+https://www.celeventic.com/dashboard
+HTTP/2 307
+location: https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard
+https://www.celeventic.com/auth/login
+HTTP/2 200

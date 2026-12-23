@@ -18,13 +18,14 @@ const createSchema = z.object({
   maxRedemptions: z.number().int().positive().max(10000).optional().nullable(),
 });
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
   const card = await getDigitalCardForUser(session.user.id, id);
   if (!card) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const codes = await listCeleCardAccessCodes(card.id);
+  const page = new URL(req.url).searchParams.get("page");
+  const codes = await listCeleCardAccessCodes(card.id, { page });
   return NextResponse.json({ success: true, data: codes });
 }
 

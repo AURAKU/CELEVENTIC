@@ -47,14 +47,21 @@ export function LanguageSwitcher({
             aria-pressed={locale === code}
             aria-label={labels[code]}
           >
-            {showFlags && (
-              <span
-                className={cn("text-sm leading-none", flagsOnDesktopOnly && "hidden sm:inline")}
-              >
-                {LOCALE_FLAGS[code]}
-              </span>
-            )}
-            <span>{compact ? code.toUpperCase() : labels[code]}</span>
+            {(() => {
+              const label = compact ? (code === "zh" ? "中文" : code.toUpperCase()) : labels[code];
+              return (
+                <>
+                  {showFlags && LOCALE_FLAGS[code] !== label && (
+                    <span
+                      className={cn("text-sm leading-none", flagsOnDesktopOnly && "hidden sm:inline")}
+                    >
+                      {LOCALE_FLAGS[code]}
+                    </span>
+                  )}
+                  <span>{label}</span>
+                </>
+              );
+            })()}
           </button>
         </span>
       ))}

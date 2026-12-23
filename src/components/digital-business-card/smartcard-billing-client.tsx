@@ -90,8 +90,12 @@ export function SmartCardBillingClient() {
   const [error, setError] = useState<string | null>(null);
   const [designChoices, setDesignChoices] = useState(false);
   const [paymentPage, setPaymentPage] = useState(1);
+  const [paymentPages, setPaymentPages] = useState(1);
   const [paymentTotal, setPaymentTotal] = useState(0);
   const [paymentLimit, setPaymentLimit] = useState(20);
+  const [cardPage, setCardPage] = useState(1);
+  const [cardPages, setCardPages] = useState(1);
+  const [cardTotal, setCardTotal] = useState(0);
   const [payMethod, setPayMethod] = useState<CheckoutMethodId | "">("");
 
   const load = useCallback(async () => {
@@ -99,7 +103,7 @@ export function SmartCardBillingClient() {
     setError(null);
     try {
       const [billingRes, plansRes] = await Promise.all([
-        fetch(`/api/digital-business-cards/billing?page=${paymentPage}`),
+        fetch(`/api/digital-business-cards/billing?page=${paymentPage}&cardPage=${cardPage}`),
         fetch("/api/digital-business-cards/plans"),
       ]);
       const json = await billingRes.json().catch(() => ({}));
@@ -115,7 +119,14 @@ export function SmartCardBillingClient() {
       setCards(nextCards);
       setPayments(nextPayments);
       setPaymentTotal(Number(json.data?.paymentTotal ?? nextPayments.length));
+      setPaymentPages(Number(json.data?.paymentPages ?? 1));
       setPaymentLimit(Number(json.data?.paymentLimit ?? 20));
+      const returnedPaymentPage = Number(json.data?.paymentPage ?? paymentPage);
+      setPaymentPage((current) => (current === returnedPaymentPage ? current : returnedPaymentPage));
+      setCardPages(Number(json.data?.cardPages ?? 1));
+      setCardTotal(Number(json.data?.cardTotal ?? nextCards.length));
+      const returnedCardPage = Number(json.data?.cardPage ?? cardPage);
+      setCardPage((current) => (current === returnedCardPage ? current : returnedCardPage));
       setActiveId((current) => {
         if (current && nextCards.some((card) => card.id === current)) return current;
         const wanted = new URLSearchParams(window.location.search).get("card");
@@ -127,7 +138,7 @@ export function SmartCardBillingClient() {
     } finally {
       setLoading(false);
     }
-  }, [paymentPage]);
+  }, [paymentPage, cardPage]);
 
   useEffect(() => {
     void load();
@@ -300,7 +311,7 @@ export function SmartCardBillingClient() {
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading billing…
         </div>
-      ) : cards.length === 0 ? (
+      ) : cardTotal === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
           <p className="font-display text-lg font-semibold text-slate-900">No CeleYou yet</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
@@ -314,6 +325,9 @@ export function SmartCardBillingClient() {
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <section className="space-y-4">
             <div className="flex flex-wrap gap-2">
+              {cards.length === 0 ? (
+                <p className="text-xs text-slate-500">No cards on this page.</p>
+              ) : null}
               {cards.map((card) => (
                 <button
                   key={card.id}
@@ -329,6 +343,29 @@ export function SmartCardBillingClient() {
                 </button>
               ))}
             </div>
+            {cardPages > 1 ? (
+              <p className="flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                  Page {cardPage} of {cardPages}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={cardPage <= 1}
+                  onClick={() => setCardPage((current) => Math.max(1, current - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="font-semibold text-[#0B8A83] disabled:opacity-40"
+                  disabled={cardPage >= cardPages}
+                  onClick={() => setCardPage((current) => current + 1)}
+                >
+                  Next
+                </button>
+              </p>
+            ) : null}
 
             {active ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -412,8 +449,10 @@ export function SmartCardBillingClient() {
           <aside className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-semibold text-slate-900">Paystack charges</p>
             <p className="mt-1 text-xs text-slate-500">CeleYou subscriptions only. Event packages stay in account billing.</p>
-            {payments.length === 0 ? (
+            {paymentTotal === 0 ? (
               <p className="mt-6 text-sm text-slate-500">No CeleYou payments yet.</p>
+            ) : payments.length === 0 ? (
+              <p className="mt-6 text-sm text-slate-500">No CeleYou payments on this page.</p>
             ) : (
               <ul className="mt-4 divide-y divide-slate-100">
                 {payments.map((payment) => (
@@ -447,10 +486,10 @@ export function SmartCardBillingClient() {
                 ))}
               </ul>
             )}
-            {paymentTotal > paymentLimit ? (
+            {paymentPages > 1 ? (
               <div className="mt-3 flex items-center justify-between gap-2">
                 <p className="text-[11px] text-slate-500">
-                  Page {paymentPage} of {Math.max(1, Math.ceil(paymentTotal / paymentLimit))} · {paymentTotal} total
+                  Page {paymentPage} of {paymentPages} · {paymentTotal} total
                 </p>
                 <div className="flex gap-1">
                   <Button
@@ -466,7 +505,7 @@ export function SmartCardBillingClient() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    disabled={paymentPage * paymentLimit >= paymentTotal || loading}
+                    disabled={paymentPage >= paymentPages || loading}
                     onClick={() => setPaymentPage((page) => page + 1)}
                   >
                     Next

@@ -1,0 +1,36 @@
+{
+  "suite": "ticketing-creative-corrective-rendering",
+  "buildId": "audhE2iniLkyrJUs4KNfp",
+  "distDir": ".next-creative-promote",
+  "previewPort": 3000,
+  "founderApproval": false,
+  "creativeAcceptance": false,
+  "catalogueWidePublication": false,
+  "note": "Creative acceptance withheld. Rendering defects corrected only. No redesign batch. Await approved visual compositions.",
+  "renderingFixes": [
+    "Public rate-limited design-preview QR (was 401 on catalogue)",
+    "Replaced Unsplash 404 seeds for premiere/cinema, race/sport, gallery",
+    "Capture waits for artwork + QR decode before screenshot",
+    "Removed fake guest/Studio evidence copies; README blockers instead"
+  ],
+  "correctedEvidence": {
+    "gallerySlash": "pack/comparisons/atelier-gallery-slash/02-original-proposed-ticket.png",
+    "premiereStrip": "pack/comparisons/atelier-premiere-strip/02-original-proposed-ticket.png",
+    "raceLane": "pack/comparisons/atelier-race-lane/02-original-proposed-ticket.png",
+    "designPreviewQr": "GET /api/ticketing/studio/qr → 200 PNG"
+  },
+  "remainingBlockers": [
+    "Creative quality below professional bar (composition, hierarchy, category-true photography, differentiation)",
+    "Repetitive stub layout not art-directed per template",
+    "Authenticated Studio customization evidence incomplete",
+    "Immutable published revisions + test-issued tickets incomplete",
+    "Genuine guest-facing issued screenshots incomplete",
+    "E2E demo-QR rejection + valid credential acceptance on authorized admission endpoint (unit coverage exists)"
+  ],
+  "workingRoutes": {
+    "catalogue": "http://127.0.0.1:3000/tickets/catalogue?collectionId=atelier",
+    "premiere": "http://127.0.0.1:3000/tickets/catalogue/preview/atelier-premiere-strip?format=landscape",
+    "race": "http://127.0.0.1:3000/tickets/catalogue/preview/atelier-race-lane?format=landscape",
+    "gallery": "http://127.0.0.1:3000/tickets/catalogue/preview/atelier-gallery-slash?format=landscape"
+  }
+}

@@ -1,0 +1,10 @@
+captured_at=2026-12-18T20:38:47Z
+command=GIT_SSH_COMMAND='ssh -i /home/celeadmin/.ssh/id_ed25519_github_celeventic -o IdentitiesOnly=yes -o BatchMode=yes' ssh -T git@github.com
+result=FAILURE
+exact_error=git@github.com: Permission denied (publickey).
+ssh_exit=255
+stdout<<EOF
+EOF
+stderr<<EOF
+git@github.com: Permission denied (publickey).
+EOF

@@ -189,7 +189,8 @@ export async function answerGuideQuestion(input: {
     };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const { getProviderSecret } = await import("@/lib/integrations/integration-runtime");
+  const apiKey = await getProviderSecret("OPENAI");
   if (apiKey) {
     try {
       const reply = await answerWithOpenAI(message, history, apiKey);

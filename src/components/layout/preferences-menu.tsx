@@ -6,7 +6,7 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { useCurrency } from "@/components/commerce/currency-provider";
 import { DISPLAY_CURRENCIES } from "@/lib/commerce/constants";
 import type { AppLocale } from "@/lib/i18n/constants";
-import { LOCALE_FLAGS, CURRENCY_FLAGS } from "@/lib/i18n/locale-flags";
+import { LOCALE_FLAGS } from "@/lib/i18n/locale-flags";
 import { cn } from "@/lib/utils";
 
 interface PreferencesMenuProps {
@@ -17,7 +17,7 @@ interface PreferencesMenuProps {
   iconOnly?: boolean;
   /** Header/admin chrome. When true, the floating LocaleDock hides itself. */
   chrome?: boolean;
-  /** Where the picker opens relative to the trigger. Bottom docks should use `above`. */
+  /** Where the picker opens relative to the trigger. Top docks should use `below`. */
   panelPlacement?: "below" | "above";
 }
 
@@ -121,9 +121,9 @@ export function PreferencesMenu({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // Floating LocaleDock sits at the bottom edge — always open upward there.
-  const openAbove = panelPlacement === "above" || (!chrome && iconOnly);
-  const usePortal = openAbove && mounted;
+  const floatingDock = !chrome && iconOnly;
+  const openAbove = panelPlacement === "above";
+  const usePortal = floatingDock && mounted;
 
   useEffect(() => {
     setMounted(true);
@@ -140,13 +140,25 @@ export function PreferencesMenu({
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const right = Math.max(PANEL_EDGE_PAD_PX, window.innerWidth - rect.right);
-      const bottom = Math.max(PANEL_EDGE_PAD_PX, window.innerHeight - rect.top + PANEL_GAP_PX);
+      if (openAbove) {
+        const bottom = Math.max(PANEL_EDGE_PAD_PX, window.innerHeight - rect.top + PANEL_GAP_PX);
+        setPortalStyle({
+          position: "fixed",
+          top: "auto",
+          left: "auto",
+          right,
+          bottom,
+          zIndex: PANEL_Z_INDEX,
+        });
+        return;
+      }
+      const top = Math.max(PANEL_EDGE_PAD_PX, rect.bottom + PANEL_GAP_PX);
       setPortalStyle({
         position: "fixed",
-        top: "auto",
+        top,
         left: "auto",
         right,
-        bottom,
+        bottom: "auto",
         zIndex: PANEL_Z_INDEX,
       });
     }
@@ -158,7 +170,7 @@ export function PreferencesMenu({
       window.removeEventListener("resize", placePanel);
       window.removeEventListener("scroll", placePanel, true);
     };
-  }, [open, usePortal]);
+  }, [open, openAbove, usePortal]);
 
   useEffect(() => {
     if (!open) return;
@@ -202,7 +214,7 @@ export function PreferencesMenu({
               : "absolute right-0 top-[calc(100%+0.55rem)] z-[100]")
         )}
       >
-        <div className="max-h-[min(24rem,70vh)] overflow-y-auto rounded-[1.2rem] bg-white p-4 shadow-sm">
+        <div className="shell-panel max-h-[min(24rem,70vh)] overflow-y-auto rounded-[1.2rem] p-4 shadow-sm">
           {showLanguage && (
             <div className="space-y-2">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
@@ -221,7 +233,7 @@ export function PreferencesMenu({
                       "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors touch-manipulation",
                       locale === code
                         ? "bg-[#0B8A83] text-white shadow-sm"
-                        : "bg-slate-50/90 text-slate-700 hover:bg-slate-100"
+                        : "shell-chip"
                     )}
                     aria-pressed={locale === code}
                   >
@@ -251,13 +263,12 @@ export function PreferencesMenu({
                     "flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-xs font-semibold transition-colors touch-manipulation",
                     currency === c
                       ? "bg-[#0B8A83] text-white shadow-sm"
-                      : "bg-slate-50/90 text-slate-700 hover:bg-slate-100",
+                      : "shell-chip",
                     ratesLoading && "opacity-60"
                   )}
                   aria-pressed={currency === c}
                 >
-                  <span className="text-base leading-none">{CURRENCY_FLAGS[c]}</span>
-                  <span className="tracking-wide">{c}</span>
+                  <span className="text-sm tracking-wide">{c}</span>
                 </button>
               ))}
             </div>
@@ -282,9 +293,9 @@ export function PreferencesMenu({
           iconOnly
             ? cn(
                 "min-h-11 min-w-11",
-                openAbove
+                floatingDock
                   ? "bg-white/92 text-slate-700 shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-black/5 backdrop-blur-md hover:bg-white hover:text-brand-700"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-brand-700"
+                  : "shell-control"
               )
             : cn(
                 "rounded-[1.15rem] p-[1px]",
@@ -293,12 +304,12 @@ export function PreferencesMenu({
                 "transition-[transform,box-shadow] duration-300 ease-out",
                 "hover:scale-[1.02] hover:shadow-[0_0_0_1px_rgba(20,184,166,0.16),0_6px_18px_rgba(15,118,110,0.1)]"
               ),
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+          "focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B8A83]",
           open &&
             !iconOnly &&
             "shadow-[0_0_0_1px_rgba(20,184,166,0.22),0_6px_18px_rgba(15,118,110,0.12)]",
-          open && iconOnly && !openAbove && "bg-slate-100 text-brand-700",
-          open && iconOnly && openAbove && "bg-white text-brand-700 ring-brand-500/30"
+          open && iconOnly && !floatingDock && "shell-control",
+          open && iconOnly && floatingDock && "bg-white text-brand-700 ring-brand-500/30"
         )}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -313,9 +324,9 @@ export function PreferencesMenu({
               "bg-white/45 backdrop-blur-md supports-[backdrop-filter]:bg-white/30",
               "shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]",
               "text-xs font-semibold tracking-wide text-slate-700",
-              compact
-                ? "min-h-[44px] min-w-[44px] px-2.5 sm:min-h-9 sm:min-w-0 sm:px-3"
-                : "h-9 px-3"
+                compact
+                ? "min-h-11 min-w-11 px-2.5 sm:px-3"
+                : "min-h-11 px-3"
             )}
           >
             <GlobeMark className="h-[1.125rem] w-[1.125rem] shrink-0 text-[#0B8A83]" />

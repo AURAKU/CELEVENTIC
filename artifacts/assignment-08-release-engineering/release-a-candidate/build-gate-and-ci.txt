@@ -1,0 +1,49 @@
+captured_at=2026-12-18T20:38:49Z
+==== MEMORY GATE (compile decision; first run this pass) ====
+[memory-pressure] available=12279 MiB (min 8192) swap_used=2201 MiB (max 2048)
+[memory-pressure] REFUSE: swap used 2201 MiB is above 2048 MiB
+gate_exit=1
+==== LATER REMEASURE (not a build retry; still refuse) ====
+captured_at=2026-12-18T20:39:48Z
+[memory-pressure] available=12214 MiB (min 8192) swap_used=2200 MiB (max 2048)
+[memory-pressure] REFUSE: swap used 2200 MiB is above 2048 MiB
+gate_exit=1
+==== GITHUB SSH ====
+git@github.com: Permission denied (publickey).
+==== GH CLI ====
+gh_not_installed
+==== CI WORKFLOW ON INTEGRATION HEAD ====
+integration_ci=/home/celeadmin/apps/celeventic-integration/.github/workflows/ci.yml
+on.push.branches: main, master, integration/post-hetzner-migration
+on.pull_request: yes
+DATABASE_URL: "file:ci.db"
+NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
+NEXTAUTH_URL: "http://localhost:3000"
+NODE_OPTIONS: --max-old-space-size=6144
+build: npm run build with NEXT_DIST_DIR: .next-verify
+production_secrets_in_workflow_env: no
+==== CHECKPOINT CI IN RELEASE A WORKTREE (998b841) ====
+checkpoint_ci_present=yes
+on.push.branches: main, master
+on.pull_request: yes
+DATABASE_URL: "file:./prisma/ci.db"
+NEXTAUTH_SECRET: "ci-placeholder-not-a-real-secret"
+NEXTAUTH_URL: "http://localhost:3000"
+node-version: 20.20.2
+build: npm run build with NEXT_DIST_DIR: .next-verify
+production_secrets_in_workflow_env: no
+==== CI COMPILE PATH THIS PASS ====
+could_compile_without_production_secrets: yes_in_principle
+usable_this_pass: no
+blockers:
+- candidate is uncommitted on detached HEAD 998b841
+- this pass forbids commit, push, and CI trigger that requires a push
+- GitHub SSH Permission denied (publickey)
+- gh is not installed
+- pushing the isolated hotfix onto integration HEAD would mix unrelated work; not done
+- checkpoint CI would run on pull_request or main/master push only
+==== LOCAL BUILD SKIPPED ====
+reason=memory_gate_refuse_swap_above_2048
+no_next_build_started=yes
+memory_gate_not_bypassed=yes
+build_not_retried=yes

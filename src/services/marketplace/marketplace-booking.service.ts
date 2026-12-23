@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
 import { notificationService } from "@/services/notifications/notification.service";
-import { paginatedResult } from "@/lib/pagination";
+import { listWindow, paginatedResult } from "@/lib/pagination";
 import { getDefaultCommissionPercent } from "@/lib/marketplace/feature-flags";
 import type { VendorBookingStatus, VendorQuote, VendorQuoteVersion } from "@prisma/client";
 
@@ -105,7 +105,6 @@ export class MarketplaceBookingService {
     page?: number;
     limit?: number;
   }) {
-    const page = filters.page ?? 1;
     const limit = Math.min(filters.limit ?? 20, 100);
     const where = {
       deletedAt: null,
@@ -113,22 +112,20 @@ export class MarketplaceBookingService {
       ...(filters.organizerId ? { organizerId: filters.organizerId } : {}),
       ...(filters.status ? { status: filters.status } : {}),
     };
+    const total = await prisma.vendorBooking.count({ where });
+    const window = listWindow(filters.page ?? 1, limit, total);
+    const items = await prisma.vendorBooking.findMany({
+      where,
+      skip: window.skip,
+      take: window.limit,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      include: {
+        vendor: { select: { businessName: true, slug: true, profileImage: true } },
+        organizer: { select: { name: true, email: true } },
+      },
+    });
 
-    const [items, total] = await Promise.all([
-      prisma.vendorBooking.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { updatedAt: "desc" },
-        include: {
-          vendor: { select: { businessName: true, slug: true, profileImage: true } },
-          organizer: { select: { name: true, email: true } },
-        },
-      }),
-      prisma.vendorBooking.count({ where }),
-    ]);
-
-    return paginatedResult(items, total, page, limit);
+    return paginatedResult(items, total, window.page, window.limit);
   }
 
   async markInProgress(bookingId: string, vendorUserId: string) {
@@ -209,6 +206,28 @@ export class MarketplaceBookingService {
       type: "vendor_review",
       link: `/dashboard/bookings?booking=${bookingId}&review=1`,
     });
+
+    try {
+      const { approvedEarningRule } = await import("@/services/celerewards/earning-rules");
+      const rule = approvedEarningRule("BOOKING_COMPLETED");
+      if (rule) {
+        const { awardCeleRewardsCredit } = await import("@/services/celerewards/points.service");
+        const { createPrismaCeleRewardsRepository } = await import("@/services/celerewards/points.repository");
+        await awardCeleRewardsCredit(
+          {
+            userId: organizerId,
+            points: rule.points,
+            reason: `BOOKING_COMPLETED:${bookingId}`,
+          },
+          createPrismaCeleRewardsRepository()
+        );
+      }
+    } catch (error) {
+      console.error(
+        "CeleRewards booking credit failed",
+        error instanceof Error ? error.message : "unknown"
+      );
+    }
 
     await createAuditLog({
       userId: organizerId,

@@ -1,31 +1,22 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, RefreshCw, Calendar, MapPin, Heart } from "lucide-react";
 import { TemplateCard } from "@/components/invitation-mvp/template-card";
 import { DesignAdvisorBanner } from "@/components/invitation-os/design-advisor-banner";
 import { Button } from "@/components/ui/button";
-import { PaginationBar } from "@/components/ui/pagination";
-import { paginateList } from "@/lib/pagination-client";
-import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
-import { matchesCatalogFilters } from "@/lib/invitation-mvp/catalogue-query";
+import { resolveCatalogueBrowse } from "@/lib/invitation-mvp/catalogue-query";
 import {
   INVITATION_CATEGORIES,
   INVITATION_STYLES,
   INVITATION_MOODS,
   getCatalogTemplate,
-  getBrowseCatalogTemplates,
   type CatalogTemplate,
 } from "@/lib/invitation-mvp/catalogue";
-import { weddingBrowseCategoriesForEventType } from "@/lib/invitation/wedding-families";
-import { EVENT_TYPE_TO_CATALOG_CATEGORY } from "@/lib/invitation/catalog-event-type";
 import { EVENT_TYPES } from "@/lib/constants";
 import { formatInvitationPriceGhs, getInvitationPackage } from "@/lib/invitation-mvp/packages";
-
-const MOBILE_BATCH = 12;
-const AUTO_BATCHES_BEFORE_BUTTON = 3;
 
 const TIER_CHIPS = [
   { value: "all", label: "All tiers" },
@@ -34,40 +25,46 @@ const TIER_CHIPS = [
 ];
 
 /**
- * Gallery state lives entirely in the URL (?eventType=&tier=&style=&q=&page=…)
- *, shareable, back-button safe. Mobile: infinite scroll in batches of 12 with
- * an explicit "Load more" gate after 3 auto-batches. Desktop: numbered pages.
+ * Gallery filters live in the URL (?eventType=&tier=&style=&q=&page=…).
+ * The server counts the filtered catalogue and sends one page.
  */
 export function CatalogueClient({
-  templates,
+  items,
+  page,
+  pages,
+  total,
+  limit,
+  catalogueEmpty = false,
   isAdmin = false,
   hiddenSlugs = [],
 }: {
-  templates?: CatalogTemplate[];
+  items: CatalogTemplate[];
+  page: number;
+  pages: number;
+  total: number;
+  limit: number;
+  catalogueEmpty?: boolean;
   isAdmin?: boolean;
   hiddenSlugs?: string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
-  // URL-derived filter state (single source of truth)
-  const eventType = searchParams.get("eventType") ?? "WEDDING";
-  const weddingBrowse = weddingBrowseCategoriesForEventType(eventType).length > 0;
-  // Wedding/Engagement browse defaults to all wedding-family categories so Engagement SKUs appear
-  const urlCategory = searchParams.get("category");
-  const category =
-    urlCategory ??
-    (weddingBrowse ? "all" : EVENT_TYPE_TO_CATALOG_CATEGORY[eventType] ?? "all");
-  const style = searchParams.get("style") ?? "all";
-  const mood = searchParams.get("mood") ?? "all";
-  const tier = searchParams.get("tier") ?? "all";
-  const parallaxOnly = searchParams.get("parallax") === "true";
-  const urlSearch = searchParams.get("q") ?? "";
-  const page = Math.max(1, Number(searchParams.get("page") ?? 1) || 1);
+  const browse = resolveCatalogueBrowse({
+    eventType: searchParams.get("eventType"),
+    category: searchParams.get("category"),
+    style: searchParams.get("style"),
+    mood: searchParams.get("mood"),
+    tier: searchParams.get("tier"),
+    parallax: searchParams.get("parallax"),
+    search: searchParams.get("q"),
+  });
+  const { eventType, category, style, mood, tier, hasParallax: parallaxOnly, search: urlSearch } = browse;
   const highlightSlug = searchParams.get("template");
   const packageSlug = searchParams.get("package") ?? undefined;
   const selectedPackage = packageSlug ? getInvitationPackage(packageSlug) : undefined;
+  const returned = page;
+  const requestedPage = Math.max(1, Number(searchParams.get("page") ?? 1) || 1);
 
   const setParams = useCallback(
     (updates: Record<string, string | null>, resetPage = true) => {
@@ -82,7 +79,6 @@ export function CatalogueClient({
     [router, pathname, searchParams]
   );
 
-  // Debounced search input (URL syncs 300ms after typing stops).
   const [searchInput, setSearchInput] = useState(urlSearch);
   useEffect(() => {
     if (searchInput === urlSearch) return;
@@ -91,7 +87,11 @@ export function CatalogueClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
-  // Viral-footer attribution: persist the referring invitation for the funnel.
+  useEffect(() => {
+    if (requestedPage === returned) return;
+    setParams({ page: returned <= 1 ? null : String(returned) }, false);
+  }, [requestedPage, returned, setParams]);
+
   useEffect(() => {
     const ref = searchParams.get("ref");
     if (!ref) return;
@@ -112,66 +112,14 @@ export function CatalogueClient({
 
   const highlightTemplate = highlightSlug ? getCatalogTemplate(highlightSlug) : undefined;
   const hidden = new Set(hiddenSlugs);
-
-  const filtered = useMemo(() => {
-    const weddingCategories = weddingBrowseCategoriesForEventType(eventType);
-    const eventCategory = EVENT_TYPE_TO_CATALOG_CATEGORY[eventType];
-    return (templates ?? getBrowseCatalogTemplates()).filter((t) => {
-      if (weddingCategories.length > 0) {
-        if (!weddingCategories.includes(t.category)) return false;
-      } else if (!urlCategory && eventCategory && t.category !== eventCategory) {
-        return false;
-      }
-      return matchesCatalogFilters(t, {
-        category,
-        style,
-        mood,
-        tier,
-        hasParallax: parallaxOnly,
-        search: urlSearch,
-      });
-    });
-  }, [templates, category, style, mood, tier, parallaxOnly, urlSearch, eventType, urlCategory]);
-
-  // Mobile infinite scroll / desktop numbered pagination
-  const [isMobile, setIsMobile] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(MOBILE_BATCH);
-  const [autoBatches, setAutoBatches] = useState(0);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
-  useEffect(() => {
-    setVisibleCount(MOBILE_BATCH);
-    setAutoBatches(0);
-  }, [category, style, mood, tier, parallaxOnly, urlSearch, eventType]);
-
-  const canAutoLoad = isMobile && visibleCount < filtered.length && autoBatches < AUTO_BATCHES_BEFORE_BUTTON;
-
-  useEffect(() => {
-    if (!canAutoLoad || !sentinelRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisibleCount((c) => c + MOBILE_BATCH);
-          setAutoBatches((b) => b + 1);
-        }
-      },
-      { rootMargin: "200px 0px" }
-    );
-    observer.observe(sentinelRef.current);
-    return () => observer.disconnect();
-  }, [canAutoLoad, visibleCount]);
-
-  const paged = useMemo(() => paginateList(filtered, page, PUBLIC_GRID_LIMIT), [filtered, page]);
-  const mobileItems = filtered.slice(0, visibleCount);
-  const gridItems = isMobile ? mobileItems : paged.items;
+  const hasActiveFilters =
+    eventType !== "WEDDING" ||
+    Boolean(browse.urlCategory) ||
+    style !== "all" ||
+    mood !== "all" ||
+    tier !== "all" ||
+    parallaxOnly ||
+    Boolean(urlSearch.trim());
 
   return (
     <div>
@@ -261,7 +209,6 @@ export function CatalogueClient({
         <DesignAdvisorBanner eventType={eventType} />
       </div>
 
-      {/* Filter chips: tier + motion */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {TIER_CHIPS.map((chip) => (
           <button
@@ -334,16 +281,22 @@ export function CatalogueClient({
       </div>
 
       <p className="text-sm text-slate-500 mb-6">
-        {filtered.length === 1 ? "1 template" : `${filtered.length} templates`} · Preview live demos before you choose
+        {total === 1 ? "1 template" : `${total} templates`} · Preview live demos before you choose
       </p>
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-20 text-slate-500">
-          <p>No templates match your filters.</p>
-        </div>
+      {items.length === 0 ? (
+        total > 0 ? (
+          <p className="text-sm text-slate-500">No templates on this page.</p>
+        ) : catalogueEmpty && !hasActiveFilters ? (
+          <p className="text-sm text-slate-500">No templates in this catalogue yet.</p>
+        ) : (
+          <div className="text-center py-20 text-slate-500">
+            <p>No templates match your filters.</p>
+          </div>
+        )
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {gridItems.map((t) => (
+          {items.map((t) => (
             <div key={t.slug} className="relative">
               {isAdmin && hidden.has(t.slug) ? (
                 <span className="absolute z-10 left-3 top-3 rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
@@ -356,36 +309,34 @@ export function CatalogueClient({
         </div>
       )}
 
-      {isMobile ? (
-        <div className="mt-8 flex flex-col items-center gap-3">
-          {filtered.length > 0 && (
-            <p className="text-xs text-slate-400 tabular-nums sticky bottom-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full border border-slate-200/80">
-              {Math.min(visibleCount, filtered.length)} of {filtered.length}
-            </p>
-          )}
-          {canAutoLoad && <div ref={sentinelRef} className="h-1 w-full" aria-hidden />}
-          {isMobile && visibleCount < filtered.length && !canAutoLoad && (
+      {pages > 1 ? (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-500">
+            Page {page} of {pages}
+            <span className="sr-only">{limit} per page</span>
+          </p>
+          <div className="flex gap-2">
             <Button
+              type="button"
+              size="sm"
               variant="outline"
-              onClick={() => {
-                setVisibleCount((c) => c + MOBILE_BATCH);
-                setAutoBatches(0);
-              }}
+              disabled={page <= 1}
+              onClick={() => setParams({ page: page - 1 <= 1 ? null : String(page - 1) }, false)}
             >
-              Load more
+              Previous
             </Button>
-          )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page >= pages}
+              onClick={() => setParams({ page: String(page + 1) }, false)}
+            >
+              Next
+            </Button>
+          </div>
         </div>
-      ) : (
-        <PaginationBar
-          page={paged.page}
-          pages={paged.pages}
-          total={paged.total}
-          limit={PUBLIC_GRID_LIMIT}
-          onPageChange={(p) => setParams({ page: p <= 1 ? null : String(p) }, false)}
-          className="mt-8"
-        />
-      )}
+      ) : null}
     </div>
   );
 }

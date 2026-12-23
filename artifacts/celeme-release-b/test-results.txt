@@ -1,0 +1,71 @@
+captured_at=2026-12-18T20:12:22Z
+head=549ab1fb1a40163fde991fc1ed12164ca6fc334e
+note=first combined run passed printed suites then hung on open handles; rerun uses --test-force-exit
+
+===== REQUIRED inbox-pagination =====
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ CeleMe inbox database pagination
+  ✔ keeps older conversations visible after more than 500 recent messages (313.578207ms)
+  ✔ searches only conversations the actor belongs to (18.643897ms)
+✔ CeleMe inbox database pagination (371.463446ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 707.036687
+inbox_pagination_exit=0
+
+===== related messaging + calling-gate =====
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ CeleMe call capability
+  ✔ stays unavailable until calling is explicitly enabled (1.082873ms)
+  ✔ allows one-to-one acceptance when enabled and still requires SFU for groups (0.178549ms)
+  ✔ never copies long-lived TURN secrets to browser ICE servers (0.11263ms)
+  ✔ mints short-lived TURN REST credentials for the signed-in actor (0.444681ms)
+  ✔ call route never treats signaling as a connected call (0.23171ms)
+✔ CeleMe call capability (3.10953ms)
+▶ CeleMe Connect Back intro
+  ✔ formats a CeleMe intro without claiming a live guest chat (0.691563ms)
+  ✔ delivers Connect Back details into CeleMe after the connection is saved (0.428907ms)
+✔ CeleMe Connect Back intro (1.930332ms)
+▶ CeleMe CelePay draft sharing
+  ✔ builds an honest draft body that cannot authorize payment (0.675088ms)
+  ✔ share route authenticates, rate-limits, and refuses money movement (0.178609ms)
+  ✔ call signaling requires the recipient to belong to the conversation (0.339052ms)
+✔ CeleMe CelePay draft sharing (2.079587ms)
+▶ CeleMe media permissions policy
+  ✔ allows same-origin camera and microphone for voice notes and later calls (0.714668ms)
+✔ CeleMe media permissions policy (1.667665ms)
+▶ CeleMe short-lived TURN credentials
+  ✔ mints and verifies a time-bounded credential (0.92805ms)
+  ✔ rejects an expired credential (0.202745ms)
+✔ CeleMe short-lived TURN credentials (2.056122ms)
+▶ CeleMe safety and thread authorization
+  ✔ requires conversation access before a report or thread preference is stored (0.867739ms)
+  ✔ admin reports route never selects a private message body (0.309246ms)
+  ✔ calls route stays unavailable (0.178639ms)
+✔ CeleMe safety and thread authorization (2.308984ms)
+▶ CeleMe synthetic-account service acceptance
+  ✔ exchanges direct and group messages, receipts, search, forward, edit, delete, block, report, and notifications (282.233897ms)
+  ✔ records call invite, reject, accept, signal, hangup, history, and missed-event recovery without claiming media (114.47124ms)
+✔ CeleMe synthetic-account service acceptance (423.071846ms)
+▶ CeleMe forwarding authorization
+  ✔ requires access to the source message and the target conversation (2.136133ms)
+  ✔ forward route authenticates and rate-limits (0.346693ms)
+✔ CeleMe forwarding authorization (4.767644ms)
+▶ CeleMe media gallery window
+  ✔ keeps an empty conversation on the first page (0.579645ms)
+  ✔ clamps a page past the end (0.139021ms)
+✔ CeleMe media gallery window (1.546673ms)
+ℹ tests 22
+ℹ suites 9
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2244.93617
+related_exit=0

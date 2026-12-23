@@ -1,0 +1,8 @@
+captured_at=2026-12-18T20:12:39Z
+inbox_query_file=src/services/messages/inbox-query.ts
+getInbox_queryInboxThreadPage_refs=2
+take_500_in_message_service=
+take_500_in_messaging=none
+103:    LIMIT ${take} OFFSET ${skip}
+103:    LIMIT ${take} OFFSET ${skip}
+api_getInbox=36:  const inbox = await messageService.getInbox(session.user.id, page, limit, q);

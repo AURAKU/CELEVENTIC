@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { messageService } from "@/services/messages/message.service";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -45,15 +46,7 @@ export async function GET(req: Request) {
       select: { id: true, name: true, email: true, eventId: true, event: { select: { title: true } } },
       take: 6,
     }),
-    prisma.userMessage.findMany({
-      where: {
-        OR: [{ senderId: userId }, { recipientId: userId }],
-        body: { contains: q },
-      },
-      select: { id: true, body: true, createdAt: true },
-      take: 5,
-      orderBy: { createdAt: "desc" },
-    }),
+    messageService.searchAuthorizedMessages(userId, q, 5),
     prisma.ticket.findMany({
       where: {
         event: { organizerId: userId },
@@ -123,7 +116,7 @@ export async function GET(req: Request) {
       messages: messages.map((m) => ({
         id: m.id,
         name: m.body.slice(0, 60),
-        href: "/dashboard/messages",
+        href: `/dashboard/messages?thread=${encodeURIComponent(m.threadId)}`,
         type: "message" as const,
       })),
       tickets: tickets.map((t) => ({

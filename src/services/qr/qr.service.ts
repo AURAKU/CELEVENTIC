@@ -5,11 +5,35 @@ import type { QrScanResult } from "@prisma/client";
 import { QR_TYPES, ADMISSION_QR_TYPES, INVITE_QR_TYPES, type QrIntentType } from "@/lib/qr/qr-types";
 import { QR_DEFAULT_SIZE } from "@/lib/qr/qr-constants";
 import { parseQrToken } from "@/lib/qr/parse-qr-payload";
+import { isTicketDesignPreviewPayload } from "@/lib/ticketing-studio/model";
 import { ensureGuestManualCode, isManualAdmissionCode } from "@/lib/qr/manual-code";
 import { qrBrandingService } from "@/services/qr/qr-branding.service";
 import { syncAdmissionAfterCheckIn, resetAdmission } from "@/services/admission/admission.service";
 import { seatDisplayName, tableDisplayName } from "@/lib/seating/seating-types";
 import { pickSeatingAssignment } from "@/lib/seating/assignment-pick";
+import { sharedClassTokenBlocksAdmission } from "@/lib/tickets/admission-gate";
+import { ticketSerial } from "@/lib/tickets/commercial-campaign";
+import { admissionBlockForOrderStatus } from "@/lib/tickets/lifecycle";
+
+const ticketAdmissionGates = new Map<string, Promise<unknown>>();
+
+function displayTicketSerial(credentialId: string): string | undefined {
+  try {
+    return ticketSerial(credentialId);
+  } catch {
+    return undefined;
+  }
+}
+
+/** One admission write at a time for one credential inside this process. */
+function withTicketAdmissionGate<T>(qrCodeId: string, operation: () => Promise<T>): Promise<T> {
+  const previous = ticketAdmissionGates.get(qrCodeId) ?? Promise.resolve();
+  const run = previous.catch(() => undefined).then(operation);
+  ticketAdmissionGates.set(qrCodeId, run);
+  return run.finally(() => {
+    if (ticketAdmissionGates.get(qrCodeId) === run) ticketAdmissionGates.delete(qrCodeId);
+  });
+}
 
 export type QrAdmissionStatus =
   | "valid"
@@ -46,12 +70,24 @@ interface QrLookupResult {
   admittedAt?: Date | null;
   guest?: { id: string; name: string; email?: string | null } | null;
   ticket?: { id: string; name: string } | null;
+  /** Human-readable credential label. It is not the scan secret. */
+  serial?: string;
   event?: { id: string; title: string } | null;
   /** Selected gate event title when mismatch / context messaging */
   selectedEventTitle?: string | null;
   qrType?: string;
   /** Professional gate feedback for staff UI */
   feedback?: string;
+}
+
+/** A sellable offer keeps its PAID status. One scan must not close the remaining inventory. */
+async function markStandaloneTicketUsed(ticketId: string) {
+  const offer = await prisma.ticket.findUnique({
+    where: { id: ticketId },
+    select: { orders: { select: { id: true }, take: 1 } },
+  });
+  if (!offer || offer.orders.length > 0) return;
+  await prisma.ticket.update({ where: { id: ticketId }, data: { status: "USED" } });
 }
 
 export class QrService {
@@ -126,12 +162,16 @@ export class QrService {
     return this.createGuestInviteQr(eventId, guestId);
   }
 
-  async createTicketQr(eventId: string, ticketId: string) {
+  async createTicketQr(eventId: string, ticketId: string, options?: { rotateClassToken?: boolean }) {
     const token = generateToken(24);
     const qrCode = await prisma.qrCode.create({
       data: { eventId, ticketId, token, type: QR_TYPES.TICKET },
     });
-    await prisma.ticket.update({ where: { id: ticketId }, data: { qrToken: token } });
+    // Studio issuance rotates the class token. A sale must not: that overwrite
+    // publishes the latest buyer's credential on the shared ticket row.
+    if (options?.rotateClassToken !== false) {
+      await prisma.ticket.update({ where: { id: ticketId }, data: { qrToken: token } });
+    }
     const dataUrl = await this.generateBrandedVerifyQr(eventId, token);
     return { qrCode, dataUrl, token };
   }
@@ -202,15 +242,9 @@ export class QrService {
 
     const ticket = await prisma.ticket.findUnique({
       where: { qrToken: token },
-      include: { event: true, qrCodes: { take: 1 } },
+      select: { id: true },
     });
-    if (ticket?.qrCodes[0]) {
-      const ticketQr = await prisma.qrCode.findUnique({
-        where: { id: ticket.qrCodes[0].id },
-        include: this.admissionInclude(),
-      });
-      if (ticketQr) return { token: ticketQr.token, qrCode: ticketQr };
-    }
+    if (ticket) return { token, qrCode: null, sharedClassToken: true };
 
     return { token, qrCode: null };
   }
@@ -246,6 +280,14 @@ export class QrService {
     override: boolean
   ): Promise<QrLookupResult> {
     const trimmed = rawToken.trim();
+    if (isTicketDesignPreviewPayload(trimmed)) {
+      return {
+        status: "not_found",
+        result: "INVALID",
+        scan: { id: "design-preview", createdAt: new Date() },
+        feedback: "This QR is a ticket design preview and cannot grant event admission.",
+      };
+    }
     const parsed = parseQrToken(rawToken);
     const isManual = isManualAdmissionCode(trimmed);
     if (!parsed && !trimmed) {
@@ -261,9 +303,19 @@ export class QrService {
       return { status: "not_found", result: "INVALID", scan: { id: scan.scan.id, createdAt: scan.scan.createdAt } };
     }
 
-    const { token: resolvedToken, qrCode: resolvedQr } = await this.resolveQrRecord(rawToken, eventId);
-    let token = resolvedToken;
-    let qrCode = resolvedQr;
+    const resolved = await this.resolveQrRecord(rawToken, eventId);
+    let token = resolved.token;
+    let qrCode = resolved.qrCode;
+
+    if ("sharedClassToken" in resolved && resolved.sharedClassToken && !qrCode) {
+      const scan = await this.logScan(null, eventId, scannedBy, gate, "INVALID", token, undefined, undefined, deviceInfo);
+      return {
+        status: "wrong_pass",
+        result: "INVALID",
+        scan: { id: scan.scan.id, createdAt: scan.scan.createdAt },
+        feedback: "This is a shared ticket code, not an individual admission pass. Scan the guest's own ticket.",
+      };
+    }
 
     if (!qrCode) {
       const scan = await this.logScan(null, eventId, scannedBy, gate, "INVALID", token, undefined, undefined, deviceInfo);
@@ -340,15 +392,18 @@ export class QrService {
     // Invitation / portal QR → smartly resolve to that guest’s admission pass for this event
     if (!ADMISSION_QR_TYPES.includes(qrCode.type as QrIntentType)) {
       if (INVITE_QR_TYPES.includes(qrCode.type as QrIntentType) && qrCode.guestId) {
-        const admission = await prisma.qrCode.findFirst({
-          where: {
-            guestId: qrCode.guestId,
-            eventId: qrCode.eventId,
-            type: QR_TYPES.GUEST_ADMISSION,
-            isRevoked: false,
-          },
-          include: this.admissionInclude(),
-        });
+        const admission =
+          qrCode.type === QR_TYPES.GUEST_INVITE
+            ? await this.ensureGuestAdmissionCredential(qrCode)
+            : await prisma.qrCode.findFirst({
+                where: {
+                  guestId: qrCode.guestId,
+                  eventId: qrCode.eventId,
+                  type: QR_TYPES.GUEST_ADMISSION,
+                  isRevoked: false,
+                },
+                include: this.admissionInclude(),
+              });
         if (admission) {
           qrCode = admission;
           token = admission.token;
@@ -408,6 +463,69 @@ export class QrService {
       };
     }
 
+    if (qrCode.type === QR_TYPES.TICKET) {
+      const { credentialOrderForQr } = await import("@/services/tickets/ticket-issuance");
+      const linked = await credentialOrderForQr(qrCode.eventId, qrCode.id);
+      const orderCount = linked
+        ? 0
+        : await prisma.ticketOrder.count({
+            where: { ticketId: qrCode.ticketId ?? "__none__", eventId: qrCode.eventId },
+          });
+      if (sharedClassTokenBlocksAdmission({ hasCredential: Boolean(linked), orderCount })) {
+        const scan = await this.logScan(
+          qrCode.id,
+          qrCode.eventId,
+          scannedBy,
+          gate,
+          "INVALID",
+          token,
+          qrCode.guestId ?? undefined,
+          qrCode.ticketId ?? undefined,
+          deviceInfo
+        );
+        return {
+          ...this.formatLookup("wrong_pass", scan, qrCode),
+          serial: undefined,
+          feedback: "This is a shared ticket code, not an individual admission pass. Scan the guest's own ticket.",
+        };
+      }
+      const block = admissionBlockForOrderStatus(linked ? linked.status : null);
+      if (linked?.orderId && !linked.status) {
+        const scan = await this.logScan(
+          qrCode.id,
+          qrCode.eventId,
+          scannedBy,
+          gate,
+          "INVALID",
+          token,
+          qrCode.guestId ?? undefined,
+          qrCode.ticketId ?? undefined,
+          deviceInfo
+        );
+        return {
+          ...this.formatLookup("invalid", scan, qrCode),
+          feedback: "This ticket is not paid and cannot be used for entry.",
+        };
+      }
+      if (block) {
+        const scan = await this.logScan(
+          qrCode.id,
+          qrCode.eventId,
+          scannedBy,
+          gate,
+          "INVALID",
+          token,
+          qrCode.guestId ?? undefined,
+          qrCode.ticketId ?? undefined,
+          deviceInfo
+        );
+        return {
+          ...this.formatLookup(block.status, scan, qrCode),
+          feedback: block.feedback,
+        };
+      }
+    }
+
     const alreadyUsed = qrCode.scans.length > 0;
     if (alreadyUsed && !(performCheckIn && override)) {
       const scan = await this.logScan(
@@ -442,17 +560,45 @@ export class QrService {
       };
     }
 
-    const scan = await this.logScan(
-      qrCode.id,
-      qrCode.eventId,
-      scannedBy,
-      gate,
-      "VALID",
-      token,
-      qrCode.guestId ?? undefined,
-      qrCode.ticketId ?? undefined,
-      deviceInfo
-    );
+    const admitsOnce =
+      !override &&
+      (qrCode.type === QR_TYPES.TICKET ||
+        qrCode.type === QR_TYPES.GUEST_ADMISSION ||
+        qrCode.type === QR_TYPES.GUEST_INVITE);
+    const scan = admitsOnce
+      ? await withTicketAdmissionGate(qrCode.id, () =>
+          this.admitTicketOnce(qrCode, scannedBy, gate, deviceInfo)
+        )
+      : await this.logScan(
+          qrCode.id,
+          qrCode.eventId,
+          scannedBy,
+          gate,
+          "VALID",
+          token,
+          qrCode.guestId ?? undefined,
+          qrCode.ticketId ?? undefined,
+          deviceInfo
+        );
+    if (!scan) {
+      const duplicate = await this.logScan(
+        qrCode.id,
+        qrCode.eventId,
+        scannedBy,
+        gate,
+        "ALREADY_USED",
+        token,
+        qrCode.guestId ?? undefined,
+        qrCode.ticketId ?? undefined,
+        deviceInfo
+      );
+      const lookup = this.formatLookup("already_checked_in", duplicate, qrCode);
+      const name = qrCode.guest?.name ?? qrCode.ticket?.name ?? "This guest";
+      return {
+        ...lookup,
+        feedback: `${name} was already admitted. This scan was not counted again.`,
+      };
+    }
 
     if (qrCode.guestId) {
       await prisma.guest.update({
@@ -476,10 +622,7 @@ export class QrService {
     }
 
     if (qrCode.ticketId) {
-      await prisma.ticket.update({
-        where: { id: qrCode.ticketId },
-        data: { status: "USED" },
-      });
+      await markStandaloneTicketUsed(qrCode.ticketId);
     }
 
     const lookup = this.formatLookup("valid", scan, qrCode);
@@ -494,6 +637,7 @@ export class QrService {
     status: QrAdmissionStatus,
     logged: { result: QrScanResult; scan: { id: string; createdAt: Date } },
     qrCode: {
+      id: string;
       type: string;
       guest: { id: string; name: string; email: string | null } | null;
       ticket: { id: string; name: string } | null;
@@ -511,6 +655,7 @@ export class QrService {
       admittedAt: status === "already_checked_in" ? firstValidScan : status === "valid" ? logged.scan.createdAt : null,
       guest: qrCode.guest ? { id: qrCode.guest.id, name: qrCode.guest.name } : null,
       ticket: qrCode.ticket ? { id: qrCode.ticket.id, name: qrCode.ticket.name } : null,
+      serial: qrCode.type === QR_TYPES.TICKET ? displayTicketSerial(qrCode.id) : undefined,
       event: { id: qrCode.event.id, title: qrCode.event.title },
       qrType: qrCode.type,
     };
@@ -794,6 +939,112 @@ export class QrService {
         };
       }),
     };
+  }
+
+  /**
+   * The invitation QR stays the scan the guest presents. Gate entry is stored
+   * on one admission credential so a portal open cannot count as entry, and a
+   * revoked admission is not replaced. The invite row lock keeps two gates
+   * from minting two credentials. The token value does not change.
+   */
+  private async ensureGuestAdmissionCredential(invite: {
+    id: string;
+    eventId: string;
+    guestId: string | null;
+  }) {
+    const guestId = invite.guestId;
+    if (!guestId) return null;
+    const activeWhere = {
+      guestId,
+      eventId: invite.eventId,
+      type: QR_TYPES.GUEST_ADMISSION,
+      isRevoked: false,
+    };
+    const existing = await prisma.qrCode.findFirst({
+      where: activeWhere,
+      include: this.admissionInclude(),
+      orderBy: { createdAt: "asc" },
+    });
+    if (existing) return existing;
+
+    const revoked = await prisma.qrCode.findFirst({
+      where: {
+        guestId,
+        eventId: invite.eventId,
+        type: QR_TYPES.GUEST_ADMISSION,
+        isRevoked: true,
+      },
+      select: { id: true },
+    });
+    if (revoked) return null;
+
+    const admissionId = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`UPDATE qr_codes SET token = token WHERE id = ${invite.id}`;
+      const active = await tx.qrCode.findFirst({
+        where: activeWhere,
+        select: { id: true },
+        orderBy: { createdAt: "asc" },
+      });
+      if (active) return active.id;
+      const blocked = await tx.qrCode.findFirst({
+        where: {
+          guestId,
+          eventId: invite.eventId,
+          type: QR_TYPES.GUEST_ADMISSION,
+          isRevoked: true,
+        },
+        select: { id: true },
+      });
+      if (blocked) return null;
+      const created = await tx.qrCode.create({
+        data: {
+          eventId: invite.eventId,
+          guestId,
+          token: generateToken(24),
+          type: QR_TYPES.GUEST_ADMISSION,
+        },
+      });
+      return created.id;
+    });
+    if (!admissionId) return null;
+    return prisma.qrCode.findUnique({
+      where: { id: admissionId },
+      include: this.admissionInclude(),
+    });
+  }
+
+  /**
+   * One VALID admission for this credential. The token rewrite takes SQLite's
+   * write lock before the prior-scan read, so a second settlement cannot both
+   * observe an empty scan list. The token value does not change.
+   */
+  private async admitTicketOnce(
+    qrCode: { id: string; eventId: string; guestId: string | null; ticketId: string | null },
+    scannedBy: string | undefined,
+    gate: string | undefined,
+    deviceInfo: string | undefined
+  ) {
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`UPDATE qr_codes SET token = token WHERE id = ${qrCode.id}`;
+      const prior = await tx.qrScan.findFirst({
+        where: { qrCodeId: qrCode.id, result: "VALID" },
+        select: { id: true },
+      });
+      if (prior) return null;
+      const scan = await tx.qrScan.create({
+        data: {
+          eventId: qrCode.eventId,
+          qrCodeId: qrCode.id,
+          guestId: qrCode.guestId ?? undefined,
+          ticketId: qrCode.ticketId ?? undefined,
+          scannedBy,
+          gate,
+          result: "VALID",
+          deviceInfo,
+        },
+      });
+      return { result: "VALID" as const, scan };
+    });
   }
 
   private async logScan(

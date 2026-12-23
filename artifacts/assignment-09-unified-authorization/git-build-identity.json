@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-12-18T20:05:34Z",
+  "sourceHead": "549ab1fb1a40163fde991fc1ed12164ca6fc334e",
+  "assignment09Committed": false,
+  "previewBuildId": "je9djNHTy7CCdxEHKfR0Q",
+  "previewPort": 3000,
+  "previewHealth": 200,
+  "previewNewWebAuthnRoute": 404,
+  "productionBuildId": "GeUDPVA1srqOZmr7GsAjB",
+  "productionCommit": "998b84157e110792693b12e3f72f402127d695ec",
+  "productionPort": 3001,
+  "productionHealth": 200,
+  "memoryGate": {
+    "availableMiB": 12284,
+    "swapUsedMiB": 2201,
+    "result": "REFUSE"
+  },
+  "githubPush": false,
+  "productionRestarted": false
+}

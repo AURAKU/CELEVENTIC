@@ -11,6 +11,15 @@ import {
   VendorDashboardHome,
 } from "@/components/dashboard/role-dashboards";
 import type { RecentEventSummary } from "@/components/dashboard/recent-events-list";
+import {
+  getEcosystemFeatureSnapshot,
+  isUnifiedConsumerShellEnabled,
+} from "@/lib/ecosystem/feature-flags";
+import { buildAppLauncherItems } from "@/lib/ecosystem/app-launcher";
+import { loadIntelligentHomeSummary } from "@/lib/ecosystem/load-intelligent-home";
+import { ConsumerHomeClient } from "@/components/ecosystem/consumer-home-client";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -33,6 +42,21 @@ export default async function DashboardPage() {
 
   if (accountType === "VENDOR" || user?.role === "VENDOR") {
     return <VendorDashboardHome firstName={firstName} />;
+  }
+
+  // UX-1C: unified consumer home (dev default ON; production requires explicit env)
+  if (isUnifiedConsumerShellEnabled()) {
+    const [homeSummary, featureFlags] = await Promise.all([
+      loadIntelligentHomeSummary(userId, session.user.name),
+      Promise.resolve(getEcosystemFeatureSnapshot()),
+    ]);
+    return (
+      <ConsumerHomeClient
+        summary={homeSummary}
+        featureFlags={featureFlags}
+        launcherItems={buildAppLauncherItems()}
+      />
+    );
   }
 
   const [stats, events] = await Promise.all([
@@ -60,7 +84,6 @@ export default async function DashboardPage() {
   }
 }
 
-/** Home Recent Events: owner + collaborators, with Kojo and Edwin pinned first. */
 async function loadRecentEvents(userId: string): Promise<RecentEventSummary[]> {
   const result = await eventService.getOrganizerEvents(userId, 1, 8);
   return result.items.map((e) => ({

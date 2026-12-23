@@ -1,3 +1,9 @@
+import {
+  appendAuthDiagRecord,
+  isAuthDiagEnabled,
+  sanitizeAuthDiagRecord,
+} from "@/lib/auth/auth-diag-store";
+
 const DEV = process.env.NODE_ENV === "development";
 
 export type AuthLogEvent =
@@ -14,6 +20,15 @@ export function authLog(
   event: AuthLogEvent,
   detail: Record<string, unknown> = {}
 ): void {
-  if (!DEV) return;
+  const diag = isAuthDiagEnabled();
+  if (!DEV && !diag) return;
+
+  if (diag && !DEV) {
+    const record = sanitizeAuthDiagRecord(detail, event);
+    appendAuthDiagRecord(record);
+    console.info("[auth]", JSON.stringify(record));
+    return;
+  }
+
   console.info("[auth]", JSON.stringify({ ts: new Date().toISOString(), event, ...detail }));
 }

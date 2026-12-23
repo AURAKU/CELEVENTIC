@@ -44,6 +44,8 @@ export interface PrivacyConsentPreferences {
   allowPublicProfileMessage: boolean;
   allowPublicProfilePay: boolean;
   discoverableInSearch: boolean;
+  /** When false (default), CeleMe never exposes online / last-seen to peers. */
+  shareOnlinePresence: boolean;
   /** Minutes before browser local location cache auto-expires (0 = disabled). */
   locationCacheRetentionMinutes: number;
 }
@@ -53,6 +55,7 @@ export const DEFAULT_PRIVACY_CONSENT_PREFERENCES: Readonly<PrivacyConsentPrefere
   allowPublicProfileMessage: true,
   allowPublicProfilePay: false,
   discoverableInSearch: true,
+  shareOnlinePresence: false,
   locationCacheRetentionMinutes: 0,
 };
 

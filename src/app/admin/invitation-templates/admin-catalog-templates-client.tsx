@@ -309,6 +309,9 @@ export function AdminCatalogTemplatesClient() {
         <Link href="/admin/music" className="text-slate-600 hover:text-[#0B8A83] hover:underline">
           Sound library
         </Link>
+        <Link href="/admin/invitation-templates/compare" className="text-slate-600 hover:text-[#0B8A83] hover:underline">
+          Compare templates
+        </Link>
         <span className="text-slate-400">·</span>
         <span className="text-xs text-slate-500">
           Invitation catalogue lives here. Legacy /admin/templates remains for design-engine SKUs only.

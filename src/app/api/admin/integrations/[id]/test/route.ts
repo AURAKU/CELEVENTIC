@@ -34,5 +34,5 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     details: { test: result },
   });
 
-  return NextResponse.json({ success: true, data: result });
+  return NextResponse.json({ success: result.ok, data: result, error: result.ok ? undefined : result.message });
 }

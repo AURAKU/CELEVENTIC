@@ -24,6 +24,7 @@ test("gesture boundary: disarmed mount rejects seal click until armed", () => {
   assert.ok(token != null);
   assert.equal(boundary.mayOpenFromSealClick(token), true);
   assert.equal(boundary.mayOpenFromSealClick(token), false);
+  assert.equal(boundary.mayOpenFromSealClick(null), true);
 });
 
 test("gesture boundary: keyboard open only when armed", () => {

@@ -8,6 +8,7 @@ import {
   isProviderEnabled,
 } from "@/lib/integrations/integration-runtime";
 import { resolvePaymentProvider } from "@/lib/integrations/platform-provider-settings";
+import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
 import { sharedSecretWebhookAllowed } from "@/lib/payments/webhook-guard";
 import { parsePaystackWebhook, paystackHmacValid } from "@/lib/payments/paystack";
 import {
@@ -19,6 +20,8 @@ import {
 } from "@/lib/payments/checkout-methods";
 import { parseStripeCheckoutEvent, stripeSignatureValid } from "@/lib/payments/stripe-wallet";
 import { nextPaymentStatus } from "@/lib/payments/payment-status";
+import { ticketCollectionNeedsReview, TICKET_REFUND_REVIEW } from "@/lib/payments/ticket-reconciliation";
+import { isTicketSandboxPayment } from "@/lib/payments/ticket-sandbox";
 import { paymentMatchesTicketOrder } from "@/services/tickets/ticket-ledger.service";
 import { SMARTCARD_PAYMENT_KIND } from "@/lib/digital-business-card/plans";
 import { celeYouPaymentEvidenceMatches } from "@/lib/digital-business-card/billing-rules";
@@ -289,8 +292,7 @@ class FlutterwaveAdapter implements PaymentProviderAdapter {
     const webhookHash =
       (typeof creds.config.webhookHash === "string" && creds.config.webhookHash) ||
       creds.secret;
-    if (!webhookHash || !signature) return false;
-    return signature === webhookHash;
+    return sharedSecretWebhookAllowed(creds.enabled, webhookHash, signature);
   }
 
   async verifyTransaction(reference: string): Promise<{ status: PaymentStatus; amount: number }> {
@@ -642,6 +644,8 @@ export class PaymentService {
       };
     }
   ) {
+    const liveChargeRefusal = livePaymentNetworkRefusal();
+    if (liveChargeRefusal) throw new PaymentProviderError(liveChargeRefusal);
     if (request.callbackUrl) {
       const callbackRefusal = refusalForOutboundCustomerUrl(request.callbackUrl);
       if (callbackRefusal) throw new PaymentProviderError(callbackRefusal);
@@ -775,9 +779,20 @@ export class PaymentService {
     }
   }
 
-  async updatePaymentStatus(reference: string, status: PaymentStatus) {
+  async updatePaymentStatus(
+    reference: string,
+    status: PaymentStatus,
+    options?: { sandboxVerified?: boolean }
+  ) {
     const existing = await prisma.payment.findUnique({ where: { reference } });
     if (!existing) throw new Error("Payment not found");
+    if (
+      status === "SUCCESSFUL" &&
+      isTicketSandboxPayment(existing.metadata) &&
+      options?.sandboxVerified !== true
+    ) {
+      throw new Error("Sandbox ticket payments settle only through verified sandbox checkout.");
+    }
     const next = nextPaymentStatus(existing.status, status);
     if (next === existing.status) {
       if (existing.status === "SUCCESSFUL") {
@@ -838,6 +853,7 @@ export class PaymentService {
     const payment = await prisma.payment.findUnique({ where: { reference } });
     if (!payment) throw new Error("Payment not found");
     if (payment.status === "SUCCESSFUL") return payment;
+    if (isTicketSandboxPayment(payment.metadata)) return payment;
     const adapter = this.adapters[payment.provider];
     const result = await adapter.verifyTransaction(reference);
     if (result.status === "SUCCESSFUL") {
@@ -855,6 +871,7 @@ export class PaymentService {
     const payment = await prisma.payment.findUnique({ where: { reference } });
     if (!payment) throw new Error("Payment not found");
     if (payment.status === "FAILED") return payment;
+    if (isTicketSandboxPayment(payment.metadata)) return payment;
 
     if (payment.status !== "SUCCESSFUL") {
       const adapter = this.adapters[payment.provider];
@@ -986,12 +1003,22 @@ export class PaymentService {
           paymentCurrency: payment.currency,
         });
         if (!match.ok) {
-          console.error("[tickets.payment-mismatch]", payment.ticketOrderId, match.error);
-          return;
+          await this.revertUnfulfilledTicketPayment(payment.id);
+          throw new Error(match.error);
         }
       }
       const { ticketService } = await import("@/services/tickets/ticket.service");
-      await ticketService.confirmPurchase(payment.ticketOrderId);
+      try {
+        await ticketService.confirmPurchase(payment.ticketOrderId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Ticket fulfillment failed";
+        if (ticketCollectionNeedsReview(message)) {
+          await this.recordTicketCollectionWithoutFulfillment(payment.id, message);
+          return;
+        }
+        await this.revertUnfulfilledTicketPayment(payment.id);
+        throw error;
+      }
     }
 
     const metaEarly = payment.metadata as Record<string, unknown> | null;
@@ -1180,6 +1207,49 @@ export class PaymentService {
       const { dispatchJob } = await import("@/lib/queue");
       await dispatchJob("campaign-send", { campaignId: payment.campaignId });
     }
+  }
+
+  /** A signed webhook must not leave a successful payment when no ticket was issued. */
+  private async recordTicketCollectionWithoutFulfillment(paymentId: string, reason: string) {
+    const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+    if (!payment) return;
+    const current =
+      payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata)
+        ? (payment.metadata as Record<string, unknown>)
+        : {};
+    const existing = current.ticketReconciliation;
+    if (
+      existing &&
+      typeof existing === "object" &&
+      (existing as { outcome?: string }).outcome === TICKET_REFUND_REVIEW
+    ) {
+      return;
+    }
+    const ticketReconciliation = {
+      outcome: TICKET_REFUND_REVIEW,
+      collected: true,
+      fulfilled: false,
+      reason,
+      recordedAt: new Date().toISOString(),
+    };
+    await prisma.payment.update({
+      where: { id: paymentId },
+      data: { metadata: { ...current, ticketReconciliation } },
+    });
+    await prisma.paymentLog.create({
+      data: {
+        paymentId,
+        action: "TICKET_RECONCILIATION",
+        payload: ticketReconciliation,
+      },
+    });
+  }
+
+  private async revertUnfulfilledTicketPayment(paymentId: string) {
+    await prisma.payment.updateMany({
+      where: { id: paymentId, status: "SUCCESSFUL" },
+      data: { status: "PENDING" },
+    });
   }
 
   private async recordCeleYouCheckoutFailed(payment: {

@@ -1,0 +1,14 @@
+captured_at=2026-12-18T20:41:04Z
+==== FINAL HEALTH ====
+production={"ok":true,"status":"healthy","timestamp":"2026-12-18T20:41:04.689Z","build":{"commit":"998b84157e110792693b12e3f72f402127d695ec","shortCommit":"998b84157e11","buildId":"GeUDPVA1srqOZmr7GsAjB","builtAt":"2026-12-09T15:10:24.764Z","startedAt":"2026-12-14T07:00:01.452Z","environment":"production","env":"production"}}
+preview={"ok":true,"status":"healthy","timestamp":"2026-12-18T20:41:04.712Z","build":{"commit":null,"shortCommit":null,"buildId":"je9djNHTy7CCdxEHKfR0Q","builtAt":null,"startedAt":"2026-12-18T14:55:42.314Z","environment":"production","env":"production"}}
+==== FINAL LIVE UNSIGNED ====
+HTTP/2 307 
+location: https://localhost:3001/api/auth/signin?callbackUrl=%2Fdashboard
+HTTP/2 200 
+==== PIDS ====
+LISTEN 0      511                                 127.0.0.1:3000       0.0.0.0:*    users:(("next-server (v1",pid=1180151,fd=21))
+LISTEN 0      511                                 127.0.0.1:3001       0.0.0.0:*    users:(("next-server (v1",pid=3532293,fd=21))
+==== GIT ====
+549ab1fb1a40163fde991fc1ed12164ca6fc334e
+integration/post-hetzner-migration

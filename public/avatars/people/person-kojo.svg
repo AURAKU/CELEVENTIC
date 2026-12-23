@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Kojo">
+  <defs>
+    <linearGradient id="g-kojo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#86EFAC"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="50" fill="url(#g-kojo)"/>
+  <path d="M18 100 C22 78 32 70 50 70 C68 70 78 78 82 100 Z" fill="#0f172a" opacity="0.18"/>
+  <path d="M30 100 C34 82 40 76 50 76 C60 76 66 82 70 100 Z" fill="#c9a06a" opacity="0.95"/>
+  
+  <path d="M28 46 C26 20 40 12 50 12 C60 12 74 20 72 46 C66 34 58 30 50 30 C42 30 34 34 28 46 Z" fill="#1c1917"/>
+  
+  <ellipse cx="50" cy="54" rx="18" ry="20" fill="#c9a06a"/>
+  <ellipse cx="30" cy="54" rx="3.2" ry="4.2" fill="#c9a06a"/>
+  <ellipse cx="70" cy="54" rx="3.2" ry="4.2" fill="#c9a06a"/>
+  <ellipse cx="42" cy="52" rx="2.2" ry="2.6" fill="#1c1917"/>
+  <ellipse cx="58" cy="52" rx="2.2" ry="2.6" fill="#1c1917"/>
+  <path d="M46 60 C48 63 52 63 54 60" fill="none" stroke="#a45c4a" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M34 68 C36 82 42 90 50 90 C58 90 64 82 66 68 C60 78 54 80 50 80 C46 80 40 78 34 68 Z" fill="#1c1917" opacity="0.9"/>
+</svg>

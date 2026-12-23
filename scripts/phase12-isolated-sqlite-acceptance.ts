@@ -4,9 +4,8 @@
  *
  * Production deploy scripts use prisma/production.db (SQLite). This harness
  * never opens prisma/dev.db or prisma/production.db. Fresh mode reuses
- * src/lib/testing/isolated-sqlite.ts against the release-branch Prisma schema;
- * applied mode loads the checked-in production-shaped fixture onto a disposable
- * file under os.tmpdir().
+ * src/lib/testing/isolated-sqlite.ts; applied mode loads the checked-in
+ * production-shaped fixture onto a disposable file under os.tmpdir().
  *
  * PostgreSQL is not the Prisma provider. Do not treat this as Postgres proof.
  */
@@ -51,7 +50,7 @@ function prepareDisposableSchema() {
   const mode = process.env.CELEVENTIC_SQLITE_SCHEMA === "fresh" ? "fresh" : "applied";
   console.log(`SQLite acceptance schema: ${mode}`);
   if (mode === "fresh") {
-    // Current release Prisma client columns (e.g. celeYouPrimaryCardId) via shared helper.
+    // Current Prisma client columns (e.g. celeYouPrimaryCardId) via shared helper.
     applyFreshPrismaSchemaToSqlite(dbPath);
   } else {
     const fixture = path.join(ROOT, "scripts", "fixtures", "applied-sqlite-schema.sql");
@@ -329,7 +328,7 @@ await record("8. Transaction rollback leaves inventory unchanged", async () => {
         buyerName: "Late",
         quantity: 1,
       }),
-    /Not enough tickets available/
+    /Not enough tickets available|Insufficient inventory/
   );
   const orders = await prisma.ticketOrder.count({ where: { ticketId: ticket.id } });
   assert.equal(orders, 0);

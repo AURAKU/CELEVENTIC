@@ -376,6 +376,18 @@ export function DigitalCardShareDesk({
         )}
         {nfcMessage ? <p className="mt-2 text-xs text-slate-700">{nfcMessage}</p> : null}
       </div>
+      <div className="rounded-xl border border-slate-200 p-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">CelePalm</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          Premium add-on. When matching is live, a palm scan opens this same CeleYou — parallel to Smart QR and NFC.
+        </p>
+        <Link
+          href="/dashboard/celeid/celepalm"
+          className="mt-2 inline-block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E]"
+        >
+          Manage CelePalm
+        </Link>
+      </div>
       {cardId ? (
         <div className="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm text-slate-700">
           <input

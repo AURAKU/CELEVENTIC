@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-12-18T20:05:34Z",
+  "database": "postgresql://celewallet_dev@127.0.0.1:55432/celewallet_sandbox",
+  "migration": "prisma/celewallet-pg/migrations/0002_authorization_binding.sql applied",
+  "columns": ["fee_minor", "payment_source", "requested_action", "details_hash"],
+  "liveMoney": false,
+  "productionPointedAtSandbox": false,
+  "pinLockout": "VERIFIED",
+  "changedAmount": "VERIFIED",
+  "changedRecipient": "VERIFIED",
+  "replay": "VERIFIED",
+  "concurrentConsume": "VERIFIED",
+  "enterpriseLedger": "30/30 VERIFIED",
+  "celepaySandboxSettlement": "VERIFIED"
+}

@@ -10,7 +10,8 @@ export class OpenAiPlannerProvider implements AiPlannerProvider {
   readonly name = "openai" as const;
 
   async generateEventPlan(request: AIPlannerRequest): Promise<AIPlannerResponse> {
-    const apiKey = process.env.OPENAI_API_KEY;
+    const { getProviderSecret } = await import("@/lib/integrations/integration-runtime");
+    const apiKey = await getProviderSecret("OPENAI");
     if (!apiKey) return mockPlannerProvider.generateEventPlan(request);
 
     try {

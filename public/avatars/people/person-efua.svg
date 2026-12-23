@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Efua">
+  <defs>
+    <linearGradient id="g-efua" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#BE123C"/>
+      <stop offset="100%" stop-color="#FECDD3"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="50" fill="url(#g-efua)"/>
+  <path d="M18 100 C22 78 32 70 50 70 C68 70 78 78 82 100 Z" fill="#0f172a" opacity="0.18"/>
+  <path d="M30 100 C34 82 40 76 50 76 C60 76 66 82 70 100 Z" fill="#c68642" opacity="0.95"/>
+  
+  <path d="M20 58 C16 24 34 10 50 12 C68 8 84 24 80 58 L76 70 C70 40 60 34 50 34 C40 34 30 40 24 70 Z" fill="#1c1917"/>
+  
+  <ellipse cx="50" cy="54" rx="18" ry="20" fill="#c68642"/>
+  <ellipse cx="30" cy="54" rx="3.2" ry="4.2" fill="#c68642"/>
+  <ellipse cx="70" cy="54" rx="3.2" ry="4.2" fill="#c68642"/>
+  <ellipse cx="42" cy="52" rx="2.2" ry="2.6" fill="#1c1917"/>
+  <ellipse cx="58" cy="52" rx="2.2" ry="2.6" fill="#1c1917"/>
+  <path d="M46 60 C48 63 52 63 54 60" fill="none" stroke="#a45c4a" stroke-width="1.8" stroke-linecap="round"/>
+  
+</svg>

@@ -1,0 +1,32 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ atelier flagship creative pass
+  ✔ registers twelve distinct published flagships with seed artwork (3.782523ms)
+  ✔ keeps creative DNA and class families aligned to flagships (0.388937ms)
+✔ atelier flagship creative pass (5.174923ms)
+▶ premium template catalog
+  ✔ publishes wedding and general admission with the other collections (1.716167ms)
+  ✔ pages and searches the published catalog (7.26321ms)
+  ✔ keeps sporting templates free of a hardcoded sport (3.652737ms)
+  ✔ renders every published layout in every format (48.697262ms)
+  ✔ keeps premium documents editable without accepting payment or admission data (1.43903ms)
+  ✔ remembers favorites without storing unknown templates (0.498593ms)
+  ✔ keeps the original starter templates available (0.464219ms)
+✔ premium template catalog (64.78578ms)
+▶ ticket design preview QR
+  ✔ decodes the server preview for every ticket format and ignores position (402.691451ms)
+  ✔ refuses admission for the design preview without looking up a pass (0.773987ms)
+✔ ticket design preview QR (404.300217ms)
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+▶ order design binding
+  ✔ stamps immutable revision on issuance and ignores later draft edits (336.433603ms)
+  ✔ leaves legacy unstamped orders without a design remapping (7.378144ms)
+  ✔ rejects cross-organizer revision access via assignment ownership (2.684737ms)
+✔ order design binding (445.192473ms)
+ℹ tests 14
+ℹ suites 4
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7070.32834

@@ -872,6 +872,9 @@ export function EntryPassGate({
           onAdmitAllRemaining={() => void confirmAdmission(remaining)}
           onDismiss={() => {
             setPromptOpen(false);
+            // The camera debounce must not swallow the next presentation.
+            // Scan next guest, including the same pass, has to be judged again.
+            lastScanRef.current = null;
             if (awaitingQuantity || awaitingConfirm) {
               setPendingScan(null);
               setResult(null);

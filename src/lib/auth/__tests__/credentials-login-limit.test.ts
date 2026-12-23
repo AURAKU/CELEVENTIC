@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { afterEach, describe, it } from "node:test";
+import { after, afterEach, describe, it } from "node:test";
+import { redis } from "@/lib/redis";
 import {
   CREDENTIALS_LOGIN_IDENTIFIER_LIMIT,
   CREDENTIALS_LOGIN_IP_LIMIT,
@@ -13,6 +14,7 @@ import {
 } from "../credentials-login-limit";
 
 const savedNodeEnv = process.env.NODE_ENV;
+const savedRedisUrl = process.env.REDIS_URL;
 
 function setNodeEnv(value: string | undefined) {
   const env = process.env as { NODE_ENV?: string };
@@ -22,12 +24,21 @@ function setNodeEnv(value: string | undefined) {
 
 afterEach(() => {
   setNodeEnv(savedNodeEnv);
+  const env = process.env as { REDIS_URL?: string };
+  if (savedRedisUrl === undefined) delete env.REDIS_URL;
+  else env.REDIS_URL = savedRedisUrl;
+});
+
+after(async () => {
+  await redis?.quit().catch(() => undefined);
 });
 
 describe("credentials login rate limit", { concurrency: 1 }, () => {
   it("normalizes email the same way a lookup does and leaves phone case alone", () => {
     assert.equal(normalizeLoginIdentifier("  Ada@Celeventic.com "), "ada@celeventic.com");
-    assert.equal(normalizeLoginIdentifier("  +233 24 000 0000 "), "+233 24 000 0000");
+    assert.equal(normalizeLoginIdentifier("  +233 24 000 0000 "), "+233240000000");
+    assert.equal(normalizeLoginIdentifier("0240000000"), "+233240000000");
+    assert.equal(normalizeLoginIdentifier("+44 7911 123456"), "+447911123456");
     assert.equal(normalizeLoginIdentifier("   "), "");
   });
 
@@ -110,6 +121,9 @@ describe("credentials login rate limit", { concurrency: 1 }, () => {
   it("fails closed in production when Redis is absent", async () => {
     setNodeEnv("production");
     delete (process.env as { REDIS_URL?: string }).REDIS_URL;
+    if (redis) {
+      await redis.quit().catch(() => undefined);
+    }
     const decision = await enforceCredentialsLoginLimit({
       ip: "203.0.113.20",
       identifier: `closed-${randomUUID()}@celeventic.com`,

@@ -14,6 +14,7 @@
  */
 
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { hashTransactionAuthorizationDetails } from "@/lib/authorization/details-hash";
 import { CeleWalletError, getCeleWalletPgClient, toBigIntMinor, type CwPgClient, type CwPgTx } from "@/lib/celewallet/pg-pool";
 
 const PIN_HASH_PREFIX = "v2:pin:";
@@ -280,6 +281,10 @@ export async function authorizeTransactionWithPin(
     sessionId?: string | null;
     deviceFingerprint?: string | null;
     ttlSeconds?: number;
+    feeMinor?: bigint;
+    paymentSource?: string;
+    requestedAction?: string;
+    detailsHash?: string | null;
   },
   client?: CwPgClient
 ): Promise<{ authorizationToken: string; expiresAt: string; tokenId: string }> {
@@ -287,6 +292,29 @@ export async function authorizeTransactionWithPin(
     throw new CeleWalletError("VALIDATION_ERROR", "Authorization amount must be positive.", 400);
   }
   await verifyPaymentPin(input.userId, input.pin, client);
+  return mintTransactionAuthorizationToken(input, client);
+}
+
+export async function mintTransactionAuthorizationToken(
+  input: {
+    userId: string;
+    purpose: "INTERNAL_TRANSFER" | "MERCHANT_PAYMENT" | "EXTERNAL_WITHDRAWAL";
+    recipientUserId: string;
+    amountMinor: bigint;
+    currency: string;
+    sessionId?: string | null;
+    deviceFingerprint?: string | null;
+    ttlSeconds?: number;
+    feeMinor?: bigint;
+    paymentSource?: string;
+    requestedAction?: string;
+    detailsHash?: string | null;
+  },
+  client?: CwPgClient
+): Promise<{ authorizationToken: string; expiresAt: string; tokenId: string }> {
+  if (input.amountMinor <= BigInt(0)) {
+    throw new CeleWalletError("VALIDATION_ERROR", "Authorization amount must be positive.", 400);
+  }
 
   const pg = client ?? getCeleWalletPgClient();
   const tokenId = `cwat_${randomUUID().replace(/-/g, "")}`;
@@ -295,16 +323,33 @@ export async function authorizeTransactionWithPin(
   const ttl = Math.min(Math.max(input.ttlSeconds ?? AUTH_TOKEN_TTL_SECONDS, 10), 300);
   const expiresAt = new Date(Date.now() + ttl * 1000);
   const currency = input.currency.trim().toUpperCase();
+  const feeMinor = input.feeMinor ?? BigInt(0);
+  const paymentSource = (input.paymentSource ?? "WALLET").trim() || "WALLET";
+  const requestedAction = (input.requestedAction ?? input.purpose).trim() || input.purpose;
+  const detailsHash =
+    input.detailsHash ??
+    hashTransactionAuthorizationDetails({
+      payerUserId: input.userId,
+      recipientUserId: input.recipientUserId,
+      amountMinor: input.amountMinor.toString(),
+      currency,
+      feeMinor: feeMinor.toString(),
+      paymentSource,
+      action: requestedAction,
+      purpose: input.purpose,
+    });
 
   await pg.$executeRaw`
     INSERT INTO cw_payment_auth_tokens (
       token_id, user_id, purpose, recipient_user_id, amount_minor, currency,
-      token_hash, session_id, device_fingerprint, expires_at
+      token_hash, session_id, device_fingerprint, expires_at,
+      fee_minor, payment_source, requested_action, details_hash
     )
     VALUES (
       ${tokenId}, ${input.userId}, ${input.purpose}, ${input.recipientUserId},
       ${input.amountMinor}, ${currency}, ${tokenHash},
-      ${input.sessionId ?? null}, ${input.deviceFingerprint ?? null}, ${expiresAt}
+      ${input.sessionId ?? null}, ${input.deviceFingerprint ?? null}, ${expiresAt},
+      ${feeMinor}, ${paymentSource}, ${requestedAction}, ${detailsHash}
     )
   `;
 
@@ -329,6 +374,7 @@ export async function consumeTransactionAuthTokenInTx(
     expectedRecipientUserId: string;
     expectedAmountMinor: bigint;
     expectedCurrency: string;
+    expectedDetailsHash?: string | null;
   }
 ): Promise<{ tokenId: string }> {
   if (!input.authorizationToken?.trim()) {
@@ -347,9 +393,10 @@ export async function consumeTransactionAuthTokenInTx(
       currency: string;
       expires_at: Date;
       consumed_at: Date | null;
+      details_hash: string | null;
     }>
   >`
-    SELECT token_id, user_id, purpose, recipient_user_id, amount_minor, currency, expires_at, consumed_at
+    SELECT token_id, user_id, purpose, recipient_user_id, amount_minor, currency, expires_at, consumed_at, details_hash
     FROM cw_payment_auth_tokens
     WHERE token_hash = ${tokenHash}
     FOR UPDATE
@@ -383,6 +430,13 @@ export async function consumeTransactionAuthTokenInTx(
     throw new CeleWalletError(
       "AUTH_TOKEN_INVALID",
       "Transfer amount or currency does not match the confirmed PIN authorization.",
+      409
+    );
+  }
+  if (input.expectedDetailsHash && row.details_hash && row.details_hash !== input.expectedDetailsHash) {
+    throw new CeleWalletError(
+      "AUTH_TOKEN_INVALID",
+      "Authorization is no longer valid because a protected transaction detail changed.",
       409
     );
   }
