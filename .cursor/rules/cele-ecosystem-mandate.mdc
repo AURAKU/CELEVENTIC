@@ -1,0 +1,34 @@
+---
+description: CELE permanent mandate — preserve identity; refine service-by-service; no mass redesign
+alwaysApply: true
+---
+
+# CELE ecosystem mandate
+
+**Brand:** CELE — Connecting Everyday Life & Experiences. *Life. Connected.*
+
+**Workspace:** `/home/celeadmin/apps/celeventic-integration` · branch `integration/post-hetzner-migration` · preview `:3000` · protect production `:3001`.
+
+## Permanent operating mode
+
+- Adopt **functional consolidation and refinement**, not feature sprawl.
+- Proceed **service by service, page by page, feature by feature** only when the founder identifies the target.
+- Do **not** start platform-wide redesigns, mass refactors, or mass deletions.
+- Do **not** auto-modify every service when standards are adopted.
+
+## Preserve visual identity
+
+We are **not** doing a general UI redesign. Preserve appearance, brand, approved logos/icons, color, typography, layout structure, component styling, navigation, animations, and responsive principles.
+
+- Localized UI changes only to remove duplication, organize function, fix usability, or ship **explicitly approved** functionality.
+- Icon refinements remain a **separate authorized workstream** — do not merge proposals into the global registry without founder approval.
+- Do not use functional work as cover to restyle unrelated areas.
+
+## Authoritative standards
+
+Full text: `docs/engineering/CELE_FUNCTIONAL_CONSOLIDATION_STANDARDS.md`  
+Service ownership: `docs/engineering/SERVICE_RESPONSIBILITY_REGISTRY.md`  
+Assignment 12B gates: `docs/engineering/assignment-12b/ASSIGNMENT_12B_CONSTITUTION.md`  
+Completion statuses: `VERIFIED` | `IMPLEMENTED — VERIFICATION PENDING` | `PARTIAL` | `BLOCKED` | `NOT IMPLEMENTED` | `NOT APPLICABLE`
+
+A successful build alone is **not** completion.

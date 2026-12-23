@@ -117,6 +117,7 @@ const IX3_DEFAULTS: Record<string, string> = {
   "Programme": "invite.ix3_programme",
   "Reception": "invite.ix3_reception",
   "Arrival": "invite.ix3_arrival",
+  "Hall": "invite.ix3_hall",
   "Ceremony": "invite.ix3_ceremony",
   "Evening": "invite.ix3_evening",
   "Couple": "invite.ix3_dna_couple",

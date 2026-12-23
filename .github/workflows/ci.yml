@@ -94,6 +94,8 @@ jobs:
       - run: npm run test:gifts
       - run: npm run test:integrity
       - run: npm run test:admission
+      - run: npx tsx --test src/quality/__tests__/route-inventory.test.ts src/quality/__tests__/journey-acceptance.test.ts
+      - run: npm run test:assignment-12b
       - run: npx tsx --test src/services/messages/__tests__/inbox-pagination.test.ts src/lib/celeme/__tests__/call-capability.test.ts src/lib/celepalm/__tests__/hardware-adapter.test.ts src/lib/celepalm/__tests__/assignment-10-mobile.test.ts
       - name: Directive 13A calling deferral and voice-message verification
         run: npx tsx --test --test-force-exit src/lib/celeme/__tests__/directive-13a.test.ts src/lib/celeme/__tests__/voice-config.test.ts src/lib/celeme/__tests__/voice-duration.test.ts src/lib/celeme/__tests__/voice-message-acceptance.test.ts src/services/messages/__tests__/celeme-safety-admin.test.ts src/services/messages/__tests__/celeme-synthetic-acceptance.test.ts

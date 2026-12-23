@@ -1,8 +1,8 @@
 # 01 — Unified system architecture
 
 **Status:** PARTIAL  
-**HEAD:** `8c4b2fff` · **Captured:** 2026-12-19T02:07:00Z  
-**Preview:** BUILD `je9djNHTy7CCdxEHKfR0Q` · **Production:** BUILD `GeUDPVA1srqOZmr7GsAjB`
+**HEAD:** `197101c3` census refresh 2026-12-23 · original capture 2026-12-19T02:07:00Z at `8c4b2fff`  
+**Preview:** BUILD `nJPaPoDUN1DI9keYa-RsZ` (`c1e88f98`) · **Production:** BUILD `GeUDPVA1srqOZmr7GsAjB`
 
 This is an inventory of the running integration architecture. It is not a redesign proposal.
 
@@ -10,10 +10,10 @@ This is an inventory of the running integration architecture. It is not a redesi
 
 | Surface | Count / fact | Evidence |
 |---|---|---|
-| App Router pages | 233 | `src/app/**/page.tsx` |
+| App Router pages | 235 | `src/app/**/page.tsx` |
 | Admin pages | 56 | `src/app/admin/**/page.tsx` |
-| Route handlers | 604 | quality route inventory (`600` `/api/*` handlers + 4 card/profile handlers) |
-| Admin API handlers | 112 | `src/app/api/admin/**/route.ts` |
+| Route handlers | 605 | quality route inventory (`601` `/api/*` handlers + 4 card/profile handlers) |
+| Admin API handlers | 113 | `src/app/api/admin/**/route.ts` |
 | Prisma models | 324 | `prisma/schema.prisma` |
 | Primary DB provider | SQLite | `prisma/schema.prisma` datasource |
 | CeleWallet ledger | Isolated PostgreSQL | `prisma/celewallet-pg/schema.prisma` |

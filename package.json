@@ -97,6 +97,7 @@
     "test:ticketing-studio": "tsx --test --test-concurrency=1 src/lib/ticketing-studio/__tests__/model.test.ts src/lib/ticketing-studio/__tests__/catalog.test.ts src/lib/ticketing-studio/__tests__/atelier-flagships.test.ts src/lib/ticketing-studio/__tests__/cinema-layouts.test.ts src/lib/ticketing-studio/__tests__/festival-layouts.test.ts src/lib/ticketing-studio/__tests__/signature-layouts.test.ts src/lib/ticketing-studio/__tests__/summit-layouts.test.ts src/lib/ticketing-studio/__tests__/theatre-layouts.test.ts src/lib/ticketing-studio/__tests__/nightlife-layouts.test.ts src/lib/ticketing-studio/__tests__/expo-layouts.test.ts src/lib/ticketing-studio/__tests__/community-layouts.test.ts src/lib/ticketing-studio/__tests__/future-layouts.test.ts src/lib/ticketing-studio/__tests__/preview-qr.test.ts src/lib/qr/__tests__/parse-qr-payload.test.ts src/services/ticketing-studio/__tests__/draft.service.test.ts",
     "test:ticketing-publishing": "tsx --test --test-concurrency=1 src/lib/ticketing-publishing/__tests__/publishing.test.ts src/services/ticketing-publishing/__tests__/publishing.service.test.ts",
     "test:integrity": "tsx scripts/run-integrity-suite.mjs",
+    "test:assignment-12b": "tsx --test src/quality/__tests__/assignment-12b-gates.test.ts",
     "test:accept-sqlite": "tsx scripts/phase12-isolated-sqlite-acceptance.ts",
     "test:recovery": "bash scripts/phase12-backup-restore-drill.sh",
     "test:recovery:populated": "tsx scripts/phase13-populated-restore-drill.ts",

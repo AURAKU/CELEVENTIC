@@ -2,14 +2,14 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 837,
-    "pages": 233,
-    "handlers": 604,
+    "total": 840,
+    "pages": 235,
+    "handlers": 605,
     "dynamic": 283,
     "verified": 0,
     "bySurface": {
-      "public": 94,
-      "administrative": 168,
+      "public": 96,
+      "administrative": 169,
       "api": 472,
       "vendor": 21,
       "authenticated-dashboard": 75,
@@ -1953,6 +1953,20 @@
         "PATCH"
       ],
       "source": "src/app/api/admin/marketplace/escrow/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/media-scans",
+      "path": "/api/admin/media-scans",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/admin/media-scans/route.ts",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -10789,6 +10803,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/qr/scan",
+      "path": "/qr/scan",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/qr/scan/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/scan/palm",
       "path": "/scan/palm",
       "kind": "page",
@@ -11125,6 +11152,19 @@
       ],
       "source": "src/app/vendors/[slug]/page.tsx",
       "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/venues",
+      "path": "/venues",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/venues/page.tsx",
+      "authExpectation": "public",
       "acceptance": "not_verified"
     },
     {

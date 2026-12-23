@@ -3,7 +3,7 @@
 **Status:** PARTIAL  
 **HEAD:** `8c4b2fff` · **Captured:** 2026-12-19T02:07:00Z
 
-Admin UI lives under `/admin/*` (56 pages) and `/api/admin/*` (111 handlers). HEAD admin pages `/admin/celeme`, `/admin/celepalm`, and `/admin/commercial-readiness` 404 on the current preview BUILD.
+Admin UI lives under `/admin/*` (56 pages) and `/api/admin/*` (113 handlers). Discovery is not acceptance. Preview BUILD `c1e88f98` is not the unified candidate; admin page availability on preview remains a separate verification question.
 
 | 12B domain | Existing surface | Server enforcement | Status |
 |---|---|---|---|

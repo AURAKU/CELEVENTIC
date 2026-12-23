@@ -1,0 +1,51 @@
+---
+description: Assignment 12B permanent release gates — data preservation, admin control, frontend-backend connectivity
+alwaysApply: true
+---
+
+# Assignment 12B — permanent engineering gates
+
+Assignment 12B permanently extends Assignment 12 and applies to every existing and future Celeventic product.
+
+Authoritative constitution: `docs/engineering/assignment-12b/ASSIGNMENT_12B_CONSTITUTION.md`  
+Deliverables and honest statuses: `docs/engineering/assignment-12b/README.md`
+
+## Preservation
+
+- Inventory and preserve existing accounts, credentials, URLs, invitations, CeleYou/QR/NFC destinations, tickets, events, guests, subscriptions, wallet journals, messages, media, designs, analytics, audit records, and supported API contracts before structural change.
+- Do not reset, overwrite, recreate, or destructively modify production databases.
+- Do not invalidate existing customer links or credentials through unnecessary structural changes.
+- Keep compatible aliases or redirects when routes must change, without weakening authorization.
+
+## Connectivity and honesty
+
+- Every operational frontend feature must connect to legitimate backend functionality, secure APIs, and authorized services.
+- Eliminate disconnected buttons, mock success, misleading placeholders, and hardcoded operational data.
+- Frontend validation supplements server-side validation. It does not replace it.
+- Do not present sandbox, mock, or unavailable capability as live.
+
+## Administration and configuration
+
+- Extend the existing `/admin` architecture. Do not create a duplicate admin platform.
+- Administrators must manage routine operations through authorized interfaces, not source code, terminals, files, or databases.
+- Do not expose unrestricted SQL, filesystem, or shell execution in admin.
+- Do not permit plaintext passwords, raw payment secrets, unrestricted biometrics, or direct financial balance manipulation.
+- Operational business settings belong in validated persistent configuration, not casual hardcoded constants.
+- A unified configuration engine remains unimplemented until typed schemas, versioning, draft/publish, rollback, audit, cache invalidation, and concurrency protection exist and are accepted.
+
+## Permanent release blockers
+
+No future release may introduce:
+
+- Unexplained customer data loss
+- Broken existing permanent links
+- Disconnected operational frontend features
+- Unauthorized administrative capabilities
+- Uncontrolled financial changes
+- Unreviewed destructive database migrations
+- Misleading functionality claims
+- Unresolved critical security defects
+
+Do not bypass current release infrastructure blockers. Do not deploy, restart production, or execute production migrations without founder approval.
+
+A written constitution, a form, a button, or a green build is not completion.

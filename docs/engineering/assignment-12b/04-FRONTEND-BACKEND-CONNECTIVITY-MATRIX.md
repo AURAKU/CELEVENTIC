@@ -3,7 +3,7 @@
 **Status:** PARTIAL  
 **HEAD:** `8c4b2fff` · **Captured:** 2026-12-19T02:07:00Z
 
-Assignment 12 inventoried 233 pages and sampled controls. It did not purpose-test every button. Machine page census: `artifacts/assignment-12b/inventory/frontend-surfaces.json`. This matrix records the 12B rule and the current evidence boundary.
+Current discovery inventories 235 pages. Assignment 12 sampled controls and did not purpose-test every button. Machine page census: `artifacts/assignment-12b/inventory/frontend-surfaces.json`. This matrix records the 12B rule and the current evidence boundary. All discovered pages remain `not_verified`.
 
 | Interaction class | Frontend | Backend | Auth | Persistence evidence | Status |
 |---|---|---|---|---|---|

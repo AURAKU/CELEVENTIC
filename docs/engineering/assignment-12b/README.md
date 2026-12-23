@@ -1,10 +1,10 @@
 # Assignment 12B — Unified Architecture, Data Preservation, Admin Control, Frontend–Backend Integration
 
 **Status:** IN PROGRESS — Stage 0 inventory complete; commercial acceptance **NOT COMPLETE**  
-**Captured:** 2026-12-19T02:07:00Z  
-**HEAD:** `8c4b2fff`  
+**Captured:** 2026-12-19T02:07:00Z; census refreshed 2026-12-23  
+**HEAD:** original inventory `8c4b2fff`; current candidate census recorded against `197101c3` plus later Release B corrections  
 **Branch:** `integration/post-hetzner-migration`  
-**Preview:** `:3000` BUILD `je9djNHTy7CCdxEHKfR0Q`  
+**Preview:** `:3000` BUILD `nJPaPoDUN1DI9keYa-RsZ` (`c1e88f98`)  
 **Production:** `:3001` BUILD `GeUDPVA1srqOZmr7GsAjB` — protected, not mutated  
 
 Assignment 12B permanently extends Assignment 12. Assignment 13 CeleMe remains **QUEUED — not started**.
