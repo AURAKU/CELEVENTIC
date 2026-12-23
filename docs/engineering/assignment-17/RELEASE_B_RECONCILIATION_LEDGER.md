@@ -107,7 +107,7 @@ Commercial acceptance remains **NOT COMPLETE**. Configuration engine remains **N
 | Excluded | 19−3 remaining tracked diffs after this pass, plus incomplete live i18n and founder-review icons | Live regressions and deferred docs/icons |
 | Still incomplete | 12B commercial acceptance, Guide/admin/i18n purpose verification of every control, incomplete live i18n copies, device browser matrix | Listed honestly below |
 
-Exact “included this pass” files are the corrective commit on `release/a17-unified-candidate`.
+Exact “included this pass” files are candidate commit `6696f88a492cd49ffeed840f779477bde347fb2b` on `release/a17-unified-candidate`. CI for that commit is recorded in the Release B engineering report after the GitHub run completes.
 
 ## Safety
 
