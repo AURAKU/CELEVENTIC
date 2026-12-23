@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isPlatformAdmin } from "@/lib/rbac";
 import { verifyPassword } from "@/lib/auth/password";
+import { buildCredentialPhoneLookupCandidates } from "@/lib/auth/credential-phone-lookup";
 import { authLog } from "@/lib/auth/auth-logger";
 import type { UserRole, UserStatus } from "@prisma/client";
 
@@ -71,8 +72,13 @@ export async function verifyCredentials(
   });
 
   try {
+    const phoneCandidates = isEmail ? [] : buildCredentialPhoneLookupCandidates(trimmed);
     const user = await prisma.user.findFirst({
-      where: isEmail ? { email: normalized } : { phone: normalized },
+      where: isEmail
+        ? { email: normalized }
+        : phoneCandidates.length > 0
+          ? { phone: { in: phoneCandidates } }
+          : { phone: normalized },
       select: {
         id: true,
         email: true,
@@ -88,7 +94,10 @@ export async function verifyCredentials(
     });
 
     if (!user) {
-      authLog("login_failure", { reason: LoginFailureReason.USER_NOT_FOUND });
+      authLog("login_failure", {
+        reason: LoginFailureReason.USER_NOT_FOUND,
+        identifierType: isEmail ? "email" : "phone",
+      });
       return {
         ok: false,
         reason: LoginFailureReason.USER_NOT_FOUND,
@@ -125,7 +134,10 @@ export async function verifyCredentials(
 
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
-      authLog("login_failure", { reason: LoginFailureReason.WRONG_PASSWORD, userId: user.id });
+      authLog("login_failure", {
+        reason: LoginFailureReason.WRONG_PASSWORD,
+        identifierType: isEmail ? "email" : "phone",
+      });
       return {
         ok: false,
         reason: LoginFailureReason.WRONG_PASSWORD,

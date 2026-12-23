@@ -10,6 +10,10 @@ import {
 } from "@/lib/digital-business-card/access";
 import { parseCeleYouUsername } from "@/lib/digital-business-card/username";
 import { claimCeleYouUsername } from "@/services/digital-business-card/username.service";
+import {
+  buildCredentialPhoneLookupCandidates,
+  canonicalizeSignupPhone,
+} from "@/lib/auth/credential-phone-lookup";
 
 const ACCOUNT_ROLE_MAP: Record<AccountType, UserRole> = {
   ORGANIZER: "ORGANIZER",
@@ -79,8 +83,13 @@ export class OnboardingService {
     }
 
     if (input.phone) {
-      const existing = await prisma.user.findUnique({ where: { phone: input.phone } });
+      const phone = canonicalizeSignupPhone(input.phone);
+      const candidates = buildCredentialPhoneLookupCandidates(phone);
+      const existing = await prisma.user.findFirst({
+        where: { phone: { in: candidates.length > 0 ? candidates : [phone] } },
+      });
       if (existing) throw new Error("Phone already registered");
+      input.phone = phone;
     }
 
     let organizationId: string | undefined;

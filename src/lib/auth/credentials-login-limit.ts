@@ -1,4 +1,5 @@
 import { rateLimitHighRisk, type RateLimitResult } from "@/lib/rate-limit";
+import { credentialPhoneRateLimitKey } from "@/lib/auth/credential-phone-lookup";
 
 /** Same budget shape as forgot-password: per identifier, then per IP, one hour. */
 export const CREDENTIALS_LOGIN_IDENTIFIER_LIMIT = 5;
@@ -23,12 +24,14 @@ type LoginLimiter = (
 
 /**
  * Email matches verifyCredentials: trim, then lowercase only when it contains @.
- * Phone is trimmed and otherwise unchanged so the bucket is the lookup key.
+ * Phone uses the same Ghana canonical key as credential lookup.
  */
 export function normalizeLoginIdentifier(identifier: string | null | undefined): string {
   const trimmed = (identifier ?? "").trim();
   if (!trimmed) return "";
-  const normalized = trimmed.includes("@") ? trimmed.toLowerCase() : trimmed;
+  const normalized = trimmed.includes("@")
+    ? trimmed.toLowerCase()
+    : credentialPhoneRateLimitKey(trimmed);
   return normalized.slice(0, IDENTIFIER_KEY_MAX);
 }
 

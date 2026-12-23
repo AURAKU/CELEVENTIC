@@ -36,7 +36,8 @@ after(async () => {
 describe("credentials login rate limit", { concurrency: 1 }, () => {
   it("normalizes email the same way a lookup does and leaves phone case alone", () => {
     assert.equal(normalizeLoginIdentifier("  Ada@Celeventic.com "), "ada@celeventic.com");
-    assert.equal(normalizeLoginIdentifier("  +233 24 000 0000 "), "+233 24 000 0000");
+    assert.equal(normalizeLoginIdentifier("  +233 24 000 0000 "), "+233240000000");
+    assert.equal(normalizeLoginIdentifier("0240000000"), "+233240000000");
     assert.equal(normalizeLoginIdentifier("   "), "");
   });
 
