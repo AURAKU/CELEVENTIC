@@ -5,8 +5,9 @@
 **Branch:** `integration/post-hetzner-migration`  
 **Published integration (before this docs pin):** `7e208a99`  
 **Porcelain:** dirty tree **not reset, not cleaned** (hub/icons unpublished)  
-**Cutover preparation:** [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) — production execution **not** authorized.  
-**Frozen Release B:** `e2518b70` / `2zVi4Pdq32YKYfmRt_cjr` / artifact SHA `f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8`
+**Cutover preparation (frozen, historical):** [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) — identity `e2518b70`; do **not** use for new cutover.  
+**Current main Gate B prep (18C):** [`MAIN_POST_18C_GATE_B_PREP.md`](./MAIN_POST_18C_GATE_B_PREP.md) — `67a8f126` / `I4RJZk9sV-ZdujRtL9vhC`; production execution **not** authorized.  
+**Frozen Release B (historical):** `e2518b70` / `2zVi4Pdq32YKYfmRt_cjr` / artifact SHA `f43ba7bef956d2f99a03371b09740dca37dd1743f6cd219a8ccb060d0257d7a8`
 
 Assignment 18 closes the loop between GitHub publication, the Hetzner integration workspace, the published Release B candidate, and live www — without mutating production `:3001`, without redeploying Gate A, and without opening Gate B until founder authorization.
 
@@ -15,8 +16,9 @@ Assignment 18 closes the loop between GitHub publication, the Hetzner integratio
 | Area | Status |
 |---|---|
 | Gate A (Release A) on www | **VERIFIED** deployed `c1c5b0f6` / `UmflPCxFWV_iMjl7_kGb_`; administrator www login **ACCEPTED** after authorized recovery. Do not redeploy Gate A. |
-| Gate B (Release B) | **CLOSED** — cutover prepared for frozen `e2518b70`; production execution **not** authorized |
-| Frozen candidate `e2518b70` | **VERIFIED** on disk; CI [`51361512295`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51361512295) success; artifact SHA **VERIFIED**. Prior `be3c392a` / `a191961f` are superseded. |
+| Gate B (Release B) | **CLOSED** — on-server scripts + preflight package for **main** `67a8f126`; production execution **not** authorized |
+| Main candidate `67a8f126` | **VERIFIED** — PR #133 merged; main CI [`51444856954`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51444856954) success; artifact on Hetzner **VERIFIED** ([`MAIN_POST_18C_GATE_B_PREP.md`](./MAIN_POST_18C_GATE_B_PREP.md)) |
+| Frozen candidate `e2518b70` | **VERIFIED** historical bundle; CI [`51361512295`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51361512295); superseded for cutover by `67a8f126` |
 | Cutover / rollback scripts | **IMPLEMENTED — VERIFICATION PENDING** production execution; isolated rehearsal **VERIFIED** |
 | Integration workspace vs candidate | Dirty porcelain **excluded** from this cutover (hub Redis/Resend/i18n, icons). Committed hub blobs match freeze. |
 | M4-only commit `a018c2d1` | **NOT on GitHub** — preserve only; disposition deferred; **not on this host** |
@@ -47,7 +49,8 @@ Development → GitHub → Integration → CI → Staging → Acceptance → Fou
 | Document | Purpose |
 |---|---|
 | [`SOURCE_RECONCILIATION.md`](./SOURCE_RECONCILIATION.md) | HTTPS ref fetch, ancestry, dirty census, M4 disposition, reconciled candidate recommendation |
-| [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) | **Primary Gate B execution package** — frozen triad, checksums, post-recovery baseline |
+| [`MAIN_POST_18C_GATE_B_PREP.md`](./MAIN_POST_18C_GATE_B_PREP.md) | **Current Gate B prep** — main `67a8f126` triad; on-server `GATE_B_PREP.md` + scripts |
+| [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) | **Historical** frozen `e2518b70` execution package — do not use for new cutover |
 | [`RELEASE_B_AUTHORIZATION_SHEET.md`](./RELEASE_B_AUTHORIZATION_SHEET.md) | Short founder authorization sheet |
 | [`RELEASE_B_PRODUCTION_APPROVAL_PACKAGE.md`](./RELEASE_B_PRODUCTION_APPROVAL_PACKAGE.md) | Earlier Gate B package — superseded for procedure by cutover prep |
 | [`PLATFORM_PARITY_MATRIX.md`](./PLATFORM_PARITY_MATRIX.md) | www vs preview vs candidate route probes (refreshed 11:30Z) |
@@ -82,7 +85,7 @@ Development → GitHub → Integration → CI → Staging → Acceptance → Fou
 | Gate | Status |
 |---|---|
 | Gate A | **Deployed** — do not touch; administrator P0 **closed** |
-| Gate B | **CLOSED** — execute only from [`RELEASE_B_CUTOVER_PREP.md`](./RELEASE_B_CUTOVER_PREP.md) after written authorization of `e2518b70` checksums |
+| Gate B | **CLOSED** — execute only from on-server `release-main-67a8f126/GATE_B_PREP.md` after written authorization of `67a8f126` checksums ([`MAIN_POST_18C_GATE_B_PREP.md`](./MAIN_POST_18C_GATE_B_PREP.md)) |
 | Assignment 12B commercial | **NOT COMPLETE** |
 
 ## Related
