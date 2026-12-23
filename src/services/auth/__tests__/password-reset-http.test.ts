@@ -22,6 +22,9 @@ delete process.env.RESEND_API_KEY;
 const RUN = randomUUID().slice(0, 8);
 const EMAIL = `http-reset-${RUN}@example.test`;
 const MAILBOX = "/tmp/next1529-mail.jsonl";
+const isolated =
+  process.env.NODE_ENV === "production" &&
+  (process.env.DATABASE_URL ?? "").includes("/tmp/next1529-http-reset.db");
 const PREVIOUS_PASSWORD = "previous-stable-pass";
 const NEXT_PASSWORD = "correct-horse-battery";
 
@@ -51,37 +54,38 @@ function lastMail(): { to: string; body: string } {
   return JSON.parse(lines[lines.length - 1]);
 }
 
-before(async () => {
-  assert.ok(process.env.DATABASE_URL?.includes("/tmp/next1529-http-reset.db"));
-  assert.equal(process.env.NODE_ENV, "production");
-  fs.rmSync(MAILBOX, { force: true });
-  const db = await loadPrisma();
-  const user = await db.user.create({
-    data: {
-      name: `HTTP Reset ${RUN}`,
-      email: EMAIL,
-      status: "ACTIVE",
-      passwordHash: await hashPassword(PREVIOUS_PASSWORD),
-    },
+describe(
+  "password reset HTTP routes",
+  { skip: isolated ? false : "requires file:/tmp/next1529-http-reset.db in production test mode" },
+  () => {
+  before(async () => {
+    fs.rmSync(MAILBOX, { force: true });
+    const db = await loadPrisma();
+    const user = await db.user.create({
+      data: {
+        name: `HTTP Reset ${RUN}`,
+        email: EMAIL,
+        status: "ACTIVE",
+        passwordHash: await hashPassword(PREVIOUS_PASSWORD),
+      },
+    });
+    userId = user.id;
   });
-  userId = user.id;
-});
 
-after(async () => {
-  const db = await loadPrisma();
-  if (userId) {
-    await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:${EMAIL}` } });
-    await db.user.delete({ where: { id: userId } }).catch(() => {});
-  }
-  await db.$disconnect();
-  const { redis } = await import("@/lib/redis");
-  if (redis && redis.status !== "end") {
-    await redis.quit().catch(() => {});
-  }
-  fs.rmSync(MAILBOX, { force: true });
-});
+  after(async () => {
+    const db = await loadPrisma();
+    if (userId) {
+      await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:${EMAIL}` } });
+      await db.user.delete({ where: { id: userId } }).catch(() => {});
+    }
+    await db.$disconnect();
+    const { redis } = await import("@/lib/redis");
+    if (redis && redis.status !== "end") {
+      await redis.quit().catch(() => {});
+    }
+    fs.rmSync(MAILBOX, { force: true });
+  });
 
-describe("password reset HTTP routes", () => {
   it("captures a canonical link and redeems it once", async () => {
     const { POST: forgot } = await import("@/app/api/auth/forgot-password/route");
     const { POST: reset } = await import("@/app/api/auth/reset-password/route");
@@ -181,4 +185,5 @@ describe("password reset HTTP routes", () => {
     const closed = await forgot(post("/api/auth/forgot-password", { email: `closed-${RUN}@example.test` }));
     assert.equal(closed.status, 503);
   });
-});
+  }
+);

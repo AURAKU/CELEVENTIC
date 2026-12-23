@@ -15,6 +15,7 @@ delete process.env.REDIS_URL;
 delete process.env.RESEND_API_KEY;
 
 const RUN = randomUUID().slice(0, 8);
+const isolated = (process.env.DATABASE_URL ?? "").includes("/tmp/next1529-reset.db");
 
 type Prisma = (typeof import("../../../lib/prisma"))["prisma"];
 let prisma: Prisma;
@@ -26,31 +27,33 @@ async function loadPrisma(): Promise<Prisma> {
   return prisma;
 }
 
-before(async () => {
-  assert.ok(process.env.DATABASE_URL?.includes("/tmp/next1529-reset.db"));
-  const db = await loadPrisma();
-  const user = await db.user.create({
-    data: {
-      name: `Reset Guest ${RUN}`,
-      email: `reset-${RUN}@example.test`,
-      status: "ACTIVE",
-      passwordHash: "existing-hash",
-    },
+describe(
+  "password reset journey",
+  { skip: isolated ? false : "requires file:/tmp/next1529-reset.db" },
+  () => {
+  before(async () => {
+    const db = await loadPrisma();
+    const user = await db.user.create({
+      data: {
+        name: `Reset Guest ${RUN}`,
+        email: `reset-${RUN}@example.test`,
+        status: "ACTIVE",
+        passwordHash: "existing-hash",
+      },
+    });
+    userId = user.id;
   });
-  userId = user.id;
-});
 
-after(async () => {
-  restoreMail?.();
-  const db = await loadPrisma();
-  if (userId) {
-    await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:reset-${RUN}@example.test` } });
-    await db.user.delete({ where: { id: userId } }).catch(() => {});
-  }
-  await db.$disconnect();
-});
+  after(async () => {
+    restoreMail?.();
+    const db = await loadPrisma();
+    if (userId) {
+      await db.verificationToken.deleteMany({ where: { identifier: `pwdreset:reset-${RUN}@example.test` } });
+      await db.user.delete({ where: { id: userId } }).catch(() => {});
+    }
+    await db.$disconnect();
+  });
 
-describe("password reset journey", () => {
   it("emails only the canonical link, stores a hash, and accepts the token once", async () => {
     const { communicationService } = await import("@/services/communications/communication.service");
     const { requestPasswordReset, consumePasswordReset } = await import(
@@ -125,4 +128,5 @@ describe("password reset journey", () => {
     const stale = await consumePasswordReset(secondToken, "correct-horse");
     assert.equal(stale.ok, false);
   });
-});
+  }
+);
