@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HeaderShell } from "@/components/layout/header-shell";
 import { Hero } from "@/components/landing/hero";
@@ -13,6 +14,11 @@ import { Footer } from "@/components/layout/footer";
 import { PageLoaderClient } from "@/components/ui/page-loader-client";
 
 export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { url: "/" },
+};
 
 export default async function HomePage() {
   return (

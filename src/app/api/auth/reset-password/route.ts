@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { PASSWORD_RESET_MIN_LENGTH } from "@/lib/auth/password-reset";
 import { requestClientIp } from "@/lib/http/client-ip";
@@ -12,7 +12,7 @@ const bodySchema = z.object({
   password: z.string().min(PASSWORD_RESET_MIN_LENGTH).max(200),
 });
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   let json: unknown;
   try {
     json = await req.json();
