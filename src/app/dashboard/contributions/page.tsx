@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/utils";
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import { DEFAULT_LIMIT } from "@/lib/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 type ContributionRow = {
   id: string;
@@ -25,7 +26,14 @@ type ContributionRow = {
   createdAt: string;
 };
 
+function dateLocale(locale: string) {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "zh") return "zh-CN";
+  return "en-GB";
+}
+
 export default function ContributionsPage() {
+  const { t, locale } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const [stats, setStats] = useState<{ total: number; count: number } | null>(null);
   const [contributions, setContributions] = useState<ContributionRow[]>([]);
@@ -77,18 +85,18 @@ export default function ContributionsPage() {
       setPage(1);
       void loadStats(1);
     } else {
-      setError(d.error || "Failed to record contribution");
+      setError(d.error || t("dashboard.contrib_fail"));
     }
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Contribution Engine</h1>
+        <h1 className="text-2xl font-bold">{t("dashboard.contrib_title")}</h1>
         <p className="page-subtitle">
-          Funeral and memorial support payments for this event. Invitation cash gifts live under{" "}
+          {t("dashboard.contrib_lede")}{" "}
           <a href="/dashboard/gifts" className="text-brand-600 underline-offset-2 hover:underline">
-            Gifts
+            {t("dashboard.contrib_gifts")}
           </a>
           .
         </p>
@@ -105,26 +113,26 @@ export default function ContributionsPage() {
       {stats && (
         <div className="grid lg:grid-cols-2 gap-6">
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Heart className="h-5 w-5 text-brand-600" /> Record Contribution</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Heart className="h-5 w-5 text-brand-600" /> {t("dashboard.contrib_record")}</CardTitle></CardHeader>
             <CardContent>
               <form onSubmit={contribute} className="space-y-3">
-                <div className="space-y-1"><Label>Contributor Name</Label><Input value={form.contributor} onChange={(e) => setForm({ ...form, contributor: e.target.value })} required disabled={!eventId} /></div>
-                <div className="space-y-1"><Label>Amount (GHS)</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required disabled={!eventId} /></div>
-                <div className="space-y-1"><Label>Message</Label><Input value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} disabled={!eventId} /></div>
-                <Button type="submit" className="w-full" disabled={!eventId}>Record Contribution</Button>
+                <div className="space-y-1"><Label>{t("dashboard.contrib_name")}</Label><Input value={form.contributor} onChange={(e) => setForm({ ...form, contributor: e.target.value })} required disabled={!eventId} /></div>
+                <div className="space-y-1"><Label>{t("dashboard.contrib_amount")}</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required disabled={!eventId} /></div>
+                <div className="space-y-1"><Label>{t("dashboard.contrib_message")}</Label><Input value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} disabled={!eventId} /></div>
+                <Button type="submit" className="w-full" disabled={!eventId}>{t("dashboard.contrib_record")}</Button>
               </form>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Summary</CardTitle>
-              <p className="text-2xl font-bold text-brand-600">{formatCurrency(stats.total)}</p>
-              <p className="text-sm text-slate-500">{stats.count} contributions</p>
+              <CardTitle>{t("dashboard.contrib_summary")}</CardTitle>
+              <p className="text-2xl font-bold text-brand-600">{formatCurrency(stats.total, "GHS", locale)}</p>
+              <p className="text-sm text-slate-500">{t("dashboard.contrib_count", { count: stats.count })}</p>
             </CardHeader>
             <CardContent className="space-y-2">
               {contributions.length === 0 ? (
-                <p className="text-center text-slate-500 py-4">No contributions yet.</p>
+                <p className="text-center text-slate-500 py-4">{t("dashboard.contrib_empty")}</p>
               ) : (
                 contributions.map((c) => (
                   <div key={c.id} className="flex justify-between gap-3 text-sm py-2 border-b">
@@ -135,16 +143,16 @@ export default function ContributionsPage() {
                       )}
                       {c.message && <p className="text-xs text-slate-500 truncate">{c.message}</p>}
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        {[c.purpose?.replace(/_/g, " "), c.paymentMethod, c.paidViaProvider ? "Paid online" : "Manual"]
+                        {[c.purpose?.replace(/_/g, " "), c.paymentMethod, c.paidViaProvider ? t("dashboard.contrib_paid") : t("dashboard.contrib_manual")]
                           .filter(Boolean)
                           .join(" · ")}
                         {c.paymentReference ? ` · ${c.paymentReference}` : ""}
                         {c.createdAt
-                          ? ` · ${new Date(c.createdAt).toLocaleString()}`
+                          ? ` · ${new Date(c.createdAt).toLocaleString(dateLocale(locale))}`
                           : ""}
                       </p>
                     </div>
-                    <span className="shrink-0 font-medium">{formatCurrency(c.amount)}</span>
+                    <span className="shrink-0 font-medium">{formatCurrency(c.amount, "GHS", locale)}</span>
                   </div>
                 ))
               )}

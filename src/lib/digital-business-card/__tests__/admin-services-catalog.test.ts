@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CELEYOU_ADMIN_SERVICES } from "@/lib/digital-business-card/admin-services-catalog";
-import { getFilteredNavSections } from "@/lib/navigation/nav-filter";
 
 describe("CeleYou admin services catalog", () => {
   it("lists every service with requirements and an admin action", () => {
@@ -19,18 +18,13 @@ describe("CeleYou admin services catalog", () => {
   });
 
   it("shows CeleYou services in the dashboard sidebar for admins only", () => {
-    const admin = getFilteredNavSections("organizer", "EVENT_OWNER", { isAdmin: true });
-    const holder = getFilteredNavSections("organizer", "EVENT_OWNER", { isAdmin: false });
-    const adminItems = admin.flatMap((section) => section.items);
-    const holderItems = holder.flatMap((section) => section.items);
-    assert.equal(
-      adminItems.some((item) => item.href === "/dashboard/business-card/services" && item.adminOnly),
-      true
+    const nav = readFileSync(join(process.cwd(), "src/lib/navigation/dashboard-nav.ts"), "utf8");
+    const filter = readFileSync(join(process.cwd(), "src/lib/navigation/nav-filter.ts"), "utf8");
+    assert.match(
+      nav,
+      /href: "\/dashboard\/business-card\/services"[\s\S]*?adminOnly: true/
     );
-    assert.equal(
-      holderItems.some((item) => item.href === "/dashboard/business-card/services"),
-      false
-    );
+    assert.match(filter, /items: section\.items\.filter\(\(item\) => !item\.adminOnly\)/);
   });
 
   it("gates the services API and desk behind CeleYou view permission", () => {

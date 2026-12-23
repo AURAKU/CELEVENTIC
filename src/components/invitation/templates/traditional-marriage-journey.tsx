@@ -6,6 +6,7 @@ import { buildDirectionsUrl } from "@/lib/invitation/maps-utils";
 import type { CalendarEventInput } from "@/lib/invitation/calendar-utils";
 import { setSmartCalendarReminder } from "@/lib/invitation/smart-calendar";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import { TM_PALETTE as PALETTE } from "./traditional-marriage-palette";
 
@@ -45,10 +46,13 @@ type QuietLink = {
  * Continue With Us, Directions · Save the Date · Share.
  * Quiet text links only when destinations exist. No chip spam / utility cards.
  */
-function formatShareAdmissionCopy(allowance?: number | null): string {
+function formatShareAdmissionCopy(
+  allowance: number | null | undefined,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
   const n = Math.max(1, Math.trunc(allowance ?? 1));
-  if (n <= 1) return "This invitation only admits one guest.";
-  return `This invitation only admits ${n} guests.`;
+  if (n <= 1) return t("invite.tm_admit_one");
+  return t("invite.tm_admit_n", { count: n });
 }
 
 export function TraditionalMarriageJourney({
@@ -59,11 +63,12 @@ export function TraditionalMarriageJourney({
   showTimeline = false,
   partyAllowance = 1,
 }: TraditionalMarriageJourneyProps) {
+  const { t } = useLocale();
   const staticPreview = useInvitationStaticPreview();
   const [reminderState, setReminderState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [sharePromptOpen, setSharePromptOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const admissionCopy = formatShareAdmissionCopy(partyAllowance);
+  const admissionCopy = formatShareAdmissionCopy(partyAllowance, t);
 
   const directionsUrl =
     mapsHref ||
@@ -83,14 +88,14 @@ export function TraditionalMarriageJourney({
   if (showGifts) {
     quietLinks.push({
       key: "gifts",
-      label: "Gifts",
+      label: t("invite.tm_gifts"),
       onClick: () => scrollToSection("gifts"),
     });
   }
   if (showTimeline) {
     quietLinks.push({
       key: "timeline",
-      label: "Timeline",
+      label: t("invite.tm_timeline"),
       onClick: () => scrollToSection("schedule"),
     });
   }
@@ -180,20 +185,20 @@ export function TraditionalMarriageJourney({
           className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.36em] uppercase"
           style={{ color: PALETTE.bronzeDeep }}
         >
-          The Journey
+          {t("invite.tm_journey_kicker")}
         </p>
         <h2
           id="tm-journey-heading"
           className="font-[family-name:var(--font-great-vibes)] text-[2.35rem] sm:text-[2.6rem] leading-none"
           style={{ color: PALETTE.bronze }}
         >
-          Continue With Us
+          {t("invite.tm_continue")}
         </h2>
         <p
           className="font-[family-name:var(--font-cormorant)] text-sm leading-relaxed max-w-[17.5rem] mx-auto"
           style={{ color: PALETTE.dress }}
         >
-          Directions, a calendar reminder, and a way to share. Nothing more.
+          {t("invite.tm_journey_lede")}
         </p>
       </div>
 
@@ -220,7 +225,7 @@ export function TraditionalMarriageJourney({
           >
             <MapPin className="h-[18px] w-[18px]" style={{ color: PALETTE.mustard }} aria-hidden />
             <span className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.16em] uppercase text-center leading-tight">
-              Directions
+              {t("invite.event_day_directions")}
             </span>
           </a>
         ) : (
@@ -229,11 +234,11 @@ export function TraditionalMarriageJourney({
             disabled
             className={triadItemClass}
             style={{ outlineColor: PALETTE.bronze, color: PALETTE.bronzeDeep }}
-            title={staticPreview ? "Preview" : "Location not added yet"}
+            title={staticPreview ? t("invite.tm_preview") : t("invite.tm_location_missing")}
           >
             <MapPin className="h-[18px] w-[18px]" style={{ color: PALETTE.mustard }} aria-hidden />
             <span className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.16em] uppercase text-center leading-tight">
-              Directions
+              {t("invite.event_day_directions")}
             </span>
           </button>
         )}
@@ -247,7 +252,7 @@ export function TraditionalMarriageJourney({
           onClick={() => void saveDate()}
           className={triadItemClass}
           style={{ outlineColor: PALETTE.bronze, color: PALETTE.bronzeDeep }}
-          title="Add to your calendar"
+          title={t("invite.tm_calendar_title")}
         >
           {reminderState === "loading" ? (
             <Loader2 className="h-[18px] w-[18px] animate-spin" style={{ color: PALETTE.mustard }} aria-hidden />
@@ -257,7 +262,7 @@ export function TraditionalMarriageJourney({
             <CalendarHeart className="h-[18px] w-[18px]" style={{ color: PALETTE.mustard }} aria-hidden />
           )}
           <span className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.16em] uppercase text-center leading-tight">
-            {reminderState === "done" ? "Saved" : reminderState === "error" ? "Retry" : "Save the Date"}
+            {reminderState === "done" ? t("common.saved") : reminderState === "error" ? t("common.retry") : t("invite.save_the_date")}
           </span>
         </button>
 
@@ -271,7 +276,7 @@ export function TraditionalMarriageJourney({
         >
           <Share2 className="h-[18px] w-[18px]" style={{ color: PALETTE.mustard }} aria-hidden />
           <span className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.16em] uppercase text-center leading-tight">
-            Share
+            {t("invite.action_share")}
           </span>
         </button>
       </div>
@@ -284,7 +289,7 @@ export function TraditionalMarriageJourney({
           <button
             type="button"
             className="absolute inset-0 bg-[#1C253A]/55 backdrop-blur-[2px]"
-            aria-label="Dismiss share notice"
+            aria-label={t("invite.tm_share_dismiss")}
             onClick={() => !sharing && setSharePromptOpen(false)}
           />
           <div
@@ -310,14 +315,14 @@ export function TraditionalMarriageJourney({
               className="font-[family-name:var(--font-cinzel)] text-[13px] font-semibold uppercase tracking-[0.18em]"
               style={{ color: PALETTE.bronzeDeep }}
             >
-              Private invitation
+              {t("invite.tm_private")}
             </p>
             <p
               id="tm-share-caution-body"
               className="mt-3 font-[family-name:var(--font-cormorant)] text-[15px] leading-relaxed"
               style={{ color: PALETTE.dress }}
             >
-              This invitation is strictly by invitation from the host. {admissionCopy} Please only share with care.
+              {t("invite.tm_share_body", { admission: admissionCopy })}
             </p>
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
               <button
@@ -327,7 +332,7 @@ export function TraditionalMarriageJourney({
                 className="rounded-full border px-4 py-2.5 font-[family-name:var(--font-cormorant)] text-[12px] uppercase tracking-[0.16em] transition-opacity hover:opacity-80 disabled:opacity-50"
                 style={{ borderColor: PALETTE.border, color: PALETTE.bronzeDeep, background: PALETTE.linen }}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -340,7 +345,7 @@ export function TraditionalMarriageJourney({
                   boxShadow: `0 12px 24px -16px ${PALETTE.bronzeDeep}`,
                 }}
               >
-                {sharing ? "Opening…" : "I understand, continue"}
+                {sharing ? t("invite.tm_share_opening") : t("invite.tm_share_continue")}
               </button>
             </div>
           </div>
@@ -349,7 +354,7 @@ export function TraditionalMarriageJourney({
 
       {quietLinks.length > 0 && (
         <nav
-          aria-label="More invitation destinations"
+          aria-label={t("invite.tm_more_destinations")}
           className="relative mt-7 pt-5 border-t flex flex-wrap items-center justify-center gap-x-1 gap-y-2"
           style={{ borderColor: `${PALETTE.border}CC` }}
         >

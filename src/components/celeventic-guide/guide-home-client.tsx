@@ -10,11 +10,17 @@ import { StartHereJourneys } from "./start-here-journeys";
 import { FirstTimeHelpBanner } from "./first-time-help-banner";
 import { GuestQuickActions } from "./guest-quick-actions";
 import { GuestFirstTimeIntro } from "./guest-first-time-intro";
-import { PUBLIC_GUIDE_ROLES, GUIDE_ROLE_LABELS, GUIDE_CATEGORY_LABELS } from "@/lib/celeventic-guide/types";
+import { PUBLIC_GUIDE_ROLES } from "@/lib/celeventic-guide/types";
 import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGuestGuideCard } from "@/lib/celeventic-guide/guest-article-i18n";
+import {
+  localizeGuideCategoryLabel,
+  localizeGuideRoleLabel,
+} from "@/lib/celeventic-guide/guide-chrome-i18n";
 
 export function GuideHomeClient({
   initialGuides,
@@ -37,6 +43,7 @@ export function GuideHomeClient({
   categories: GuideCategory[];
   preferredRole?: GuideRole | null;
 }) {
+  const { t, locale } = useLocale();
   const [forceGuestTour, setForceGuestTour] = useState(false);
   const [q, setQ] = useState(initialQuery);
   const [debouncedQ, setDebouncedQ] = useState(initialQuery.trim());
@@ -51,6 +58,7 @@ export function GuideHomeClient({
   const [total, setTotal] = useState(initialTotal);
   const filterKey = `${debouncedQ}\0${role}\0${category}`;
   const filterKeyRef = useRef(filterKey);
+  const initialLocaleRef = useRef(locale);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -90,7 +98,8 @@ export function GuideHomeClient({
       role === initialRole &&
       category === initialCategory &&
       page === initialPage &&
-      reloadKey === 0;
+      reloadKey === 0 &&
+      locale === initialLocaleRef.current;
     if (matchesInitial) {
       setGuides(initialGuides);
       setPages(initialPages);
@@ -107,6 +116,7 @@ export function GuideHomeClient({
     if (debouncedQ) filters.set("q", debouncedQ);
     if (role !== "ALL") filters.set("role", role);
     if (category !== "ALL") filters.set("category", category);
+    filters.set("locale", locale);
     const extra = filters.toString();
     const suffix = extra ? `&${extra}` : "";
     void fetch(`/api/guides/search?page=${page}&limit=${PUBLIC_GRID_LIMIT}${suffix}`)
@@ -114,7 +124,7 @@ export function GuideHomeClient({
         const data = await res.json().catch(() => null);
         if (cancelled) return;
         if (!res.ok || !data || !Array.isArray(data.items)) {
-          setError("The guide directory could not be loaded.");
+          setError(t("guide.load_error"));
           setGuides([]);
           return;
         }
@@ -137,7 +147,7 @@ export function GuideHomeClient({
       })
       .catch(() => {
         if (!cancelled) {
-          setError("The guide directory could not be loaded.");
+          setError(t("guide.load_error"));
           setGuides([]);
           setSearching(false);
         }
@@ -161,6 +171,8 @@ export function GuideHomeClient({
     initialQuery,
     initialRole,
     initialCategory,
+    locale,
+    t,
   ]);
 
   return (
@@ -183,30 +195,30 @@ export function GuideHomeClient({
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search guides. RSVP, seating, QR, Memory Vault…"
+          placeholder={t("guide.search_placeholder")}
           className="pl-10 h-12 rounded-xl bg-white/90 border-slate-200"
-          aria-label="Search Celeventic Guide"
+          aria-label={t("guide.search_aria")}
         />
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by role">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("guide.filter_role")}>
         <FilterChip active={role === "ALL"} onClick={() => setRole("ALL")}>
-          All roles
+          {t("guide.all_roles")}
         </FilterChip>
         {PUBLIC_GUIDE_ROLES.map((r) => (
           <FilterChip key={r} active={role === r} onClick={() => setRole(r)}>
-            {GUIDE_ROLE_LABELS[r]}
+            {localizeGuideRoleLabel(r, t)}
           </FilterChip>
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("guide.filter_category")}>
         <FilterChip active={category === "ALL"} onClick={() => setCategory("ALL")}>
-          All topics
+          {t("guide.all_topics")}
         </FilterChip>
         {categories.map((c) => (
           <FilterChip key={c} active={category === c} onClick={() => setCategory(c)}>
-            {GUIDE_CATEGORY_LABELS[c] ?? c}
+            {localizeGuideCategoryLabel(c, t)}
           </FilterChip>
         ))}
       </div>
@@ -214,7 +226,7 @@ export function GuideHomeClient({
       <div aria-live="polite">
         {searching ? (
           <p className="text-sm text-slate-500" role="status">
-            Searching…
+            {t("guide.searching")}
           </p>
         ) : null}
       </div>
@@ -223,35 +235,35 @@ export function GuideHomeClient({
         <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
           <p className="font-display text-lg text-slate-800">{error}</p>
           <Button type="button" className="mt-4" onClick={() => setReloadKey((current) => current + 1)}>
-            Try again
+            {t("guide.try_again")}
           </Button>
         </div>
       ) : !searching && guides.length === 0 ? (
         total > 0 ? (
-          <p className="text-sm text-slate-500">No guides on this page.</p>
+          <p className="text-sm text-slate-500">{t("guide.empty_page")}</p>
         ) : debouncedQ || role !== "ALL" || category !== "ALL" ? (
           <div className="rounded-2xl border border-dashed border-slate-200 p-10 text-center">
-            <p className="font-display text-lg text-slate-800">No guides matched</p>
-            <p className="text-sm text-slate-500 mt-2">Try another phrase, or browse by role.</p>
+            <p className="font-display text-lg text-slate-800">{t("guide.empty_matched")}</p>
+            <p className="text-sm text-slate-500 mt-2">{t("guide.empty_hint")}</p>
             <Link href="/legal/contact" className="inline-block mt-4 text-sm text-brand-700 hover:underline">
-              Still need help? Contact support
+              {t("guide.empty_contact")}
             </Link>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">No guides in this directory yet.</p>
+          <p className="text-sm text-slate-500">{t("guide.empty_directory")}</p>
         )
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {guides.map((g) => (
-            <GuideCard key={g.slug} guide={g} />
+            <GuideCard key={g.slug} guide={localizeGuestGuideCard(g, t)} />
           ))}
         </div>
       )}
 
       {pages > 1 ? (
-        <nav aria-label="Guide pages" className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label={t("guide.pages_aria")} className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
-            Page {page} of {pages}
+            {t("guide.pages_label", { page, pages })}
           </p>
           <div className="flex gap-2">
             <Button
@@ -262,7 +274,7 @@ export function GuideHomeClient({
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
             >
-              Previous
+              {t("invite.previous")}
             </Button>
             <Button
               type="button"
@@ -272,7 +284,7 @@ export function GuideHomeClient({
               disabled={page >= pages}
               onClick={() => setPage((current) => current + 1)}
             >
-              Next
+              {t("common.next")}
             </Button>
           </div>
         </nav>

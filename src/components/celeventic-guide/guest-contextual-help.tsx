@@ -4,11 +4,13 @@ import { useEffect, useId, useState } from "react";
 import { HelpCircle, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import {
   getGuestContextualTopic,
   type GuestContextualTopic,
 } from "@/lib/celeventic-guide/guest-zero-experience";
+import { localizeGuestHelpTopic } from "@/lib/celeventic-guide/guest-help-i18n";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 
 export function GuestHelpChip({
@@ -21,8 +23,10 @@ export function GuestHelpChip({
   tone?: "light" | "dark";
 }) {
   const topic = getGuestContextualTopic(topicId);
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   if (!topic) return null;
+  const localized = localizeGuestHelpTopic(topic, t);
 
   return (
     <>
@@ -42,9 +46,9 @@ export function GuestHelpChip({
         aria-haspopup="dialog"
       >
         <HelpCircle className="h-4 w-4 shrink-0" aria-hidden />
-        <span>{topic.triggerLabel}</span>
+        <span>{localized.triggerLabel}</span>
       </button>
-      <GuestHelpDrawer topic={topic} open={open} onClose={() => setOpen(false)} />
+      <GuestHelpDrawer topic={localized} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -58,6 +62,7 @@ export function GuestHelpDrawer({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const reduce = useReducedMotion();
   const titleId = useId();
 
@@ -76,7 +81,7 @@ export function GuestHelpDrawer({
         <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-3 sm:p-6" role="presentation">
           <motion.button
             type="button"
-            aria-label="Close help"
+            aria-label={t("guest_help.close")}
             className="absolute inset-0 bg-black/45"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -96,23 +101,37 @@ export function GuestHelpDrawer({
           >
             <div className="flex items-start justify-between gap-3 p-4 border-b border-slate-100">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-[#0B8A83]">Quick help</p>
+                <p className="text-[11px] uppercase tracking-[0.2em] text-[#0B8A83]">
+                  {t("guest_help.quick_help")}
+                </p>
                 <h2 id={titleId} className="font-display text-xl text-slate-900 mt-1">
                   {topic.title}
                 </h2>
               </div>
-              <Button type="button" size="icon" variant="ghost" aria-label="Close" onClick={onClose}>
+              <Button type="button" size="icon" variant="ghost" aria-label={t("guest_help.close")} onClick={onClose}>
                 <X className="h-5 w-5" />
               </Button>
             </div>
             <div className="p-4 space-y-3 text-sm text-slate-700 leading-relaxed">
-              <p><span className="font-semibold text-slate-900">What is this?</span> {topic.what}</p>
-              <p><span className="font-semibold text-slate-900">What should I do?</span> {topic.doNext}</p>
-              <p><span className="font-semibold text-slate-900">Why do I need it?</span> {topic.why}</p>
-              <p><span className="font-semibold text-slate-900">What happens after?</span> {topic.after}</p>
+              <p>
+                <span className="font-semibold text-slate-900">{t("guest_help.what")}</span>{" "}
+                {topic.what}
+              </p>
+              <p>
+                <span className="font-semibold text-slate-900">{t("guest_help.do_next")}</span>{" "}
+                {topic.doNext}
+              </p>
+              <p>
+                <span className="font-semibold text-slate-900">{t("guest_help.why")}</span>{" "}
+                {topic.why}
+              </p>
+              <p>
+                <span className="font-semibold text-slate-900">{t("guest_help.after")}</span>{" "}
+                {topic.after}
+              </p>
               <ol className="space-y-2 pt-2">
                 {topic.steps.map((step, i) => (
-                  <li key={step.title} className="rounded-xl border border-slate-150 bg-slate-50 px-3 py-2.5">
+                  <li key={`${step.title}-${i}`} className="rounded-xl border border-slate-150 bg-slate-50 px-3 py-2.5">
                     <p className="font-medium text-slate-900">
                       {i + 1}. {step.title}
                     </p>
@@ -124,7 +143,7 @@ export function GuestHelpDrawer({
                 href={`/guide/${topic.guideSlug}`}
                 className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0B8A83] hover:underline"
               >
-                More help in Celeventic Guide →
+                {t("guest_help.more")}
               </a>
             </div>
           </motion.div>

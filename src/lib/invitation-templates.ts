@@ -904,7 +904,13 @@ export function coupleMonogramInitials(name1: string, name2?: string | null): st
   return initial(name1) || "C";
 }
 
-export function formatInvitationDateParts(dateStr: string) {
+export function invitationDateLocaleTag(locale?: string) {
+  if (locale === "zh") return "zh-CN";
+  if (locale === "fr") return "fr-FR";
+  return "en";
+}
+
+export function formatInvitationDateParts(dateStr: string, locale = "en") {
   const raw = typeof dateStr === "string" ? dateStr.trim() : "";
   // Studio shows "TBD" when the host has not chosen a day. Parsing that
   // placeholder yields "Invalid Date" on every template that shares this helper.
@@ -920,15 +926,27 @@ export function formatInvitationDateParts(dateStr: string) {
     };
   }
   const d = new Date(raw);
+  const tag = invitationDateLocaleTag(locale);
   const zone = { timeZone: EVENT_TIME_ZONE } as const;
+  const hour12 = locale !== "fr" && locale !== "zh";
+  const numeric = (options: Intl.DateTimeFormatOptions) =>
+    Number(
+      new Intl.DateTimeFormat(tag, { ...zone, ...options })
+        .formatToParts(d)
+        .find((part) => part.type === (options.day ? "day" : "year"))?.value
+    );
   return {
-    day: Number(d.toLocaleString("en", { ...zone, day: "numeric" })),
-    month: d.toLocaleString("en", { ...zone, month: "long" }),
-    monthShort: d.toLocaleString("en", { ...zone, month: "short" }),
-    year: Number(d.toLocaleString("en", { ...zone, year: "numeric" })),
-    time: d.toLocaleTimeString("en", { ...zone, hour: "numeric", minute: "2-digit", hour12: true }),
-    weekday: d.toLocaleString("en", { ...zone, weekday: "long" }),
-    formatted: new Intl.DateTimeFormat("en-GH", { ...zone, dateStyle: "medium", timeStyle: "short" }).format(d),
+    day: numeric({ day: "numeric" }),
+    month: d.toLocaleString(tag, { ...zone, month: "long" }),
+    monthShort: d.toLocaleString(tag, { ...zone, month: "short" }),
+    year: numeric({ year: "numeric" }),
+    time: d.toLocaleTimeString(tag, { ...zone, hour: "numeric", minute: "2-digit", hour12 }),
+    weekday: d.toLocaleString(tag, { ...zone, weekday: "long" }),
+    formatted: new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GH", {
+      ...zone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(d),
   };
 }
 

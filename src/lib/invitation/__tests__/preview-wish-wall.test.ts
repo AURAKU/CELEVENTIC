@@ -43,6 +43,13 @@ test("wishes POST no longer requires a client eventId when the invite link is pr
   assert.match(route, /addPreviewWish/);
   assert.match(route, /Invitation link required/);
   assert.match(route, /roleCanModerateWishes/);
+  assert.match(route, /Invite link or invitationId required/);
+});
+
+test("wishes POST refuses a guest eventId without invitation proof", () => {
+  const route = readFileSync("src/app/api/invite/wishes/route.ts", "utf8");
+  assert.match(route, /Guests must prove invitation access via link \/ invitationId/);
+  assert.match(route, /if \(!resolved\.invitationId && !canModerate\)/);
 });
 
 test("preview wish edit and delete are staff-only helpers", () => {

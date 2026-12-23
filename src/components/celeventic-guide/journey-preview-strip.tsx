@@ -12,11 +12,16 @@ import {
 import { cn } from "@/lib/utils";
 import {
   GUEST_JOURNEY_STAGES,
-  GUIDE_SERVICE_LINE,
   PLATFORM_CAPABILITIES,
   PLATFORM_LANES,
   type PlatformLaneId,
 } from "@/lib/celeventic-guide/platform-journey";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeJourneyStage,
+  localizePlatformCapability,
+  localizePlatformLane,
+} from "@/lib/celeventic-guide/guide-chrome-i18n";
 
 function StageMotion({ motionKey }: { motionKey: string }) {
   const reduce = useReducedMotion();
@@ -118,12 +123,16 @@ export function JourneyPreviewStrip({
   showWalkthroughLink?: boolean;
 }) {
   const reduce = useReducedMotion();
+  const { t } = useLocale();
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [lane, setLane] = useState<PlatformLaneId>("guest");
 
-  const stage = GUEST_JOURNEY_STAGES[activeIndex] ?? GUEST_JOURNEY_STAGES[0];
-  const activeLane = PLATFORM_LANES.find((l) => l.id === lane) ?? PLATFORM_LANES[0];
+  const stages = GUEST_JOURNEY_STAGES.map((item) => localizeJourneyStage(item, t));
+  const stage = stages[activeIndex] ?? stages[0];
+  const lanes = PLATFORM_LANES.map((item) => localizePlatformLane(item, t));
+  const activeLane = lanes.find((l) => l.id === lane) ?? lanes[0];
+  const capabilities = PLATFORM_CAPABILITIES.map((item) => localizePlatformCapability(item, t));
 
   useEffect(() => {
     if (!playing || reduce) return;
@@ -135,7 +144,7 @@ export function JourneyPreviewStrip({
 
   return (
     <section
-      aria-label="How Celeventic works. Full platform journey"
+      aria-label={t("guide.strip_aria")}
       className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-900 via-brand-700 to-slate-900 text-white"
     >
       <div
@@ -149,11 +158,10 @@ export function JourneyPreviewStrip({
           <div className="max-w-md space-y-4 shrink-0">
             <p className="text-xs uppercase tracking-[0.22em] text-brand-100/90">Celeventic Guide</p>
             <h2 className="font-display text-2xl sm:text-3xl font-semibold leading-tight">
-              See How Celeventic Works
+              {t("guide.see_how")}
             </h2>
             <p className="text-sm text-white/75 leading-relaxed">
-              One operating system for celebrations. {GUIDE_SERVICE_LINE} Explained in motion for
-              guests, hosts, door staff, and vendors.
+              {t("guide.strip_lede", { services: t("guide.service_line") })}
             </p>
             {showWalkthroughLink ? (
               <div className="flex flex-wrap gap-2">
@@ -161,14 +169,14 @@ export function JourneyPreviewStrip({
                   href="/guide/how-celeventic-works"
                   className="inline-flex items-center gap-2 rounded-xl bg-white text-brand-900 px-4 py-2.5 text-sm font-semibold hover:bg-brand-50 transition"
                 >
-                  Full walkthrough
+                  {t("guide.full_walkthrough")}
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
                 <Link
                   href="/guide"
                   className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15 transition"
                 >
-                  Browse all guides
+                  {t("guide.browse_all")}
                 </Link>
               </div>
             ) : (
@@ -176,7 +184,7 @@ export function JourneyPreviewStrip({
                 href="/guide"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15 transition"
               >
-                Browse all guides
+                {t("guide.browse_all")}
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             )}
@@ -184,7 +192,7 @@ export function JourneyPreviewStrip({
 
           <div className="flex-1 min-w-0 space-y-4">
             <ol className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {GUEST_JOURNEY_STAGES.map((item, i) => {
+              {stages.map((item, i) => {
                 const active = i === activeIndex;
                 return (
                   <li key={item.id}>
@@ -248,7 +256,7 @@ export function JourneyPreviewStrip({
                       transition={{ duration: reduce ? 0 : 0.35 }}
                     >
                       <p className="text-[11px] uppercase tracking-[0.2em] text-amber-100/90">
-                        Guest path · Step {activeIndex + 1} of {GUEST_JOURNEY_STAGES.length}
+                        {t("guide.strip_guest_step", { n: activeIndex + 1, total: stages.length })}
                       </p>
                       <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-semibold">
                         {stage.headline}
@@ -266,7 +274,7 @@ export function JourneyPreviewStrip({
                         href={stage.guideHref}
                         className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-100 hover:text-white"
                       >
-                        Learn this step
+                        {t("guide.strip_learn")}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                       </Link>
                     </motion.div>
@@ -279,7 +287,7 @@ export function JourneyPreviewStrip({
                   <button
                     type="button"
                     className="rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white"
-                    aria-label={playing ? "Pause journey" : "Play journey"}
+                    aria-label={playing ? t("guide.strip_pause") : t("guide.strip_play")}
                     onClick={() => setPlaying((p) => !p)}
                   >
                     {playing && !reduce ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -287,7 +295,7 @@ export function JourneyPreviewStrip({
                   <button
                     type="button"
                     className="rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white"
-                    aria-label="Replay from Invite"
+                    aria-label={t("guide.strip_replay")}
                     onClick={() => {
                       setActiveIndex(0);
                       setPlaying(true);
@@ -305,7 +313,7 @@ export function JourneyPreviewStrip({
                   />
                 </div>
                 <p className="text-xs text-white/55 tabular-nums" aria-live="polite">
-                  {activeIndex + 1}/{GUEST_JOURNEY_STAGES.length}
+                  {activeIndex + 1}/{stages.length}
                 </p>
               </div>
             </div>
@@ -316,17 +324,17 @@ export function JourneyPreviewStrip({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg font-semibold">Who uses Celeventic</h3>
+              <h3 className="font-display text-lg font-semibold">{t("guide.strip_who")}</h3>
               <p className="mt-1 text-sm text-white/65">
-                The same event, four operating views. Tap a lane to see how that role works.
+                {t("guide.strip_who_lede")}
               </p>
             </div>
             <div
               className="flex flex-wrap gap-1.5 rounded-xl border border-white/15 bg-black/20 p-1"
               role="tablist"
-              aria-label="Platform role"
+              aria-label={t("guide.strip_role_aria")}
             >
-              {PLATFORM_LANES.map((item) => (
+              {lanes.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -365,7 +373,7 @@ export function JourneyPreviewStrip({
                   href={activeLane.guideHref}
                   className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-amber-100 hover:text-white"
                 >
-                  Open guide
+                  {t("guide.strip_open")}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               </div>
@@ -390,14 +398,13 @@ export function JourneyPreviewStrip({
         {/* Full system map */}
         <div className="space-y-4">
           <div>
-            <h3 className="font-display text-lg font-semibold">Everything in the system</h3>
+            <h3 className="font-display text-lg font-semibold">{t("guide.strip_map")}</h3>
             <p className="mt-1 text-sm text-white/65 max-w-2xl">
-              From the first invite to Memory Vault, CeleYou, CelePass, the shop, and the account products.
-              Every guide says what that surface can do now.
+              {t("guide.strip_map_lede")}
             </p>
           </div>
           <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {PLATFORM_CAPABILITIES.map((cap, i) => (
+            {capabilities.map((cap, i) => (
               <motion.li
                 key={cap.id}
                 initial={reduce ? false : { opacity: 0, y: 8 }}

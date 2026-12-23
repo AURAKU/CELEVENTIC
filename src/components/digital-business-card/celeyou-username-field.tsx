@@ -12,6 +12,8 @@ import {
   type CeleYouUsernameReason,
 } from "@/lib/digital-business-card/username";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeCeleYouUsernameCopy } from "@/lib/dashboard/organizer-chrome-i18n";
 
 type Availability = {
   username: string;
@@ -40,6 +42,7 @@ export function CeleYouUsernameField({
   publicOrigin?: string;
   compact?: boolean;
 }) {
+  const { t } = useLocale();
   const [status, setStatus] = useState<Availability | null>(null);
   const [checking, setChecking] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -60,7 +63,7 @@ export function CeleYouUsernameField({
         available: true,
         reason: "AVAILABLE",
         suggestions: [],
-        message: "This is your current username.",
+        message: t("dashboard.cyu_current"),
       });
       return;
     }
@@ -85,7 +88,7 @@ export function CeleYouUsernameField({
         });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [value, displayName, company, profession, currentUsername, parsed.ok, parsed.ok ? parsed.username : ""]);
+  }, [value, displayName, company, profession, currentUsername, parsed.ok, parsed.ok ? parsed.username : "", t]);
 
   const waiting = Boolean(parsed.ok && value.length >= 3 && (checking || !status));
   const tone =
@@ -99,7 +102,7 @@ export function CeleYouUsernameField({
 
   return (
     <div className={cn("space-y-2", compact && "space-y-1.5")}>
-      <Label htmlFor="celeyou-username">Username</Label>
+      <Label htmlFor="celeyou-username">{t("dashboard.cyu_username")}</Label>
       <div className="relative">
         <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">@</span>
         <Input
@@ -124,12 +127,15 @@ export function CeleYouUsernameField({
         )}
       >
         {!value
-          ? "This is your public handle. Your display name can stay exactly as it is."
+          ? t("dashboard.cyu_handle")
           : !parsed.ok
-            ? parsed.message
+            ? localizeCeleYouUsernameCopy(parsed.message, t)
             : waiting
-              ? "Checking availability…"
-              : status?.message || usernameAvailabilityMessage(status?.reason ?? "INVALID")}
+              ? t("dashboard.cyu_checking")
+              : localizeCeleYouUsernameCopy(
+                  status?.message || usernameAvailabilityMessage(status?.reason ?? "INVALID"),
+                  t
+                )}
       </p>
       {preview ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +154,7 @@ export function CeleYouUsernameField({
             }}
           >
             {copied ? <Check className="mr-1 h-3.5 w-3.5" /> : <Copy className="mr-1 h-3.5 w-3.5" />}
-            Copy link
+            {t("dashboard.cyu_copy")}
           </Button>
         </div>
       ) : null}

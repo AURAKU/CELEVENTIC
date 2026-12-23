@@ -15,8 +15,9 @@ const buttonVariants = cva(
           "border-2 border-brand-500/30 text-brand-700 bg-white hover:bg-brand-50 hover:border-brand-500/50",
         secondary:
           "bg-gradient-to-r from-gold-500 to-gold-400 text-slate-900 hover:from-gold-400 hover:to-gold-300 shadow-md",
-        ghost: "hover:bg-brand-50 text-brand-800 hover:text-brand-700",
-        link: "text-brand-700 underline-offset-4 hover:underline min-h-0",
+        ghost:
+          "text-brand-800 hover:bg-brand-50 hover:text-brand-700 dark:text-brand-400 dark:hover:bg-brand-500/15 dark:hover:text-brand-300",
+        link: "text-brand-700 underline-offset-4 hover:underline min-h-0 dark:text-brand-400 dark:hover:text-brand-300",
       },
       size: {
         default: "min-h-11 h-11 px-5 py-2",

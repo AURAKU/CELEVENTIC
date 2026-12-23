@@ -394,7 +394,7 @@ async function main() {
           heightMm: 297,
           readingExperience: "page-flip",
           designTokensJson: { theme: "warm-paper", accent: "#8B6914" },
-          accessPolicyJson: { mode: "public_link", passwordRequired: false },
+          accessPolicyJson: { mode: "PUBLIC", passwordRequired: false },
           status: "DRAFT",
           createdById: organizerId,
         },
@@ -402,26 +402,52 @@ async function main() {
     } else {
       book = await prisma.memoryBook.update({
         where: { id: book.id },
-        data: { title: "Nana Yaa Memory Book", eventId: funeral.id },
+        data: {
+          title: "Nana Yaa Memory Book",
+          eventId: funeral.id,
+          accessPolicyJson: { mode: "PUBLIC", passwordRequired: false },
+        },
       });
     }
-    const pageCount = await prisma.memoryBookPage.count({ where: { bookId: book.id } });
-    if (pageCount === 0) {
+    const coverBlocks = [
+      { id: "cover-kicker", type: "heading", role: "kicker", content: "In remembrance" },
+      { id: "cover-title", type: "heading", role: "title", content: "Nana Yaa" },
+      { id: "cover-subtitle", type: "text", role: "subtitle", content: "Remembrance pages for founder acceptance." },
+    ];
+    const cover = await prisma.memoryBookPage.findFirst({
+      where: { bookId: book.id, pageType: "COVER" },
+      orderBy: { sortOrder: "asc" },
+    });
+    if (!cover) {
       await prisma.memoryBookPage.create({
         data: {
           bookId: book.id,
           sortOrder: 0,
           pageType: "COVER",
           layoutJson: { template: "cover" },
-          blocksJson: [
-            { type: "heading", text: "Nana Yaa" },
-            { type: "text", text: "Remembrance pages for founder acceptance." },
-          ],
+          blocksJson: coverBlocks,
         },
       });
+    } else {
+      const blocks = Array.isArray(cover.blocksJson) ? cover.blocksJson : [];
+      const hasTitleRole = blocks.some(
+        (block) => block && typeof block === "object" && "role" in block && (block as { role?: string }).role === "title"
+      );
+      if (!hasTitleRole) {
+        await prisma.memoryBookPage.update({
+          where: { id: cover.id },
+          data: { blocksJson: coverBlocks },
+        });
+      }
     }
-    if (!book.publishedRevisionId) {
-      const { memoryBookService } = await import("../src/server/memorybook/service");
+    const { memoryBookService } = await import("../src/server/memorybook/service");
+    const publishedView = book.publishedRevisionId
+      ? await memoryBookService.getForViewer(bookPublicId, {}, { view: "published", purpose: "json" })
+      : null;
+    const publishedTitle = publishedView?.document?.pages
+      ?.find((page) => page.pageType === "COVER")
+      ?.blocksJson?.some((block) => block.role === "title");
+    if (!book.publishedRevisionId || !publishedTitle) {
       const published = await memoryBookService.publish(bookPublicId, {
         userId: organizerId,
         role: users.organizer.role,

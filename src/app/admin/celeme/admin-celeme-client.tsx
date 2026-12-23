@@ -48,6 +48,15 @@ const COPY = {
     voiceAiOff: "Transcription and translation stay off until consent, provider availability, and policy approval.",
     voiceStorage: "Stored voice assets",
     voiceSave: "Save voice settings",
+    scanTitle: "Private media scanning",
+    scanLead: "Uploads stay unavailable until ClamAV marks them clean. Administrators cannot mark files clean by hand.",
+    scanPending: "Pending scan",
+    scanClean: "Clean",
+    scanQuarantined: "Quarantined",
+    scanBlocked: "Blocked",
+    scanUnavailable: "Scanner unavailable. Files remain pending.",
+    scanRetry: "Retry pending scans",
+    scanOldest: "Oldest pending upload",
     threadLabel: "thread",
     messageLabel: "message",
     settingsFail: "Could not save CeleMe voice settings.",
@@ -113,6 +122,15 @@ const COPY = {
     voiceAiOff: "La transcription et la traduction restent désactivées jusqu’au consentement, à la disponibilité du prestataire et à l’approbation de la politique.",
     voiceStorage: "Fichiers vocaux stockés",
     voiceSave: "Enregistrer les réglages vocaux",
+    scanTitle: "Analyse des médias privés",
+    scanLead: "Les envois restent indisponibles jusqu’à ce que ClamAV les marque comme sains. Un administrateur ne peut pas les marquer sains à la main.",
+    scanPending: "En attente d’analyse",
+    scanClean: "Sain",
+    scanQuarantined: "Mis en quarantaine",
+    scanBlocked: "Bloqué",
+    scanUnavailable: "Analyseur indisponible. Les fichiers restent en attente.",
+    scanRetry: "Relancer les analyses en attente",
+    scanOldest: "Plus ancien envoi en attente",
     threadLabel: "conversation",
     messageLabel: "message",
     settingsFail: "Impossible d’enregistrer les réglages vocaux CeleMe.",
@@ -178,6 +196,15 @@ const COPY = {
     voiceAiOff: "在获得同意、服务可用并批准策略之前，转录和翻译保持关闭。",
     voiceStorage: "已存储的语音文件",
     voiceSave: "保存语音设置",
+    scanTitle: "私有媒体扫描",
+    scanLead: "上传文件在 ClamAV 判定为安全之前不可访问。管理员不能手动把文件标为安全。",
+    scanPending: "等待扫描",
+    scanClean: "安全",
+    scanQuarantined: "已隔离",
+    scanBlocked: "已阻止",
+    scanUnavailable: "扫描器不可用。文件保持等待状态。",
+    scanRetry: "重试待扫描文件",
+    scanOldest: "最早待处理上传",
     threadLabel: "会话",
     messageLabel: "消息",
     settingsFail: "无法保存 CeleMe 语音设置。",
@@ -282,6 +309,12 @@ export function AdminCeleMeClient() {
   const [voice, setVoice] = useState<VoiceConfig | null>(null);
   const [storage, setStorage] = useState<{ assetCount: number; totalBytes: number } | null>(null);
   const [savingVoice, setSavingVoice] = useState(false);
+  const [scanQueue, setScanQueue] = useState<{
+    scanner: { available: boolean };
+    counts: { pending: number; clean: number; quarantined: number; blocked: number };
+    oldestPending: { id: string; createdAt: string; ageMs: number } | null;
+  } | null>(null);
+  const [scanning, setScanning] = useState(false);
 
   async function load(nextPage: number) {
     const res = await fetch(`/api/admin/celeme/reports?page=${nextPage}&limit=20`);
@@ -308,7 +341,36 @@ export function AdminCeleMeClient() {
         if (json.success && json.data?.storage) setStorage(json.data.storage);
       })
       .catch(() => undefined);
+    void fetch("/api/admin/media-scans")
+      .then((res) => res.json())
+      .then((json: { success?: boolean; data?: typeof scanQueue }) => {
+        if (json.success && json.data) setScanQueue(json.data);
+      })
+      .catch(() => undefined);
   }, []);
+
+  async function retryScans() {
+    setScanning(true);
+    try {
+      const res = await fetch("/api/admin/media-scans", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ limit: 10 }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        data?: { snapshot?: typeof scanQueue };
+        error?: string;
+      } | null;
+      if (!res.ok || !json?.success || !json.data?.snapshot) {
+        setError(json?.error || copy.loadFail);
+        return;
+      }
+      setScanQueue(json.data.snapshot);
+    } finally {
+      setScanning(false);
+    }
+  }
 
   async function saveVoice() {
     if (!voice) return;
@@ -467,6 +529,30 @@ export function AdminCeleMeClient() {
             onClick={() => void saveVoice()}
           >
             {copy.voiceSave}
+          </button>
+        </section>
+      ) : null}
+      {scanQueue ? (
+        <section className="space-y-2 rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold text-slate-900">{copy.scanTitle}</h2>
+          <p className="text-xs text-slate-500">{copy.scanLead}</p>
+          {!scanQueue.scanner.available ? <p className="text-xs text-amber-700">{copy.scanUnavailable}</p> : null}
+          <p>
+            {copy.scanPending}: {scanQueue.counts.pending} · {copy.scanClean}: {scanQueue.counts.clean} ·{" "}
+            {copy.scanQuarantined}: {scanQueue.counts.quarantined} · {copy.scanBlocked}: {scanQueue.counts.blocked}
+          </p>
+          {scanQueue.oldestPending ? (
+            <p className="text-xs text-slate-500">
+              {copy.scanOldest}: {scanQueue.oldestPending.createdAt}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className="rounded-lg border px-3 py-2 text-xs disabled:opacity-50"
+            disabled={scanning}
+            onClick={() => void retryScans()}
+          >
+            {copy.scanRetry}
           </button>
         </section>
       ) : null}

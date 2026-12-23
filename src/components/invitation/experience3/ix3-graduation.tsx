@@ -16,25 +16,28 @@ import {
 } from "@/components/invitation/experience3/modules/feature-strips";
 import { Experience3SectionReveal } from "@/components/invitation/experience3/modules/section-reveal";
 import { IX3_GRADUATION } from "@/lib/invitation/studio3/expanded-definitions";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import styles from "./experience3-shell.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function Ix3GraduationTemplate(props: InvitationRendererProps) {
+  const { t } = useLocale();
   const graduate = props.event.hostName || props.event.title;
-  const date = formatInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
+  const date = useInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
 
   const beats = [
     {
-      label: "Procession",
+      label: localizeIx3Default("Procession", t),
       detail: `${date.weekday}, ${date.day} ${date.month} ${date.year}${date.time ? ` · ${date.time}` : ""}`,
     },
     props.event.venueName || props.event.landmark
       ? {
-          label: "Hall",
+          label: localizeIx3Default("Hall", t),
           detail: [props.event.venueName, props.event.landmark].filter(Boolean).join(" · "),
         }
       : null,
-    props.event.dressCode ? { label: "Attire", detail: props.event.dressCode } : null,
+    props.event.dressCode ? { label: localizeIx3Default("Attire", t), detail: props.event.dressCode } : null,
   ].filter(Boolean) as Array<{ label: string; detail: string }>;
 
   return (
@@ -45,15 +48,15 @@ export function Ix3GraduationTemplate(props: InvitationRendererProps) {
       composition="academic"
       frameMode="folio"
       headline={props.event.title}
-      kicker="Commencement"
-      welcomeEyebrow="Honored guest"
-      welcomeLede="Stand with us as this chapter closes and the next begins."
+      kicker={localizeIx3Default("Commencement", t)}
+      welcomeEyebrow={localizeIx3Default("Honored guest", t)}
+      welcomeLede={localizeIx3Default("Stand with us as this chapter closes and the next begins.", t)}
       hideDefaultMeta
       heroMode="stacked"
       customHero={
         <div style={{ display: "grid", gap: "0.45rem", color: "#f8fafc" }}>
           <p className={styles.eyebrow} style={{ color: "rgba(248,250,252,0.82)" }}>
-            Commencement
+            {localizeIx3Default("Commencement", t)}
           </p>
           <p
             className={styles.lede}
@@ -64,7 +67,7 @@ export function Ix3GraduationTemplate(props: InvitationRendererProps) {
               letterSpacing: "0.02em",
             }}
           >
-            Celebrating
+            {localizeIx3Default("Celebrating", t)}
           </p>
           <h1
             className={styles.title}
@@ -81,7 +84,7 @@ export function Ix3GraduationTemplate(props: InvitationRendererProps) {
             {graduate}
           </h1>
           <p className={styles.lede} style={{ margin: 0, color: "rgba(226,232,240,0.92)" }}>
-            Achievement · Progression · Celebration
+            {localizeIx3Default("Achievement \u00b7 Progression \u00b7 Celebration", t)}
           </p>
         </div>
       }
@@ -90,17 +93,17 @@ export function Ix3GraduationTemplate(props: InvitationRendererProps) {
         <Experience3DiplomaFrame
           tone="light"
           title={graduate}
-          lede="Presented with pride on the occasion of commencement—years of study, sealed with honour."
+          lede={localizeIx3Default("Presented with pride on the occasion of commencement—years of study, sealed with honour.", t)}
         />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
         <Experience3OrnamentRule tone="light" mark="❖" />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={1}>
-        <section aria-label="Milestone narrative">
+        <section aria-label={localizeIx3Default("Milestone narrative", t)}>
           <p className={styles.note}>
             {props.invitation.message ||
-              "This invitation marks a milestone earned—procession, recognition, and a gathering of the people who carried the journey."}
+              localizeIx3Default("This invitation marks a milestone earned—procession, recognition, and a gathering of the people who carried the journey.", t)}
           </p>
         </section>
       </Experience3SectionReveal>
@@ -108,9 +111,9 @@ export function Ix3GraduationTemplate(props: InvitationRendererProps) {
         <Experience3AchievementStrip
           tone="light"
           items={[
-            "Years of study, sealed with honour",
-            "A procession of peers and mentors",
-            "The first chapter of what comes next",
+            localizeIx3Default("Years of study, sealed with honour", t),
+            localizeIx3Default("A procession of peers and mentors", t),
+            localizeIx3Default("The first chapter of what comes next", t),
           ]}
         />
       </Experience3SectionReveal>
@@ -120,7 +123,7 @@ export function Ix3GraduationTemplate(props: InvitationRendererProps) {
       <Experience3SectionReveal delay={2}>
         <Experience3VenuePanel
           tone="light"
-          heading="Hall"
+          heading={localizeIx3Default("Hall", t)}
           venue={props.event.venueName}
           landmark={props.event.landmark}
           dressCode={props.event.dressCode}

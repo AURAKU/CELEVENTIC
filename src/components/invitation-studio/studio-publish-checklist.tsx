@@ -9,6 +9,11 @@ import {
   type StudioPublishContext,
 } from "@/lib/invitation-studio/publish-validation";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizePublishCheckDetail,
+  localizePublishCheckLabel,
+} from "@/lib/invitation-studio/studio-chrome-i18n";
 
 interface StudioPublishChecklistProps {
   open: boolean;
@@ -25,6 +30,7 @@ export function StudioPublishChecklist({
   onContinue,
   continuing,
 }: StudioPublishChecklistProps) {
+  const { t } = useLocale();
   if (!open) return null;
 
   const items = buildPublishChecklist(context);
@@ -42,17 +48,21 @@ export function StudioPublishChecklist({
         <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
           <div>
             <h2 id="publish-check-title" className="font-display text-lg font-semibold text-[#0F172A]">
-              Ready to preview?
+              {t("istudio.ready_preview")}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              {summary.errors} blocking · {summary.warnings} tips · {summary.ok} ready
+              {t("istudio.check_summary", {
+                errors: summary.errors,
+                warnings: summary.warnings,
+                ok: summary.ok,
+              })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t("istudio.close")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -77,8 +87,14 @@ export function StudioPublishChecklist({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               )}
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-800">{item.label}</p>
-                {item.detail && <p className="mt-0.5 text-xs text-slate-500">{item.detail}</p>}
+                <p className="text-sm font-medium text-slate-800">
+                  {localizePublishCheckLabel(item.label, t)}
+                </p>
+                {item.detail && (
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {localizePublishCheckDetail(item.detail, t)}
+                  </p>
+                )}
               </div>
             </li>
           ))}
@@ -86,7 +102,7 @@ export function StudioPublishChecklist({
 
         <div className="flex gap-2 border-t border-slate-100 px-5 py-4">
           <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
-            Keep editing
+            {t("istudio.keep_editing")}
           </Button>
           <Button
             type="button"
@@ -94,7 +110,7 @@ export function StudioPublishChecklist({
             disabled={blocked || continuing}
             onClick={onContinue}
           >
-            {continuing ? "Saving…" : "Continue to preview"}
+            {continuing ? t("istudio.saving") : t("istudio.continue_preview")}
           </Button>
         </div>
       </div>

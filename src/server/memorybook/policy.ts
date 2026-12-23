@@ -158,11 +158,17 @@ function parseAudience(value: unknown): MemoryBookAudience | null {
   return (MEMORY_BOOK_AUDIENCES as readonly string[]).includes(value) ? (value as MemoryBookAudience) : null;
 }
 
+function normalizeAccessMode(value: unknown, fallback: MemoryBookAccessMode): MemoryBookAccessMode {
+  const mode = String(value ?? "");
+  if (!mode) return fallback;
+  // Founder-acceptance seeds stored the public reader as `public_link`.
+  if (mode === "public_link" || mode === "PUBLIC_LINK") return "PUBLIC";
+  return isMemoryBookAccessMode(mode) ? (mode as MemoryBookAccessMode) : fallback;
+}
+
 export function readAccessPolicy(value: unknown): MemoryBookAccessPolicy {
   const raw = asRecord(value);
-  const mode: MemoryBookAccessMode = isMemoryBookAccessMode(String(raw.mode ?? ""))
-    ? (raw.mode as MemoryBookAccessMode)
-    : "FAMILY";
+  const mode = normalizeAccessMode(raw.mode, "FAMILY");
   return {
     mode,
     audience: parseAudience(raw.audience),
@@ -179,7 +185,7 @@ export function readAccessPolicy(value: unknown): MemoryBookAccessPolicy {
 export function writeAccessPolicy(current: unknown, patch: unknown): MemoryBookAccessPolicy {
   const previous = readAccessPolicy(current);
   const raw = asRecord(patch);
-  const mode = isMemoryBookAccessMode(String(raw.mode ?? "")) ? (raw.mode as MemoryBookAccessMode) : previous.mode;
+  const mode = normalizeAccessMode(raw.mode, previous.mode);
   let passwordSalt = previous.passwordSalt;
   let passwordHash = previous.passwordHash;
   if (typeof raw.password === "string" && raw.password.length > 0) {

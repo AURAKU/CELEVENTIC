@@ -25,6 +25,11 @@ import {
 import { cn } from "@/lib/utils";
 import { hubTabsForEventType } from "@/lib/invitation/wedding-experience-filters";
 import { hubTabLabelsForEventType } from "@/lib/invitation-studio/hub-tab-labels";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeHubTabLabel,
+  localizeStudioSceneTitle,
+} from "@/lib/invitation-studio/studio-chrome-i18n";
 
 interface StudioScenesPanelProps {
   scenes: StudioSceneConfig[];
@@ -50,6 +55,8 @@ export function StudioScenesPanel({
   blocksHref,
   eventType,
 }: StudioScenesPanelProps) {
+  const { t } = useLocale();
+  const customSeed = t("istudio.custom_section");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [renameId, setRenameId] = useState<string | null>(null);
   const [customTitle, setCustomTitle] = useState("Custom section");
@@ -59,7 +66,7 @@ export function StudioScenesPanel({
   const usedTabs = new Set(
     scenes.filter((s) => s.tabId !== "custom").map((s) => s.tabId as HubTabId)
   );
-  const addable = allowedTabs.filter((t) => !usedTabs.has(t));
+  const addable = allowedTabs.filter((tab) => !usedTabs.has(tab));
 
   function addHubSection(tab: HubTabId) {
     onScenesChange([
@@ -102,7 +109,7 @@ export function StudioScenesPanel({
           )}
         >
           <Layers className="h-3.5 w-3.5" />
-          Scenes
+          {t("istudio.scenes")}
         </button>
         <button
           type="button"
@@ -115,15 +122,13 @@ export function StudioScenesPanel({
           )}
         >
           <Images className="h-3.5 w-3.5" />
-          Assets
+          {t("istudio.assets")}
         </button>
       </div>
 
       {leftTab === "scenes" ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
-          <p className="mb-2 text-[11px] leading-relaxed text-slate-500">
-            Drag to reorder sections guests see. Hide, duplicate, or add a custom section, changes show live in the preview.
-          </p>
+          <p className="mb-2 text-[11px] leading-relaxed text-slate-500">{t("istudio.scenes_lede")}</p>
           <ul className="space-y-1">
             {scenes.map((scene, index) => {
               const active = selectedSceneId === scene.id;
@@ -175,10 +180,10 @@ export function StudioScenesPanel({
                         />
                       ) : (
                         <span className="block truncate">
-                          {scene.title}
+                          {localizeStudioSceneTitle(scene.title, t)}
                           {scene.tabId === "custom" && (
                             <span className="ml-1 text-[10px] font-normal text-slate-400">
-                              custom
+                              {t("istudio.custom_badge")}
                             </span>
                           )}
                         </span>
@@ -189,8 +194,8 @@ export function StudioScenesPanel({
                         type="button"
                         className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         onClick={() => setRenameId(scene.id)}
-                        aria-label="Rename scene"
-                        title="Rename"
+                        aria-label={t("istudio.rename_scene")}
+                        title={t("istudio.rename")}
                       >
                         <Pencil className="h-3 w-3" />
                       </button>
@@ -198,8 +203,8 @@ export function StudioScenesPanel({
                         type="button"
                         className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         onClick={() => onScenesChange(duplicateScene(scenes, scene.id))}
-                        aria-label="Duplicate scene"
-                        title="Duplicate"
+                        aria-label={t("istudio.duplicate_scene")}
+                        title={t("istudio.duplicate")}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -209,9 +214,9 @@ export function StudioScenesPanel({
                         onClick={() =>
                           onScenesChange(toggleSceneVisibility(scenes, scene.id))
                         }
-                        aria-label={scene.visible ? "Hide section" : "Show section"}
+                        aria-label={scene.visible ? t("istudio.hide_section") : t("istudio.show_section")}
                         disabled={isHero}
-                        title={isHero ? "Hero section stays on" : scene.visible ? "Hide" : "Show"}
+                        title={isHero ? t("istudio.hero_stays") : scene.visible ? t("istudio.hide") : t("istudio.show")}
                       >
                         {scene.visible ? (
                           <Eye className="h-3.5 w-3.5" />
@@ -229,7 +234,7 @@ export function StudioScenesPanel({
           {addable.length > 0 && (
             <div className="mt-4 space-y-2">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Add section
+                {t("istudio.add_section")}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {addable.map((tab) => (
@@ -240,7 +245,7 @@ export function StudioScenesPanel({
                     className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-[#0B8A83] hover:text-[#0B8A83]"
                   >
                     <Plus className="h-3 w-3" />
-                    {tabLabels[tab] ?? HUB_TAB_LABELS[tab]}
+                    {localizeHubTabLabel(tabLabels[tab] ?? HUB_TAB_LABELS[tab], t)}
                   </button>
                 ))}
               </div>
@@ -249,12 +254,12 @@ export function StudioScenesPanel({
 
           <div className="mt-4 space-y-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/80 p-3">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Custom section
+              {t("istudio.custom_section")}
             </p>
             <Input
-              value={customTitle}
+              value={customTitle === "Custom section" ? customSeed : customTitle}
               onChange={(e) => setCustomTitle(e.target.value)}
-              placeholder="Section title"
+              placeholder={t("istudio.section_title_ph")}
               className="h-8 text-sm"
             />
             <Button
@@ -263,32 +268,31 @@ export function StudioScenesPanel({
               variant="outline"
               className="w-full"
               onClick={() => {
-                onScenesChange(addCustomScene(scenes, customTitle.trim() || "Custom section"));
+                const stored =
+                  customTitle.trim() && customTitle !== "Custom section" && customTitle !== customSeed
+                    ? customTitle.trim()
+                    : "Custom section";
+                onScenesChange(addCustomScene(scenes, stored));
                 setCustomTitle("Custom section");
               }}
             >
               <Plus className="h-3.5 w-3.5" />
-              Add custom section
+              {t("istudio.add_custom")}
             </Button>
           </div>
 
           {blocksHref && (
             <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-700">Section content</p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Edit story, venue text, and custom blocks in the Sections editor.
-              </p>
+              <p className="text-xs font-medium text-slate-700">{t("istudio.section_content")}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{t("istudio.section_content_lede")}</p>
               <Button asChild size="sm" variant="outline" className="mt-2 w-full">
-                <a href={blocksHref}>Open sections editor</a>
+                <a href={blocksHref}>{t("istudio.open_sections")}</a>
               </Button>
             </div>
           )}
 
           <div className="mt-auto pt-4">
-            <p className="text-[10px] text-slate-400">
-              Freeform drag/resize of every element is planned for a later canvas phase, scene
-              order and properties are live now.
-            </p>
+            <p className="text-[10px] text-slate-400">{t("istudio.canvas_phase")}</p>
           </div>
         </div>
       ) : (

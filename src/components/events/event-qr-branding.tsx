@@ -18,6 +18,7 @@ import {
   parseQrLogoSize,
   type QrDashboardLogoSize,
 } from "@/lib/qr/qr-constants";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface EventQrBrandingProps {
   eventId: string;
@@ -30,6 +31,7 @@ export function EventQrBranding({
   initialUrl,
   initialLogoSize,
 }: EventQrBrandingProps) {
+  const { t } = useLocale();
   const [url, setUrl] = useState(initialUrl ?? null);
   const [logoSize, setLogoSize] = useState<QrDashboardLogoSize>(
     parseQrLogoSize(initialLogoSize ?? QR_DEFAULT_LOGO_SIZE)
@@ -57,7 +59,7 @@ export function EventQrBranding({
       });
       const data = await res.json();
       if (!res.ok) {
-        const message = (data?.error as string) ?? "Upload failed";
+        const message = (data?.error as string) ?? t("dashboard.evt_qr_upload_fail");
         setError(message);
         throw new Error(message);
       }
@@ -65,8 +67,13 @@ export function EventQrBranding({
       setUrl(data.data.url);
       if (!result.untouched) {
         setNotice(
-          `Optimised ${formatBytes(result.originalBytes)} → ${formatBytes(result.blob.size)} ` +
-            `at ${result.width}×${result.height}${result.hasAlpha ? " · transparency kept" : ""}`
+          t("dashboard.evt_qr_optimised", {
+            from: formatBytes(result.originalBytes),
+            to: formatBytes(result.blob.size),
+            w: result.width,
+            h: result.height,
+            alpha: result.hasAlpha ? t("dashboard.evt_qr_alpha") : "",
+          })
         );
       }
       return { url: data.data.url, name: finalName };
@@ -98,11 +105,20 @@ export function EventQrBranding({
         body: JSON.stringify({ logoSize: next }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not save logo size");
+      if (!res.ok) throw new Error(data.error || t("dashboard.evt_qr_size_fail"));
       setLogoSize(parseQrLogoSize(data.data.logoSize));
-      setNotice(`Logo size set to ${next}. Invitation & admission QRs update on next render.`);
+      setNotice(
+        t("dashboard.evt_qr_size_set", {
+          size:
+            next === "subtle"
+              ? t("dashboard.evt_qr_subtle")
+              : next === "bold"
+                ? t("dashboard.evt_qr_bold")
+                : t("dashboard.evt_qr_balanced"),
+        })
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save logo size");
+      setError(e instanceof Error ? e.message : t("dashboard.evt_qr_size_fail"));
     } finally {
       setSavingSize(false);
     }
@@ -113,13 +129,12 @@ export function EventQrBranding({
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
           <QrCode className="h-4 w-4 text-brand-600" />
-          QR Center Logo
+          {t("dashboard.evt_qr_logo")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-slate-600">
-          Upload any image, at any size, it is optimised automatically. The full mark is shown inside
-          the QR white inset (never cropped). Square reads best; wide or tall logos letterbox with padding.
+          {t("dashboard.evt_qr_lede")}
         </p>
 
         {url && (
@@ -127,7 +142,7 @@ export function EventQrBranding({
             {/* object-contain, full uploaded mark, never cropped in the preview tile */}
             <UploadedMedia
               src={url}
-              alt="QR center logo"
+              alt={t("dashboard.evt_qr_alt")}
               width={72}
               height={72}
               className="max-h-full max-w-full object-contain"
@@ -144,10 +159,10 @@ export function EventQrBranding({
           previewUrl={url}
           onClear={() => void remove()}
           disabled={loading}
-          buttonLabel={url ? "Replace logo" : "Upload & crop logo"}
-          hint="Import from device, then crop any part of the image."
+          buttonLabel={url ? t("dashboard.evt_qr_replace") : t("dashboard.evt_qr_upload")}
+          hint={t("dashboard.evt_qr_hint")}
           maxFileBytes={Infinity}
-          dropzoneNote="or drag & drop · JPEG, PNG, WebP, GIF · any size"
+          dropzoneNote={t("dashboard.evt_qr_drop")}
           onCustomUpload={uploadCropped}
           onUploaded={(r) => setUrl(r.url)}
           onError={setError}
@@ -160,7 +175,7 @@ export function EventQrBranding({
         />
 
         <p className="text-xs text-slate-400">
-          JPEG, PNG, WebP or GIF · any file size · transparency preserved
+          {t("dashboard.evt_qr_formats")}
         </p>
       </CardContent>
     </Card>

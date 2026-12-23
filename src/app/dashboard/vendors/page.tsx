@@ -14,6 +14,8 @@ import { useEventContext } from "@/hooks/use-event-context";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeVendorCategory } from "@/lib/dashboard/organizer-chrome-i18n";
 
 interface Vendor {
   id: string;
@@ -26,6 +28,7 @@ interface Vendor {
 }
 
 export default function VendorsPage() {
+  const { t, locale } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const { page, setPage, resetPage, appendToParams } = usePagination(PUBLIC_GRID_LIMIT);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -83,11 +86,11 @@ export default function VendorsPage() {
     });
     const d = await res.json();
     if (res.ok) {
-      setMessage(`Booking request sent to ${vendors.find((v) => v.id === vendorId)?.businessName}!`);
+      setMessage(t("dashboard.mktp_sent", { name: vendors.find((v) => v.id === vendorId)?.businessName ?? "" }));
       setBookingVendor(null);
       setNotes("");
     } else {
-      setError(d.error || "Booking request failed");
+      setError(d.error || t("dashboard.mktp_fail"));
     }
     setLoading(false);
   }
@@ -95,13 +98,13 @@ export default function VendorsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Vendor Marketplace</h1>
-        <p className="page-subtitle">Find and book caterers, DJs, photographers, and more.</p>
+        <h1 className="text-2xl font-bold">{t("dashboard.mktp_title")}</h1>
+        <p className="page-subtitle">{t("dashboard.mktp_lede")}</p>
       </div>
 
       <Card>
         <CardContent className="p-4">
-          <EventPicker events={events} value={eventId} onChange={setEventId} loading={eventsLoading} label="Link to Event (optional)" />
+          <EventPicker events={events} value={eventId} onChange={setEventId} loading={eventsLoading} label={t("dashboard.mktp_link_event")} />
         </CardContent>
       </Card>
 
@@ -110,16 +113,16 @@ export default function VendorsPage() {
 
       <div className="flex flex-wrap gap-2">
         <Button variant={!category ? "default" : "outline"} size="sm" onClick={() => selectCategory("")}>
-          All
+          {t("dashboard.mktp_all")}
         </Button>
-        {VENDOR_CATEGORIES.map((c) => (
+        {VENDOR_CATEGORIES.map((item) => (
           <Button
-            key={c}
-            variant={category === c ? "default" : "outline"}
+            key={item}
+            variant={category === item ? "default" : "outline"}
             size="sm"
-            onClick={() => selectCategory(c)}
+            onClick={() => selectCategory(item)}
           >
-            {c}
+            {localizeVendorCategory(item, t)}
           </Button>
         ))}
       </div>
@@ -127,7 +130,7 @@ export default function VendorsPage() {
       {vendors.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-slate-500">
-            No vendors found. Run database seed to load sample vendors.
+            {t("dashboard.mktp_empty")}
           </CardContent>
         </Card>
       ) : (
@@ -138,10 +141,10 @@ export default function VendorsPage() {
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <CardTitle className="text-base">{v.businessName}</CardTitle>
-                    {v.isVerified && <Badge variant="success">Verified</Badge>}
+                    {v.isVerified && <Badge variant="success">{t("dashboard.mktp_verified")}</Badge>}
                   </div>
                   <p className="text-sm text-slate-500">
-                    {v.category}
+                    {localizeVendorCategory(v.category, t)}
                     {v.location ? ` · ${v.location}` : ""}
                   </p>
                 </CardHeader>
@@ -151,24 +154,26 @@ export default function VendorsPage() {
                     <span>{Number(v.rating).toFixed(1)}</span>
                   </div>
                   {v.services?.[0] && (
-                    <p className="text-sm text-slate-600">From {formatCurrency(v.services[0].priceFrom)}</p>
+                    <p className="text-sm text-slate-600">
+                      {t("dashboard.mktp_from", { amount: formatCurrency(v.services[0].priceFrom, "GHS", locale) })}
+                    </p>
                   )}
                   {bookingVendor === v.id ? (
                     <div className="mt-3 space-y-2">
                       <div className="space-y-1">
-                        <Label>Notes (optional)</Label>
+                        <Label>{t("dashboard.mktp_notes")}</Label>
                         <Input
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
-                          placeholder="Date, requirements..."
+                          placeholder={t("dashboard.mktp_notes_ph")}
                         />
                       </div>
                       <div className="flex gap-2">
                         <Button size="sm" className="flex-1" onClick={() => requestBooking(v.id)} disabled={loading}>
-                          {loading ? "Sending..." : "Confirm"}
+                          {loading ? t("dashboard.mktp_sending") : t("dashboard.mktp_confirm")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setBookingVendor(null)}>
-                          Cancel
+                          {t("dashboard.mktp_cancel")}
                         </Button>
                       </div>
                     </div>
@@ -179,7 +184,7 @@ export default function VendorsPage() {
                       className="w-full mt-3"
                       onClick={() => setBookingVendor(v.id)}
                     >
-                      Request Booking
+                      {t("dashboard.mktp_request")}
                     </Button>
                   )}
                 </CardContent>

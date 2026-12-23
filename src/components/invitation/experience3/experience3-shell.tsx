@@ -4,11 +4,13 @@ import Image from "next/image";
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Experience3Definition } from "@/lib/invitation/studio3/experience-definition";
 import type { InvitationRendererProps } from "@/components/invitation/invitation-renderer-types";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import { InvitationActions } from "@/components/invitation/shared/invitation-actions";
 import { Experience3OpeningGate } from "@/components/invitation/experience3/modules/opening-gate";
 import { Experience3RsvpExperience } from "@/components/invitation/experience3/modules/ix3-rsvp-experience";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 import styles from "./experience3-shell.module.css";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 /** Escape quotes for safe CSS url("...") usage. */
 function cssUrl(url: string): string {
@@ -83,7 +85,17 @@ export function Experience3Shell({
   frameMode = "card",
   customHero,
 }: Experience3ShellProps) {
-  const date = formatInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const { t } = useLocale();
+  const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
+  const resolvedKicker = localizeIx3Default(kicker, t);
+  const resolvedWelcomeEyebrow =
+    welcomeEyebrow === "With pleasure"
+      ? t("invite.ix3_with_pleasure")
+      : localizeIx3Default(welcomeEyebrow, t);
+  const resolvedWelcomeLede =
+    welcomeLede === "You are personally invited."
+      ? t("invite.ix3_personally_invited")
+      : localizeIx3Default(welcomeLede, t);
   const tokens = definition.tokens;
   const showInlineQr = Boolean(qrDataUrl) && !entryPass;
   const resolvedMonogram = monogram ?? initialsFromTitle(event.title);
@@ -224,7 +236,7 @@ export function Experience3Shell({
               ) : (
                 <>
                   <p className={styles.eyebrow} style={{ color: "rgba(250,250,249,0.82)" }}>
-                    {kicker}
+                    {resolvedKicker}
                   </p>
                   <h1 className={styles.title} style={{ color: "#fafaf9" }}>
                     {headline}
@@ -241,31 +253,31 @@ export function Experience3Shell({
 
           <div className={styles.body}>
             {guestName ? (
-              <section className={styles.welcome} aria-label="Personalized welcome">
-                <p className={styles.eyebrow}>{welcomeEyebrow}</p>
+              <section className={styles.welcome} aria-label={t("invite.ix3_welcome_aria")}>
+                <p className={styles.eyebrow}>{resolvedWelcomeEyebrow}</p>
                 <p className={styles.title} style={{ fontSize: "1.45rem" }}>
                   {guestName}
                 </p>
-                <p className={styles.lede}>{welcomeLede}</p>
+                <p className={styles.lede}>{resolvedWelcomeLede}</p>
               </section>
             ) : null}
 
             {invitation.message ? (
-              <section aria-label="Invitation message">
+              <section aria-label={t("invite.ix3_message_aria")}>
                 <p className={styles.lede} style={{ color: tokens.text, fontStyle: "italic" }}>
                   {invitation.message}
                 </p>
               </section>
             ) : event.description ? (
-              <section aria-label="Event details">
+              <section aria-label={t("invite.ix3_details_aria")}>
                 <p className={styles.lede}>{event.description}</p>
               </section>
             ) : null}
 
             {!hideDefaultMeta ? (
-              <section className={styles.metaGrid} aria-label="Event essentials">
+              <section className={styles.metaGrid} aria-label={t("invite.ix3_essentials_aria")}>
                 <div className={styles.metaRow}>
-                  <span className={styles.metaLabel}>When</span>
+                  <span className={styles.metaLabel}>{t("invite.ix3_when")}</span>
                   <span className={styles.metaValue}>
                     {date.weekday}, {date.day} {date.month} {date.year}
                     {date.time ? ` · ${date.time}` : ""}
@@ -273,7 +285,7 @@ export function Experience3Shell({
                 </div>
                 {(event.venueName || event.landmark) && (
                   <div className={styles.metaRow}>
-                    <span className={styles.metaLabel}>Where</span>
+                    <span className={styles.metaLabel}>{t("invite.ix3_where")}</span>
                     <span className={styles.metaValue}>
                       {event.venueName}
                       {event.landmark ? ` · ${event.landmark}` : ""}
@@ -283,7 +295,7 @@ export function Experience3Shell({
                 {event.dressCode ? (
                   <div className={styles.metaRow}>
                     <span className={styles.metaLabel}>
-                      {definition.designFamily === "memorial" ? "Attire" : "Dress code"}
+                      {definition.designFamily === "memorial" ? t("invite.ix3_attire") : t("invite.ix3_dress")}
                     </span>
                     <span className={styles.metaValue}>{event.dressCode}</span>
                   </div>
@@ -297,10 +309,10 @@ export function Experience3Shell({
               {showInlineQr && qrDataUrl ? (
                 <section
                   className="flex flex-col items-center gap-2 pt-2"
-                  aria-label="Admission pass"
+                  aria-label={t("invite.ix3_admission_pass")}
                   data-testid="ix3-admission-qr"
                 >
-                  <p className={styles.eyebrow}>Admission QR</p>
+                  <p className={styles.eyebrow}>{t("invite.ix3_admission_qr")}</p>
                   <div
                     className="rounded-lg p-2"
                     style={{
@@ -310,7 +322,7 @@ export function Experience3Shell({
                   >
                     <Image
                       src={qrDataUrl}
-                      alt="Guest admission QR code"
+                      alt={t("invite.ix3_admission_alt")}
                       width={132}
                       height={132}
                       className="rounded-md"
@@ -318,7 +330,7 @@ export function Experience3Shell({
                     />
                   </div>
                   <p className={styles.lede} style={{ fontSize: "0.85rem", textAlign: "center", margin: 0 }}>
-                    Present this pass at entry when admission is enabled for your event.
+                    {t("invite.ix3_admission_note")}
                   </p>
                 </section>
               ) : null}

@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { AdmissionDecision } from "@/lib/admission/pass-decision";
 import { formatAdmissionCode } from "@/lib/admission/pass-code";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeAdmissionChromeMessage } from "@/lib/admission/admission-chrome-i18n";
 
 export interface AdmissionScanPromptPartyMember {
   id: string;
@@ -51,34 +53,37 @@ export interface AdmissionScanPromptProps {
   accessZones?: string[];
 }
 
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
 function headlineFor(
   decision: AdmissionDecision,
   awaitingQuantity: boolean,
-  isVendor: boolean
+  isVendor: boolean,
+  t: Translate
 ): string {
   if (awaitingQuantity) {
-    return isVendor ? "How many team members are arriving?" : "Choose how many to admit";
+    return isVendor ? t("qr_admission.prompt_qty_vendor") : t("qr_admission.prompt_qty_guest");
   }
   switch (decision.outcome) {
     case "ADMIT":
     case "PARTIAL_ADMIT":
       if (isVendor) {
         return decision.admitQuantity > 1
-          ? `${decision.admitQuantity} team members admitted`
-          : "Team member admitted";
+          ? t("qr_admission.prompt_team_n", { n: decision.admitQuantity })
+          : t("qr_admission.prompt_team_one");
       }
       return decision.admitQuantity > 1
-        ? `${decision.admitQuantity} guests admitted`
-        : "Guest admitted";
+        ? t("qr_admission.prompt_guests_n", { n: decision.admitQuantity })
+        : t("qr_admission.gate_guest_admitted");
     case "RE_ENTRY":
-      return "Welcome back";
+      return t("qr_admission.prompt_welcome_back");
     case "ALREADY_ADMITTED":
-      return isVendor ? "Team capacity reached" : "Already admitted";
+      return isVendor ? t("qr_admission.prompt_team_full") : t("qr_admission.gate_already");
     case "REVIEW":
-      return isVendor ? "Vendor / team pass" : "Needs review";
+      return isVendor ? t("qr_admission.prompt_vendor_pass") : t("qr_admission.prompt_review");
     case "DENY":
     default:
-      return decision.tone === "amber" ? "Attention required" : "Admission denied";
+      return decision.tone === "amber" ? t("qr_admission.prompt_attention") : t("qr_admission.prompt_denied");
   }
 }
 
@@ -86,18 +91,18 @@ function subcopyFor(
   decision: AdmissionDecision,
   awaitingQuantity: boolean,
   remaining: number,
-  isVendor: boolean
+  isVendor: boolean,
+  t: Translate
 ): string {
   if (awaitingQuantity) {
-    return remaining === 1
-      ? isVendor
-        ? "1 team entry remains on this pass."
-        : "1 place is still open on this invitation."
-      : isVendor
-        ? `${remaining} team entries remain. Select how many members are arriving now.`
-        : `${remaining} places are still open on this invitation. Select how many guests are arriving now.`;
+    if (remaining === 1) {
+      return isVendor ? t("qr_admission.prompt_team_one_left") : t("qr_admission.prompt_place_one_open");
+    }
+    return isVendor
+      ? t("qr_admission.prompt_team_n_left", { n: remaining })
+      : t("qr_admission.prompt_places_n_open", { n: remaining });
   }
-  return decision.message;
+  return localizeAdmissionChromeMessage(decision.message, t);
 }
 
 /**
@@ -128,6 +133,7 @@ export function AdmissionScanPrompt({
   passKind = "guest_pass",
   accessZones,
 }: AdmissionScanPromptProps) {
+  const { t } = useLocale();
   const titleId = useId();
   const isVendor = passKind === "vendor_team_pass";
   const remaining = Math.max(0, partySize - admittedCount);
@@ -200,16 +206,16 @@ export function AdmissionScanPrompt({
                 id={titleId}
                 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-tight"
               >
-                {headlineFor(decision, awaitingQuantity, isVendor)}
+                {headlineFor(decision, awaitingQuantity, isVendor, t)}
               </p>
               <p className="mt-1 text-sm sm:text-base text-slate-700 leading-relaxed">
-                {subcopyFor(decision, awaitingQuantity, remaining, isVendor)}
+                {subcopyFor(decision, awaitingQuantity, remaining, isVendor, t)}
               </p>
               {(displayName || passCode || partySize > 0) && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {isVendor && (
                     <Badge className="bg-teal-700 text-white hover:bg-teal-700">
-                      Vendor / Team Pass
+                      {t("qr_admission.prompt_vendor_badge")}
                     </Badge>
                   )}
                   {displayName && (
@@ -224,15 +230,15 @@ export function AdmissionScanPrompt({
                   )}
                   {partySize > 0 && (
                     <Badge variant="secondary">
-                      {admittedCount} of {partySize} admitted
-                      {remaining > 0 && !awaitingQuantity ? ` · ${remaining} left` : ""}
+                      {t("qr_admission.epg_admitted_of", { inside: admittedCount, party: partySize })}
+                      {remaining > 0 && !awaitingQuantity ? ` · ${t("qr_admission.prompt_left", { n: remaining })}` : ""}
                     </Badge>
                   )}
                   {accessZones && accessZones.length > 0 && (
-                    <Badge variant="outline">Access: {accessZones.join(" · ")}</Badge>
+                    <Badge variant="outline">{t("qr_admission.prompt_access", { zones: accessZones.join(" · ") })}</Badge>
                   )}
                   {seatingLabel && <Badge variant="outline">{seatingLabel}</Badge>}
-                  {offline && <Badge variant="secondary">Queued offline</Badge>}
+                  {offline && <Badge variant="secondary">{t("qr_admission.epg_queued_offline")}</Badge>}
                 </div>
               )}
             </div>
@@ -242,14 +248,14 @@ export function AdmissionScanPrompt({
             <div className="space-y-4 rounded-xl border border-black/10 bg-white/80 p-4">
               <fieldset>
                 <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  How many are arriving now?
+                  {t("qr_admission.prompt_arriving")}
                 </legend>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    aria-label="One fewer guest"
+                    aria-label={t("qr_admission.prompt_fewer")}
                     disabled={arrivingNow <= 1 || selectedMembers.length > 0 || busy}
                     onClick={() => onArrivingNowChange(Math.max(1, arrivingNow - 1))}
                   >
@@ -265,13 +271,13 @@ export function AdmissionScanPrompt({
                     type="button"
                     size="sm"
                     variant="outline"
-                    aria-label="One more guest"
+                    aria-label={t("qr_admission.prompt_more")}
                     disabled={arrivingNow >= remaining || selectedMembers.length > 0 || busy}
                     onClick={() => onArrivingNowChange(Math.min(remaining, arrivingNow + 1))}
                   >
                     <Plus className="h-4 w-4" aria-hidden />
                   </Button>
-                  <span className="text-sm text-slate-600">of {remaining} still to arrive</span>
+                  <span className="text-sm text-slate-600">{t("qr_admission.prompt_still", { n: remaining })}</span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -294,7 +300,7 @@ export function AdmissionScanPrompt({
               {namedUnadmitted > 0 && party.length > 1 && (
                 <fieldset>
                   <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Or tick who has arrived
+                    {t("qr_admission.prompt_tick")}
                   </legend>
                   <div className="flex flex-wrap gap-2">
                     {party.map((member) => (
@@ -337,15 +343,15 @@ export function AdmissionScanPrompt({
                   disabled={busy || admitLabel < 1}
                   onClick={() => onAdmit(selectedMembers.length ? undefined : arrivingNow)}
                 >
-                  Admit {admitLabel}
+                  {t("qr_admission.epg_admit_n", { n: admitLabel })}
                 </Button>
                 {remaining > 1 && !selectedMembers.length && onAdmitAllRemaining && (
                   <Button variant="outline" disabled={busy} onClick={onAdmitAllRemaining}>
-                    Admit all {remaining}
+                    {t("qr_admission.epg_admit_all", { n: remaining })}
                   </Button>
                 )}
                 <Button variant="ghost" disabled={busy} onClick={onDismiss}>
-                  Cancel scan
+                  {t("qr_admission.prompt_cancel_scan")}
                 </Button>
               </div>
             </div>
@@ -354,10 +360,10 @@ export function AdmissionScanPrompt({
           {!awaitingQuantity && awaitingConfirm && onConfirmAdmit && (
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy} onClick={onConfirmAdmit}>
-                Confirm admit {remaining > 0 ? remaining : ""}
+                {t("qr_admission.prompt_confirm", { n: remaining > 0 ? remaining : "" })}
               </Button>
               <Button variant="ghost" disabled={busy} onClick={onDismiss}>
-                Cancel
+                {t("qr_admission.epg_cancel")}
               </Button>
             </div>
           )}
@@ -369,7 +375,7 @@ export function AdmissionScanPrompt({
                 variant={decision.tone === "green" ? "default" : "outline"}
                 onClick={onDismiss}
               >
-                {decision.tone === "green" ? "Scan next guest" : "Dismiss"}
+                {decision.tone === "green" ? t("qr_admission.prompt_next") : t("qr_admission.prompt_dismiss")}
               </Button>
             </div>
           )}

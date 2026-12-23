@@ -114,7 +114,28 @@ Use the authoritative integration workspace and branch above. Preserve preview `
 
 The founder must be able to inspect and verify before approving the service.
 
-## 14. Related project documents (do not fork competing standards)
+## 14. Assignment 12B permanent release gates
+
+Assignment 12B permanently extends these standards. Full constitution: `docs/engineering/assignment-12b/ASSIGNMENT_12B_CONSTITUTION.md`.
+
+Every service review must preserve existing customer accounts, credentials, permanent links, published invitations, CeleYou/QR/NFC destinations, tickets, financial journals, media references, and supported API contracts.
+
+Every operational frontend feature must connect to legitimate backend functionality. Administrators must manage routine operations through authorized interfaces. Configuration changes must not bypass security, financial, privacy, or regulatory controls.
+
+No future release may introduce:
+
+- Unexplained customer data loss
+- Broken existing permanent links
+- Disconnected operational frontend features
+- Unauthorized administrative capabilities
+- Uncontrolled financial changes
+- Unreviewed destructive database migrations
+- Misleading functionality claims
+- Unresolved critical security defects
+
+Do not bypass current release infrastructure blockers. Do not deploy, restart production, or execute production migrations without founder approval. A green build, a form, or a button is not completion.
+
+## 15. Related project documents (do not fork competing standards)
 
 | Document | Role vs this standard |
 |---|---|
@@ -126,6 +147,7 @@ The founder must be able to inspect and verify before approving the service.
 | `docs/FEATURE_INTEGRATION_MATRIX.md` | Cross-service connection evidence — complementary |
 | `docs/architecture/CELEVENTIC_GLOBAL_SUPER_APP_DIRECTIVE.md` | Mobile/AI/performance directive — complementary; **does not authorize visual redesign** |
 | Icon proposal / registry work | Separate authorized workstream |
+| `docs/engineering/assignment-12b/` | Assignment 12B constitution, inventories, and honest gap registers |
 
 ---
 

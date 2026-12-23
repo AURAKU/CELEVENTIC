@@ -1,9 +1,9 @@
 import { QrAdmissionClient } from "./qr-admission-client";
+import { dashboardPageMetadata } from "@/lib/i18n/dashboard-metadata";
 
-export const metadata = {
-  title: "QR Admission | Celeventic",
-  description: "Scan Celeventic QR codes to verify and check in guests and ticket holders.",
-};
+export async function generateMetadata() {
+  return dashboardPageMetadata("qr_admission.title", "qr_admission.description");
+}
 
 export default function QrAdmissionPage() {
   return <QrAdmissionClient />;

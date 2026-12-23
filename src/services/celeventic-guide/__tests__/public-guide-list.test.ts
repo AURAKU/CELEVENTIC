@@ -108,21 +108,22 @@ describe("public guide directory", () => {
     const page = readFileSync(new URL("../../../app/guide/page.tsx", import.meta.url), "utf8");
     const route = readFileSync(new URL("../../../app/api/guides/search/route.ts", import.meta.url), "utf8");
 
-    assert.match(client, /No guides in this directory yet\./);
-    assert.match(client, /No guides on this page\./);
-    assert.match(client, /The guide directory could not be loaded\./);
+    assert.match(client, /guide\.empty_directory/);
+    assert.match(client, /guide\.empty_page/);
+    assert.match(client, /guide\.load_error/);
     assert.match(client, /role="alert"/);
     assert.match(client, /history\.replaceState/);
     assert.match(client, /\/api\/guides\/search\?page=\$\{page\}&limit=\$\{PUBLIC_GRID_LIMIT\}/);
+    assert.match(client, /filters\.set\("locale", locale\)/);
     assert.match(client, /setGuides\(items\)/);
     assert.equal(client.includes("data.guides"), false);
     assert.equal(client.includes(".slice((page - 1)"), false);
     assert.match(client, /setPage\(\(current\) => \(current === returned \? current : returned\)\)/);
     assert.match(client, /setPage\(1\)/);
     assert.match(client, /pages > 1/);
-    assert.match(client, /Previous/);
-    assert.match(client, /Next/);
-    const shown = client.slice(client.indexOf("No guides in this directory yet."), client.indexOf("pages > 1"));
+    assert.match(client, /invite\.previous/);
+    assert.match(client, /common\.next/);
+    const shown = client.slice(client.indexOf("guide.empty_directory"), client.indexOf("pages > 1"));
     assert.equal(shown.includes("email"), false);
     assert.equal(shown.includes("token"), false);
     assert.equal(shown.includes("password"), false);

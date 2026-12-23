@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { FashionNavDestination, FashionNavLabel } from "@/lib/experience/luxury-fashion";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { FashionDressIcon } from "./fashion-dress-icon";
 import styles from "./luxury-fashion-flagship.module.css";
 
@@ -33,10 +34,11 @@ export function FashionEditorialIndex({
   current?: FashionNavDestination;
   onSelect: (id: FashionNavDestination) => void;
 }) {
+  const { t } = useLocale();
   const folio = labels.filter((item) => item.id !== "share");
 
   return (
-    <nav className={styles.index} aria-label="Invitation index" data-testid="fashion-nav">
+    <nav className={styles.index} aria-label={t("invite.fashion_index")} data-testid="fashion-nav">
       {folio.map((item) => {
         const Icon = ICONS[item.id];
         return (

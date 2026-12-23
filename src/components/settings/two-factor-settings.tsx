@@ -7,8 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Shield } from "lucide-react";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function TwoFactorSettings() {
+  const { t } = useLocale();
   const [enabled, setEnabled] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [step, setStep] = useState<"idle" | "setup" | "verify">("idle");
@@ -41,7 +43,7 @@ export function TwoFactorSettings() {
         setOtpauth(d.data.otpauth);
         setStep("verify");
       } else {
-        setMessage(d.error || "Could not start 2FA setup");
+        setMessage(d.error || t("dashboard.setf_2fa_setup_fail"));
       }
     } finally {
       setBusy(false);
@@ -60,12 +62,12 @@ export function TwoFactorSettings() {
       const d = await res.json();
       if (res.ok) {
         setBackupCodes(d.data.backupCodes ?? []);
-        setMessage("Two-factor authentication enabled.");
+        setMessage(t("dashboard.setf_2fa_enabled_ok"));
         setEnabled(true);
         setStep("idle");
         setToken("");
       } else {
-        setMessage(d.error || "Failed to enable 2FA");
+        setMessage(d.error || t("dashboard.setf_2fa_enable_fail"));
       }
     } finally {
       setBusy(false);
@@ -78,10 +80,10 @@ export function TwoFactorSettings() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-[#0B8A83]" /> Two-factor authentication
+              <Shield className="h-5 w-5 text-[#0B8A83]" /> {t("dashboard.setf_2fa_title")}
             </CardTitle>
             <CardDescription className="mt-1">
-              Protect organizer accounts that manage guest lists and gate admission.
+              {t("dashboard.setf_2fa_lede")}
             </CardDescription>
           </div>
           {!loadingStatus && (
@@ -92,7 +94,7 @@ export function TwoFactorSettings() {
                   : "bg-slate-100 text-slate-600 hover:bg-slate-100"
               }
             >
-              {enabled ? "Enabled" : "Off"}
+              {enabled ? t("dashboard.setf_2fa_enabled") : t("dashboard.setf_2fa_off_badge")}
             </Badge>
           )}
         </div>
@@ -104,28 +106,28 @@ export function TwoFactorSettings() {
 
         {loadingStatus ? (
           <p className="text-sm text-slate-500 inline-flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin" /> Checking status…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("dashboard.setf_2fa_checking")}
           </p>
         ) : step === "idle" && !enabled ? (
           <Button onClick={() => void setup()} disabled={busy} className="bg-[#0B8A83]">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enable 2FA"}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.setf_2fa_enable")}
           </Button>
         ) : null}
 
         {step === "idle" && enabled ? (
           <p className="text-sm text-slate-600">
-            Authenticator codes are required at sign-in. Keep your backup codes somewhere safe.
+            {t("dashboard.setf_2fa_on_note")}
           </p>
         ) : null}
 
         {step === "verify" && (
           <div className="space-y-3">
             <p className="text-sm text-slate-600">
-              Add this account in your authenticator app, then enter the 6-digit code.
+              {t("dashboard.setf_2fa_setup")}
             </p>
             <code className="block text-xs bg-slate-100 p-2.5 rounded-lg break-all">{otpauth}</code>
             <div className="space-y-1.5">
-              <Label htmlFor="2fa-token">Verification code</Label>
+              <Label htmlFor="2fa-token">{t("dashboard.setf_2fa_code")}</Label>
               <Input
                 id="2fa-token"
                 value={token}
@@ -137,7 +139,7 @@ export function TwoFactorSettings() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void enable()} disabled={busy || token.length < 6} className="bg-[#0B8A83]">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & enable"}
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.setf_2fa_verify")}
               </Button>
               <Button
                 type="button"
@@ -148,7 +150,7 @@ export function TwoFactorSettings() {
                   setToken("");
                 }}
               >
-                Cancel
+                {t("dashboard.setf_2fa_cancel")}
               </Button>
             </div>
           </div>
@@ -156,7 +158,7 @@ export function TwoFactorSettings() {
 
         {backupCodes.length > 0 && (
           <div className="space-y-2">
-            <p className="text-sm font-medium">Backup codes (save these now)</p>
+            <p className="text-sm font-medium">{t("dashboard.setf_2fa_backup")}</p>
             <div className="grid grid-cols-2 gap-2">
               {backupCodes.map((c) => (
                 <code key={c} className="text-xs bg-slate-100 p-2 rounded text-center">

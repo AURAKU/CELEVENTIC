@@ -13,6 +13,8 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
 import { formatCurrency } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeBookingStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 
 interface BookingRow {
   id: string;
@@ -26,6 +28,7 @@ interface BookingRow {
 }
 
 export function OrganizerBookingsClient() {
+  const { t, locale } = useLocale();
   const searchParams = useSearchParams();
   const highlight = searchParams.get("booking");
   const reviewMode = searchParams.get("review") === "1";
@@ -62,7 +65,7 @@ export function OrganizerBookingsClient() {
 
   async function payBooking(id: string) {
     if (!email.includes("@")) {
-      alert("Enter a valid email for payment receipt");
+      alert(t("dashboard.book_email_invalid"));
       return;
     }
     setPaying(id);
@@ -77,13 +80,13 @@ export function OrganizerBookingsClient() {
       window.location.href = json.data.authorizationUrl;
       return;
     }
-    alert(json.error ?? "Payment could not start");
+    alert(json.error ?? t("dashboard.book_pay_fail"));
   }
 
   async function confirmComplete(id: string) {
     const res = await fetch(`/api/marketplace/bookings/${id}/complete`, { method: "POST" });
     const json = await res.json();
-    if (!res.ok) alert(json.error ?? "Could not confirm");
+    if (!res.ok) alert(json.error ?? t("dashboard.book_confirm_fail"));
     void load();
   }
 
@@ -94,7 +97,7 @@ export function OrganizerBookingsClient() {
       body: JSON.stringify({ rating, comment }),
     });
     const json = await res.json();
-    if (!res.ok) alert(json.error ?? "Review failed");
+    if (!res.ok) alert(json.error ?? t("dashboard.book_review_fail"));
     setReviewBooking(null);
     void load();
   }
@@ -102,21 +105,21 @@ export function OrganizerBookingsClient() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Vendor Bookings</h1>
-        <p className="text-slate-500 text-sm">Track payments, delivery, and verified reviews, all secured on Celeventic.</p>
+        <h1 className="text-2xl font-bold">{t("dashboard.book_title")}</h1>
+        <p className="text-slate-500 text-sm">{t("dashboard.book_lede")}</p>
       </div>
 
       <Card>
         <CardContent className="py-4">
-          <Label htmlFor="pay-email">Payment receipt email</Label>
+          <Label htmlFor="pay-email">{t("dashboard.book_email")}</Label>
           <Input id="pay-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 max-w-md" />
         </CardContent>
       </Card>
 
       {loading ? (
-        <p className="text-slate-500">Loading bookings…</p>
+        <p className="text-slate-500">{t("dashboard.book_loading")}</p>
       ) : bookings.length === 0 ? (
-        <Card><CardContent className="py-10 text-center text-slate-500">No bookings yet.</CardContent></Card>
+        <Card><CardContent className="py-10 text-center text-slate-500">{t("dashboard.book_empty")}</CardContent></Card>
       ) : (
         <div className="space-y-3">
           {bookings.map((b) => (
@@ -124,34 +127,34 @@ export function OrganizerBookingsClient() {
               <CardContent className="py-4 space-y-3">
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
-                    <p className="font-medium">{b.vendor?.businessName ?? "Vendor"}</p>
-                    <p className="text-sm text-slate-600">{b.serviceName ?? "Event service"}</p>
-                    <p className="text-xs text-slate-500">{formatCurrency(Number(b.agreedAmount))} {b.currency}</p>
+                    <p className="font-medium">{b.vendor?.businessName ?? t("dashboard.book_vendor")}</p>
+                    <p className="text-sm text-slate-600">{b.serviceName ?? t("dashboard.book_service")}</p>
+                    <p className="text-xs text-slate-500">{formatCurrency(Number(b.agreedAmount), b.currency || "GHS", locale)} {b.currency}</p>
                   </div>
-                  <Badge variant="outline">{b.status}</Badge>
+                  <Badge variant="outline">{localizeBookingStatus(b.status, t)}</Badge>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {["AWAITING_PAYMENT", "DEPOSIT_PAID"].includes(b.status) && (
                     <Button size="sm" disabled={paying === b.id} onClick={() => void payBooking(b.id)}>
-                      {b.status === "DEPOSIT_PAID" ? "Pay balance" : "Pay deposit"}
+                      {b.status === "DEPOSIT_PAID" ? t("dashboard.book_pay_balance") : t("dashboard.book_pay_deposit")}
                     </Button>
                   )}
                   {["IN_PROGRESS", "AWAITING_COMPLETION", "CONFIRMED", "DEPOSIT_PAID"].includes(b.status) && (
-                    <Button size="sm" variant="outline" onClick={() => void confirmComplete(b.id)}>Confirm completion</Button>
+                    <Button size="sm" variant="outline" onClick={() => void confirmComplete(b.id)}>{t("dashboard.book_complete")}</Button>
                   )}
                   {b.status === "COMPLETED" && (
-                    <Button size="sm" variant="outline" onClick={() => setReviewBooking(b.id)}>Leave review</Button>
+                    <Button size="sm" variant="outline" onClick={() => setReviewBooking(b.id)}>{t("dashboard.book_review")}</Button>
                   )}
                   {b.vendor?.slug && (
-                    <Button size="sm" variant="ghost" asChild><Link href={`/vendors/${b.vendor.slug}`}>Vendor profile</Link></Button>
+                    <Button size="sm" variant="ghost" asChild><Link href={`/vendors/${b.vendor.slug}`}>{t("dashboard.book_profile")}</Link></Button>
                   )}
                 </div>
                 {reviewBooking === b.id && (
                   <div className="border-t pt-3 space-y-2">
-                    <Label>Rating (1 to 5)</Label>
+                    <Label>{t("dashboard.book_rating")}</Label>
                     <Input type="number" min={1} max={5} value={rating} onChange={(e) => setRating(Number(e.target.value))} className="max-w-[120px]" />
-                    <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Share your verified experience…" rows={3} />
-                    <Button size="sm" onClick={() => void submitReview(b.id)}>Submit verified review</Button>
+                    <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t("dashboard.book_comment_ph")} rows={3} />
+                    <Button size="sm" onClick={() => void submitReview(b.id)}>{t("dashboard.book_submit")}</Button>
                   </div>
                 )}
               </CardContent>

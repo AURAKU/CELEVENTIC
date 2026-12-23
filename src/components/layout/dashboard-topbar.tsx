@@ -55,7 +55,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
 
       {/* Right: primary actions. Same size/rhythm as social apps */}
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-        <div className="hidden xl:flex items-center gap-1.5 mr-1 pr-2 border-r border-[color:var(--shell-border)]">
+        <div className="hidden 2xl:flex items-center gap-1.5 mr-1 pr-2 border-r border-[color:var(--shell-border)]">
           <EventSwitcher compact />
           <WorkspaceSwitcher compact />
         </div>

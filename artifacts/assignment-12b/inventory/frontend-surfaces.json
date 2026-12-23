@@ -1,0 +1,2126 @@
+{
+  "capturedAt": "2026-12-23T08:30:05Z",
+  "head": "197101c3",
+  "note": "Page census only. This is not a button-level connectivity matrix. Control pairing remains PARTIAL.",
+  "counts": {
+    "pages": 235,
+    "adminPages": 56
+  },
+  "pages": [
+    {
+      "id": "page:/",
+      "path": "/",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin",
+      "path": "/admin",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/analytics",
+      "path": "/admin/analytics",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/analytics/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/api-settings",
+      "path": "/admin/api-settings",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/api-settings/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/audit-logs",
+      "path": "/admin/audit-logs",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/audit-logs/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celecard",
+      "path": "/admin/celecard",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celecard/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celecard/[id]",
+      "path": "/admin/celecard/[id]",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celecard/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celecard/concierge",
+      "path": "/admin/celecard/concierge",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celecard/concierge/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celecard/new",
+      "path": "/admin/celecard/new",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celecard/new/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeme",
+      "path": "/admin/celeme",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeme/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celepalm",
+      "path": "/admin/celepalm",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celepalm/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celewallet",
+      "path": "/admin/celewallet",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celewallet/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production",
+      "path": "/admin/celeyou/production",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/analytics",
+      "path": "/admin/celeyou/production/analytics",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/analytics/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/audit",
+      "path": "/admin/celeyou/production/audit",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/audit/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/devices",
+      "path": "/admin/celeyou/production/devices",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/devices/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/dispatch",
+      "path": "/admin/celeyou/production/dispatch",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/dispatch/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/inventory",
+      "path": "/admin/celeyou/production/inventory",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/inventory/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/orders",
+      "path": "/admin/celeyou/production/orders",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/orders/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/print",
+      "path": "/admin/celeyou/production/print",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/print/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/qc",
+      "path": "/admin/celeyou/production/qc",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/qc/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/registry",
+      "path": "/admin/celeyou/production/registry",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/registry/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/settings",
+      "path": "/admin/celeyou/production/settings",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/settings/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/warranty",
+      "path": "/admin/celeyou/production/warranty",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/warranty/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/workstation",
+      "path": "/admin/celeyou/production/workstation",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/workstation/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/production/workstations",
+      "path": "/admin/celeyou/production/workstations",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/celeyou/production/workstations/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/commerce",
+      "path": "/admin/commerce",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/commerce/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/commercial-readiness",
+      "path": "/admin/commercial-readiness",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/commercial-readiness/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/contact",
+      "path": "/admin/contact",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/contact/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/events",
+      "path": "/admin/events",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/events/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/experience",
+      "path": "/admin/experience",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/experience/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/guides",
+      "path": "/admin/guides",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/guides/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/guides/[id]",
+      "path": "/admin/guides/[id]",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/guides/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/guides/coverage",
+      "path": "/admin/guides/coverage",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/guides/coverage/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/inspiration",
+      "path": "/admin/inspiration",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/inspiration/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/integrations",
+      "path": "/admin/integrations",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/integrations/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/invitation-orders",
+      "path": "/admin/invitation-orders",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/invitation-orders/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/invitation-templates",
+      "path": "/admin/invitation-templates",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/invitation-templates/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/invitation-templates/compare",
+      "path": "/admin/invitation-templates/compare",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/invitation-templates/compare/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/legal",
+      "path": "/admin/legal",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/legal/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/marketplace/escrow",
+      "path": "/admin/marketplace/escrow",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/marketplace/escrow/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/modules",
+      "path": "/admin/modules",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/modules/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/music",
+      "path": "/admin/music",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/music/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/packages",
+      "path": "/admin/packages",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/packages/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/pages",
+      "path": "/admin/pages",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/pages/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/payments",
+      "path": "/admin/payments",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/payments/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/qr-branding",
+      "path": "/admin/qr-branding",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/qr-branding/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/reviews",
+      "path": "/admin/reviews",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/reviews/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/revisions",
+      "path": "/admin/revisions",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/revisions/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/security",
+      "path": "/admin/security",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/security/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/services",
+      "path": "/admin/services",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/services/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/templates",
+      "path": "/admin/templates",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/templates/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/ticket-creative-review",
+      "path": "/admin/ticket-creative-review",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/ticket-creative-review/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/ticket-templates",
+      "path": "/admin/ticket-templates",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/ticket-templates/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/translations",
+      "path": "/admin/translations",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/translations/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/users",
+      "path": "/admin/users",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/users/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/vendors",
+      "path": "/admin/vendors",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/vendors/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admission/[token]",
+      "path": "/admission/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/admission/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/auth/forgot-password",
+      "path": "/auth/forgot-password",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/auth/forgot-password/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/auth/login",
+      "path": "/auth/login",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/auth/login/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/auth/onboarding",
+      "path": "/auth/onboarding",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/auth/onboarding/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/auth/onboarding/intent",
+      "path": "/auth/onboarding/intent",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/auth/onboarding/intent/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/auth/register",
+      "path": "/auth/register",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/auth/register/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/auth/reset-password",
+      "path": "/auth/reset-password",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/auth/reset-password/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/c/[token]",
+      "path": "/c/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/c/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/card/[slug]",
+      "path": "/card/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/card/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/card/[slug]/present",
+      "path": "/card/[slug]/present",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/card/[slug]/present/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/card/[slug]/wallet",
+      "path": "/card/[slug]/wallet",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/card/[slug]/wallet/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/card/claim/[token]",
+      "path": "/card/claim/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/card/claim/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celecard/concierge",
+      "path": "/celecard/concierge",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/celecard/concierge/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard",
+      "path": "/dashboard",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/ai-planner",
+      "path": "/dashboard/ai-planner",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/ai-planner/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/bookings",
+      "path": "/dashboard/bookings",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/bookings/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card",
+      "path": "/dashboard/business-card",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/billing",
+      "path": "/dashboard/business-card/billing",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/billing/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/concierge",
+      "path": "/dashboard/business-card/concierge",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/concierge/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/nfc",
+      "path": "/dashboard/business-card/nfc",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/nfc/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/services",
+      "path": "/dashboard/business-card/services",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/services/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/start",
+      "path": "/dashboard/business-card/start",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/start/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/tap",
+      "path": "/dashboard/business-card/tap",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/business-card/tap/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/campaigns",
+      "path": "/dashboard/campaigns",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/campaigns/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celebusiness",
+      "path": "/dashboard/celebusiness",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celebusiness/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celefind",
+      "path": "/dashboard/celefind",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celefind/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celeid/celepalm",
+      "path": "/dashboard/celeid/celepalm",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celeid/celepalm/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celepay",
+      "path": "/dashboard/celepay",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celepay/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celepocket",
+      "path": "/dashboard/celepocket",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celepocket/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celepocket/calendar",
+      "path": "/dashboard/celepocket/calendar",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celepocket/calendar/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celerewards",
+      "path": "/dashboard/celerewards",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celerewards/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celewallet",
+      "path": "/dashboard/celewallet",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/celewallet/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/commerce/catalog",
+      "path": "/dashboard/commerce/catalog",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/commerce/catalog/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/commerce/store",
+      "path": "/dashboard/commerce/store",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/commerce/store/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/contributions",
+      "path": "/dashboard/contributions",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/contributions/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio",
+      "path": "/dashboard/design-studio",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/ai",
+      "path": "/dashboard/design-studio/ai",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/ai/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/assets",
+      "path": "/dashboard/design-studio/assets",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/assets/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/builder/[id]",
+      "path": "/dashboard/design-studio/builder/[id]",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/builder/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/generated",
+      "path": "/dashboard/design-studio/generated",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/generated/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/marketplace",
+      "path": "/dashboard/design-studio/marketplace",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/marketplace/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/templates",
+      "path": "/dashboard/design-studio/templates",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/templates/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/discover",
+      "path": "/dashboard/discover",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/discover/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/discovery",
+      "path": "/dashboard/discovery",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/discovery/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/ecosystem",
+      "path": "/dashboard/ecosystem",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/ecosystem/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events",
+      "path": "/dashboard/events",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/[id]",
+      "path": "/dashboard/events/[id]",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/[id]/event-guide",
+      "path": "/dashboard/events/[id]/event-guide",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/[id]/event-guide/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/[id]/memories",
+      "path": "/dashboard/events/[id]/memories",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/[id]/memories/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/[id]/post-admission",
+      "path": "/dashboard/events/[id]/post-admission",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/[id]/post-admission/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/[id]/thank-you",
+      "path": "/dashboard/events/[id]/thank-you",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/[id]/thank-you/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/[id]/workspace",
+      "path": "/dashboard/events/[id]/workspace",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/[id]/workspace/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/events/create",
+      "path": "/dashboard/events/create",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/events/create/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/flyers",
+      "path": "/dashboard/flyers",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/flyers/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/funeral",
+      "path": "/dashboard/funeral",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/funeral/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/getting-started",
+      "path": "/dashboard/getting-started",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/getting-started/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/gifts",
+      "path": "/dashboard/gifts",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/gifts/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/guests",
+      "path": "/dashboard/guests",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/guests/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/guests/import",
+      "path": "/dashboard/guests/import",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/guests/import/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/help",
+      "path": "/dashboard/help",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/help/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/inspiration",
+      "path": "/dashboard/inspiration",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/inspiration/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/invitation-analytics",
+      "path": "/dashboard/invitation-analytics",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/invitation-analytics/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/invitations",
+      "path": "/dashboard/invitations",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/invitations/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/invitations/workspace",
+      "path": "/dashboard/invitations/workspace",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/invitations/workspace/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/memory",
+      "path": "/dashboard/memory",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/memory/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/messages",
+      "path": "/dashboard/messages",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/messages/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/my-collection",
+      "path": "/dashboard/my-collection",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/my-collection/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/my-invitations",
+      "path": "/dashboard/my-invitations",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/my-invitations/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/my-invitations/[orderId]",
+      "path": "/dashboard/my-invitations/[orderId]",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/my-invitations/[orderId]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/notifications",
+      "path": "/dashboard/notifications",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/notifications/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/organizers",
+      "path": "/dashboard/organizers",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/organizers/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/privacy-center",
+      "path": "/dashboard/privacy-center",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/privacy-center/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/qr",
+      "path": "/dashboard/qr",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/qr/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/qr-admission",
+      "path": "/dashboard/qr-admission",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/qr-admission/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/qr-hub",
+      "path": "/dashboard/qr-hub",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/qr-hub/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/quotes",
+      "path": "/dashboard/quotes",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/quotes/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/scan",
+      "path": "/dashboard/scan",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/scan/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/seating",
+      "path": "/dashboard/seating",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/seating/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/settings",
+      "path": "/dashboard/settings",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/settings/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/ticketing/studio",
+      "path": "/dashboard/ticketing/studio",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/ticketing/studio/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/ticketing/venues",
+      "path": "/dashboard/ticketing/venues",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/ticketing/venues/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/ticketing/venues/layouts/[layoutId]",
+      "path": "/dashboard/ticketing/venues/layouts/[layoutId]",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/ticketing/venues/layouts/[layoutId]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/tickets",
+      "path": "/dashboard/tickets",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/tickets/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/tickets/manage",
+      "path": "/dashboard/tickets/manage",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/tickets/manage/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/tickets/preview/[id]",
+      "path": "/dashboard/tickets/preview/[id]",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/tickets/preview/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/vendor-portal",
+      "path": "/dashboard/vendor-portal",
+      "surface": "vendor",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/vendor-portal/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/vendor-portal/signup",
+      "path": "/dashboard/vendor-portal/signup",
+      "surface": "vendor",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/vendor-portal/signup/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/vendors",
+      "path": "/dashboard/vendors",
+      "surface": "vendor",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/vendors/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/venues",
+      "path": "/dashboard/venues",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/venues/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/wallet",
+      "path": "/dashboard/wallet",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/wallet/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/workspace",
+      "path": "/dashboard/workspace",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/workspace/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/aurelia-editorial-wedding",
+      "path": "/dev/aurelia-editorial-wedding",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/aurelia-editorial-wedding/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/ceremony-runtime",
+      "path": "/dev/ceremony-runtime",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/ceremony-runtime/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/icon-proposals",
+      "path": "/dev/icon-proposals",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/icon-proposals/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/icon-system",
+      "path": "/dev/icon-system",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/icon-system/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/luxury-fashion-runtime",
+      "path": "/dev/luxury-fashion-runtime",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/luxury-fashion-runtime/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/seraphine-champagne-wedding",
+      "path": "/dev/seraphine-champagne-wedding",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/seraphine-champagne-wedding/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dev/ticket-preview-review",
+      "path": "/dev/ticket-preview-review",
+      "surface": "development",
+      "authExpectation": "development",
+      "source": "src/app/dev/ticket-preview-review/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/digital-cards",
+      "path": "/digital-cards",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/digital-cards/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/digital-cards/demo",
+      "path": "/digital-cards/demo",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/digital-cards/demo/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/digital-cards/demo/studio",
+      "path": "/digital-cards/demo/studio",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/digital-cards/demo/studio/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/discover",
+      "path": "/discover",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/discover/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/e/[slug]",
+      "path": "/e/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/e/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-guide/[publicToken]",
+      "path": "/event-guide/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-guide/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-help/[publicToken]",
+      "path": "/event-help/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-help/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-menu/[publicToken]",
+      "path": "/event-menu/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-menu/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-programme/[publicToken]",
+      "path": "/event-programme/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-programme/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-seat/[publicToken]",
+      "path": "/event-seat/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-seat/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-venue/[publicToken]",
+      "path": "/event-venue/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-venue/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/events/[slug]",
+      "path": "/events/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/events/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/events/[slug]/memories",
+      "path": "/events/[slug]/memories",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/events/[slug]/memories/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/events/[slug]/thank-you",
+      "path": "/events/[slug]/thank-you",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/events/[slug]/thank-you/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/experience",
+      "path": "/experience",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/experience/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/gift/[publicToken]",
+      "path": "/gift/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/gift/[publicToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/gift/[publicToken]/status/[reference]",
+      "path": "/gift/[publicToken]/status/[reference]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/gift/[publicToken]/status/[reference]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/gift/receipt/[token]",
+      "path": "/gift/receipt/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/gift/receipt/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/guide",
+      "path": "/guide",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/guide/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/guide/[slug]",
+      "path": "/guide/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/guide/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/guide/capture",
+      "path": "/guide/capture",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/guide/capture/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/guide/how-celeventic-works",
+      "path": "/guide/how-celeventic-works",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/guide/how-celeventic-works/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations",
+      "path": "/invitations",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/catalogue",
+      "path": "/invitations/catalogue",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/catalogue/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/addons",
+      "path": "/invitations/create/[orderId]/addons",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/addons/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/blocks",
+      "path": "/invitations/create/[orderId]/blocks",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/blocks/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/checkout",
+      "path": "/invitations/create/[orderId]/checkout",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/checkout/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/details",
+      "path": "/invitations/create/[orderId]/details",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/details/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/paid",
+      "path": "/invitations/create/[orderId]/paid",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/paid/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/preview",
+      "path": "/invitations/create/[orderId]/preview",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/preview/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/studio",
+      "path": "/invitations/create/[orderId]/studio",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/studio/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/[orderId]/success",
+      "path": "/invitations/create/[orderId]/success",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/[orderId]/success/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/create/start",
+      "path": "/invitations/create/start",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/create/start/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/experience3",
+      "path": "/invitations/experience3",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/experience3/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/experience3/[layout]",
+      "path": "/invitations/experience3/[layout]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/experience3/[layout]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/preview/[slug]",
+      "path": "/invitations/preview/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/preview/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invitations/templates/[slug]",
+      "path": "/invitations/templates/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invitations/templates/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invite/[link]",
+      "path": "/invite/[link]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invite/[link]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/invite/[link]/event-day",
+      "path": "/invite/[link]/event-day",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/invite/[link]/event-day/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/join/[token]",
+      "path": "/join/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/join/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/legal",
+      "path": "/legal",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/legal/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/legal/[slug]",
+      "path": "/legal/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/legal/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/marketplace",
+      "path": "/marketplace",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/marketplace/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/memorial/[slug]",
+      "path": "/memorial/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/memorial/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/memory-upload/[eventToken]",
+      "path": "/memory-upload/[eventToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/memory-upload/[eventToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/memory/[token]",
+      "path": "/memory/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/memory/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/memory/live/[key]",
+      "path": "/memory/live/[key]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/memory/live/[key]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/memorybook/[publicId]",
+      "path": "/memorybook/[publicId]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/memorybook/[publicId]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/n/[token]",
+      "path": "/n/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/n/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/organizers/[slug]",
+      "path": "/organizers/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/organizers/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/palm",
+      "path": "/palm",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/palm/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/pricing",
+      "path": "/pricing",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/pricing/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/qr/[token]",
+      "path": "/qr/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/qr/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/qr/scan",
+      "path": "/qr/scan",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/qr/scan/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/scan/palm",
+      "path": "/scan/palm",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/scan/palm/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/seat/[token]",
+      "path": "/seat/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/seat/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/shop",
+      "path": "/shop",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/shop/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/shop/orders",
+      "path": "/shop/orders",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/shop/orders/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/shop/products/[id]",
+      "path": "/shop/products/[id]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/shop/products/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/shop/saved",
+      "path": "/shop/saved",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/shop/saved/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/store/[slug]",
+      "path": "/store/[slug]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/store/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/studio/memorybook",
+      "path": "/studio/memorybook",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/studio/memorybook/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/studio/memorybook/[publicId]",
+      "path": "/studio/memorybook/[publicId]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/studio/memorybook/[publicId]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tap/[code]",
+      "path": "/tap/[code]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tap/[code]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/templates",
+      "path": "/templates",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/templates/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/thank-you/[eventToken]",
+      "path": "/thank-you/[eventToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/thank-you/[eventToken]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/catalogue",
+      "path": "/tickets/catalogue",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tickets/catalogue/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/catalogue/preview/[id]",
+      "path": "/tickets/catalogue/preview/[id]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tickets/catalogue/preview/[id]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/checkout/[reference]",
+      "path": "/tickets/checkout/[reference]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tickets/checkout/[reference]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/guest",
+      "path": "/tickets/guest",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tickets/guest/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/my",
+      "path": "/tickets/my",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tickets/my/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/tickets/orders/[orderId]",
+      "path": "/tickets/orders/[orderId]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/tickets/orders/[orderId]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/u/[username]",
+      "path": "/u/[username]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/u/[username]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/u/[username]/wallet",
+      "path": "/u/[username]/wallet",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/u/[username]/wallet/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/vendor-pass",
+      "path": "/vendor-pass",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/vendor-pass/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/vendor-pass/[token]",
+      "path": "/vendor-pass/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/vendor-pass/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/vendor/onboarding",
+      "path": "/vendor/onboarding",
+      "surface": "vendor",
+      "authExpectation": "authenticated",
+      "source": "src/app/vendor/onboarding/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/vendors/[slug]",
+      "path": "/vendors/[slug]",
+      "surface": "vendor",
+      "authExpectation": "authenticated",
+      "source": "src/app/vendors/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/venues",
+      "path": "/venues",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/venues/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/verify/[token]",
+      "path": "/verify/[token]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/verify/[token]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    }
+  ]
+}

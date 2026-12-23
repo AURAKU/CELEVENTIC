@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeSeatingPlanningStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 import { CheckCircle2, User, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -261,6 +263,7 @@ export function SeatAssignPanel({
   onUnassign,
   onClose,
 }: SeatAssignPanelProps) {
+  const { t } = useLocale();
   const [search, setSearch] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -294,7 +297,7 @@ export function SeatAssignPanel({
           <div>
             <p className="font-semibold text-sm">{tableLabel}</p>
             <p className="text-xs text-slate-500">
-              Seat {seatIndex} · Accepted & opened guests listed first
+              {t("dashboard.asg_seat", { seat: seatIndex })}
             </p>
           </div>
           <Button size="icon" variant="ghost" onClick={onClose}>
@@ -304,16 +307,16 @@ export function SeatAssignPanel({
 
         {currentGuestId ? (
           <div className="p-4 space-y-3">
-            <p className="text-sm text-slate-600">Guest assigned to this seat.</p>
+            <p className="text-sm text-slate-600">{t("dashboard.asg_assigned")}</p>
             <Button variant="destructive" size="sm" className="w-full" onClick={onUnassign}>
-              Remove assignment
+              {t("dashboard.asg_remove")}
             </Button>
           </div>
         ) : (
           <>
             <div className="p-3 border-b">
               <Input
-                placeholder="Search guests…"
+                placeholder={t("dashboard.asg_search")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 autoFocus
@@ -321,7 +324,7 @@ export function SeatAssignPanel({
             </div>
             <ul className="overflow-y-auto flex-1 p-2 space-y-1">
               {filtered.length === 0 ? (
-                <li className="text-center text-sm text-slate-500 py-8">No guests found</li>
+                <li className="text-center text-sm text-slate-500 py-8">{t("dashboard.asg_none")}</li>
               ) : (
                 filtered.map((g) => (
                   <li key={g.id}>
@@ -335,7 +338,7 @@ export function SeatAssignPanel({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">{g.name}</p>
-                        <p className="text-xs text-slate-500 truncate">{g.email ?? "No email"}</p>
+                        <p className="text-xs text-slate-500 truncate">{g.email ?? t("dashboard.asg_no_email")}</p>
                         {(g.tags?.length ?? 0) > 0 && (
                           <p className="mt-0.5 truncate text-[10px] text-amber-800/90">
                             {g.tags!.map((tag) => tag.label).join(" · ")}
@@ -343,7 +346,7 @@ export function SeatAssignPanel({
                         )}
                       </div>
                       <Badge className={cn("text-[9px] shrink-0", planningBadgeClass(g.status))}>
-                        {seatingPlanningLabel(g.status)}
+                        {localizeSeatingPlanningStatus(seatingPlanningLabel(g.status), t)}
                       </Badge>
                       <UserPlus className="h-4 w-4 text-slate-400 shrink-0" />
                     </button>

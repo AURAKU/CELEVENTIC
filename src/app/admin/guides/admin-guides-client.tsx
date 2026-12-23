@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
 import { ADMIN_TABLE_LIMIT } from "@/lib/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGuideRoleLabel } from "@/lib/celeventic-guide/guide-chrome-i18n";
+import { localizeAdminGuideStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 
 type GuideRow = {
   id: string;
@@ -23,6 +26,7 @@ type GuideRow = {
 };
 
 export function AdminGuidesClient() {
+  const { t } = useLocale();
   const [guides, setGuides] = useState<GuideRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -56,7 +60,7 @@ export function AdminGuidesClient() {
         const data = await res.json().catch(() => null);
         if (cancelled) return;
         if (!res.ok || !data || !Array.isArray(data.items)) {
-          setError("The guide directory could not be loaded.");
+          setError(t("dashboard.admin_guides_load_error"));
           setGuides([]);
           return;
         }
@@ -71,7 +75,7 @@ export function AdminGuidesClient() {
       })
       .catch(() => {
         if (!cancelled) {
-          setError("The guide directory could not be loaded.");
+          setError(t("dashboard.admin_guides_load_error"));
           setGuides([]);
         }
       })
@@ -81,7 +85,7 @@ export function AdminGuidesClient() {
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedQ, status, reloadKey]);
+  }, [page, debouncedQ, status, reloadKey, t]);
 
   useEffect(() => {
     void (async () => {
@@ -132,23 +136,25 @@ export function AdminGuidesClient() {
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("Delete this guide? This cannot be undone.")) return;
+    if (!window.confirm(t("dashboard.admin_guides_delete_confirm"))) return;
     const res = await fetch(`/api/admin/guides/${id}`, { method: "DELETE" });
     if (!res.ok) {
-      setError("The guide could not be deleted.");
+      setError(t("dashboard.admin_guides_delete_error"));
       return;
     }
     refresh();
   };
 
   const createDraft = async () => {
-    const title = `New guide ${new Date().toISOString().slice(0, 10)}`;
+    const title = t("dashboard.admin_guides_new_title", {
+      date: new Date().toISOString().slice(0, 10),
+    });
     const res = await fetch("/api/admin/guides", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title,
-        summary: "Draft guide",
+        summary: t("dashboard.admin_guides_draft_summary"),
         role: "ORGANIZER",
         category: "PLATFORM",
         status: "DRAFT",
@@ -161,42 +167,42 @@ export function AdminGuidesClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Celeventic Guide"
-        subtitle="Create, publish, and feature Learn Celeventic tutorials."
+        title={t("dashboard.admin_guides_title")}
+        subtitle={t("dashboard.admin_guides_lede")}
       />
 
       <div className="flex flex-wrap gap-2 items-center">
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Filter guides…"
+          placeholder={t("dashboard.admin_guides_filter")}
           className="max-w-xs"
-          aria-label="Search guides"
+          aria-label={t("dashboard.admin_guides_search")}
         />
         <select
           className="rounded-md border border-slate-200 px-2 py-2 text-sm"
           value={status}
-          aria-label="Filter by status"
+          aria-label={t("dashboard.admin_guides_status")}
           onChange={(e) => setStatus(e.target.value)}
         >
-          <option value="">All statuses</option>
-          <option value="DRAFT">DRAFT</option>
-          <option value="PUBLISHED">PUBLISHED</option>
-          <option value="ARCHIVED">ARCHIVED</option>
+          <option value="">{t("dashboard.admin_guides_all_status")}</option>
+          <option value="DRAFT">{localizeAdminGuideStatus("DRAFT", t)}</option>
+          <option value="PUBLISHED">{localizeAdminGuideStatus("PUBLISHED", t)}</option>
+          <option value="ARCHIVED">{localizeAdminGuideStatus("ARCHIVED", t)}</option>
         </select>
         <Button type="button" onClick={createDraft}>
-          <Plus className="h-4 w-4 mr-1.5" /> New draft
+          <Plus className="h-4 w-4 mr-1.5" /> {t("dashboard.admin_guides_new")}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={seed}>
-          <RefreshCw className="h-4 w-4 mr-1.5" /> Seed catalog
+          <RefreshCw className="h-4 w-4 mr-1.5" /> {t("dashboard.admin_guides_seed")}
         </Button>
       </div>
 
       {analytics ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 grid sm:grid-cols-3 gap-4 text-sm">
-          <div><p className="text-slate-500">Total views</p><p className="text-2xl font-semibold">{analytics.totals.views}</p></div>
-          <div><p className="text-slate-500">Helpful yes</p><p className="text-2xl font-semibold">{analytics.totals.yes}</p></div>
-          <div><p className="text-slate-500">Not really</p><p className="text-2xl font-semibold">{analytics.totals.no}</p></div>
+          <div><p className="text-slate-500">{t("dashboard.admin_guides_views")}</p><p className="text-2xl font-semibold">{analytics.totals.views}</p></div>
+          <div><p className="text-slate-500">{t("dashboard.admin_guides_yes")}</p><p className="text-2xl font-semibold">{analytics.totals.yes}</p></div>
+          <div><p className="text-slate-500">{t("dashboard.admin_guides_no")}</p><p className="text-2xl font-semibold">{analytics.totals.no}</p></div>
         </div>
       ) : null}
 
@@ -208,22 +214,22 @@ export function AdminGuidesClient() {
 
       {loading ? (
         <p className="text-sm text-slate-500" role="status">
-          Loading…
+          {t("dashboard.admin_guides_loading")}
         </p>
       ) : guides.length === 0 ? (
         <p className="text-sm text-slate-500" role="status">
-          {total > 0 ? "No guides on this page." : debouncedQ || status ? "No guides match this filter." : "No guides yet."}
+          {total > 0 ? t("dashboard.admin_guides_empty_page") : debouncedQ || status ? t("dashboard.admin_guides_empty_filter") : t("dashboard.admin_guides_empty")}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-medium">Title</th>
-                <th className="px-4 py-3 font-medium">Role</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Order</th>
-                <th className="px-4 py-3 font-medium">Actions</th>
+                <th className="px-4 py-3 font-medium">{t("dashboard.admin_guides_title_col")}</th>
+                <th className="px-4 py-3 font-medium">{t("dashboard.admin_guides_role")}</th>
+                <th className="px-4 py-3 font-medium">{t("dashboard.admin_guides_status")}</th>
+                <th className="px-4 py-3 font-medium">{t("dashboard.admin_guides_order")}</th>
+                <th className="px-4 py-3 font-medium">{t("dashboard.admin_guides_actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -238,21 +244,21 @@ export function AdminGuidesClient() {
                     </div>
                     <p className="text-xs text-slate-400 mt-0.5">
                       /guide/{g.slug}
-                      {g.adminOnly ? " · admin only" : ""}
-                      {g.hasVideo ? " · video" : " · motion"}
-                      {` · ${g.stepCount} steps`}
+                      {g.adminOnly ? ` · ${t("dashboard.admin_guides_admin_only")}` : ""}
+                      {g.hasVideo ? ` · ${t("dashboard.admin_guides_video")}` : ` · ${t("dashboard.admin_guides_motion")}`}
+                      {` · ${t("dashboard.admin_guides_steps", { n: g.stepCount })}`}
                     </p>
                   </td>
-                  <td className="px-4 py-3">{g.role}</td>
+                  <td className="px-4 py-3">{localizeGuideRoleLabel(g.role, t)}</td>
                   <td className="px-4 py-3">
                     <select
                       className="rounded-md border border-slate-200 px-2 py-1"
                       value={g.status}
                       onChange={(e) => void updateStatus(g.id, e.target.value)}
                     >
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="PUBLISHED">PUBLISHED</option>
-                      <option value="ARCHIVED">ARCHIVED</option>
+                      <option value="DRAFT">{localizeAdminGuideStatus("DRAFT", t)}</option>
+                      <option value="PUBLISHED">{localizeAdminGuideStatus("PUBLISHED", t)}</option>
+                      <option value="ARCHIVED">{localizeAdminGuideStatus("ARCHIVED", t)}</option>
                     </select>
                   </td>
                   <td className="px-4 py-3">{g.sortOrder}</td>
@@ -270,10 +276,10 @@ export function AdminGuidesClient() {
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
                       <Button type="button" size="sm" variant="outline" asChild>
-                        <Link href={`/admin/guides/${g.id}`}>Edit</Link>
+                        <Link href={`/admin/guides/${g.id}`}>{t("dashboard.admin_guides_edit")}</Link>
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => void remove(g.id)}>
-                        Delete
+                        {t("dashboard.admin_guides_delete")}
                       </Button>
                     </div>
                   </td>
@@ -285,9 +291,9 @@ export function AdminGuidesClient() {
       )}
 
       {pages > 1 ? (
-        <nav aria-label="Guide pages" className="flex flex-wrap items-center gap-2">
+        <nav aria-label={t("dashboard.admin_guides_pages")} className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-slate-500">
-            Page {page} of {pages}
+            {t("dashboard.admin_guides_page_of", { page, pages })}
           </p>
           <Button
             type="button"
@@ -295,7 +301,7 @@ export function AdminGuidesClient() {
             disabled={page <= 1}
             onClick={() => setPage((current) => Math.max(1, current - 1))}
           >
-            Previous
+            {t("dashboard.admin_guides_prev")}
           </Button>
           <Button
             type="button"
@@ -303,7 +309,7 @@ export function AdminGuidesClient() {
             disabled={page >= pages}
             onClick={() => setPage((current) => Math.min(pages, current + 1))}
           >
-            Next
+            {t("dashboard.admin_guides_next")}
           </Button>
         </nav>
       ) : null}

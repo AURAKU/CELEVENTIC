@@ -8,6 +8,8 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { ImportPreviewTable } from "./import-preview-table";
 import { requestJson } from "./request";
 import type { ImportBatchView } from "./types";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeImportStatus } from "@/lib/guest-search/guest-ops-i18n";
 
 /**
  * Past imports, with the undo controls.
@@ -37,6 +39,7 @@ interface LifecycleResult {
 }
 
 export function ImportHistoryPanel({ eventId }: { eventId: string }) {
+  const { t } = useLocale();
   const [batches, setBatches] = useState<ImportBatchView[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -105,10 +108,10 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
 
     setMessage(
       action === "rollback"
-        ? `Rolled back. Removed ${result.data.invitationsRemoved ?? 0} invitation${result.data.invitationsRemoved === 1 ? "" : "s"}.`
+        ? t("dashboard.imp_rolled", { n: result.data.invitationsRemoved ?? 0 })
         : action === "archive"
-          ? `Archived. Revoked ${result.data.passesRevoked ?? 0} pass${result.data.passesRevoked === 1 ? "" : "es"}.`
-          : `Restored ${result.data.invitationsRestored ?? 0} invitation${result.data.invitationsRestored === 1 ? "" : "s"}.`
+          ? t("dashboard.imp_archived", { n: result.data.passesRevoked ?? 0 })
+          : t("dashboard.imp_restored", { n: result.data.invitationsRestored ?? 0 })
     );
     await Promise.all([load(), checkSafety(batchId)]);
   }
@@ -117,7 +120,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
     return (
       <Card>
         <CardContent className="flex items-center justify-center gap-2 p-8 text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading past imports…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t("dashboard.imp_history_loading")}
         </CardContent>
       </Card>
     );
@@ -127,7 +130,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
     return (
       <Card>
         <CardContent className="p-8 text-center text-slate-500">
-          {error || "No imports yet. Your first bulk import will appear here."}
+          {error || t("dashboard.imp_history_empty")}
         </CardContent>
       </Card>
     );
@@ -141,7 +144,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <History className="h-4 w-4" /> Import history ({total})
+            <History className="h-4 w-4" /> {t("dashboard.imp_history_title", { n: total })}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -150,12 +153,12 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
               <div className="flex flex-wrap items-center gap-3">
                 <div>
                   <p className="font-medium">
-                    {batch.label || batch.fileName || `${batch.source.replace("_", " ").toLowerCase()} import`}
+                    {batch.label || batch.fileName || t("dashboard.imp_import_source", { source: batch.source.replace("_", " ").toLowerCase() })}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {new Date(batch.createdAt).toLocaleString()} · {batch.generatedRows} created
-                    {batch.failedRows > 0 ? ` · ${batch.failedRows} failed` : ""}
-                    {batch.skippedRows > 0 ? ` · ${batch.skippedRows} skipped` : ""}
+                    {new Date(batch.createdAt).toLocaleString()} · {t("dashboard.imp_created_n", { n: batch.generatedRows })}
+                    {batch.failedRows > 0 ? t("dashboard.imp_failed_count", { n: batch.failedRows }) : ""}
+                    {batch.skippedRows > 0 ? t("dashboard.imp_skipped_n", { n: batch.skippedRows }) : ""}
                   </p>
                 </div>
 
@@ -164,7 +167,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
                     STATUS_STYLES[batch.status] ?? "bg-slate-100 text-slate-600"
                   }`}
                 >
-                  {batch.status.replace("_", " ").toLowerCase()}
+                  {localizeImportStatus(batch.status, t)}
                 </span>
 
                 <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
@@ -177,7 +180,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
                       if (next) void checkSafety(batch.id);
                     }}
                   >
-                    {expanded === batch.id ? "Hide rows" : "View rows"}
+                    {expanded === batch.id ? t("dashboard.imp_hide_rows") : t("dashboard.imp_view_rows")}
                   </Button>
 
                   {batch.status === "ROLLED_BACK" ? null : (
@@ -189,14 +192,14 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
                           pendingAction != null || safety[batch.id]?.canRollback === false
                         }
                         onClick={() => act(batch.id, "rollback")}
-                        title={safety[batch.id]?.reason ?? "Remove everything this import created"}
+                        title={safety[batch.id]?.reason ?? t("dashboard.imp_rollback_title")}
                       >
                         {pendingAction === `${batch.id}:rollback` ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <Undo2 className="h-3.5 w-3.5" />
                         )}
-                        Roll back
+                        {t("dashboard.imp_rollback")}
                       </Button>
                       <Button
                         size="sm"
@@ -209,7 +212,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
                         ) : (
                           <Archive className="h-3.5 w-3.5" />
                         )}
-                        Archive
+                        {t("dashboard.crm_archive")}
                       </Button>
                       <Button
                         size="sm"
@@ -222,7 +225,7 @@ export function ImportHistoryPanel({ eventId }: { eventId: string }) {
                         ) : (
                           <RotateCcw className="h-3.5 w-3.5" />
                         )}
-                        Restore
+                        {t("dashboard.crm_restore")}
                       </Button>
                     </>
                   )}

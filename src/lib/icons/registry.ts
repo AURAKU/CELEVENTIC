@@ -116,10 +116,11 @@ export const CELEVENTIC_ICONS = {
     zh: "CeleMe",
     accent: A.cyan,
     category: "service",
+    // MessageCircle + reply lines: CeleMe is inbox/threads, not contacts.
     marks: [
       P("M12 3.3c4.7 0 8.4 3.15 8.4 7.05 0 3.9-3.7 7.05-8.4 7.05-1.15 0-2.25-.22-3.25-.68L4.1 19.1l.95-3.05A6.6 6.6 0 0 1 3.6 10.35C3.6 6.45 7.3 3.3 12 3.3Z", "soft"),
-      C(10.3, 9.3, 1.45),
-      P("M8.2 13.15c.45-1.15 1.2-1.7 2.1-1.7s1.65.55 2.1 1.7"),
+      P("M8.35 9.05h7.3"),
+      P("M8.35 12.05h5.1"),
     ],
   },
   wallet: {
@@ -171,13 +172,18 @@ export const CELEVENTIC_ICONS = {
     zh: "CelePocket",
     accent: A.turquoise,
     category: "service",
+    // Personal agent in a pocket — antenna head + pocket body (launcher-readable).
     marks: [
-      C(12, 6.4, 3.2, "soft"),
-      C(10.8, 6.2, 0.45, "solid", { stroke: false }),
-      C(13.2, 6.2, 0.45, "solid", { stroke: false }),
-      P("M10.7 7.5c.7.55 1.9.55 2.6 0"),
-      R(5.2, 11, 13.6, 9, 2.4, "soft"),
-      P("M8.2 11c1.2 1.5 6.4 1.5 7.6 0"),
+      P("M12 2.5v2"),
+      C(12, 2.1, 0.85, "solid", { stroke: false }),
+      R(5.6, 5.1, 12.8, 8.4, 3.1, "soft"),
+      R(3.9, 7.7, 1.7, 3, 0.85, "soft"),
+      R(18.4, 7.7, 1.7, 3, 0.85, "soft"),
+      C(9.5, 9.1, 1.05, "solid", { stroke: false }),
+      C(14.5, 9.1, 1.05, "solid", { stroke: false }),
+      P("M9.7 11.4c.85.8 3.75.8 4.6 0"),
+      R(5.2, 14.1, 13.6, 7.4, 2.4, "soft"),
+      P("M6.6 14.1c1.35 1.5 9.45 1.5 10.8 0"),
     ],
   },
   "nfc-usb": {

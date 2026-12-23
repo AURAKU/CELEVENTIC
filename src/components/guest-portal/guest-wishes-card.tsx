@@ -29,6 +29,8 @@ import cb from "./condolence-book.module.css";
 import fw from "./fashion-guest-wishes.module.css";
 import aw from "./aurelia-guest-wishes.module.css";
 import { FashionHouseLogoMark, FashionQuillMark, FashionSalonMark } from "./fashion-wish-marks";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGuestWishesDefault } from "@/lib/invitation/guest-wishes-i18n";
 
 export interface GuestWishItem {
   id: string;
@@ -142,6 +144,7 @@ export function GuestWishesCard({
   houseLogoUrl = null,
   fashionHouse = null,
 }: GuestWishesCardProps) {
+  const { t } = useLocale();
   const dark = variant === "dark";
   const memorial = tone === "memorial";
   const fashion = !memorial && layout === LUXURY_FASHION_LAYOUT_SLUG;
@@ -165,82 +168,82 @@ export function GuestWishesCard({
     : accentColor;
   const copy = memorial
     ? {
-        title: "Book of Condolences",
+        title: t("invite.wishes_condolence_title"),
         kicker: "",
-        lead: "Inscribe a message of comfort for the family.",
-        leadModerator: " Messages appear in this book for every guest at this memorial.",
-        leadGuest: " Messages appear in this book for every guest at this memorial.",
-        nameLabel: "Your name",
-        namePlaceholder: "e.g. Ama Serwaa",
-        messageLabel: "Your inscription",
-        placeholder: "A condolence, prayer, or cherished memory…",
-        submit: "Inscribe in the book",
-        loading: "Opening the book…",
-        empty: "Be the first to leave a word of comfort in this book.",
-        success: "Your wish was shared with everyone invited.",
+        lead: t("invite.wishes_condolence_lead"),
+        leadModerator: t("invite.wishes_condolence_lead_all"),
+        leadGuest: t("invite.wishes_condolence_lead_all"),
+        nameLabel: t("invite.wishes_name"),
+        namePlaceholder: t("invite.wishes_name_placeholder"),
+        messageLabel: t("invite.wishes_condolence_message"),
+        placeholder: t("invite.wishes_condolence_placeholder"),
+        submit: t("invite.wishes_condolence_submit"),
+        loading: t("invite.wishes_condolence_loading"),
+        empty: t("invite.wishes_condolence_empty"),
+        success: t("invite.wishes_success"),
         nounOne: "inscription",
         nounMany: "inscriptions",
-        loadMore: "Read more inscriptions",
+        loadMore: t("invite.wishes_condolence_load_more"),
       }
     : fashion
       ? {
           title:
-            fashionHouse?.wishesTitle?.trim() ||
-            "Compliments and guest wishes to the host",
+            localizeGuestWishesDefault(fashionHouse?.wishesTitle, t) ||
+            t("invite.fashion_wishes_title"),
           kicker: fashionHouseNameplate(resolvedHouseName),
           lead: "",
           leadModerator: "",
           leadGuest: "",
-          nameLabel: "Your name",
-          namePlaceholder: "As you wish it written",
-          messageLabel: "Your note",
-          placeholder: "A first impression, a compliment, a word for this opening…",
-          submit: "Leave your note",
-          loading: "Opening the house…",
+          nameLabel: t("invite.wishes_name"),
+          namePlaceholder: t("invite.wishes_fashion_name_placeholder"),
+          messageLabel: t("invite.wishes_fashion_message"),
+          placeholder: t("invite.wishes_fashion_placeholder"),
+          submit: t("invite.wishes_fashion_submit"),
+          loading: t("invite.wishes_fashion_loading"),
           empty:
-            fashionHouse?.wishesEmpty?.trim() ||
-            "The atelier is still quiet. Leave the first compliment.",
-          success: "Your note is now visible to every guest.",
+            localizeGuestWishesDefault(fashionHouse?.wishesEmpty, t) ||
+            t("invite.fashion_wishes_empty"),
+          success: t("invite.wishes_fashion_success"),
           nounOne: "note",
           nounMany: "notes",
-          loadMore: "Read further notes",
+          loadMore: t("invite.wishes_fashion_load_more"),
         }
       : aurelia
         ? {
-            title: "Guest Wishes",
-            kicker: "With love",
-            lead: "Share a blessing for the couple.",
-            leadModerator: " Kind words are gathered here for everyone invited to this celebration.",
-            leadGuest: " Kind words are gathered here for everyone invited to this celebration.",
-            nameLabel: "Your name",
-            namePlaceholder: "e.g. Ama Serwaa",
-            messageLabel: "Your blessing",
-            placeholder: "Write a wish, prayer, or blessing…",
-            submit: "Share your blessing",
-            loading: "Gathering blessings…",
-            empty: "Be the first to leave a blessing for this celebration.",
-            success: "Your blessing was shared with everyone invited.",
+            title: t("invite.wishes_title"),
+            kicker: t("invite.with_love"),
+            lead: t("invite.wishes_aurelia_lead"),
+            leadModerator: t("invite.wishes_aurelia_lead_all"),
+            leadGuest: t("invite.wishes_aurelia_lead_all"),
+            nameLabel: t("invite.wishes_name"),
+            namePlaceholder: t("invite.wishes_name_placeholder"),
+            messageLabel: t("invite.wishes_aurelia_message"),
+            placeholder: t("invite.wishes_aurelia_placeholder"),
+            submit: t("invite.wishes_aurelia_submit"),
+            loading: t("invite.wishes_aurelia_loading"),
+            empty: t("invite.wishes_aurelia_empty"),
+            success: t("invite.wishes_aurelia_success"),
             nounOne: "blessing",
             nounMany: "blessings",
-            loadMore: "Read more blessings",
+            loadMore: t("invite.wishes_aurelia_load_more"),
           }
       : {
-          title: "Guest Wishes",
+          title: t("invite.wishes_title"),
           kicker: "",
-          lead: "Share a blessing for the couple.",
-          leadModerator: " Kind words are gathered here for everyone invited to this celebration.",
-          leadGuest: " Kind words are gathered here for everyone invited to this celebration.",
-          nameLabel: "Your name",
-          namePlaceholder: "e.g. Ama Serwaa",
-          messageLabel: "Your wish",
-          placeholder: "Write your wish or blessing…",
-          submit: "Share wish",
-          loading: "Loading wishes…",
-          empty: "Be the first to leave a wish for this celebration.",
-          success: "Your wish was shared with everyone invited.",
+          lead: t("invite.wishes_lead"),
+          leadModerator: t("invite.wishes_lead_all"),
+          leadGuest: t("invite.wishes_lead_all"),
+          nameLabel: t("invite.wishes_name"),
+          namePlaceholder: t("invite.wishes_name_placeholder"),
+          messageLabel: t("invite.wishes_message"),
+          placeholder: t("invite.wishes_placeholder"),
+          submit: t("invite.wishes_submit"),
+          loading: t("invite.wishes_loading"),
+          empty: t("invite.wishes_empty"),
+          success: t("invite.wishes_success"),
           nounOne: "wish",
           nounMany: "wishes",
-          loadMore: "Load more wishes",
+          loadMore: t("invite.wishes_load_more"),
         };
   const [wishes, setWishes] = useState<GuestWishItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -368,7 +371,7 @@ export function GuestWishesCard({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!eventId && !inviteLink && !invitationId) {
-      setError("This invitation is not linked to an event yet.");
+      setError(t("invite.wishes_unlinked"));
       return;
     }
     submittingRef.current = true;
@@ -396,8 +399,8 @@ export function GuestWishesCard({
         setError(
           !raw || raw === "Required"
             ? fashion
-              ? "Could not save your note. Please try again."
-              : "Could not save your wish. Please try again."
+              ? t("invite.wishes_save_note_error")
+              : t("invite.wishes_save_error")
             : raw
         );
         return;
@@ -414,8 +417,8 @@ export function GuestWishesCard({
     } catch {
       setError(
         fashion
-          ? "Could not save your note. Please try again."
-          : "Could not save your wish. Please try again."
+          ? t("invite.wishes_save_note_error")
+          : t("invite.wishes_save_error")
       );
     } finally {
       submittingRef.current = false;
@@ -456,7 +459,7 @@ export function GuestWishesCard({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not update wish");
+        setError(data.error || t("invite.wishes_update_error"));
         return;
       }
       if (data.data) {
@@ -474,9 +477,9 @@ export function GuestWishesCard({
         );
       }
       cancelEdit();
-      setSuccess(fashion ? "Note updated." : "Wish updated.");
+      setSuccess(fashion ? t("invite.wishes_note_updated") : t("invite.wishes_wish_updated"));
     } catch {
-      setError("Could not update wish. Please try again.");
+      setError(t("invite.wishes_update_retry"));
     } finally {
       setSavingEdit(false);
     }
@@ -484,12 +487,12 @@ export function GuestWishesCard({
 
   async function removeWish(wish: GuestWishItem) {
     if (!canModerateWish || deletingId) return;
-    const label = wish.authorName?.trim() || "this guest";
+    const label = wish.authorName?.trim() || t("invite.wishes_this_guest");
     if (
       !window.confirm(
         fashion
-          ? `Permanently remove the note from ${label}? This cannot be undone.`
-          : `Permanently delete the wish from ${label}? This cannot be undone.`
+          ? t("invite.wishes_confirm_remove_note", { name: label })
+          : t("invite.wishes_confirm_delete", { name: label })
       )
     ) {
       return;
@@ -504,14 +507,14 @@ export function GuestWishesCard({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not delete wish");
+        setError(data.error || t("invite.wishes_delete_error"));
         return;
       }
       if (editingId === wish.id) cancelEdit();
       setWishes((prev) => prev.filter((w) => w.id !== wish.id));
       setTotal((t) => Math.max(0, t - 1));
     } catch {
-      setError("Could not delete wish. Please try again.");
+      setError(t("invite.wishes_delete_retry"));
     } finally {
       setDeletingId(null);
     }
@@ -566,7 +569,7 @@ export function GuestWishesCard({
                 id="guest-wish-name"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
-                placeholder="e.g. Ama Serwaa"
+                placeholder={t("invite.wishes_name_placeholder")}
                 required
                 maxLength={80}
                 className={`h-11 ${cb.field}`}
@@ -619,7 +622,7 @@ export function GuestWishesCard({
                           value={editAuthorName}
                           onChange={(e) => setEditAuthorName(e.target.value)}
                           maxLength={80}
-                          aria-label="Edit author name"
+                          aria-label={t("invite.wishes_edit_author")}
                           className={cb.field}
                         />
                         <Textarea
@@ -627,7 +630,7 @@ export function GuestWishesCard({
                           onChange={(e) => setEditMessage(e.target.value)}
                           rows={3}
                           maxLength={1000}
-                          aria-label="Edit wish message"
+                          aria-label={t("invite.wishes_edit_message")}
                           className={cb.field}
                         />
                         <div className="flex gap-2">
@@ -645,7 +648,7 @@ export function GuestWishesCard({
                             {savingEdit ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              "Save"
+                              t("common.save")
                             )}
                           </Button>
                           <Button
@@ -656,7 +659,7 @@ export function GuestWishesCard({
                             onClick={cancelEdit}
                             className={cb.cancelBtn}
                           >
-                            Cancel
+                            {t("common.cancel")}
                           </Button>
                         </div>
                       </div>
@@ -670,7 +673,7 @@ export function GuestWishesCard({
                                 onClick={() => beginEdit(w)}
                                 disabled={deletingId === w.id}
                                 aria-label={`Edit wish from ${w.authorName}`}
-                                title="Edit"
+                                title={t("common.edit")}
                                 className={cb.actionBtn}
                               >
                                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -682,7 +685,7 @@ export function GuestWishesCard({
                                 onClick={() => void removeWish(w)}
                                 disabled={deletingId === w.id}
                                 aria-label={`Delete wish from ${w.authorName}`}
-                                title="Delete"
+                                title={t("common.delete")}
                                 className={cb.actionBtn}
                               >
                                 {deletingId === w.id ? (
@@ -722,7 +725,7 @@ export function GuestWishesCard({
                 {loadingMore ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  "Read more inscriptions"
+                  copy.loadMore
                 )}
               </Button>
             )}
@@ -730,7 +733,7 @@ export function GuestWishesCard({
 
           {memoryVaultEnabled && !suppressMemoryHint && (
             <p className={cb.hint}>
-              <Sparkles className="h-3 w-3" /> Find the Album, share your experience from your lens
+              <Sparkles className="h-3 w-3" /> {t("invite.wishes_album_hint")}
             </p>
           )}
         </div>
@@ -837,7 +840,7 @@ export function GuestWishesCard({
                         value={editAuthorName}
                         onChange={(e) => setEditAuthorName(e.target.value)}
                         maxLength={80}
-                        aria-label="Edit author name"
+                        aria-label={t("invite.wishes_edit_author")}
                         className={aw.field}
                       />
                       <Textarea
@@ -845,7 +848,7 @@ export function GuestWishesCard({
                         onChange={(e) => setEditMessage(e.target.value)}
                         rows={3}
                         maxLength={1000}
-                        aria-label="Edit wish message"
+                        aria-label={t("invite.wishes_edit_message")}
                         className={`${aw.field} ${aw.letter}`}
                       />
                       <div className={aw.editRow}>
@@ -858,7 +861,7 @@ export function GuestWishesCard({
                           onClick={() => void saveEdit(w.id)}
                           className={aw.saveBtn}
                         >
-                          {savingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+                          {savingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("common.save")}
                         </Button>
                         <Button
                           type="button"
@@ -868,7 +871,7 @@ export function GuestWishesCard({
                           onClick={cancelEdit}
                           className={aw.cancelBtn}
                         >
-                          Cancel
+                          {t("common.cancel")}
                         </Button>
                       </div>
                     </div>
@@ -882,7 +885,7 @@ export function GuestWishesCard({
                               onClick={() => beginEdit(w)}
                               disabled={deletingId === w.id}
                               aria-label={`Edit wish from ${w.authorName}`}
-                              title="Edit"
+                              title={t("common.edit")}
                               className={aw.actionBtn}
                             >
                               <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -894,7 +897,7 @@ export function GuestWishesCard({
                               onClick={() => void removeWish(w)}
                               disabled={deletingId === w.id}
                               aria-label={`Delete wish from ${w.authorName}`}
-                              title="Delete"
+                              title={t("common.delete")}
                               className={aw.actionBtn}
                             >
                               {deletingId === w.id ? (
@@ -937,7 +940,7 @@ export function GuestWishesCard({
         </div>
 
         {aurelia ? null : memoryVaultEnabled && !suppressMemoryHint ? (
-          <p className={aw.hint}>Find the Album. Share a photograph from the day</p>
+          <p className={aw.hint}>{t("invite.wishes_aurelia_album_hint")}</p>
         ) : null}
       </div>
     );
@@ -1059,7 +1062,7 @@ export function GuestWishesCard({
                           value={editAuthorName}
                           onChange={(e) => setEditAuthorName(e.target.value)}
                           maxLength={80}
-                          aria-label="Edit author name"
+                          aria-label={t("invite.wishes_edit_author")}
                           className={fw.field}
                         />
                         <Textarea
@@ -1067,7 +1070,7 @@ export function GuestWishesCard({
                           onChange={(e) => setEditMessage(e.target.value)}
                           rows={3}
                           maxLength={1000}
-                          aria-label="Edit wish message"
+                          aria-label={t("invite.wishes_edit_message")}
                           className={`${fw.field} ${fw.letter}`}
                         />
                         <div className={fw.editRow}>
@@ -1085,7 +1088,7 @@ export function GuestWishesCard({
                             {savingEdit ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              "Save"
+                              t("common.save")
                             )}
                           </Button>
                           <Button
@@ -1096,7 +1099,7 @@ export function GuestWishesCard({
                             onClick={cancelEdit}
                             className={fw.cancelBtn}
                           >
-                            Cancel
+                            {t("common.cancel")}
                           </Button>
                         </div>
                       </div>
@@ -1110,7 +1113,7 @@ export function GuestWishesCard({
                                 onClick={() => beginEdit(w)}
                                 disabled={deletingId === w.id}
                                 aria-label={`Edit note from ${w.authorName}`}
-                                title="Edit"
+                                title={t("common.edit")}
                                 className={fw.actionBtn}
                               >
                                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -1122,7 +1125,7 @@ export function GuestWishesCard({
                                 onClick={() => void removeWish(w)}
                                 disabled={deletingId === w.id}
                                 aria-label={`Delete note from ${w.authorName}`}
-                                title="Delete"
+                                title={t("common.delete")}
                                 className={fw.actionBtn}
                               >
                                 {deletingId === w.id ? (
@@ -1165,7 +1168,7 @@ export function GuestWishesCard({
           </div>
 
           {memoryVaultEnabled && !suppressMemoryHint && (
-            <p className={fw.hint}>Find the Album. Share the house from your lens</p>
+            <p className={fw.hint}>{t("invite.wishes_fashion_album_hint")}</p>
           )}
         </div>
       </div>
@@ -1285,7 +1288,7 @@ export function GuestWishesCard({
             id="guest-wish-name"
             value={authorName}
             onChange={(e) => setAuthorName(e.target.value)}
-            placeholder="e.g. Ama Serwaa"
+            placeholder={t("invite.wishes_name_placeholder")}
             required
             maxLength={80}
             className={`h-11 ${fieldClass}`}
@@ -1393,7 +1396,7 @@ export function GuestWishesCard({
                       value={editAuthorName}
                       onChange={(e) => setEditAuthorName(e.target.value)}
                       maxLength={80}
-                      aria-label="Edit author name"
+                      aria-label={t("invite.wishes_edit_author")}
                       className={fieldClass}
                     />
                     <Textarea
@@ -1401,7 +1404,7 @@ export function GuestWishesCard({
                       onChange={(e) => setEditMessage(e.target.value)}
                       rows={3}
                       maxLength={1000}
-                      aria-label="Edit wish message"
+                      aria-label={t("invite.wishes_edit_message")}
                       className={fieldClass}
                     />
                     <div className="flex gap-2">
@@ -1420,7 +1423,7 @@ export function GuestWishesCard({
                         {savingEdit ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          "Save"
+                          t("common.save")
                         )}
                       </Button>
                       <Button
@@ -1431,7 +1434,7 @@ export function GuestWishesCard({
                         onClick={cancelEdit}
                         className="font-[family-name:var(--font-sans)]"
                       >
-                        Cancel
+                        {t("common.cancel")}
                       </Button>
                     </div>
                   </div>
@@ -1479,7 +1482,7 @@ export function GuestWishesCard({
                               onClick={() => beginEdit(w)}
                               disabled={deletingId === w.id}
                               aria-label={`Edit wish from ${w.authorName}`}
-                              title="Edit wish"
+                              title={t("invite.wishes_edit")}
                               className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-40 ${
                                 dark
                                   ? "text-white/40 hover:text-white/80 hover:bg-white/10 focus-visible:ring-white/30"
@@ -1495,7 +1498,7 @@ export function GuestWishesCard({
                               onClick={() => void removeWish(w)}
                               disabled={deletingId === w.id}
                               aria-label={`Remove wish from ${w.authorName}`}
-                              title="Remove this wish"
+                              title={t("invite.wishes_remove_title")}
                               className={
                                 wedding
                                   ? "inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 font-[family-name:var(--font-cinzel)] text-[0.62rem] font-semibold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-40"
@@ -1514,7 +1517,7 @@ export function GuestWishesCard({
                               {deletingId === w.id ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : wedding ? (
-                                "Remove"
+                                t("invite.wishes_remove")
                               ) : (
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                               )}

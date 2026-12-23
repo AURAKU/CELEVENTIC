@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 import { APP_NAME } from "@/lib/constants";
 import { BRAND_LOGO_MARK } from "@/lib/brand/constants";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGuestQuickAction } from "@/lib/celeventic-guide/guide-chrome-i18n";
 
 /** Guest help tour video shown from the invitation Celeventic logo. */
 export const GUEST_HELP_TOUR_VIDEO = "/guides/videos/guest-help-tour.mp4";
@@ -48,11 +50,13 @@ export function GuestQuickActions({
   mode?: "guide" | "invite";
   onSectionJump?: (sectionId: string) => void;
 }) {
+  const { t } = useLocale();
   return (
-    <section className={cn("space-y-3", className)} aria-label="Guest quick actions">
-      <h2 className="font-display text-xl text-slate-900">Guest help</h2>
+    <section className={cn("space-y-3", className)} aria-label={t("guide.quick_aria")}>
+      <h2 className="font-display text-xl text-slate-900">{t("guide.quick_heading")}</h2>
       <div className="grid sm:grid-cols-2 gap-2">
-        {GUEST_QUICK_ACTIONS.map((action) => {
+        {GUEST_QUICK_ACTIONS.map((raw) => {
+          const action = localizeGuestQuickAction(raw, t);
           const Icon = ICONS[action.id] ?? HelpCircle;
           const guideHref = action.guideSlug ? `/guide/${action.guideSlug}` : action.href;
           return (
@@ -75,7 +79,7 @@ export function GuestQuickActions({
         href="/guide?role=GUEST&q=show+me+around"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0B8A83] hover:underline"
       >
-        Replay “Show Me Around” →
+        {t("guide.quick_replay")}
       </Link>
     </section>
   );
@@ -122,6 +126,7 @@ export function InviteGuestHelpFab({
   /** Kept for callers; the chip always parks bottom-right off the template. */
   alignEnd?: boolean;
 }) {
+  const { t } = useLocale();
   const [hidden, setHidden] = useState(true);
   const trayRef = useRef<HTMLDivElement>(null);
 
@@ -174,7 +179,7 @@ export function InviteGuestHelpFab({
             "transition-transform duration-200 active:scale-[0.98]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] focus-visible:ring-offset-2"
           )}
-          aria-label="Show guide"
+          aria-label={t("guide.fab_show")}
         >
           <GuideLogoMark size={32} />
         </button>
@@ -191,7 +196,7 @@ export function InviteGuestHelpFab({
               trackGuideEvent("guide_context_help", { action: "open-guest-guide", surface: "invite-fab" })
             }
             className="relative z-[1] inline-flex h-9 items-center gap-2 rounded-full pl-0.5 pr-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83] focus-visible:ring-offset-2"
-            aria-label={`${APP_NAME} Guide. Learn how to navigate the invitation`}
+            aria-label={t("guide.fab_learn", { app: APP_NAME })}
           >
             <GuideLogoMark size={34} />
             <span className="pr-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]/90">
@@ -202,7 +207,7 @@ export function InviteGuestHelpFab({
             type="button"
             onClick={() => setHidden(true)}
             className="relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/25 text-[#0B8A83]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md transition-colors hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8A83]"
-            aria-label="Hide guide"
+            aria-label={t("guide.fab_hide")}
           >
             <ChevronDown className="h-4 w-4" strokeWidth={2.4} aria-hidden />
           </button>

@@ -31,6 +31,7 @@ import { DEFAULT_LIMIT } from "@/lib/pagination";
 import { FormDraftStatusBar } from "@/components/forms/form-draft-status-bar";
 import { isBlankFormDraft, readFormDraft, useFormDraft } from "@/hooks/use-form-draft";
 import { useSession } from "next-auth/react";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface InvitationResult {
   id: string;
@@ -48,10 +49,10 @@ interface InvitationListItem {
 }
 
 const BUILD_MODES = [
-  { value: "template", label: "Use Template As-Is" },
-  { value: "inspired", label: "Inspired By Upload" },
-  { value: "similar", label: "Similar Style" },
-  { value: "improved", label: "Improved & Enhanced" },
+  { value: "template", labelKey: "dashboard.studio_mode_template" },
+  { value: "inspired", labelKey: "dashboard.studio_mode_inspired" },
+  { value: "similar", labelKey: "dashboard.studio_mode_similar" },
+  { value: "improved", labelKey: "dashboard.studio_mode_improved" },
 ] as const;
 
 function InvitationsHubContent() {
@@ -81,29 +82,36 @@ function InvitationsHubContent() {
 }
 
 function InvitationsHubHeader({ active }: { active: InvitationsTab }) {
+  const { t } = useLocale();
   return (
     <div data-tour="invitation-studio" data-tour-root="1" className="space-y-4">
       <span data-tour="invitation-create" className="sr-only" />
       <span data-tour="invitation-distribute" className="sr-only" />
 
       <div>
-        <h1 className="text-2xl font-bold">Invitations</h1>
-        <p className="page-subtitle">Design, distribute, and measure your event invitations.</p>
+        <h1 className="text-2xl font-bold">{t("dashboard.studio_title")}</h1>
+        <p className="page-subtitle">{t("dashboard.studio_lede")}</p>
       </div>
       <InvitationsTabs active={active} />
     </div>
   );
 }
 
+function InvitationsLoading() {
+  const { t } = useLocale();
+  return <p className="text-slate-500 py-12 text-center">{t("common.loading")}</p>;
+}
+
 export default function InvitationsPage() {
   return (
-    <Suspense fallback={<p className="text-slate-500 py-12 text-center">Loading...</p>}>
+    <Suspense fallback={<InvitationsLoading />}>
       <InvitationsHubContent />
     </Suspense>
   );
 }
 
 function InvitationStudioContent() {
+  const { t } = useLocale();
   const { data: session } = useSession();
   const { events, eventId, setEventId, selectedEvent, loading: eventsLoading } = useEventContext();
   const { page, setPage, appendToParams } = usePagination(DEFAULT_LIMIT);
@@ -227,8 +235,8 @@ function InvitationStudioContent() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!eventId) { setError("Please select an event"); return; }
-    if (!form.name.trim()) { setError("Invitation name is required"); return; }
+    if (!eventId) { setError(t("dashboard.studio_need_event")); return; }
+    if (!form.name.trim()) { setError(t("dashboard.studio_need_name")); return; }
 
     setLoading(true);
     setError("");
@@ -253,7 +261,7 @@ function InvitationStudioContent() {
       setAiAnalysis(null);
       setLayoutSlug("classic-gold");
     } else {
-      setError(data.error || "Failed to create invitation");
+      setError(data.error || t("dashboard.studio_create_failed"));
     }
     setLoading(false);
   }
@@ -285,7 +293,7 @@ function InvitationStudioContent() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Palette className="h-4 w-4 text-brand-600" /> Choose Design Template
+                <Palette className="h-4 w-4 text-brand-600" /> {t("dashboard.studio_choose_template")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -300,8 +308,8 @@ function InvitationStudioContent() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Upload Sample (Image, PDF, or Video)</CardTitle>
-              <p className="text-xs text-slate-500">Use your own design as hero, background, or downloadable attachment</p>
+              <CardTitle className="text-base">{t("dashboard.studio_upload_title")}</CardTitle>
+              <p className="text-xs text-slate-500">{t("dashboard.studio_upload_hint")}</p>
             </CardHeader>
             <CardContent className="space-y-4">
               <MediaUploader
@@ -320,12 +328,12 @@ function InvitationStudioContent() {
               <InspirationInsights analysis={aiAnalysis} />
               {media.length > 0 && (
                 <div className="space-y-2">
-                  <Label>Build Mode</Label>
+                  <Label>{t("dashboard.studio_build_mode")}</Label>
                   <Select value={buildMode} onValueChange={(v) => setBuildMode(v as typeof buildMode)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {BUILD_MODES.map((m) => (
-                        <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                        <SelectItem key={m.value} value={m.value}>{t(m.labelKey)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -337,7 +345,7 @@ function InvitationStudioContent() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Mail className="h-4 w-4 text-brand-600" /> Invitation Details
+                <Mail className="h-4 w-4 text-brand-600" /> {t("dashboard.studio_details")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -350,36 +358,36 @@ function InvitationStudioContent() {
                   onClear={handleClearDraft}
                 />
                 <div className="space-y-2">
-                  <Label>Invitation Name *</Label>
+                  <Label>{t("dashboard.studio_name")}</Label>
                   <Input
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Wedding Invitation, Main"
+                    placeholder={t("dashboard.studio_name_placeholder")}
                     required
                     disabled={!eventId}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Intro Line</Label>
+                  <Label>{t("dashboard.studio_intro")}</Label>
                   <Input
                     value={form.introText}
                     onChange={(e) => setForm({ ...form, introText: e.target.value })}
-                    placeholder="together with their families"
+                    placeholder={t("dashboard.studio_intro_placeholder")}
                     disabled={!eventId}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Personal Message</Label>
+                  <Label>{t("dashboard.studio_message")}</Label>
                   <Textarea
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    placeholder="You are cordially invited to celebrate with us..."
+                    placeholder={t("dashboard.studio_message_placeholder")}
                     rows={3}
                     disabled={!eventId}
                   />
                 </div>
                 <Button type="submit" disabled={loading || !eventId} className="w-full">
-                  {loading ? "Creating..." : "Generate Premium Invitation"}
+                  {loading ? t("dashboard.studio_creating") : t("dashboard.studio_generate")}
                 </Button>
               </form>
             </CardContent>
@@ -388,9 +396,9 @@ function InvitationStudioContent() {
 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-sm text-slate-700">Preview</h2>
+            <h2 className="font-semibold text-sm text-slate-700">{t("dashboard.studio_preview")}</h2>
             <Button variant="ghost" size="sm" onClick={() => setShowPreview(!showPreview)}>
-              {showPreview ? "Hide" : "Show"}
+              {showPreview ? t("common.hide") : t("common.show")}
             </Button>
           </div>
           {showPreview && eventId && (
@@ -398,11 +406,11 @@ function InvitationStudioContent() {
               design={designConfig}
               event={previewEvent}
               message={form.message}
-              invitationName={form.name || "Your Invitation"}
+              invitationName={form.name || t("dashboard.studio_your_invitation")}
             />
           )}
           {!eventId && (
-            <Card><CardContent className="py-16 text-center text-slate-500 text-sm">Select an event to preview your design</CardContent></Card>
+            <Card><CardContent className="py-16 text-center text-slate-500 text-sm">{t("dashboard.studio_select_event")}</CardContent></Card>
           )}
         </div>
       </div>
@@ -410,7 +418,7 @@ function InvitationStudioContent() {
       {result && (
         <Card className="border-brand-200 bg-brand-50/50">
           <CardContent className="p-6 space-y-4">
-            <p className="font-medium text-brand-800">Premium Invitation Created!</p>
+            <p className="font-medium text-brand-800">{t("dashboard.studio_created")}</p>
             <div className="flex items-center gap-2">
               <Input value={result.shareUrl} readOnly className="bg-white" />
               <Button size="icon" variant="outline" onClick={() => copyLink(result.shareUrl)}>
@@ -425,11 +433,11 @@ function InvitationStudioContent() {
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/dashboard/guests?eventId=${eventId}`}>
-                  <Users className="h-4 w-4" /> Add Guests
+                  <Users className="h-4 w-4" /> {t("dashboard.add_guests")}
                 </Link>
               </Button>
               <Button variant="outline" size="sm" asChild>
-                <a href={result.shareUrl} target="_blank" rel="noopener noreferrer">Preview Invitation</a>
+                <a href={result.shareUrl} target="_blank" rel="noopener noreferrer">{t("dashboard.studio_preview_invite")}</a>
               </Button>
             </div>
           </CardContent>
@@ -438,7 +446,7 @@ function InvitationStudioContent() {
 
       {invitations.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Existing Invitations</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t("dashboard.studio_existing")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {invitations.map((inv) => {
               const shareUrl = `${appUrl}/invite/${inv.uniqueLink}`;
@@ -448,7 +456,7 @@ function InvitationStudioContent() {
                   <div className="flex items-center justify-between p-3 rounded-lg border">
                     <div>
                       <p className="font-medium">{inv.name}</p>
-                      <p className="text-xs text-slate-500">{inv._count.guests} guests</p>
+                      <p className="text-xs text-slate-500">{t("invite.place_list_guests", { n: inv._count.guests })}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline">{inv.status}</Badge>
@@ -458,13 +466,13 @@ function InvitationStudioContent() {
                         onClick={() => setPlaceCardFor(placeCardOpen ? null : inv.id)}
                         aria-expanded={placeCardOpen}
                       >
-                        Place card
+                        {t("invite.place_list_button")}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => copyLink(shareUrl)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                       <Button size="sm" variant="outline" asChild>
-                        <a href={shareUrl} target="_blank" rel="noopener noreferrer">View</a>
+                        <a href={shareUrl} target="_blank" rel="noopener noreferrer">{t("invite.place_list_view")}</a>
                       </Button>
                     </div>
                   </div>

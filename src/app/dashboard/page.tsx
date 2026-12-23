@@ -18,8 +18,13 @@ import {
 import { buildAppLauncherItems } from "@/lib/ecosystem/app-launcher";
 import { loadIntelligentHomeSummary } from "@/lib/ecosystem/load-intelligent-home";
 import { ConsumerHomeClient } from "@/components/ecosystem/consumer-home-client";
+import { dashboardPageMetadata } from "@/lib/i18n/dashboard-metadata";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  return dashboardPageMetadata("dashboard.wrap_home_title");
+}
 
 export default async function DashboardPage() {
   const session = await getSession();

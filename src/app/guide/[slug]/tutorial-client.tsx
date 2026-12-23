@@ -8,8 +8,13 @@ import { StepCards } from "@/components/celeventic-guide/step-cards";
 import { GuideShareBar } from "@/components/celeventic-guide/guide-share-bar";
 import { GuideFeedback } from "@/components/celeventic-guide/guide-feedback";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
-import { GUIDE_CATEGORY_LABELS, GUIDE_ROLE_LABELS } from "@/lib/celeventic-guide/types";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGuestGuideArticle } from "@/lib/celeventic-guide/guest-article-i18n";
 import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
+import {
+  localizeGuideCategoryLabel,
+  localizeGuideRoleLabel,
+} from "@/lib/celeventic-guide/guide-chrome-i18n";
 import type { GuideStoryboard } from "@/lib/celeventic-guide/storyboards";
 
 export interface TutorialViewModel {
@@ -31,6 +36,8 @@ export interface TutorialViewModel {
 }
 
 export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
+  const { t } = useLocale();
+  const localized = localizeGuestGuideArticle(guide, t);
   useEffect(() => {
     trackGuideEvent("guide_viewed", { slug: guide.slug });
   }, [guide.slug]);
@@ -42,7 +49,7 @@ export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
           Celeventic Guide
         </Link>
         <span className="mx-2">/</span>
-        <span className="text-slate-800">{guide.title}</span>
+        <span className="text-slate-800">{localized.title}</span>
       </nav>
 
       <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-10 items-start">
@@ -52,7 +59,7 @@ export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
           ) : null}
           <GuidePlayer
             slug={guide.slug}
-            title={guide.title}
+            title={localized.title}
             videoUrl={guide.videoUrl}
             posterUrl={guide.posterUrl}
             captionsEnUrl={guide.captionsEnUrl}
@@ -61,7 +68,7 @@ export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
           />
           {guide.videoProductionRequired !== false && !guide.videoUrl ? (
             <p className="text-center text-xs font-semibold uppercase tracking-wide text-amber-800">
-              VIDEO PRODUCTION REQUIRED. Interactive walkthrough ships now
+              {t("guide.video_production_required")}
             </p>
           ) : null}
         </div>
@@ -70,33 +77,33 @@ export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
           <header className="space-y-3">
             <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-wider">
               <span className="rounded-md bg-brand-50 text-brand-800 px-2 py-1">
-                {GUIDE_ROLE_LABELS[guide.role as GuideRole] ?? guide.role}
+                {localizeGuideRoleLabel(guide.role as GuideRole, t)}
               </span>
               <span className="rounded-md bg-slate-100 text-slate-700 px-2 py-1">
-                {GUIDE_CATEGORY_LABELS[guide.category as GuideCategory] ?? guide.category}
+                {localizeGuideCategoryLabel(guide.category as GuideCategory, t)}
               </span>
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
-              {guide.title}
+              {localized.title}
             </h1>
-            <p className="text-lg text-slate-600 leading-relaxed">{guide.summary}</p>
-            <GuideShareBar slug={guide.slug} title={guide.title} />
+            <p className="text-lg text-slate-600 leading-relaxed">{localized.summary}</p>
+            <GuideShareBar slug={guide.slug} title={localized.title} />
           </header>
 
-          {guide.body ? <p className="text-slate-600 leading-relaxed whitespace-pre-wrap">{guide.body}</p> : null}
+          {localized.body ? <p className="text-slate-600 leading-relaxed whitespace-pre-wrap">{localized.body}</p> : null}
 
           <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-slate-900">Steps</h2>
-            <StepCards steps={guide.steps} />
+            <h2 className="font-display text-xl font-semibold text-slate-900">{t("guide.article_steps")}</h2>
+            <StepCards steps={localized.steps} />
           </section>
 
           <GuideFeedback slug={guide.slug} />
 
-          {guide.related.length > 0 && (
+          {localized.related.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-display text-xl font-semibold text-slate-900">Related guides</h2>
+              <h2 className="font-display text-xl font-semibold text-slate-900">{t("guide.article_related")}</h2>
               <ul className="grid sm:grid-cols-2 gap-3">
-                {guide.related.map((r) => (
+                {localized.related.map((r) => (
                   <li key={r.slug}>
                     <Link
                       href={`/guide/${r.slug}`}
@@ -112,11 +119,11 @@ export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
           )}
 
           <p className="text-sm text-slate-500">
-            Still need help?{" "}
+            {t("guide.article_need_help")}{" "}
             <Link href="/legal/contact" className="text-brand-700 hover:underline">
-              Contact support
+              {t("guide.article_contact_support")}
             </Link>{" "}
-            or email{" "}
+            {t("guide.article_or_email")}{" "}
             <a href="mailto:support@celeventic.com" className="text-brand-700 hover:underline">
               support@celeventic.com
             </a>

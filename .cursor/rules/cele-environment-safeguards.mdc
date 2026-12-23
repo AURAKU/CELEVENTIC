@@ -1,0 +1,17 @@
+---
+description: Integration workspace, preview/prod ports, data and deploy safeguards
+alwaysApply: true
+---
+
+# Environment safeguards
+
+- Work only in `/home/celeadmin/apps/celeventic-integration` on `integration/post-hetzner-migration` unless the founder directs otherwise.
+- Keep integration preview on **port 3000**. Protect production on **port 3001** / live deploy — do not stop, redeploy, or mutate it without explicit authorization.
+- Use isolated verification builds and test data.
+- Do not change production databases, credentials, live payment config, or deployment settings without explicit authorization.
+- Do not remove existing customer data.
+- Do not ship destructive migrations without a reviewed migration + recovery plan.
+- Preserve unrelated WIP and previously approved functionality.
+- Prefer `NEXT_DIST_DIR` / candidate builds over touching the live production dist.
+- Honesty: never claim live matching, live money, or production readiness without evidence.
+- Assignment 12B: do not execute unreviewed destructive migrations; unexplained data loss, broken permanent links, or financial discrepancy is a release blocker.

@@ -7,6 +7,7 @@ import {
   type AureliaCoupleAlbumItem,
 } from "@/lib/experience/aurelia-editorial/couple-album";
 import styles from "./aurelia-editorial-wedding.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 const PHOTO_HOLD_MS = 4200;
 
@@ -21,6 +22,7 @@ export function AureliaCoupleAlbum({
   variant?: "frame" | "story";
   look?: "flush" | "lookbook";
 }) {
+  const { t } = useLocale();
   const playlist = useMemo(() => orderCoupleAlbumForPlayback(items), [items]);
   const [slideIndex, setSlideIndex] = useState(0);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -92,10 +94,10 @@ export function AureliaCoupleAlbum({
     >
       {isStory ? null : (
         <>
-          <p className={styles.coupleAlbumKicker}>Photographs &amp; films</p>
+          <p className={styles.coupleAlbumKicker}>{t("invite.aurelia_album_kicker")}</p>
           {filled ? (
             <p className={styles.coupleAlbumLede}>
-              Tap the frame to open {coupleNames}. Photographs play one at a time, then any film begins.
+              {t("invite.aurelia_album_lede", { names: coupleNames })}
             </p>
           ) : null}
         </>
@@ -110,7 +112,7 @@ export function AureliaCoupleAlbum({
               <button
                 type="button"
                 className={styles.storyGalleryOpen}
-                aria-label={`Open ${coupleNames} photographs, ${slideIndex + 1} of ${playlist.length}`}
+                aria-label={t("invite.aurelia_album_open", { names: coupleNames, n: slideIndex + 1, total: playlist.length })}
                 onClick={() => setOpenIndex(slideIndex)}
               >
                 {slideMedia}
@@ -120,7 +122,7 @@ export function AureliaCoupleAlbum({
                   <button
                     type="button"
                     className={`${styles.storyGalleryNav} ${styles.storyGalleryNavPrev}`}
-                    aria-label="Previous photograph"
+                    aria-label={t("invite.album_prev_photo")}
                     onClick={goPrev}
                   >
                     <ChevronLeft size={22} strokeWidth={1.75} />
@@ -128,7 +130,7 @@ export function AureliaCoupleAlbum({
                   <button
                     type="button"
                     className={`${styles.storyGalleryNav} ${styles.storyGalleryNavNext}`}
-                    aria-label="Next photograph"
+                    aria-label={t("invite.album_next_photo")}
                     onClick={goNext}
                   >
                     <ChevronRight size={22} strokeWidth={1.75} />
@@ -141,7 +143,7 @@ export function AureliaCoupleAlbum({
               type="button"
               className={styles.coupleTile}
               role="listitem"
-              aria-label={`Open ${coupleNames} photographs and films, ${slideIndex + 1} of ${playlist.length}`}
+              aria-label={t("invite.aurelia_album_open_films", { names: coupleNames, n: slideIndex + 1, total: playlist.length })}
               onClick={() => setOpenIndex(slideIndex)}
             >
               {slideMedia}
@@ -157,14 +159,14 @@ export function AureliaCoupleAlbum({
         )}
       </div>
       {filled && playlist.length > 1 ? (
-        <div className={styles.coupleDots} role="tablist" aria-label="Photograph and film slides">
+        <div className={styles.coupleDots} role="tablist" aria-label={t("invite.album_slides")}>
           {playlist.map((item, index) => (
             <button
               key={item.id}
               type="button"
               role="tab"
               aria-selected={index === slideIndex}
-              aria-label={`Show ${item.type === "video" ? "film" : "photograph"} ${index + 1}`}
+              aria-label={t(item.type === "video" ? "invite.album_show_film" : "invite.album_show_photo", { n: index + 1 })}
               className={`${styles.coupleDot} ${index === slideIndex ? styles.coupleDotActive : ""}`}
               onClick={() => setSlideIndex(index)}
             />
@@ -194,6 +196,7 @@ function CoupleAlbumStage({
   onClose: () => void;
   onIndexChange: (index: number) => void;
 }) {
+  const { t } = useLocale();
   const [index, setIndex] = useState(startIndex);
   const item = items[index];
   const isVideo = item?.type === "video";
@@ -236,12 +239,12 @@ function CoupleAlbumStage({
   if (!item) return null;
 
   return (
-    <div className={styles.coupleStage} role="dialog" aria-modal="true" aria-label="Couple photographs and films">
+    <div className={styles.coupleStage} role="dialog" aria-modal="true" aria-label={t("invite.album_couple_dialog")}>
       <div className={styles.coupleStageBar}>
         <p>
           {index + 1} / {items.length}
         </p>
-        <button type="button" className={styles.coupleStageClose} onClick={onClose} aria-label="Close">
+        <button type="button" className={styles.coupleStageClose} onClick={onClose} aria-label={t("common.close")}>
           <X size={20} />
         </button>
       </div>

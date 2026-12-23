@@ -12,6 +12,7 @@ import {
   inspectCeleMeVoiceAudio,
   isAllowedCeleMeVoiceCodec,
 } from "@/lib/celeme/voice-duration";
+import { processPrivateMediaAssetScan } from "@/lib/ecosystem/media-scan-processor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ function privateMediaRoot() {
 
 /**
  * CeleMe secure attachment upload — validated signatures only.
- * Production assets stay PENDING_SCAN until a scanner marks CLEAN.
+ * Assets stay PENDING_SCAN until ClamAV marks CLEAN. Scanner failure is fail-closed.
  */
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
       mimeType: validation.canonicalMime,
       sizeBytes: buffer.byteLength,
       sha256: validation.sha256,
-      scanStatus: process.env.NODE_ENV === "production" ? "PENDING_SCAN" : "CLEAN",
+      scanStatus: "PENDING_SCAN",
       retentionUntil:
         (purpose === "voice" || validation.canonicalMime.startsWith("audio/")) &&
         voiceConfig.retentionDays
@@ -128,13 +129,15 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  const scanned = await processPrivateMediaAssetScan(asset.id).catch(() => null);
+
   return NextResponse.json({
     success: true,
     data: {
       id: asset.id,
       mimeType: asset.mimeType,
       sizeBytes: asset.sizeBytes,
-      scanStatus: asset.scanStatus,
+      scanStatus: scanned?.scanStatus ?? asset.scanStatus,
     },
   });
 }

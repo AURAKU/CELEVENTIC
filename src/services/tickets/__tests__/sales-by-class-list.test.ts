@@ -83,8 +83,8 @@ describe("sales by class list", () => {
       "utf8"
     );
     const route = readFileSync(new URL("../../../app/api/tickets/stats/route.ts", import.meta.url), "utf8");
-    assert.match(client, /No ticket classes yet\./);
-    assert.match(client, /No ticket classes on this page\./);
+    assert.match(client, /t\("dashboard\.tix_no_classes"\)/);
+    assert.match(client, /t\("dashboard\.tix_no_classes_page"\)/);
     assert.match(client, /\/api\/tickets\/stats\?\$\{statsParams\}/);
     assert.match(client, /setClassPage\(returned\)/);
     assert.match(client, /salesByClass/);

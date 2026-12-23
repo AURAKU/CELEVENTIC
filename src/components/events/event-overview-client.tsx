@@ -13,6 +13,9 @@ import {
 import { useEventWorkspace, setActiveEventId } from "@/hooks/use-event-workspace";
 import { EventInfoEditor } from "@/components/events/event-info-editor";
 import { Switch } from "@/components/ui/switch";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeEventTypeLabel, localizeEventStatus } from "@/lib/guest-search/guest-ops-i18n";
+import { localizeWorkspaceLabel } from "@/lib/dashboard/organizer-chrome-i18n";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard, Heart, Mail, Users, Armchair, Clock, Store, Gift, QrCode, Image, Sparkles,
@@ -64,14 +67,16 @@ export function EventOverviewClient({
   publicBillboardOverride = null,
   children,
 }: EventOverviewClientProps) {
+  const { t, locale } = useLocale();
   const { workspace, loading } = useEventWorkspace(eventId);
+  const dateLocale = locale === "fr" ? "fr-FR" : locale === "zh" ? "zh-CN" : "en-GB";
 
   useEffect(() => {
     setActiveEventId(eventId);
   }, [eventId]);
 
-  const hostLabel = workspace?.terminology?.host ?? "Host";
-  const guestsLabel = workspace?.terminology?.guests ?? "Guests";
+  const hostLabel = localizeWorkspaceLabel(workspace?.terminology?.host ?? "Host", t);
+  const guestsLabel = localizeWorkspaceLabel(workspace?.terminology?.guests ?? "Guests", t);
 
   return (
     <div className="space-y-6">
@@ -79,15 +84,15 @@ export function EventOverviewClient({
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
           <div className="mt-2 flex items-center gap-2">
-            <Badge variant="outline">{workspace?.eventType?.replace(/_/g, " ") ?? eventType.replace(/_/g, " ")}</Badge>
-            <Badge variant={status === "PUBLISHED" || status === "LIVE" ? "success" : status === "DRAFT" ? "warning" : "outline"}>{status}</Badge>
+            <Badge variant="outline">{localizeEventTypeLabel(workspace?.eventType ?? eventType, (workspace?.eventType ?? eventType).replace(/_/g, " "), t)}</Badge>
+            <Badge variant={status === "PUBLISHED" || status === "LIVE" ? "success" : status === "DRAFT" ? "warning" : "outline"}>{localizeEventStatus(status, t)}</Badge>
           </div>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">{title}</h1>
           <p className="text-slate-500 mt-1">
             {hostLabel}: {hostName}
           </p>
           {workspace && (
-            <p className="text-sm text-brand-600 mt-1">{workspace.navigation.length} modules in your workspace</p>
+            <p className="text-sm text-brand-600 mt-1">{t("dashboard.evt_modules", { n: workspace.navigation.length })}</p>
           )}
         </div>
       </div>
@@ -113,16 +118,16 @@ export function EventOverviewClient({
                 {action.isLocked ? (
                   <div className="flex flex-col items-center gap-2 w-full">
                     <Icon className="h-5 w-5" />
-                    <span className="text-center text-sm">{action.label}</span>
+                    <span className="text-center text-sm">{localizeWorkspaceLabel(action.label, t)}</span>
                     <span className="flex items-center gap-1 text-xs text-slate-400">
                       <Lock className="h-3 w-3" />
-                      {action.requiredPlan ?? "Upgrade"}
+                      {action.requiredPlan ?? t("dashboard.ws_upgrade")}
                     </span>
                   </div>
                 ) : (
                   <Link href={action.href}>
                     <Icon className="h-5 w-5" />
-                    {action.label}
+                    {localizeWorkspaceLabel(action.label, t)}
                   </Link>
                 )}
               </Button>
@@ -134,19 +139,19 @@ export function EventOverviewClient({
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>{workspace?.terminology?.overview ?? "Event Details"}</CardTitle>
+            <CardTitle>{localizeWorkspaceLabel(workspace?.terminology?.overview ?? "Event Details", t)}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="space-y-3">
-              <div className="flex justify-between"><span className="text-slate-500">Date</span><span>{new Date(startDate).toLocaleDateString()}</span></div>
-              {venueName && <div className="flex justify-between"><span className="text-slate-500">Venue</span><span>{venueName}</span></div>}
+              <div className="flex justify-between"><span className="text-slate-500">{t("dashboard.evt_date")}</span><span>{new Date(startDate).toLocaleDateString(dateLocale)}</span></div>
+              {venueName && <div className="flex justify-between"><span className="text-slate-500">{t("dashboard.evt_venue")}</span><span>{venueName}</span></div>}
               {rsvpDeadline && (
                 <div className="flex justify-between gap-3">
-                  <span className="text-slate-500">RSVP deadline</span>
-                  <span>{new Date(rsvpDeadline).toLocaleString()}</span>
+                  <span className="text-slate-500">{t("dashboard.evt_rsvp_deadline")}</span>
+                  <span>{new Date(rsvpDeadline).toLocaleString(dateLocale)}</span>
                 </div>
               )}
-              {expectedGuests && <div className="flex justify-between"><span className="text-slate-500">Expected {guestsLabel}</span><span>{expectedGuests}</span></div>}
+              {expectedGuests && <div className="flex justify-between"><span className="text-slate-500">{t("dashboard.evt_expected", { guests: guestsLabel })}</span><span>{expectedGuests}</span></div>}
               {description && (
                 <p className="text-slate-600 pt-1 border-t border-slate-100 whitespace-pre-wrap">{description}</p>
               )}
@@ -191,6 +196,7 @@ function BillboardAnnounceControl({
   initialPublic: boolean;
   override?: string | null;
 }) {
+  const { t } = useLocale();
   const [announced, setAnnounced] = useState(initialPublic);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -208,29 +214,29 @@ function BillboardAnnounceControl({
     if (!res.ok) {
       setAnnounced(!next);
       const data = await res.json().catch(() => ({}));
-      setError(data.error || "Could not update the billboard choice");
+      setError(data.error || t("dashboard.evt_billboard_fail"));
     }
   }
 
   const adminNote =
     override === "FORCE_PRIVATE"
-      ? "A platform admin is keeping this off the public billboard. That decision wins over this switch."
+      ? t("dashboard.evt_billboard_force_private")
       : override === "FORCE_PUBLIC"
-        ? "A platform admin has forced this onto the public billboard. That decision wins over this switch."
-        : "After you publish, guests can find this celebration on the public board. A platform admin can still force it public or keep it private, and that decision wins.";
+        ? t("dashboard.evt_billboard_force_public")
+        : t("dashboard.evt_billboard_note");
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-slate-900">Announce on the public billboard</p>
+          <p className="text-sm font-semibold text-slate-900">{t("dashboard.evt_billboard")}</p>
           <p className="mt-1 text-xs leading-relaxed text-slate-500">{adminNote}</p>
         </div>
         <Switch
           checked={announced}
           disabled={saving}
           onCheckedChange={(next) => void toggle(next)}
-          aria-label="Announce on the public billboard"
+          aria-label={t("dashboard.evt_billboard")}
         />
       </div>
       {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}

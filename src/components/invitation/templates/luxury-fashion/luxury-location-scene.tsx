@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { formatFashionVenueLine } from "@/lib/experience/luxury-fashion";
 import { copyText } from "@/lib/clipboard";
 import { resolveMapsLocationHref } from "@/lib/invitation/maps-utils";
@@ -10,13 +11,15 @@ export function FashionLocationActions({
   locationName,
   address,
   mapsUrl,
-  shareLabel = "Share location",
+  shareLabel,
 }: {
   locationName: string;
   address: string;
   mapsUrl: string;
   shareLabel?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedShareLabel = shareLabel?.trim() || t("invite.fashion_share_location");
   const [copied, setCopied] = useState(false);
   const href = resolveMapsLocationHref({ mapsUrl, locationName, address }) || undefined;
   const label = formatFashionVenueLine(locationName, address);
@@ -37,7 +40,7 @@ export function FashionLocationActions({
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: locationName || "Location",
+          title: locationName || t("invite.fashion_fact_location"),
           text: label,
           url: href,
         });
@@ -59,7 +62,7 @@ export function FashionLocationActions({
         onClick={() => void shareLocation()}
         data-testid="fashion-share-location"
       >
-        {copied ? "Location copied" : shareLabel}
+        {copied ? t("invite.fashion_location_copied") : resolvedShareLabel}
       </button>
     </div>
   );

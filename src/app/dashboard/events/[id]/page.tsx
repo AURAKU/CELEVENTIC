@@ -6,6 +6,8 @@ import { verifyEventAccess } from "@/lib/event-access";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EventQrBranding } from "@/components/events/event-qr-branding";
 import { EventOverviewClient } from "@/components/events/event-overview-client";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { resolveTranslation } from "@/lib/i18n/translate";
 import type { UserRole } from "@prisma/client";
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,26 +32,30 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   const event = await eventService.getEventById(id);
   if (!event) notFound();
 
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    resolveTranslation(key, locale, messages[locale], params);
+
   const statsCard = (
     <Card>
-      <CardHeader><CardTitle>Stats</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("dashboard.evt_stats")}</CardTitle></CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 gap-4">
           <div className="text-center p-4 rounded-lg bg-brand-50">
             <p className="text-2xl font-bold text-brand-700">{event._count?.guests ?? 0}</p>
-            <p className="text-xs text-slate-500">Guests</p>
+            <p className="text-xs text-slate-500">{t("dashboard.evt_guests")}</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-brand-50">
             <p className="text-2xl font-bold text-brand-700">{event._count?.tickets ?? event.tickets?.length ?? 0}</p>
-            <p className="text-xs text-slate-500">Ticket Types</p>
+            <p className="text-xs text-slate-500">{t("dashboard.evt_ticket_types")}</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-brand-50">
             <p className="text-2xl font-bold text-brand-700">{event._count?.invitations ?? 0}</p>
-            <p className="text-xs text-slate-500">Invitations</p>
+            <p className="text-xs text-slate-500">{t("dashboard.evt_invitations")}</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-brand-50">
             <p className="text-2xl font-bold text-brand-700">{event._count?.qrScans ?? 0}</p>
-            <p className="text-xs text-slate-500">QR Scans</p>
+            <p className="text-xs text-slate-500">{t("dashboard.evt_qr_scans")}</p>
           </div>
         </div>
       </CardContent>

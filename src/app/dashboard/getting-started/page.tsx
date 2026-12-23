@@ -10,6 +10,8 @@ import { PrimaryAction } from "@/components/layout/primary-action";
 import { trackUsability } from "@/lib/navigation/usability-analytics";
 import { markPendingWelcomeTour } from "@/lib/celeventic-guide/tour-storage";
 import { findOnboardingIntent } from "@/lib/auth/onboarding-intents";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeOnboardingIntentCopy } from "@/lib/dashboard/organizer-chrome-i18n";
 import {
   ArrowRight,
   CalendarHeart,
@@ -25,23 +27,23 @@ import type { AccountType } from "@prisma/client";
 const HOW_IT_WORKS = [
   {
     icon: CalendarHeart,
-    title: "Create the event",
-    body: "Date, venue, and who's hosting. This powers every invitation.",
+    titleKey: "dashboard.start_how1_title",
+    bodyKey: "dashboard.start_how1_body",
   },
   {
     icon: Mail,
-    title: "Send the invitation",
-    body: "Pick a live template, share one link. Guests RSVP on their phone.",
+    titleKey: "dashboard.start_how2_title",
+    bodyKey: "dashboard.start_how2_body",
   },
   {
     icon: Users,
-    title: "Manage the list",
-    body: "See who's coming, message them, and keep plus-ones tidy.",
+    titleKey: "dashboard.start_how3_title",
+    bodyKey: "dashboard.start_how3_body",
   },
   {
     icon: QrCode,
-    title: "Admit on the day",
-    body: "Each guest gets a QR. Scan at the door, even offline.",
+    titleKey: "dashboard.start_how4_title",
+    bodyKey: "dashboard.start_how4_body",
   },
 ];
 
@@ -60,6 +62,7 @@ function extractInvitePath(raw: string): string | null {
 }
 
 function GettingStartedContent() {
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, update: updateSession } = useSession();
@@ -71,7 +74,7 @@ function GettingStartedContent() {
   const accountType = (session?.user as { accountType?: AccountType })?.accountType;
   const joinIntent = intentParam === "join" || intentParam === "guest";
   const option = findOnboardingIntent(accountType ?? "EVENT_OWNER", joinIntent);
-  const firstName = session?.user?.name?.split(" ")[0] ?? "there";
+  const firstName = session?.user?.name?.split(" ")[0] ?? t("dashboard.start_there");
   const isVendor = accountType === "VENDOR";
   const isGuest = joinIntent;
 
@@ -82,10 +85,12 @@ function GettingStartedContent() {
   }, [isVendor, isGuest, option]);
 
   const primaryCta = isVendor
-    ? "Set up my vendor profile"
+    ? t("dashboard.start_vendor_cta")
     : isGuest
-      ? "Open workspace invites"
-      : option?.primaryCta ?? "Create my first event";
+      ? t("dashboard.start_guest_cta")
+      : option
+        ? localizeOnboardingIntentCopy(option.queryKey, "primaryCta", option.primaryCta, t)
+        : t("dashboard.start_first_event_cta");
 
   async function finishAndGo(href: string, opts: { skipped?: boolean; tour?: boolean } = {}) {
     setCompleting(true);
@@ -117,7 +122,7 @@ function GettingStartedContent() {
   function openInvite() {
     const path = extractInvitePath(inviteInput);
     if (!path) {
-      setInviteError("Paste the full invitation link you were sent, or just the code at the end.");
+      setInviteError(t("dashboard.start_invite_error"));
       return;
     }
     setInviteError("");
@@ -128,18 +133,19 @@ function GettingStartedContent() {
     <div className="max-w-3xl mx-auto space-y-8 pb-10">
       <div className="text-center space-y-3">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">
-          You are in
+          {t("dashboard.start_you_are_in")}
         </p>
         <h1 className="font-display text-2xl sm:text-4xl font-bold text-slate-900">
-          Welcome, {firstName}
+          {t("dashboard.start_welcome", { name: firstName })}
         </h1>
         <p className="text-slate-700 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-          {option?.next ??
-            "Your account is ready. Take one step below. We'll keep the rest of Celeventic out of the way until you need it."}
+          {option
+            ? localizeOnboardingIntentCopy(option.queryKey, "next", option.next, t)
+            : t("dashboard.start_ready")}
         </p>
         {option ? (
           <p className="inline-flex items-center rounded-full bg-brand-50 text-brand-800 text-xs font-semibold px-3 py-1">
-            {option.title}
+            {localizeOnboardingIntentCopy(option.queryKey, "title", option.title, t)}
           </p>
         ) : null}
       </div>
@@ -147,9 +153,9 @@ function GettingStartedContent() {
       {isGuest ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4 shadow-sm">
           <div>
-            <h2 className="font-display text-lg font-bold text-slate-900">Find the invitation you were sent</h2>
+            <h2 className="font-display text-lg font-bold text-slate-900">{t("dashboard.start_find_invite")}</h2>
             <p className="text-sm text-slate-700 mt-1 leading-relaxed">
-              Paste the link from WhatsApp, SMS, or email. We will open it and you can RSVP.
+              {t("dashboard.start_find_invite_lede")}
             </p>
           </div>
           <div className="action-row">
@@ -160,10 +166,10 @@ function GettingStartedContent() {
                 setInviteError("");
               }}
               placeholder="https://www.celeventic.com/invite/…"
-              aria-label="Invitation link"
+              aria-label={t("dashboard.start_invite_aria")}
             />
             <Button onClick={openInvite} disabled={completing} className="shrink-0">
-              Open invitation
+              {t("dashboard.start_open_invite")}
             </Button>
           </div>
           {inviteError ? <p className="text-sm text-red-600">{inviteError}</p> : null}
@@ -172,13 +178,13 @@ function GettingStartedContent() {
 
       <div className="rounded-2xl border border-brand-100 bg-white p-5 sm:p-7 shadow-[0_12px_40px_rgba(11,138,131,0.08)] space-y-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">Your next step</h2>
+          <h2 className="font-display text-xl font-bold text-slate-900">{t("dashboard.start_next_step")}</h2>
           <p className="text-sm text-slate-700 mt-1 leading-relaxed">
             {isGuest
-              ? "If a planner invited you to help, open workspace invites. If you're only attending, paste the guest link above."
+              ? t("dashboard.start_guest_next")
               : isVendor
-                ? "Hosts find you from your marketplace profile. We'll ask for your business, services, and photos."
-                : "Create the event first. Then pick a template and share one link with guests."}
+                ? t("dashboard.start_vendor_next")
+                : t("dashboard.start_owner_next")}
           </p>
         </div>
         <div className="action-row">
@@ -187,7 +193,7 @@ function GettingStartedContent() {
             disabled={completing}
             className="min-h-12"
           >
-            {completing ? "Opening…" : primaryCta}
+            {completing ? t("dashboard.start_opening") : primaryCta}
             <ArrowRight className="h-4 w-4" />
           </PrimaryAction>
           {!isVendor && !isGuest ? (
@@ -197,7 +203,7 @@ function GettingStartedContent() {
               className="min-h-12"
               onClick={() => void finishAndGo("/invitations/catalogue")}
             >
-              Start from an invitation template
+              {t("dashboard.start_from_template")}
             </Button>
           ) : null}
         </div>
@@ -206,14 +212,14 @@ function GettingStartedContent() {
       {!isGuest ? (
         <div>
           <h2 className="font-display text-lg font-bold text-slate-900 mb-4">
-            How Celeventic works
+            {t("dashboard.start_how")}
           </h2>
           <div className="grid sm:grid-cols-2 gap-3">
             {HOW_IT_WORKS.map((item, i) => {
               const Icon = item.icon;
               return (
                 <div
-                  key={item.title}
+                  key={item.titleKey}
                   className="rounded-2xl border border-slate-200 bg-white p-4 flex gap-3"
                 >
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 font-bold text-sm">
@@ -222,9 +228,9 @@ function GettingStartedContent() {
                   <div>
                     <p className="font-semibold text-slate-900 flex items-center gap-2">
                       <Icon className="h-4 w-4 text-brand-600" />
-                      {item.title}
+                      {t(item.titleKey)}
                     </p>
-                    <p className="text-sm text-slate-700 mt-1 leading-relaxed">{item.body}</p>
+                    <p className="text-sm text-slate-700 mt-1 leading-relaxed">{t(item.bodyKey)}</p>
                   </div>
                 </div>
               );
@@ -236,12 +242,10 @@ function GettingStartedContent() {
       <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 space-y-2">
         <p className="font-semibold text-slate-800 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-brand-600" />
-          Finding your way around
+          {t("dashboard.start_finding")}
         </p>
         <p>
-          After this screen, the left menu (or the bar at the bottom on a phone) is home. Look for
-          Events, Invitations, Guests, and Messages. Search is at the top. You can come back to Help
-          anytime.
+          {t("dashboard.start_finding_body")}
         </p>
       </div>
 
@@ -252,7 +256,7 @@ function GettingStartedContent() {
           disabled={completing}
           className="min-h-11 text-slate-700 hover:text-slate-900 underline-offset-2 hover:underline"
         >
-          I will explore on my own
+          {t("dashboard.start_explore")}
         </button>
         <Button
           variant="ghost"
@@ -260,14 +264,14 @@ function GettingStartedContent() {
           onClick={() => void finishAndGo("/dashboard?tour=welcome", { tour: true })}
         >
           <Compass className="h-4 w-4" />
-          Finish & take a 30-second tour
+          {t("dashboard.start_tour")}
         </Button>
         <Link
           href="/legal/faq"
           className="inline-flex min-h-11 items-center justify-center gap-1.5 text-brand-700 font-semibold hover:underline"
         >
           <Sparkles className="h-4 w-4" />
-          Need help?
+          {t("dashboard.start_need_help")}
         </Link>
       </div>
     </div>
@@ -275,11 +279,12 @@ function GettingStartedContent() {
 }
 
 export default function GettingStartedPage() {
+  const { t } = useLocale();
   return (
     <Suspense
       fallback={
         <div className="max-w-2xl mx-auto py-16 text-center text-sm text-slate-500">
-          Preparing your first step…
+          {t("dashboard.start_preparing")}
         </div>
       }
     >

@@ -8,6 +8,7 @@ import {
 } from "@/lib/image/smart-compress";
 import { SERAPHINE_LAYOUT_SLUG } from "@/lib/experience/aurelia-editorial";
 import { liveAlbumPaths, type LiveAlbumItem } from "@/lib/memory/live-album";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./live-album-experience.module.css";
 
 const IMAGE_ACCEPT = "image/*,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.avif";
@@ -43,6 +44,7 @@ export function LiveAlbumExperience({
   showGallery?: boolean;
   compact?: boolean;
 }) {
+  const { t } = useLocale();
   const { key, api } = liveAlbumPaths(invitationId);
   const [guestName, setGuestName] = useState("");
   const [items, setItems] = useState<LiveAlbumItem[]>([]);
@@ -65,15 +67,15 @@ export function LiveAlbumExperience({
         data?: { items?: LiveAlbumItem[]; canModerate?: boolean };
         error?: string;
       };
-      if (!res.ok) throw new Error(json.error || "Could not open the album.");
+      if (!res.ok) throw new Error(json.error || t("invite.album_open_failed"));
       setItems(json.data?.items ?? []);
       setCanModerate(Boolean(json.data?.canModerate));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open the album.");
+      setError(err instanceof Error ? err.message : t("invite.album_open_failed"));
     } finally {
       setLoadingGallery(false);
     }
-  }, [api, showGallery]);
+  }, [api, showGallery, t]);
 
   useEffect(() => {
     void loadGallery();
@@ -101,20 +103,20 @@ export function LiveAlbumExperience({
     let uploaded = 0;
     try {
       for (const file of Array.from(list)) {
-        setStatus(`Saving ${file.name}…`);
+        setStatus(t("invite.album_saving", { name: file.name }));
         const prepared = await prepareFile(file);
         const form = new FormData();
         form.append("file", prepared);
         if (guestName.trim()) form.append("guestName", guestName.trim());
         const res = await fetch(api, { method: "POST", body: form });
         const json = (await res.json()) as { data?: LiveAlbumItem; error?: string };
-        if (!res.ok || !json.data) throw new Error(json.error || "Could not save that memory.");
+        if (!res.ok || !json.data) throw new Error(json.error || t("invite.album_save_failed"));
         setItems((prev) => [json.data!, ...prev.filter((item) => item.id !== json.data!.id)]);
         uploaded += 1;
       }
-      setStatus(uploaded === 1 ? "Added to the shared album." : `${uploaded} memories added to the album.`);
+      setStatus(uploaded === 1 ? t("invite.album_added_one") : t("invite.album_added_many", { count: uploaded }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save that memory.");
+      setError(err instanceof Error ? err.message : t("invite.album_save_failed"));
       setStatus(null);
     } finally {
       setBusy(false);
@@ -125,7 +127,7 @@ export function LiveAlbumExperience({
   const removeItem = async (item: LiveAlbumItem) => {
     if (!canModerate) return;
     const confirmed = window.confirm(
-      "Remove this photograph from the shared album? Guests will no longer see it."
+      t("invite.album_confirm_remove")
     );
     if (!confirmed) return;
     setError(null);
@@ -135,12 +137,12 @@ export function LiveAlbumExperience({
         credentials: "same-origin",
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "Could not remove that memory.");
+      if (!res.ok) throw new Error(json.error || t("invite.album_remove_failed"));
       setItems((prev) => prev.filter((entry) => entry.id !== item.id));
       setOpenId((current) => (current === item.id ? null : current));
-      setStatus("Removed from the shared album.");
+      setStatus(t("invite.album_removed"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove that memory.");
+      setError(err instanceof Error ? err.message : t("invite.album_remove_failed"));
     }
   };
 
@@ -149,19 +151,19 @@ export function LiveAlbumExperience({
       {showLens ? (
         <div className={styles.lens}>
           <label className={styles.nameField}>
-            <span>Your name (optional)</span>
+            <span>{t("invite.album_name_optional")}</span>
             <input
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
               maxLength={80}
-              placeholder="So the couple know who sent this"
+              placeholder={t("invite.album_name_placeholder")}
               autoComplete="name"
             />
           </label>
           <div className={styles.fileRow}>
             <label className={`${styles.fileBtn} ${styles.fill}`}>
               <Camera size={14} aria-hidden />
-              Use the lens
+              {t("invite.album_use_lens")}
               <input
                 ref={cameraRef}
                 type="file"
@@ -172,7 +174,7 @@ export function LiveAlbumExperience({
             </label>
             <label className={`${styles.fileBtn} ${styles.ghost}`}>
               <ImagePlus size={14} aria-hidden />
-              Choose from library
+              {t("invite.album_choose_library")}
               <input
                 type="file"
                 accept={IMAGE_ACCEPT}
@@ -189,13 +191,13 @@ export function LiveAlbumExperience({
       {showGallery ? (
         loadingGallery && items.length === 0 ? (
           <p className={styles.empty}>
-            <Loader2 size={16} className="inline animate-spin" aria-hidden /> Opening the album…
+            <Loader2 size={16} className="inline animate-spin" aria-hidden /> {t("invite.album_opening")}
           </p>
         ) : items.length === 0 ? (
           <p className={styles.empty}>
             {compact
-              ? "The album is waiting. Open the lens to add the first photograph."
-              : `No photographs in ${eventTitle} yet. Open the lens to begin the album.`}
+              ? t("invite.album_waiting")
+              : t("invite.album_empty_event", { title: eventTitle })}
           </p>
         ) : (
           <div className={styles.grid} role="list">
@@ -207,8 +209,8 @@ export function LiveAlbumExperience({
                   onClick={() => setOpenId(item.id)}
                   aria-label={
                     item.guestName
-                      ? `Open memory from ${item.guestName}`
-                      : "Open photograph"
+                      ? t("invite.album_open_from", { name: item.guestName })
+                      : t("invite.album_open_photo")
                   }
                 >
                   {item.mediaType === "video" ? (
@@ -217,7 +219,7 @@ export function LiveAlbumExperience({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={item.url}
-                      alt={item.guestName ? `Memory from ${item.guestName}` : "Guest memory"}
+                      alt={item.guestName ? t("invite.album_memory_from", { name: item.guestName }) : t("invite.album_guest_memory")}
                     />
                   )}
                 </button>
@@ -225,7 +227,7 @@ export function LiveAlbumExperience({
                   <button
                     type="button"
                     className={styles.remove}
-                    aria-label="Remove this photo from the album"
+                    aria-label={t("invite.album_remove_photo")}
                     onClick={(event) => {
                       event.stopPropagation();
                       void removeItem(item);
@@ -246,18 +248,18 @@ export function LiveAlbumExperience({
           className={styles.stage}
           role="dialog"
           aria-modal="true"
-          aria-label="Guest photograph"
+          aria-label={t("invite.album_guest_photograph")}
           onClick={() => setOpenId(null)}
         >
           <button
             ref={closeRef}
             type="button"
             className={styles.stageClose}
-            aria-label="Close photograph"
+            aria-label={t("invite.album_close_photo")}
             onClick={() => setOpenId(null)}
           >
             <X size={22} aria-hidden />
-            Close
+            {t("common.close")}
           </button>
           <div
             className={styles.stageFrame}
@@ -269,7 +271,7 @@ export function LiveAlbumExperience({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={openItem.url}
-                alt={openItem.guestName ? `Memory from ${openItem.guestName}` : "Guest memory"}
+                alt={openItem.guestName ? t("invite.album_memory_from", { name: openItem.guestName }) : t("invite.album_guest_memory")}
               />
             )}
             {openItem.guestName ? <p className={styles.stageCaption}>{openItem.guestName}</p> : null}
@@ -277,11 +279,11 @@ export function LiveAlbumExperience({
               <button
                 type="button"
                 className={styles.stageRemove}
-                aria-label="Remove this photograph from the album"
+                aria-label={t("invite.album_remove_photograph")}
                 onClick={() => void removeItem(openItem)}
               >
                 <Trash2 size={16} aria-hidden />
-                Remove
+                {t("common.remove")}
               </button>
             ) : null}
           </div>
@@ -312,13 +314,12 @@ export function LiveAlbumPageShell({
   } | null;
   cssVars?: CSSProperties;
 }) {
+  const { t } = useLocale();
   const title = identity?.title?.trim() || eventTitle;
-  const eyebrow = identity?.eyebrow?.trim() || "Shared album";
+  const eyebrow = identity?.eyebrow?.trim() || t("invite.album_shared");
   const lede =
     identity?.lede?.trim() ||
-    (openLens
-      ? "Open the lens to add a photograph. It appears in the shared album for everyone at this celebration."
-      : "Photographs from the celebration, gathered in one album.");
+    (openLens ? t("invite.album_lede_lens") : t("invite.album_lede_view"));
   const isSeraphine = identity?.layout === SERAPHINE_LAYOUT_SLUG;
 
   return (

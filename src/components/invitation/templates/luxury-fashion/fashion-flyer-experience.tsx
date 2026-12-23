@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { forceUnlockRevealScroll, lockRevealScroll } from "@/lib/experience-engine/reveal-runtime";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
 
 export function FashionFlyerExperience({
@@ -15,6 +16,7 @@ export function FashionFlyerExperience({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   useEffect(() => {
     if (!open) return;
     const unlock = lockRevealScroll();
@@ -36,7 +38,7 @@ export function FashionFlyerExperience({
       className={styles.flyerExperience}
       role="dialog"
       aria-modal="true"
-      aria-label={`${houseName} invitation flyer`}
+      aria-label={t("invite.fashion_flyer_label", { house: houseName })}
       data-testid="fashion-flyer-experience"
     >
       <button
@@ -45,11 +47,11 @@ export function FashionFlyerExperience({
         onClick={onClose}
         data-testid="fashion-flyer-close"
       >
-        Close
+        {t("common.close")}
       </button>
       <div className={styles.flyerSilk} aria-hidden />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.flyerPhoto} src={flyerUrl} alt={`${houseName} invitation`} />
+      <img className={styles.flyerPhoto} src={flyerUrl} alt={t("invite.fashion_flyer_alt", { house: houseName })} />
     </div>
   );
 }

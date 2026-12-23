@@ -47,8 +47,8 @@ describe("sales by date list", () => {
       "utf8"
     );
     const route = readFileSync(new URL("../../../app/api/tickets/stats/route.ts", import.meta.url), "utf8");
-    assert.match(client, /No sales days yet\./);
-    assert.match(client, /No sales days on this page\./);
+    assert.match(client, /t\("dashboard\.tix_no_days"\)/);
+    assert.match(client, /t\("dashboard\.tix_no_days_page"\)/);
     assert.match(client, /statsParams\.set\("datePage", String\(salesDayPage\)\)/);
     assert.match(client, /setSalesDayPage\(returnedDate\)/);
     assert.match(client, /salesByDate/);

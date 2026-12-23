@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Label } from "@/lib/invitation/ix3-heading-i18n";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 type EventCountdownProps = {
   startAtIso: string | null | undefined;
@@ -23,6 +26,9 @@ export function Experience3EventCountdown({
   label = "Begins in",
   tone = "light",
 }: EventCountdownProps) {
+  const { t } = useLocale();
+  const resolvedLabel =
+    label === "Countdown" ? localizeIx3Default("Countdown", t) : localizeIx3Label(label, "invite.ix3_begins_in", t);
   const targetMs = useMemo(() => {
     if (!startAtIso) return null;
     const ms = Date.parse(startAtIso);
@@ -50,7 +56,7 @@ export function Experience3EventCountdown({
 
   if (!targetMs) return null;
 
-  const muted = tone === "dark" ? "#a8a29e" : "#78716c";
+  const muted = tone === "dark" ? "#a8a29e" : "#6b645e";
   const fg = tone === "dark" ? "#f5f5f4" : "#1c1917";
   const chip =
     tone === "dark" ? "rgba(245,245,244,0.06)" : "rgba(28,25,23,0.035)";
@@ -61,20 +67,20 @@ export function Experience3EventCountdown({
 
   const cells: Array<[string, string]> = parts
     ? [
-        ["Days", String(parts.days).padStart(2, "0")],
-        ["Hours", String(parts.hours).padStart(2, "0")],
-        ["Min", String(parts.minutes).padStart(2, "0")],
-        ["Sec", String(reducedMotion ? 0 : parts.seconds).padStart(2, "0")],
+        [t("invite.fashion_days"), String(parts.days).padStart(2, "0")],
+        [t("invite.fashion_hours"), String(parts.hours).padStart(2, "0")],
+        [t("invite.ix3_min"), String(parts.minutes).padStart(2, "0")],
+        [t("invite.ix3_sec"), String(reducedMotion ? 0 : parts.seconds).padStart(2, "0")],
       ]
     : [
-        ["Days", "––"],
-        ["Hours", "––"],
-        ["Min", "––"],
-        ["Sec", "––"],
+        [t("invite.fashion_days"), "––"],
+        [t("invite.fashion_hours"), "––"],
+        [t("invite.ix3_min"), "––"],
+        [t("invite.ix3_sec"), "––"],
       ];
 
   return (
-    <section aria-label={label} style={{ textAlign: "center" }}>
+    <section aria-label={resolvedLabel} style={{ textAlign: "center" }}>
       <p
         style={{
           fontFamily: "var(--ix3-eyebrow, ui-sans-serif, system-ui, sans-serif)",
@@ -85,7 +91,7 @@ export function Experience3EventCountdown({
           marginBottom: "0.85rem",
         }}
       >
-        {label}
+        {resolvedLabel}
       </p>
       <div
         style={{
@@ -133,7 +139,7 @@ export function Experience3EventCountdown({
       </div>
       {reducedMotion ? (
         <p style={{ marginTop: "0.55rem", fontSize: "0.7rem", color: muted }}>
-          Live seconds paused for reduced motion.
+          {t("invite.ix3_reduced_motion")}
         </p>
       ) : null}
     </section>

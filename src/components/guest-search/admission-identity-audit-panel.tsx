@@ -20,6 +20,12 @@ import { customerShareOrigin } from "@/lib/app-url";
 import type { AdmissionIdentityAuditRow } from "@/lib/admission-identity/types";
 import type { AuditIssueFilter } from "@/lib/admission-identity/classify";
 import { formatAdmissionCode } from "@/lib/admission/pass-code";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeAuditBadge,
+  localizeAuditFilter,
+  localizeAuditHint,
+} from "@/lib/guest-search/guest-ops-i18n";
 
 type AuditResponse = {
   items: AdmissionIdentityAuditRow[];
@@ -80,6 +86,7 @@ export function AdmissionIdentityAuditPanel({
   onClose: () => void;
   onChanged?: () => void;
 }) {
+  const { t } = useLocale();
   const [q, setQ] = useState("");
   const [issue, setIssue] = useState<AuditIssueFilter>("all_incomplete");
   const [page, setPage] = useState(1);
@@ -116,18 +123,18 @@ export function AdmissionIdentityAuditPanel({
         });
         const json = await res.json();
         if (!res.ok) {
-          setError(json.error ?? "Could not load audit.");
+          setError(json.error ?? t("dashboard.audit_load_failed"));
           return;
         }
         setData(json.data);
         setPage(json.data.page ?? nextPage);
       } catch {
-        setError("Could not reach the server.");
+        setError(t("dashboard.crm_server"));
       } finally {
         setLoading(false);
       }
     },
-    [eventId, issue, page, q]
+    [eventId, issue, page, q, t]
   );
 
   useEffect(() => {
@@ -188,13 +195,13 @@ export function AdmissionIdentityAuditPanel({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Generation failed");
+        setError(json.error ?? t("dashboard.audit_gen_failed"));
         return;
       }
       await load(page);
       onChanged?.();
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBusyId(null);
     }
@@ -217,14 +224,14 @@ export function AdmissionIdentityAuditPanel({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Regeneration failed");
+        setError(json.error ?? t("dashboard.audit_regen_failed"));
         return;
       }
       setRegenTarget(null);
       await load(page);
       onChanged?.();
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBusyId(null);
     }
@@ -233,7 +240,7 @@ export function AdmissionIdentityAuditPanel({
   async function bulkComplete() {
     if (!eventId || selected.size === 0) return;
     const ok = window.confirm(
-      `Complete admission identity for ${selected.size} invitation(s)?\n\nAmbiguous duplicates are skipped. Plus-ones are never separate rows.`
+      t("dashboard.audit_bulk_confirm", { n: selected.size })
     );
     if (!ok) return;
     setBulkBusy(true);
@@ -250,14 +257,14 @@ export function AdmissionIdentityAuditPanel({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Bulk generation failed");
+        setError(json.error ?? t("dashboard.audit_bulk_failed"));
         return;
       }
       setSelected(new Set());
       await load(page);
       onChanged?.();
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBulkBusy(false);
     }
@@ -265,9 +272,7 @@ export function AdmissionIdentityAuditPanel({
 
   async function completeEntireEvent() {
     if (!eventId) return;
-    const ok = window.confirm(
-      "Complete missing QR & admission codes for EVERY incomplete invitation party on this event?\n\nThis does not merge parties. Duplicate codes are skipped for manual review."
-    );
+    const ok = window.confirm(t("dashboard.audit_event_confirm"));
     if (!ok) return;
     setBulkBusy(true);
     setError("");
@@ -279,13 +284,13 @@ export function AdmissionIdentityAuditPanel({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Event-wide generation failed");
+        setError(json.error ?? t("dashboard.audit_event_failed"));
         return;
       }
       await load(1);
       onChanged?.();
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setBulkBusy(false);
     }
@@ -298,8 +303,8 @@ export function AdmissionIdentityAuditPanel({
 
   async function archiveDup(dupId: string, canonicalId: string, name: string) {
     const reason = window.prompt(
-      `Archive “${name}” as a duplicate?\nRSVP, admission and seating history are preserved on archive.\n\nEnter a short reason:`,
-      "Confirmed duplicate invitation"
+      t("dashboard.audit_archive_prompt", { name }),
+      t("dashboard.audit_dup_reason")
     );
     if (!reason) return;
     const res = await fetch("/api/guests/duplicates/archive", {
@@ -315,7 +320,7 @@ export function AdmissionIdentityAuditPanel({
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error ?? "Archive failed");
+      setError(json.error ?? t("dashboard.audit_archive_failed"));
       return;
     }
     await loadDuplicates();
@@ -329,17 +334,17 @@ export function AdmissionIdentityAuditPanel({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Missing QR and admission codes audit"
+        aria-label={t("dashboard.audit_aria")}
         className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl"
       >
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-slate-900">Missing QR &amp; Codes</h2>
+            <h2 className="text-lg font-bold text-slate-900">{t("dashboard.crm_missing")}</h2>
             <p className="mt-0.5 text-sm text-slate-600">
-              Audit each invitation party, never unnamed plus-ones or capacity slots.
+              {t("dashboard.audit_lede")}
             </p>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close audit">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label={t("dashboard.audit_close")}>
             <X className="h-5 w-5" />
           </Button>
         </header>
@@ -347,10 +352,10 @@ export function AdmissionIdentityAuditPanel({
         {summary && (
           <div className="grid grid-cols-2 gap-2 border-b border-slate-100 px-4 py-3 sm:grid-cols-4 sm:px-5">
             {[
-              { label: "Incomplete", value: summary.incomplete },
-              { label: "Missing QR", value: summary.missingQr },
-              { label: "Missing Code", value: summary.missingCode },
-              { label: "Complete", value: summary.complete },
+              { label: t("dashboard.audit_incomplete"), value: summary.incomplete },
+              { label: t("dashboard.audit_missing_qr"), value: summary.missingQr },
+              { label: t("dashboard.audit_missing_code"), value: summary.missingCode },
+              { label: t("dashboard.audit_complete"), value: summary.complete },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-slate-200 px-3 py-2 text-center">
                 <p className="text-lg font-bold tabular-nums text-slate-900">{s.value}</p>
@@ -361,8 +366,7 @@ export function AdmissionIdentityAuditPanel({
         )}
 
         <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600 sm:px-5">
-          Scans every invitation party on this event, not only one family or couple. Unnamed
-          plus-ones are never listed as separate missing-code rows.
+          {t("dashboard.audit_scope")}
         </p>
 
         <div className="flex gap-2 border-b border-slate-100 px-4 py-2 sm:px-5">
@@ -372,7 +376,7 @@ export function AdmissionIdentityAuditPanel({
             variant={tab === "audit" ? "default" : "outline"}
             onClick={() => setTab("audit")}
           >
-            Identity audit
+            {t("dashboard.audit_tab")}
           </Button>
           <Button
             type="button"
@@ -380,7 +384,7 @@ export function AdmissionIdentityAuditPanel({
             variant={tab === "duplicates" ? "default" : "outline"}
             onClick={() => setTab("duplicates")}
           >
-            Suspected duplicates
+            {t("dashboard.audit_dups")}
           </Button>
         </div>
 
@@ -404,13 +408,13 @@ export function AdmissionIdentityAuditPanel({
                 <Input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search name, phone, email, link, code, invitation ID…"
+                  placeholder={t("dashboard.audit_search_ph")}
                   className="pl-9"
-                  aria-label="Search invitations in audit"
+                  aria-label={t("dashboard.audit_search_aria")}
                 />
               </div>
               <Button type="submit" disabled={loading}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.audit_search")}
               </Button>
             </form>
 
@@ -429,14 +433,14 @@ export function AdmissionIdentityAuditPanel({
                       : "border-slate-200 bg-white text-slate-700"
                   }`}
                 >
-                  {f.label}
+                  {localizeAuditFilter(f.key, f.label, t)}
                 </button>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" onClick={toggleAllVisible}>
-                {allVisibleSelected ? "Clear page" : "Select page"}
+                {allVisibleSelected ? t("dashboard.audit_clear_page") : t("dashboard.audit_select_page")}
               </Button>
               <Button
                 type="button"
@@ -444,7 +448,7 @@ export function AdmissionIdentityAuditPanel({
                 disabled={bulkBusy || selected.size === 0}
                 onClick={() => void bulkComplete()}
               >
-                {bulkBusy ? "Working…" : `Complete selected (${selected.size})`}
+                {bulkBusy ? t("dashboard.audit_working") : t("dashboard.audit_complete_selected", { n: selected.size })}
               </Button>
               <Button
                 type="button"
@@ -453,22 +457,22 @@ export function AdmissionIdentityAuditPanel({
                 disabled={bulkBusy}
                 onClick={() => void completeEntireEvent()}
               >
-                Complete all incomplete on event
+                {t("dashboard.audit_complete_all")}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => void load(page)}>
-                <RefreshCw className="h-4 w-4" /> Refresh
+                <RefreshCw className="h-4 w-4" /> {t("dashboard.audit_refresh")}
               </Button>
             </div>
 
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
               {loading && !data ? (
-                <p className="py-8 text-center text-sm text-slate-500">Loading audit…</p>
+                <p className="py-8 text-center text-sm text-slate-500">{t("dashboard.audit_loading")}</p>
               ) : !data?.items.length ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-6 text-center">
                   <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
-                  <p className="mt-2 font-semibold text-emerald-900">No matching incomplete parties</p>
+                  <p className="mt-2 font-semibold text-emerald-900">{t("dashboard.audit_empty")}</p>
                   <p className="mt-1 text-sm text-emerald-800">
-                    Plus-ones and capacity slots are never listed as missing codes.
+                    {t("dashboard.audit_empty_hint")}
                   </p>
                 </div>
               ) : (
@@ -490,7 +494,7 @@ export function AdmissionIdentityAuditPanel({
                             return next;
                           });
                         }}
-                        aria-label={`Select ${row.displayName}`}
+                        aria-label={t("dashboard.audit_select_named", { name: row.displayName })}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -498,32 +502,27 @@ export function AdmissionIdentityAuditPanel({
                             {row.displayName}
                           </h3>
                           {row.identity.badges.map((b) => (
-                            <Badge key={b} variant="outline" className={badgeTone(b)}>
-                              {b}
+                            <Badge key={localizeAuditBadge(b, t)} variant="outline" className={badgeTone(b)}>
+                              {localizeAuditBadge(b, t)}
                             </Badge>
                           ))}
                         </div>
                         <p className="mt-1 text-sm text-slate-600">
-                          {row.eventTitle} · Party of {row.partySize}
+                          {row.eventTitle} · {t("dashboard.audit_party_of", { n: row.partySize })}
                           {row.namedMemberCount > 0
-                            ? ` · ${row.namedMemberCount} named`
+                            ? ` · ${t("dashboard.audit_named", { n: row.namedMemberCount })}`
                             : ""}
                           {row.additionalGuestSlots > 0
-                            ? ` · ${row.additionalGuestSlots} additional slots`
+                            ? ` · ${t("dashboard.audit_slots", { n: row.additionalGuestSlots })}`
                             : ""}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
-                          Link {row.identity.linkOk ? "OK" : "missing"} · QR{" "}
-                          {row.identity.qrOk ? "OK" : "missing"} · Code{" "}
-                          {row.admissionCode
-                            ? formatAdmissionCode(row.admissionCode)
-                            : "missing"}{" "}
-                          · Admitted {row.admittedCount}/{row.partySize}
+                          {t("dashboard.audit_link_status", { status: row.identity.linkOk ? t("dashboard.audit_ok") : t("dashboard.audit_missing") })} · {t("dashboard.audit_qr_status", { status: row.identity.qrOk ? t("dashboard.audit_ok") : t("dashboard.audit_missing") })} · {t("dashboard.audit_code_status", { status: row.admissionCode ? formatAdmissionCode(row.admissionCode) : t("dashboard.audit_missing") })} · {t("dashboard.audit_admitted_of", { n: row.admittedCount, total: row.partySize })}
                         </p>
                         {row.duplicateHint && (
                           <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-800">
                             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            {row.duplicateHint}
+                            {localizeAuditHint(row.duplicateHint, t)}
                           </p>
                         )}
                         <div className="mt-3 flex flex-wrap gap-2">
@@ -535,7 +534,7 @@ export function AdmissionIdentityAuditPanel({
                               onClick={() => void generateOne(row.invitationId, "complete")}
                             >
                               <QrCode className="h-4 w-4" />
-                              Complete identity
+                              {t("dashboard.audit_complete_identity")}
                             </Button>
                           )}
                           {!row.identity.qrOk && (
@@ -546,7 +545,7 @@ export function AdmissionIdentityAuditPanel({
                               disabled={busyId === row.invitationId}
                               onClick={() => void generateOne(row.invitationId, "qr")}
                             >
-                              Generate QR
+                              {t("dashboard.audit_generate_qr")}
                             </Button>
                           )}
                           {!row.identity.codeOk && (
@@ -557,12 +556,12 @@ export function AdmissionIdentityAuditPanel({
                               disabled={busyId === row.invitationId}
                               onClick={() => void generateOne(row.invitationId, "code")}
                             >
-                              Generate code
+                              {t("dashboard.audit_generate_code")}
                             </Button>
                           )}
                           <Button type="button" size="sm" variant="outline" asChild>
                             <Link href={row.invitePath} target="_blank">
-                              Open invitation
+                              {t("dashboard.crm_open_invite")}
                             </Link>
                           </Button>
                           <Button
@@ -571,7 +570,7 @@ export function AdmissionIdentityAuditPanel({
                             variant="ghost"
                             onClick={() => void copyLink(row.invitePath)}
                           >
-                            <Copy className="h-4 w-4" /> Copy link
+                            <Copy className="h-4 w-4" /> {t("dashboard.audit_copy_link")}
                           </Button>
                           <Button
                             type="button"
@@ -585,7 +584,7 @@ export function AdmissionIdentityAuditPanel({
                               })
                             }
                           >
-                            Regenerate QR
+                            {t("dashboard.audit_regen_qr")}
                           </Button>
                         </div>
                       </div>
@@ -611,10 +610,10 @@ export function AdmissionIdentityAuditPanel({
         ) : (
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 sm:px-5">
             {dupLoading ? (
-              <p className="py-8 text-center text-sm text-slate-500">Checking duplicates…</p>
+              <p className="py-8 text-center text-sm text-slate-500">{t("dashboard.audit_dups_loading")}</p>
             ) : !duplicates.length ? (
               <p className="rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-600">
-                No suspected duplicates. Same-table seating and shared surnames alone never count.
+                {t("dashboard.audit_dups_empty")}
               </p>
             ) : (
               duplicates.map((pair) => (
@@ -622,23 +621,20 @@ export function AdmissionIdentityAuditPanel({
                   key={`${pair.left.invitationId}-${pair.right.invitationId}`}
                   className="rounded-xl border border-amber-200 bg-amber-50/40 p-4"
                 >
-                  <p className="text-sm font-semibold text-amber-950">{pair.reasons[0]}</p>
+                  <p className="text-sm font-semibold text-amber-950">{localizeAuditHint(pair.reasons[0] ?? "", t)}</p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {[pair.left, pair.right].map((side) => (
                       <div key={side.invitationId} className="rounded-lg border border-white bg-white p-3">
                         <p className="font-bold text-slate-900">{side.displayName}</p>
                         <p className="text-xs text-slate-500">
-                          Party {side.partySize} · Code{" "}
-                          {side.admissionCode
-                            ? formatAdmissionCode(side.admissionCode)
-                            : "None"}
+                          {t("dashboard.audit_party_code", { n: side.partySize, code: side.admissionCode ? formatAdmissionCode(side.admissionCode) : t("dashboard.crm_none") })}
                         </p>
                         <Link
                           href={side.invitePath}
                           target="_blank"
                           className="mt-1 inline-block text-xs font-semibold text-teal-700"
                         >
-                          Open invitation
+                          {t("dashboard.crm_open_invite")}
                         </Link>
                       </div>
                     ))}
@@ -656,7 +652,7 @@ export function AdmissionIdentityAuditPanel({
                         )
                       }
                     >
-                      Archive right as duplicate
+                      {t("dashboard.audit_archive_right")}
                     </Button>
                     <Button
                       type="button"
@@ -670,7 +666,7 @@ export function AdmissionIdentityAuditPanel({
                         )
                       }
                     >
-                      Archive left as duplicate
+                      {t("dashboard.audit_archive_left")}
                     </Button>
                     <Button
                       type="button"
@@ -698,7 +694,7 @@ export function AdmissionIdentityAuditPanel({
                         );
                       }}
                     >
-                      Mark as not duplicate
+                      {t("dashboard.audit_not_dup")}
                     </Button>
                   </div>
                 </article>
@@ -710,19 +706,19 @@ export function AdmissionIdentityAuditPanel({
         {regenTarget && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/50 p-4">
             <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
-              <h3 className="text-lg font-bold text-slate-900">Regenerate {regenTarget.target}?</h3>
+              <h3 className="text-lg font-bold text-slate-900">{t("dashboard.audit_regen_title", { target: regenTarget.target })}</h3>
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
-                <li>The old QR or link may stop working.</li>
-                <li>Previously shared copies may become invalid.</li>
-                <li>The new identity stays on the same invitation party ({regenTarget.name}).</li>
-                <li>Admission and RSVP history are preserved.</li>
+                <li>{t("dashboard.audit_regen_old")}</li>
+                <li>{t("dashboard.audit_regen_shared")}</li>
+                <li>{t("dashboard.audit_regen_same", { name: regenTarget.name })}</li>
+                <li>{t("dashboard.audit_regen_history")}</li>
               </ul>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button type="button" onClick={() => void confirmRegenerate()}>
-                  Confirm regenerate
+                  {t("dashboard.audit_regen_confirm")}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setRegenTarget(null)}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
               </div>
             </div>

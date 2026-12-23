@@ -19,6 +19,8 @@ import { PaginationBar } from "@/components/ui/pagination";
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import type { QrHubAssetCard, QrHubAssetKind } from "@/lib/qr-hub/types";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeQrHubKind, localizeQrHubSeed, localizeQrHubStatus } from "@/lib/dashboard/organizer-chrome-i18n";
 
 type HubData = {
   event: { id: string; title: string; slug: string };
@@ -89,6 +91,7 @@ const PACK_KINDS: QrHubAssetKind[] = [
 ];
 
 export function QrHubClient() {
+  const { t, locale } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const [tab, setTab] = useState<
     "overview" | "vendor" | "passes" | "print" | "scans" | "settings"
@@ -120,11 +123,11 @@ export function QrHubClient() {
     const payload = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(payload.error ?? "Could not load QR Hub");
+      setError(payload.error ?? t("dashboard.qrh_load_fail"));
       return;
     }
     setData(payload.data);
-  }, [eventId, passPage, scanPage]);
+  }, [eventId, passPage, scanPage, t]);
 
   useEffect(() => {
     if (eventId) void load();
@@ -143,10 +146,10 @@ export function QrHubClient() {
     const payload = await res.json();
     setBusy(null);
     if (!res.ok) {
-      setError(payload.error ?? "Action failed");
+      setError(payload.error ?? t("dashboard.qrh_action_fail"));
       return;
     }
-    setNotice("Updated.");
+    setNotice(t("dashboard.qrh_updated"));
     await load();
   }
 
@@ -162,7 +165,7 @@ export function QrHubClient() {
     setBusy(null);
     if (!res.ok) {
       const payload = await res.json().catch(() => ({}));
-      setError((payload as { error?: string }).error ?? "Pack download failed");
+      setError((payload as { error?: string }).error ?? t("dashboard.qrh_pack_fail"));
       return;
     }
     const blob = await res.blob();
@@ -173,7 +176,7 @@ export function QrHubClient() {
     a.download = match?.[1] || `qr-pack.${format === "pdf" ? "pdf" : "zip"}`;
     a.click();
     URL.revokeObjectURL(a.href);
-    setNotice("QR pack downloaded.");
+    setNotice(t("dashboard.qrh_pack_ok"));
   }
 
   const grouped = useMemo(() => data?.assets ?? [], [data]);
@@ -181,9 +184,9 @@ export function QrHubClient() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-xl font-bold sm:text-2xl">Event QR & Pass Hub</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t("dashboard.qrh_title")}</h1>
         <p className="page-subtitle">
-          Create, download and manage every QR experience connected to your event.
+          {t("dashboard.qrh_lede")}
         </p>
       </header>
 
@@ -199,7 +202,7 @@ export function QrHubClient() {
       {!eventId ? (
         <Card>
           <CardContent className="p-10 text-center text-slate-500">
-            Choose an event to open its QR & Pass Hub.
+            {t("dashboard.qrh_choose")}
           </CardContent>
         </Card>
       ) : (
@@ -207,12 +210,12 @@ export function QrHubClient() {
           <div className="flex flex-wrap gap-2 border-b">
             {(
               [
-                ["overview", "QR Overview"],
-                ["vendor", "Vendor Access Pass"],
-                ["passes", "Personalised Guest Passes"],
-                ["print", "Print & Download"],
-                ["scans", "Scan Activity"],
-                ["settings", "Settings"],
+                ["overview", t("dashboard.qrh_tab_overview")],
+                ["vendor", t("dashboard.qrh_tab_vendor")],
+                ["passes", t("dashboard.qrh_tab_passes")],
+                ["print", t("dashboard.qrh_tab_print")],
+                ["scans", t("dashboard.qrh_tab_scans")],
+                ["settings", t("dashboard.qrh_tab_settings")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -245,23 +248,23 @@ export function QrHubClient() {
           {tab === "vendor" && data ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Shared Vendor Access Pass</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.qrh_vendor_title")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
                   {data.vendor?.warning ||
-                    "All vendor badge variants use the same shared event credential. Revoking or regenerating it will affect every printed vendor pass."}
+                    t("dashboard.qrh_vendor_warn")}
                 </p>
                 <p className="text-sm">
-                  Status: <Badge>{data.vendor?.status ?? "None"}</Badge> · Code:{" "}
-                  <strong className="tracking-widest">{data.vendor?.manualCode ?? "None"}</strong> ·
-                  Version {data.vendor?.tokenVersion ?? "None"}
+                  {t("dashboard.qrh_status")} <Badge>{data.vendor?.status ?? t("dashboard.qrh_none")}</Badge> · {t("dashboard.qrh_code")}{" "}
+                  <strong className="tracking-widest">{data.vendor?.manualCode ?? t("dashboard.qrh_none")}</strong> ·
+                  {t("dashboard.qrh_version", { n: data.vendor?.tokenVersion ?? t("dashboard.qrh_none") })}
                 </p>
                 {data.vendor?.qrPreviewUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={data.vendor.qrPreviewUrl}
-                    alt="Vendor access QR"
+                    alt={t("dashboard.qrh_vendor_qr_alt")}
                     className="h-40 w-40 rounded-lg border"
                   />
                 ) : null}
@@ -274,7 +277,7 @@ export function QrHubClient() {
                         disabled={busy === "regenerate_vendor"}
                         onClick={() => void act("regenerate_vendor")}
                       >
-                        Regenerate
+                        {t("dashboard.qrh_regen")}
                       </Button>
                       <Button
                         size="sm"
@@ -282,14 +285,14 @@ export function QrHubClient() {
                         disabled={busy === "revoke_vendor"}
                         onClick={() => void act("revoke_vendor", { reason: "Revoked from QR Hub" })}
                       >
-                        Revoke
+                        {t("dashboard.qrh_revoke")}
                       </Button>
                     </>
                   ) : null}
                 </div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    Print variants (same QR + code)
+                    {t("dashboard.qrh_variants")}
                   </p>
                   <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                     {(data.vendor?.variants ?? []).map((v) => (
@@ -306,12 +309,11 @@ export function QrHubClient() {
           {tab === "passes" && data ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Personalised Guest Entry Passes</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.qrh_passes_title")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm text-slate-600">
-                  Each guest keeps a unique signed credential. A shared public QR never admits every
-                  guest.
+                  {t("dashboard.qrh_passes_lede")}
                 </p>
                 {data.guestPasses.items.map((pass) => (
                   <div
@@ -321,8 +323,7 @@ export function QrHubClient() {
                     <div>
                       <p className="font-semibold">{pass.displayName}</p>
                       <p className="text-xs text-slate-500">
-                        Code {pass.code} · {pass.admittedCount}/{pass.partySize} admitted ·{" "}
-                        {pass.status}
+                        {t("dashboard.qrh_pass_meta", { code: pass.code, admitted: pass.admittedCount, party: pass.partySize, status: pass.status })}
                       </p>
                     </div>
                   </div>
@@ -341,7 +342,7 @@ export function QrHubClient() {
           {tab === "print" && data ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Event Ground QR Pack</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.qrh_pack_title")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -356,7 +357,7 @@ export function QrHubClient() {
                           )
                         }
                       />
-                      {kind}
+                      {localizeQrHubKind(kind, t)}
                     </label>
                   ))}
                 </div>
@@ -365,24 +366,24 @@ export function QrHubClient() {
                     disabled={!data.permissions.canDownload || busy === "pack-png"}
                     onClick={() => void downloadPack("png")}
                   >
-                    <Download className="h-4 w-4" /> ZIP PNG
+                    <Download className="h-4 w-4" /> {t("dashboard.qrh_zip_png")}
                   </Button>
                   <Button
                     variant="outline"
                     disabled={!data.permissions.canDownload || busy === "pack-svg"}
                     onClick={() => void downloadPack("svg")}
                   >
-                    ZIP SVG
+                    {t("dashboard.qrh_zip_svg")}
                   </Button>
                   <Button
                     variant="outline"
                     disabled={!data.permissions.canDownload || busy === "pack-pdf"}
                     onClick={() => void downloadPack("pdf")}
                   >
-                    Combined PDF
+                    {t("dashboard.qrh_pdf")}
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => void load()}>
-                    <RefreshCw className="h-4 w-4" /> Refresh
+                    <RefreshCw className="h-4 w-4" /> {t("dashboard.qrh_refresh")}
                   </Button>
                 </div>
               </CardContent>
@@ -392,13 +393,13 @@ export function QrHubClient() {
           {tab === "scans" && data ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Vendor scan activity</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.qrh_scans_title")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {!data.permissions.canViewScans ? (
-                  <p className="text-sm text-slate-500">You do not have permission to view scans.</p>
+                  <p className="text-sm text-slate-500">{t("dashboard.qrh_scans_denied")}</p>
                 ) : data.vendorScans.items.length === 0 ? (
-                  <p className="text-sm text-slate-500">No vendor scans yet.</p>
+                  <p className="text-sm text-slate-500">{t("dashboard.qrh_scans_empty")}</p>
                 ) : (
                   <>
                     {data.vendorScans.items.map((scan) => (
@@ -408,7 +409,7 @@ export function QrHubClient() {
                         {scan.gate ? ` · ${scan.gate}` : ""}
                         <span className="text-xs text-slate-500">
                           {" "}
-                          · {new Date(scan.createdAt).toLocaleString()}
+                          · {new Date(scan.createdAt).toLocaleString(locale === "fr" ? "fr-FR" : locale === "zh" ? "zh-CN" : "en-GB")}
                         </span>
                       </div>
                     ))}
@@ -428,15 +429,15 @@ export function QrHubClient() {
           {tab === "settings" && data ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Custom QR link</CardTitle>
+                <CardTitle className="text-base">{t("dashboard.qrh_custom_title")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="space-y-1">
-                  <Label>Title</Label>
+                  <Label>{t("dashboard.qrh_custom_name")}</Label>
                   <Input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Destination URL (https)</Label>
+                  <Label>{t("dashboard.qrh_custom_url")}</Label>
                   <Input value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} />
                 </div>
                 <Button
@@ -445,7 +446,7 @@ export function QrHubClient() {
                     void act("create_custom", { title: customTitle, destinationUrl: customUrl })
                   }
                 >
-                  <Settings2 className="h-4 w-4" /> Create custom QR
+                  <Settings2 className="h-4 w-4" /> {t("dashboard.qrh_custom_create")}
                 </Button>
               </CardContent>
             </Card>
@@ -457,16 +458,17 @@ export function QrHubClient() {
 }
 
 function AssetCard({ asset }: { asset: QrHubAssetCard }) {
+  const { t } = useLocale();
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{asset.kind}</p>
-            <h3 className="font-semibold">{asset.title}</h3>
-            <p className="mt-1 text-sm text-slate-600">{asset.purpose}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{localizeQrHubKind(asset.kind, t)}</p>
+            <h3 className="font-semibold">{localizeQrHubSeed(asset.title, t)}</h3>
+            <p className="mt-1 text-sm text-slate-600">{localizeQrHubSeed(asset.purpose, t)}</p>
           </div>
-          <Badge variant={asset.enabled ? "success" : "outline"}>{asset.statusLabel}</Badge>
+          <Badge variant={asset.enabled ? "success" : "outline"}>{localizeQrHubStatus(asset.statusLabel, t)}</Badge>
         </div>
         {asset.qrPreviewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -484,11 +486,11 @@ function AssetCard({ asset }: { asset: QrHubAssetCard }) {
                 variant="outline"
                 onClick={() => void navigator.clipboard.writeText(asset.url!)}
               >
-                <Copy className="h-3.5 w-3.5" /> Copy
+                <Copy className="h-3.5 w-3.5" /> {t("dashboard.qrh_copy")}
               </Button>
               <a href={asset.url} target="_blank" rel="noopener noreferrer">
                 <Button size="sm" variant="outline" type="button">
-                  <ExternalLink className="h-3.5 w-3.5" /> Open
+                  <ExternalLink className="h-3.5 w-3.5" /> {t("dashboard.qrh_open")}
                 </Button>
               </a>
               <a
@@ -504,7 +506,7 @@ function AssetCard({ asset }: { asset: QrHubAssetCard }) {
           {asset.openStudioHref ? (
             <a href={asset.openStudioHref}>
               <Button size="sm" variant="outline" type="button">
-                Open studio
+                {t("dashboard.qrh_studio")}
               </Button>
             </a>
           ) : null}

@@ -6,6 +6,7 @@ import { formatFashionVenueLine } from "@/lib/experience/luxury-fashion";
 import { useInvitationStaticPreview } from "@/components/invitation/invitation-static-preview";
 import { toMapsEmbedUrl } from "@/lib/invitation/calendar-utils";
 import { resolveMapsLocationHref } from "@/lib/invitation/maps-utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./luxury-fashion-flagship.module.css";
 
 export function FashionMapsPreview({
@@ -21,8 +22,10 @@ export function FashionMapsPreview({
   compact?: boolean;
   onOpen?: () => void;
 }) {
+  const { t } = useLocale();
   const staticPreview = useInvitationStaticPreview();
   const label = formatFashionVenueLine(locationName, address);
+  const mapsPlace = label || t("invite.fashion_maps_venue");
   const href = resolveMapsLocationHref({ mapsUrl, locationName, address });
   const embedUrl = toMapsEmbedUrl(href, label);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
@@ -58,9 +61,9 @@ export function FashionMapsPreview({
       className={styles.mapsPreviewHit}
       onClick={openLocation}
       data-testid="fashion-maps-cta"
-      aria-label={`Open ${label || "the venue"} in Google Maps`}
+      aria-label={t("invite.fashion_maps_open", { place: mapsPlace })}
     >
-      <span className={styles.mapsPreviewHint}>Tap to open directions</span>
+      <span className={styles.mapsPreviewHint}>{t("invite.fashion_maps_directions")}</span>
     </button>
   ) : (
     <a
@@ -70,9 +73,9 @@ export function FashionMapsPreview({
       rel="noopener noreferrer"
       onClick={openLocation}
       data-testid="fashion-maps-cta"
-      aria-label={`Open ${label || "the venue"} in Google Maps`}
+      aria-label={t("invite.fashion_maps_open", { place: mapsPlace })}
     >
-      <span className={styles.mapsPreviewHint}>Tap to open directions</span>
+      <span className={styles.mapsPreviewHint}>{t("invite.fashion_maps_directions")}</span>
     </a>
   );
 

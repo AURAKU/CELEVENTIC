@@ -26,6 +26,8 @@ import { ColumnMappingPanel } from "./column-mapping-panel";
 import { ImportPreviewTable } from "./import-preview-table";
 import { requestJson } from "./request";
 import type { BatchProgress, ColumnSuggestionView, ImportBatchView } from "./types";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeTemplateGuide } from "@/lib/guest-search/guest-ops-i18n";
 
 /**
  * Bulk Guest Import wizard.
@@ -87,6 +89,7 @@ const DEFAULT_SETTINGS: ImportSettings = {
 };
 
 export function BulkImportWizard({ eventId, eventTitle }: Props) {
+  const { t } = useLocale();
   const [step, setStep] = useState<Step>("source");
   const [pasted, setPasted] = useState("");
   const [settings, setSettings] = useState<ImportSettings>(DEFAULT_SETTINGS);
@@ -138,10 +141,10 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
           planType: plan.planType,
           label:
             plan.planType === "CEREMONY"
-              ? "Main Ceremony"
+              ? t("dashboard.imp_plan_ceremony")
               : plan.planType === "RECEPTION"
-                ? "Event Seating"
-                : plan.name || "Seating plan",
+                ? t("dashboard.imp_plan_reception")
+                : plan.name || t("dashboard.imp_seating_plan"),
         }));
         setSeatingPlans(mapped);
         setSettings((current) => {
@@ -155,7 +158,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, t]);
 
   const handleStaged = useCallback(
     (data: { batch: ImportBatchView; suggestions: ColumnSuggestionView[]; truncated?: boolean }) => {
@@ -164,11 +167,11 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
       setStep(data.batch.detectedHeaders?.length ? "map" : "review");
       setNotice(
         data.truncated
-          ? "Only the first 5,000 rows were read. Split larger lists into separate imports."
+          ? t("dashboard.imp_truncated")
           : ""
       );
     },
-    []
+    [t]
   );
 
   type StagedPayload = {
@@ -179,7 +182,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
 
   async function stagePaste() {
     if (!pasted.trim()) {
-      setError("Paste at least one guest name.");
+      setError(t("dashboard.imp_need_name"));
       return;
     }
     setBusy(true);
@@ -307,9 +310,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
         // Generation continues server-side, so a flaky poll is not a failed
         // import, but say so rather than spinning silently forever.
         if (consecutiveErrors >= MAX_POLL_ERRORS) {
-          setError(
-            `${result.error} Creation is still running in the background. Reopen this import from History to check on it.`
-          );
+          setError(t("dashboard.imp_poll_fail", { error: result.error }));
           return;
         }
         timer = setTimeout(tick, POLL_ERROR_BACKOFF_MS);
@@ -330,7 +331,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [step, batchId]);
+  }, [step, batchId, t]);
 
   // Server truth once the review screen has loaded it, batch counters as the
   // first-paint fallback. A duplicate the organiser chose to create counts in
@@ -362,12 +363,12 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="h-4 w-4" /> Add your guests
+                <Users className="h-4 w-4" /> {t("dashboard.imp_add_guests")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="guest-paste">Paste names, one per line</Label>
+                <Label htmlFor="guest-paste">{t("dashboard.imp_paste")}</Label>
                 <Textarea
                   id="guest-paste"
                   rows={10}
@@ -380,8 +381,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
                   className="font-mono text-sm"
                 />
                 <p className="text-xs text-slate-500">
-                  A name on its own is enough. You can also paste straight from a
-                  spreadsheet, columns are detected automatically.
+                  {t("dashboard.imp_paste_hint")}
                 </p>
               </div>
 
@@ -389,14 +389,14 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={stagePaste} disabled={busy || !pasted.trim()}>
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    Preview list
+                    {t("dashboard.imp_preview")}
                   </Button>
                   <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={busy}>
-                    <Upload className="h-4 w-4" /> Upload CSV or Excel
+                    <Upload className="h-4 w-4" /> {t("dashboard.imp_upload")}
                   </Button>
                   <Button variant="ghost" asChild>
                     <a href="/api/guest-import/template" download>
-                      <Download className="h-4 w-4" /> Download template
+                      <Download className="h-4 w-4" /> {t("dashboard.imp_download")}
                     </a>
                   </Button>
                   <input
@@ -413,15 +413,18 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
                 </div>
                 <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2.5 text-xs text-slate-600">
                   <p className="font-medium text-slate-800">
-                    Template columns match Guest CRM. Open in Excel, Numbers, or Google Sheets.
+                    {t("dashboard.imp_template_note")}
                   </p>
                   <ul className="mt-2 space-y-1">
-                    {TEMPLATE_COLUMN_GUIDE.map((col) => (
+                    {TEMPLATE_COLUMN_GUIDE.map((col) => {
+                      const localized = localizeTemplateGuide(col.header, col.help, t);
+                      return (
                       <li key={col.header}>
-                        <span className="font-medium text-slate-700">{col.header}</span>
-                        {col.required ? " (required)" : ""}: {col.help}
+                        <span className="font-medium text-slate-700">{localized.header}</span>
+                        {col.required ? ` ${t("dashboard.imp_required")}` : ""}: {localized.help}
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 </div>
               </div>
@@ -430,44 +433,42 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">What each guest gets</CardTitle>
+              <CardTitle className="text-base">{t("dashboard.imp_what")}</CardTitle>
               <p className="text-sm text-slate-500">
-                Matches Guest CRM: personalised invitation, admission allowance, entry pass,
-                place card, and optional tags for seating plans.
+                {t("dashboard.imp_what_lede")}
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="rounded-xl border border-[#0B8A83]/25 bg-[#0B8A83]/5 px-3 py-2.5 text-xs leading-relaxed text-slate-700">
                 <p className="inline-flex items-center gap-1.5 font-semibold text-[#0B8A83]">
-                  <Sparkles className="h-3.5 w-3.5" /> Smart defaults
+                  <Sparkles className="h-3.5 w-3.5" /> {t("dashboard.imp_smart")}
                 </p>
                 <p className="mt-1">
-                  Names like “Mr &amp; Mrs”, “and family”, or “+1” auto-set party size. Phone and
-                  email stay optional. Duplicates are flagged before anything is created.
+                  {t("dashboard.imp_smart_lede")}
                 </p>
               </div>
 
               <SettingRow
-                label="Guest Entry Pass"
-                hint="Unique QR and admission code. Same stack used at the gate."
+                label={t("dashboard.imp_pass")}
+                hint={t("dashboard.imp_pass_hint")}
                 checked={settings.issueEntryPass}
                 onChange={(v) => setSettings((s) => ({ ...s, issueEntryPass: v }))}
               />
               <SettingRow
-                label="Place card"
-                hint="Personalised place card with capacity and seating reveal."
+                label={t("dashboard.imp_place")}
+                hint={t("dashboard.imp_place_hint")}
                 checked={settings.enablePlaceCard}
                 onChange={(v) => setSettings((s) => ({ ...s, enablePlaceCard: v }))}
               />
               <SettingRow
-                label="Apply table & seat columns"
-                hint="Writes seating during import when your list includes Table/Seat."
+                label={t("dashboard.imp_seating_apply")}
+                hint={t("dashboard.imp_seating_hint")}
                 checked={settings.applySeating}
                 onChange={(v) => setSettings((s) => ({ ...s, applySeating: v }))}
               />
               {settings.applySeating && seatingPlans.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <Label htmlFor="import-seating-plan">Seating plan</Label>
+                  <Label htmlFor="import-seating-plan">{t("dashboard.imp_seating_plan")}</Label>
                   <select
                     id="import-seating-plan"
                     className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
@@ -486,25 +487,25 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
                     ))}
                   </select>
                   <p className="text-[11px] text-slate-500">
-                    Dual-stage events: pick Event Seating or Main Ceremony for imported seats.
+                    {t("dashboard.imp_seating_dual")}
                   </p>
                 </div>
               )}
               <SettingRow
-                label="Normalise Ghana numbers"
-                hint="0244… becomes +233244…"
+                label={t("dashboard.imp_ghana")}
+                hint={t("dashboard.imp_ghana_hint")}
                 checked={settings.normalizeGhanaPhones}
                 onChange={(v) => setSettings((s) => ({ ...s, normalizeGhanaPhones: v }))}
               />
               <SettingRow
-                label="Publish immediately"
-                hint="Off keeps every invitation as a draft until you publish."
+                label={t("dashboard.imp_publish")}
+                hint={t("dashboard.imp_publish_hint")}
                 checked={settings.publishImmediately}
                 onChange={(v) => setSettings((s) => ({ ...s, publishImmediately: v }))}
               />
 
               <div className="space-y-1.5">
-                <Label htmlFor="import-duplicate-policy">Duplicate names</Label>
+                <Label htmlFor="import-duplicate-policy">{t("dashboard.imp_dup_policy")}</Label>
                 <select
                   id="import-duplicate-policy"
                   className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
@@ -516,32 +517,31 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
                     }))
                   }
                 >
-                  <option value="REVIEW">Flag for review (recommended)</option>
-                  <option value="SKIP">Skip duplicates automatically</option>
-                  <option value="CREATE_ANYWAY">Create anyway</option>
+                  <option value="REVIEW">{t("dashboard.imp_dup_review")}</option>
+                  <option value="SKIP">{t("dashboard.imp_dup_skip")}</option>
+                  <option value="CREATE_ANYWAY">{t("dashboard.imp_dup_create")}</option>
                 </select>
                 <p className="text-[11px] text-slate-500">
-                  Protects against importing the same guest twice from WhatsApp lists or
-                  spreadsheets.
+                  {t("dashboard.imp_dup_hint")}
                 </p>
               </div>
 
               <PartyAllowanceField
-                label="Default people admitted"
+                label={t("dashboard.imp_default_party")}
                 value={settings.defaultPartySize}
                 onChange={(value) => setSettings((s) => ({ ...s, defaultPartySize: value }))}
-                hint="Used when a row has no party size. Couples, plus-ones and named families override it automatically."
+                hint={t("dashboard.imp_default_party_hint")}
               />
 
               <div className="space-y-2">
                 <Label className="inline-flex items-center gap-1.5">
                   <Tags className="h-3.5 w-3.5" />
-                  Apply tags to every imported guest
-                  <span className="font-normal text-slate-500">(organizer only)</span>
+                  {t("dashboard.imp_apply_tags")}
+                  <span className="font-normal text-slate-500">{t("dashboard.imp_tags_org")}</span>
                 </Label>
                 {tags.length === 0 ? (
                   <p className="text-xs text-slate-500">
-                    No tags yet. Add them in Guest CRM, or continue without tags.
+                    {t("dashboard.imp_tags_empty")}
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
@@ -574,7 +574,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
                   </div>
                 )}
                 <p className="text-[11px] text-slate-500">
-                  Private seating labels. Guests never see these on their invitation.
+                  {t("dashboard.imp_tags_private")}
                 </p>
               </div>
             </CardContent>
@@ -586,7 +586,7 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
         <>
           <ColumnMappingPanel suggestions={suggestions} onApply={applyMapping} busy={busy} />
           <Button variant="ghost" onClick={() => setStep("review")}>
-            Skip, the guess looks right
+            {t("dashboard.imp_skip_guess")}
           </Button>
         </>
       )}
@@ -603,45 +603,45 @@ export function BulkImportWizard({ eventId, eventTitle }: Props) {
 
           <Card>
             <CardContent className="space-y-1.5 p-4">
-              <Label htmlFor="import-message">Message on every invitation (optional)</Label>
+              <Label htmlFor="import-message">{t("dashboard.imp_message")}</Label>
               <Textarea
                 id="import-message"
                 rows={2}
                 value={settings.message}
                 onChange={(e) => setSettings((s) => ({ ...s, message: e.target.value }))}
-                placeholder="We would be honoured by your presence."
+                placeholder={t("dashboard.imp_message_ph")}
               />
             </CardContent>
           </Card>
 
           <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center">
             <p className="text-sm text-slate-600">
-              Ready to create <strong>{pendingRows}</strong> invitation
-              {pendingRows === 1 ? "" : "s"}
-              {pendingHeads > 0 ? `, admitting ${pendingHeads} in total` : ""}
-              {eventTitle ? ` for ${eventTitle}` : ""}. Nothing is sent yet.
+              {t("dashboard.imp_ready_create", {
+                n: pendingRows,
+                heads: pendingHeads > 0 ? t("dashboard.imp_heads", { n: pendingHeads }) : "",
+                event: eventTitle ? t("dashboard.imp_for_event", { event: eventTitle }) : "",
+              })}
             </p>
             <div className="flex gap-2 sm:ml-auto">
               <Button variant="ghost" onClick={reset} disabled={busy}>
-                Start over
+                {t("dashboard.imp_start_over")}
               </Button>
               <Button onClick={() => confirm(false)} disabled={busy || pendingRows === 0}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                Create invitations
+                {t("dashboard.imp_create")}
               </Button>
             </div>
           </div>
 
           {pendingRows === 0 && (
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-              Every row is set to skip or cannot be imported. Fix a name or switch a row to create
-              before continuing.
+              {t("dashboard.imp_all_skip")}
             </p>
           )}
 
           {error.toLowerCase().includes("duplicate") && (
             <Button variant="outline" onClick={() => confirm(true)} disabled={busy}>
-              Skip the remaining duplicates and continue
+              {t("dashboard.imp_skip_remaining")}
             </Button>
           )}
         </div>
@@ -682,11 +682,12 @@ function SettingRow({
 }
 
 function StepRail({ step }: { step: Step }) {
+  const { t } = useLocale();
   const steps: { key: Step; label: string }[] = [
-    { key: "source", label: "Add names" },
-    { key: "map", label: "Match columns" },
-    { key: "review", label: "Review" },
-    { key: "generate", label: "Create & send" },
+    { key: "source", label: t("dashboard.imp_step_names") },
+    { key: "map", label: t("dashboard.imp_step_map") },
+    { key: "review", label: t("dashboard.imp_step_review") },
+    { key: "generate", label: t("dashboard.imp_step_send") },
   ];
   const activeIndex = steps.findIndex((s) => s.key === step);
 
@@ -710,12 +711,13 @@ function StepRail({ step }: { step: Step }) {
 }
 
 function SummaryStrip({ batch }: { batch: ImportBatchView }) {
+  const { t } = useLocale();
   const cells = [
-    { label: "Total", value: batch.totalRows },
-    { label: "Ready", value: batch.readyRows },
-    { label: "Needs review", value: batch.reviewRows },
-    { label: "Duplicates", value: batch.duplicateRows },
-    { label: "Cannot import", value: batch.invalidRows },
+    { label: t("dashboard.imp_total"), value: batch.totalRows },
+    { label: t("dashboard.imp_ready"), value: batch.readyRows },
+    { label: t("dashboard.imp_needs_review"), value: batch.reviewRows },
+    { label: t("dashboard.imp_dups"), value: batch.duplicateRows },
+    { label: t("dashboard.imp_cannot"), value: batch.invalidRows },
   ];
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -740,6 +742,7 @@ function GenerationPanel({
   onReset: () => void;
   onRefresh: () => void;
 }) {
+  const { t } = useLocale();
   const [sending, setSending] = useState(false);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [deliveryError, setDeliveryError] = useState("");
@@ -768,11 +771,9 @@ function GenerationPanel({
 
     const { queued, skipped } = result.data;
     setDeliveryNote(
-      `Queued ${queued} message${queued === 1 ? "" : "s"}.` +
-        (skipped > 0
-          ? ` ${skipped} guest${skipped === 1 ? " has" : "s have"} no contact details. Share their links by hand.`
-          : "") +
-        " Delivery continues automatically."
+      t("dashboard.imp_queued", { n: queued }) +
+        (skipped > 0 ? t("dashboard.imp_no_contact", { n: skipped }) : "") +
+        t("dashboard.imp_delivery_auto")
     );
     onRefresh();
     // Poking the list endpoint drains the queue inline when no worker is up.
@@ -791,29 +792,28 @@ function GenerationPanel({
             ) : (
               <Loader2 className="h-4 w-4 animate-spin" />
             )}
-            {finished ? "Invitations created" : "Creating invitations…"}
+            {finished ? t("dashboard.imp_created_title") : t("dashboard.imp_creating_title")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <Progress value={percent} />
           <p className="text-sm text-slate-600">
-            {progress?.batch.generatedRows ?? 0} of {batch.totalRows} created
-            {progress?.batch.failedRows ? ` · ${progress.batch.failedRows} failed` : ""}
+            {t("dashboard.imp_created_of", { n: progress?.batch.generatedRows ?? 0, total: batch.totalRows })}
+            {progress?.batch.failedRows ? t("dashboard.imp_failed_count", { n: progress.batch.failedRows }) : ""}
             {progress?.batch.generatedHeads
-              ? ` · ${progress.batch.generatedHeads} total seats allowed`
+              ? t("dashboard.imp_seats", { n: progress.batch.generatedHeads })
               : ""}
           </p>
           {!finished && (
             <p className="text-xs text-slate-500">
               {(progress?.batch.generatedRows ?? 0) === 0
-                ? "Starting automatically, this usually finishes in a few seconds."
-                : "Creating in the background, you can leave this page and come back."}
+                ? t("dashboard.imp_starting")
+                : t("dashboard.imp_background")}
             </p>
           )}
           {finished && (progress?.batch.failedRows ?? 0) > 0 && (
             <p className="text-xs text-amber-700">
-              Some rows could not be created. Review the list below, successful invitations are
-              ready to send.
+              {t("dashboard.imp_some_failed")}
             </p>
           )}
         </CardContent>
@@ -823,7 +823,7 @@ function GenerationPanel({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Send className="h-4 w-4" /> Send the invitations
+              <Send className="h-4 w-4" /> {t("dashboard.imp_send")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -843,13 +843,12 @@ function GenerationPanel({
                       : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >
-                  {channel === "WHATSAPP" ? "WhatsApp" : channel === "SMS" ? "SMS" : "Email"}
+                  {channel === "WHATSAPP" ? "WhatsApp" : channel === "SMS" ? t("dashboard.imp_sms") : t("dashboard.imp_email")}
                 </button>
               ))}
             </div>
             <p className="text-xs text-slate-500">
-              Guests with no phone or email are skipped, not failed, their links stay
-              ready for you to share by hand.
+              {t("dashboard.imp_send_hint")}
             </p>
             {deliveryError && (
               <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{deliveryError}</p>
@@ -858,10 +857,10 @@ function GenerationPanel({
             <div className="flex flex-wrap gap-2">
               <Button onClick={send} disabled={sending || channels.length === 0}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                Queue delivery
+                {t("dashboard.imp_queue")}
               </Button>
               <Button variant="ghost" onClick={onReset}>
-                <RotateCcw className="h-4 w-4" /> Import another list
+                <RotateCcw className="h-4 w-4" /> {t("dashboard.imp_another")}
               </Button>
             </div>
           </CardContent>
@@ -871,7 +870,7 @@ function GenerationPanel({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <FileSpreadsheet className="h-4 w-4" /> Imported rows
+            <FileSpreadsheet className="h-4 w-4" /> {t("dashboard.imp_imported_rows")}
           </CardTitle>
         </CardHeader>
         <CardContent>

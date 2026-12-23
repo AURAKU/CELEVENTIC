@@ -2,11 +2,15 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   clampAttendingCount,
+  localizeRsvpGuestFeedback,
+  localizeRsvpPartyCopy,
   rsvpAcceptedThankYou,
   rsvpGuestFeedback,
   rsvpPartyCapacityLine,
   rsvpPartySlotGuidance,
 } from "../rsvp-party-slots";
+import { buildStaticMessageDictionaries } from "@/lib/i18n/static-messages";
+import { resolveTranslation } from "@/lib/i18n/translate";
 
 describe("rsvp party slots", () => {
   it("clamps attending within the invitation allowance", () => {
@@ -61,5 +65,29 @@ describe("rsvp party slots", () => {
     assert.equal(maybe.headline, "Maybe");
     assert.equal(maybe.whisper, "Still hoping");
     assert.match(maybe.body, /may still join/i);
+  });
+
+  it("localizes party-seat copy through the shared EN/FR/zh catalogs", () => {
+    const dicts = buildStaticMessageDictionaries();
+    const tFr = (key: string, params?: Record<string, string | number>) =>
+      resolveTranslation(key, "fr", dicts.fr, params);
+    const tZh = (key: string, params?: Record<string, string | number>) =>
+      resolveTranslation(key, "zh", dicts.zh, params);
+    const french = localizeRsvpPartyCopy(2, 2, tFr);
+    const chinese = localizeRsvpPartyCopy(2, 2, tZh);
+    assert.match(french.capacity, /invités/);
+    assert.match(french.detail, /places/);
+    assert.match(chinese.capacity, /宾客/);
+    assert.match(chinese.summary, /席位/);
+  });
+
+  it("localizes Accept / Decline / Maybe feedback through the shared catalogs", () => {
+    const dicts = buildStaticMessageDictionaries();
+    const tFr = (key: string, params?: Record<string, string | number>) =>
+      resolveTranslation(key, "fr", dicts.fr, params);
+    const accept = localizeRsvpGuestFeedback("ACCEPTED", 1, 1, tFr);
+    assert.equal(accept.headline, "J'accepte");
+    assert.equal(accept.whisper, "Avec joie");
+    assert.match(accept.body, /gratitude/);
   });
 });

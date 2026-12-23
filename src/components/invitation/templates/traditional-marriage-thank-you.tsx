@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import { TM_PALETTE as PALETTE } from "./traditional-marriage-palette";
 import { cn } from "@/lib/utils";
 import {
@@ -25,8 +26,6 @@ export interface TraditionalMarriageThankYouProps {
   className?: string;
 }
 
-const DEFAULT_MESSAGE =
-  "Your presence is a blessing. We are deeply honoured to share this sacred day with you.";
 
 /**
  * Traditional Marriage closing, Great Vibes / Cormorant linen editorial.
@@ -41,7 +40,8 @@ export function TraditionalMarriageThankYou({
   scriptFontFamily,
   className,
 }: TraditionalMarriageThankYouProps) {
-  const body = message?.trim() || DEFAULT_MESSAGE;
+  const { t } = useLocale();
+  const body = message?.trim() || t("invite.tm_thank_you_default");
   const bodyFont = resolveThankYouFontStack(fontFamily ?? DEFAULT_THANK_YOU_FONT);
   const eyebrowFont = resolveThankYouFontStack(eyebrowFontFamily ?? DEFAULT_EYEBROW_FONT);
   const scriptFont = resolveThankYouFontStack(scriptFontFamily ?? DEFAULT_SCRIPT_FONT);
@@ -86,14 +86,14 @@ export function TraditionalMarriageThankYou({
           className="text-[11px] tracking-[0.36em] uppercase"
           style={{ color: PALETTE.bronzeDeep, fontFamily: eyebrowFont }}
         >
-          With gratitude
+          {t("invite.tm_with_gratitude")}
         </p>
         <h2
           id="tm-thank-you-heading"
           className="text-[2.5rem] sm:text-[2.85rem] leading-none"
           style={{ color: PALETTE.bronze, fontFamily: scriptFont }}
         >
-          Thank you
+          {t("rsvp.thank_you")}
         </h2>
       </div>
 

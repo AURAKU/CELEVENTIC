@@ -138,7 +138,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
       data-tour="nav-browse-desktop"
     >
       <div className="shrink-0 p-4 sm:p-5 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/10 flex items-center justify-between gap-2">
-        <Link href="/dashboard" onClick={onClose} className="min-w-0 flex items-center gap-2">
+        <Link href="/" onClick={onClose} className="min-w-0 flex items-center gap-2" aria-label="Celeventic home">
           <Logo variant="light" size="xs" decorative />
           <span className="font-display font-bold text-white text-base leading-none hidden sm:inline">Celeventic</span>
         </Link>

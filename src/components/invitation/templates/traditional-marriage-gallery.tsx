@@ -7,6 +7,7 @@ import {
   type GalleryItem,
 } from "@/components/invitation/invitation-gallery-display";
 import type { SlideshowSettings } from "@/lib/invitation/slideshow-styles";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /**
  * Traditional Marriage Ceremony gallery, editorial title + full-bleed media stage.
@@ -23,6 +24,7 @@ export function TraditionalMarriageGallerySection({
   interactive?: boolean;
   className?: string;
 }) {
+  const { t } = useLocale();
   if (!items.length) return null;
 
   return (
@@ -50,20 +52,20 @@ export function TraditionalMarriageGallerySection({
           className="font-[family-name:var(--font-cormorant)] text-[11px] tracking-[0.36em] uppercase"
           style={{ color: PALETTE.bronzeDeep }}
         >
-          In our frame
+          {t("invite.tm_gallery_kicker")}
         </p>
         <h2
           id="tm-gallery-heading"
           className="font-[family-name:var(--font-great-vibes)] text-[2.45rem] sm:text-[2.75rem] leading-none"
           style={{ color: PALETTE.bronze }}
         >
-          The Couple
+          {t("invite.tm_gallery_title")}
         </h2>
         <p
           className="font-[family-name:var(--font-cormorant)] text-sm leading-relaxed max-w-[16rem] mx-auto"
           style={{ color: PALETTE.dress }}
         >
-          Moments we hold dear. Tap to open, swipe to wander.
+          {t("invite.tm_gallery_lede")}
         </p>
         <div
           className="tm-hairline mx-auto mt-4 h-px w-16"

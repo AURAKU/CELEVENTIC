@@ -18,6 +18,7 @@ import {
   Download,
 } from "lucide-react";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeTicketTypeLabel } from "@/lib/dashboard/organizer-chrome-i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -271,7 +272,7 @@ export function TicketingStudioClient() {
       setForm({ name: "", type: "FREE", price: "0", maxQuantity: "", description: "" });
       void loadAll();
     } else {
-      setError(data.error || "Failed to create ticket");
+      setError(data.error || t("dashboard.tix_err_create"));
     }
   }
 
@@ -304,15 +305,15 @@ export function TicketingStudioClient() {
       setEditingId(null);
       void loadAll();
     } else {
-      setError(data.error || "Update failed");
+      setError(data.error || t("dashboard.tix_err_update"));
     }
   }
 
   async function removeTicket(id: string, name: string) {
-    if (!confirm(`Remove or deactivate "${name}"?`)) return;
+    if (!confirm(t("dashboard.tix_remove_confirm", { name }))) return;
     const res = await fetch(`/api/tickets/${id}`, { method: "DELETE" });
     const data = await res.json();
-    if (!res.ok) setError(data.error || "Delete failed");
+    if (!res.ok) setError(data.error || t("dashboard.tix_err_delete"));
     void loadAll();
   }
 
@@ -334,7 +335,7 @@ export function TicketingStudioClient() {
       setPromoForm({ code: "", discountPercent: "10", maxUses: "" });
       void loadAll();
     } else {
-      setError(data.error || "Promo failed");
+      setError(data.error || t("dashboard.tix_err_promo"));
     }
   }
 
@@ -351,7 +352,7 @@ export function TicketingStudioClient() {
       body: JSON.stringify({ inventoryState: "SOLD_OUT" }),
     });
     const data = await res.json();
-    if (!res.ok) setError(data.error || "Sold out update failed");
+    if (!res.ok) setError(data.error || t("dashboard.tix_err_sold_out"));
     void loadAll();
   }
 
@@ -363,14 +364,14 @@ export function TicketingStudioClient() {
       body: JSON.stringify({ action }),
     });
     const data = await res.json();
-    if (!res.ok) setError(data.error || "Publish toggle failed");
+    if (!res.ok) setError(data.error || t("dashboard.tix_err_publish"));
     void loadAll();
   }
 
   async function transferOrder(orderId: string) {
     const buyerName = transferName.trim();
     if (buyerName.length < 2) {
-      setTransferError("Enter the new holder's name.");
+      setTransferError(t("dashboard.tix_holder_err"));
       return;
     }
     setTransferring(true);
@@ -383,14 +384,14 @@ export function TicketingStudioClient() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setTransferError(data.error || "Transfer failed");
+        setTransferError(data.error || t("dashboard.tix_err_transfer"));
         return;
       }
       setTransferFor(null);
       setTransferName("");
       await loadAll();
     } catch {
-      setTransferError("Transfer failed");
+      setTransferError(t("dashboard.tix_err_transfer"));
     } finally {
       setTransferring(false);
     }
@@ -407,13 +408,13 @@ export function TicketingStudioClient() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setRefundError(data.error || "Refund failed");
+        setRefundError(data.error || t("dashboard.tix_err_refund"));
         return;
       }
       setRefundFor(null);
       await loadAll();
     } catch {
-      setRefundError("Refund failed");
+      setRefundError(t("dashboard.tix_err_refund"));
     } finally {
       setRefunding(null);
     }
@@ -421,7 +422,7 @@ export function TicketingStudioClient() {
 
   function exportOrdersCsv() {
     if (!orders.length) return;
-    const header = ["Buyer", "Email", "Phone", "Ticket", "Qty", "Admitted", "Total", "Promo", "Status", "Payment", "Date"];
+    const header = [t("dashboard.tix_buyer"), t("dashboard.tix_email"), t("dashboard.tix_phone"), t("dashboard.tix_ticket"), t("dashboard.tix_qty"), t("dashboard.tix_admitted"), t("dashboard.tix_total"), t("dashboard.tix_promo"), t("dashboard.tix_status"), t("dashboard.tix_payment"), t("dashboard.tix_date")];
     const rows = orders.map((o) => [
       o.buyerName,
       o.buyerEmail ?? "",
@@ -464,18 +465,18 @@ export function TicketingStudioClient() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/qr-admission">
-              <QrCode className="h-4 w-4 mr-1" /> QR Admission
+              <QrCode className="h-4 w-4 mr-1" /> {t("dashboard.tix_qr_admission")}
             </Link>
           </Button>
           {selectedEvent?.slug && (
             <Button variant="outline" size="sm" onClick={copyPublicLink}>
-              <Copy className="h-4 w-4 mr-1" /> Copy sales link
+              <Copy className="h-4 w-4 mr-1" /> {t("dashboard.tix_copy_sales")}
             </Button>
           )}
           {selectedEvent?.slug && (
             <Button variant="outline" size="sm" asChild>
               <Link href={`/events/${selectedEvent.slug}`} target="_blank">
-                <ExternalLink className="h-4 w-4 mr-1" /> Public page
+                <ExternalLink className="h-4 w-4 mr-1" /> {t("dashboard.tix_public_page")}
               </Link>
             </Button>
           )}
@@ -500,39 +501,38 @@ export function TicketingStudioClient() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-xs text-slate-500 uppercase tracking-wide">Revenue</p>
+                  <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_revenue")}</p>
                   <p className="text-2xl font-bold text-[#0B8A83]">{formatCurrency(stats.netSales ?? stats.revenueGhs)}</p>
                   <p className="text-[11px] text-slate-500">
-                    Gross {formatCurrency(stats.grossSales ?? stats.revenueGhs)}
-                    {stats.refundedSales ? ` · refunded ${formatCurrency(stats.refundedSales)}` : ""}
-                    {stats.issuanceAllowance != null ? ` · allowance ${stats.issuanceAllowance}` : ""}
-                    {stats.fees == null ? " · fees not configured" : ""}
+                    {t("dashboard.tix_gross", { amount: formatCurrency(stats.grossSales ?? stats.revenueGhs) })}
+                    {stats.refundedSales ? ` · ${t("dashboard.tix_refunded", { amount: formatCurrency(stats.refundedSales) })}` : ""}
+                    {stats.issuanceAllowance != null ? ` · ${t("dashboard.tix_allowance", { n: stats.issuanceAllowance })}` : ""}
+                    {stats.fees == null ? ` · ${t("dashboard.tix_fees_unset")}` : ""}
                   </p>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-xs text-slate-500 uppercase tracking-wide">Tickets sold</p>
+                  <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_sold")}</p>
                   <p className="text-2xl font-bold">{stats.totalSold}</p>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-xs text-slate-500 uppercase tracking-wide">Orders</p>
-                  <p className="text-2xl font-bold">{stats.paidOrders} <span className="text-sm font-normal text-slate-400">paid</span></p>
+                  <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_orders")}</p>
+                  <p className="text-2xl font-bold">{stats.paidOrders} <span className="text-sm font-normal text-slate-400">{t("dashboard.tix_paid")}</span></p>
                   <p className="text-[11px] text-slate-500">
-                    {stats.cancelledOrders ?? 0} cancelled · {stats.expiredOrders ?? 0} expired
+                    {t("dashboard.tix_cancelled_expired", { cancelled: stats.cancelledOrders ?? 0, expired: stats.expiredOrders ?? 0 })}
                   </p>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-xs text-slate-500 uppercase tracking-wide">Pending</p>
+                  <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_pending")}</p>
                   <p className="text-2xl font-bold text-amber-600">{stats.pendingOrders}</p>
                   {stats.commandCenter ? (
                     <p className="text-[11px] text-slate-500">
-                      {stats.commandCenter.activeReservations} active reservation
-                      {stats.commandCenter.activeReservations === 1 ? "" : "s"}
+                      {t("dashboard.tix_reservations", { n: stats.commandCenter.activeReservations })}
                     </p>
                   ) : null}
                 </CardContent>
@@ -541,45 +541,41 @@ export function TicketingStudioClient() {
                 <>
                   <Card>
                     <CardContent className="p-4">
-                      <p className="text-xs text-slate-500 uppercase tracking-wide">Admitted</p>
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_admitted")}</p>
                       <p className="text-2xl font-bold">{stats.commandCenter.checkedInGuests}</p>
                       <p className="text-[11px] text-slate-500">
-                        {stats.commandCenter.issuedAdmissions} issued
+                        {t("dashboard.tix_issued", { n: stats.commandCenter.issuedAdmissions })}
                         {stats.commandCenter.attendanceRate == null
                           ? ""
-                          : ` · ${Math.round(stats.commandCenter.attendanceRate * 100)}% of issued`}
+                          : ` · ${t("dashboard.tix_of_issued", { pct: Math.round(stats.commandCenter.attendanceRate * 100) })}`}
                         {stats.commandCenter.issuedAdmissionsComplete === false
-                          ? " · latest 2,000 credentials"
+                          ? ` · ${t("dashboard.tix_latest_creds")}`
                           : ""}
                       </p>
                       {stats.commandCenter.gateActivity && stats.commandCenter.gateActivity.length > 0 ? (
                         <p className="mt-1 text-[11px] text-slate-500">
-                          Gates:{" "}
-                          {stats.commandCenter.gateActivity
-                            .map((row) => `${row.gate} ${row.scans}`)
-                            .join(", ")}
+                          {t("dashboard.tix_gates", { list: stats.commandCenter.gateActivity.map((row) => `${row.gate} ${row.scans}`).join(", ") })}
                         </p>
                       ) : null}
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-4">
-                      <p className="text-xs text-slate-500 uppercase tracking-wide">Refund review</p>
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_refund_review")}</p>
                       <p className="text-2xl font-bold">{stats.commandCenter.refundRequiredCases}</p>
                       <p className="text-[11px] text-slate-500">
-                        Discounts {formatCurrency(stats.commandCenter.discounts)} · collected{" "}
-                        {formatCurrency(stats.commandCenter.successfulCollections)}
+                        {t("dashboard.tix_discounts_collected", { discounts: formatCurrency(stats.commandCenter.discounts), collected: formatCurrency(stats.commandCenter.successfulCollections) })}
                       </p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-4">
-                      <p className="text-xs text-slate-500 uppercase tracking-wide">Inventory left</p>
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">{t("dashboard.tix_inventory")}</p>
                       <p className="text-2xl font-bold">
-                        {stats.commandCenter.remainingInventory == null ? "Open" : stats.commandCenter.remainingInventory}
+                        {stats.commandCenter.remainingInventory == null ? t("dashboard.tix_open") : stats.commandCenter.remainingInventory}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Merchant balance and settlement are not calculated here.
+                        {t("dashboard.tix_no_settlement")}
                       </p>
                     </CardContent>
                   </Card>
@@ -590,32 +586,32 @@ export function TicketingStudioClient() {
 
           <Tabs defaultValue="types" className="space-y-4">
             <TabsList className="flex flex-wrap h-auto gap-1">
-              <TabsTrigger value="types" className="gap-1.5"><Ticket className="h-3.5 w-3.5" /> Types</TabsTrigger>
-              <TabsTrigger value="orders" className="gap-1.5"><ShoppingBag className="h-3.5 w-3.5" /> Orders</TabsTrigger>
-              <TabsTrigger value="promos" className="gap-1.5"><Tag className="h-3.5 w-3.5" /> Promos</TabsTrigger>
-              <TabsTrigger value="analytics" className="gap-1.5"><BarChart3 className="h-3.5 w-3.5" /> Analytics</TabsTrigger>
+              <TabsTrigger value="types" className="gap-1.5"><Ticket className="h-3.5 w-3.5" /> {t("dashboard.tix_tab_types")}</TabsTrigger>
+              <TabsTrigger value="orders" className="gap-1.5"><ShoppingBag className="h-3.5 w-3.5" /> {t("dashboard.tix_tab_orders")}</TabsTrigger>
+              <TabsTrigger value="promos" className="gap-1.5"><Tag className="h-3.5 w-3.5" /> {t("dashboard.tix_tab_promos")}</TabsTrigger>
+              <TabsTrigger value="analytics" className="gap-1.5"><BarChart3 className="h-3.5 w-3.5" /> {t("dashboard.tix_tab_analytics")}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="types" className="space-y-4">
               <div className="grid lg:grid-cols-3 gap-6">
                 <Card>
-                  <CardHeader><CardTitle className="text-base">Create ticket type</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-base">{t("dashboard.tix_create_type")}</CardTitle></CardHeader>
                   <CardContent>
                     <form onSubmit={createTicket} className="space-y-3">
-                      <div className="space-y-1"><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+                      <div className="space-y-1"><Label>{t("dashboard.tix_name")}</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
                       <div className="space-y-1">
-                        <Label>Type</Label>
+                        <Label>{t("dashboard.tix_type")}</Label>
                         <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
-                          <SelectContent>{TICKET_TYPES.map((t) => (<SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>))}</SelectContent>
+                          <SelectContent>{TICKET_TYPES.map((item) => (<SelectItem key={item.value} value={item.value}>{localizeTicketTypeLabel(item.value, item.label, t)}</SelectItem>))}</SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1"><Label>Price (GHS)</Label><Input type="number" min={0} step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
-                      <div className="space-y-1"><Label>Max quantity</Label><Input type="number" min={1} value={form.maxQuantity} onChange={(e) => setForm({ ...form, maxQuantity: e.target.value })} placeholder="Unlimited" /></div>
-                      <div className="space-y-1"><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} /></div>
-                      <Button type="submit" className="w-full">Create ticket</Button>
+                      <div className="space-y-1"><Label>{t("dashboard.tix_price_ghs")}</Label><Input type="number" min={0} step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
+                      <div className="space-y-1"><Label>{t("dashboard.tix_max_qty")}</Label><Input type="number" min={1} value={form.maxQuantity} onChange={(e) => setForm({ ...form, maxQuantity: e.target.value })} placeholder={t("dashboard.tix_unlimited")} /></div>
+                      <div className="space-y-1"><Label>{t("dashboard.tix_description")}</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} /></div>
+                      <Button type="submit" className="w-full">{t("dashboard.tix_create")}</Button>
                       <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                        New tickets start as Draft. Use the eye icon to list them on the sales page after the event has package ticket capacity or an authorized issuance entitlement. Publishing a face in Ticket Design Studio is separate and does not open sales.
+                        {t("dashboard.tix_draft_note")}
                       </p>
                     </form>
                   </CardContent>
@@ -624,7 +620,7 @@ export function TicketingStudioClient() {
                 <Card className="lg:col-span-2">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Ticket className="h-5 w-5" /> Ticket types
+                      <Ticket className="h-5 w-5" /> {t("dashboard.tix_types_heading")}
                       {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
                     </CardTitle>
                   </CardHeader>
@@ -636,21 +632,21 @@ export function TicketingStudioClient() {
                             {editingId === ticket.id ? (
                               <div className="space-y-3">
                                 <div className="grid sm:grid-cols-2 gap-3">
-                                  <div><Label>Name</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
+                                  <div><Label>{t("dashboard.tix_name")}</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
                                   <div>
-                                    <Label>Type</Label>
+                                    <Label>{t("dashboard.tix_type")}</Label>
                                     <Select value={editForm.type} onValueChange={(v) => setEditForm({ ...editForm, type: v })}>
                                       <SelectTrigger><SelectValue /></SelectTrigger>
-                                      <SelectContent>{TICKET_TYPES.map((t) => (<SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>))}</SelectContent>
+                                      <SelectContent>{TICKET_TYPES.map((item) => (<SelectItem key={item.value} value={item.value}>{localizeTicketTypeLabel(item.value, item.label, t)}</SelectItem>))}</SelectContent>
                                     </Select>
                                   </div>
-                                  <div><Label>Price</Label><Input type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} /></div>
-                                  <div><Label>Max qty</Label><Input type="number" value={editForm.maxQuantity} onChange={(e) => setEditForm({ ...editForm, maxQuantity: e.target.value })} /></div>
+                                  <div><Label>{t("dashboard.tix_price")}</Label><Input type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} /></div>
+                                  <div><Label>{t("dashboard.tix_max_qty_short")}</Label><Input type="number" value={editForm.maxQuantity} onChange={(e) => setEditForm({ ...editForm, maxQuantity: e.target.value })} /></div>
                                 </div>
                                 <Textarea value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} rows={2} />
                                 <div className="flex gap-2">
-                                  <Button size="sm" onClick={() => void saveEdit()}>Save</Button>
-                                  <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>Cancel</Button>
+                                  <Button size="sm" onClick={() => void saveEdit()}>{t("common.save")}</Button>
+                                  <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>{t("common.cancel")}</Button>
                                 </div>
                               </div>
                             ) : (
@@ -658,27 +654,27 @@ export function TicketingStudioClient() {
                                 <div>
                                   <p className="font-medium">{ticket.name}</p>
                                   <div className="flex flex-wrap gap-2 mt-1">
-                                    <Badge variant="outline">{ticket.type}</Badge>
+                                    <Badge variant="outline">{localizeTicketTypeLabel(ticket.type, ticket.type, t)}</Badge>
                                     <Badge variant={ticket.status === "PAID" ? "success" : ticket.status === "PENDING" ? "warning" : "secondary"}>
-                                      {ticket.status === "PAID" ? "Live" : ticket.status === "PENDING" ? "Draft" : ticket.status}
+                                      {ticket.status === "PAID" ? t("dashboard.tix_live") : ticket.status === "PENDING" ? t("dashboard.tix_draft") : ticket.status}
                                     </Badge>
                                   </div>
                                   {ticket.description && <p className="text-sm text-slate-500 mt-2">{ticket.description}</p>}
                                 </div>
                                 <div className="text-right shrink-0">
                                   <p className="font-bold">{formatCurrency(ticket.price)}</p>
-                                  <p className="text-xs text-slate-500">{ticket.soldCount} sold{ticket.maxQuantity ? ` / ${ticket.maxQuantity}` : ""}</p>
+                                  <p className="text-xs text-slate-500">{t("dashboard.tix_sold_count", { sold: ticket.soldCount })}{ticket.maxQuantity ? ` / ${ticket.maxQuantity}` : ""}</p>
                                   <div className="flex gap-1 mt-2 justify-end">
                                     <Button
                                       size="icon"
                                       variant="ghost"
                                       className="h-8 w-8"
-                                      title={ticket.status === "PAID" ? "Unpublish" : "Publish to sales page"}
+                                      title={ticket.status === "PAID" ? t("dashboard.tix_unpublish") : t("dashboard.tix_publish")}
                                       onClick={() => void togglePublish(ticket)}
                                     >
                                       {ticket.status === "PAID" ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#0B8A83]" />}
                                     </Button>
-                                    <Button size="icon" variant="ghost" className="h-8 w-8" title="Mark sold out without changing the sold count" onClick={() => void markSoldOut(ticket)}>
+                                    <Button size="icon" variant="ghost" className="h-8 w-8" title={t("dashboard.tix_sold_out_title")} onClick={() => void markSoldOut(ticket)}>
                                       <span className="text-[10px] font-semibold">SO</span>
                                     </Button>
                                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => startEdit(ticket)}><Pencil className="h-3.5 w-3.5" /></Button>
@@ -692,7 +688,7 @@ export function TicketingStudioClient() {
                       </div>
                     ) : (
                       <p className="text-center text-slate-500 py-8">
-                        {ticketTotal > 0 ? "No ticket types on this page." : "No ticket types yet."}
+                        {ticketTotal > 0 ? t("dashboard.tix_none_page") : t("dashboard.tix_none")}
                       </p>
                     )}
                     <PaginationBar
@@ -711,36 +707,36 @@ export function TicketingStudioClient() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between gap-3">
                   <div>
-                    <CardTitle className="text-base">Ticket orders</CardTitle>
+                    <CardTitle className="text-base">{t("dashboard.tix_orders_heading")}</CardTitle>
                     {typeof stats?.commandCenter?.pendingPayments === "number" ? (
                       <p className="mt-1 text-xs text-slate-500">
-                        Pending payments {formatCurrency(stats.commandCenter.pendingPayments)}
-                        {stats.pendingOrders > 500 ? " · totals cover 500 pending orders" : ""}
+                        {t("dashboard.tix_pending_pay", { amount: formatCurrency(stats.commandCenter.pendingPayments) })}
+                        {stats.pendingOrders > 500 ? ` · ${t("dashboard.tix_pending_cap")}` : ""}
                       </p>
                     ) : null}
                   </div>
                   {orders.length > 0 && (
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={exportOrdersCsv}>
-                      <Download className="h-3.5 w-3.5" /> Export CSV
+                      <Download className="h-3.5 w-3.5" /> {t("dashboard.tix_export")}
                     </Button>
                   )}
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   {orders.length === 0 ? (
-                    <p className="text-center text-slate-500 py-8">No orders yet.</p>
+                    <p className="text-center text-slate-500 py-8">{t("dashboard.tix_no_orders")}</p>
                   ) : (
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b text-left text-slate-500">
-                          <th className="p-2">Buyer</th>
-                          <th className="p-2">Ticket</th>
-                          <th className="p-2">Qty</th>
-                          <th className="p-2">Admitted</th>
-                          <th className="p-2">Total</th>
-                          <th className="p-2">Promo</th>
-                          <th className="p-2">Payment</th>
-                          <th className="p-2">Status</th>
-                          <th className="p-2">Date</th>
+                          <th className="p-2">{t("dashboard.tix_buyer")}</th>
+                          <th className="p-2">{t("dashboard.tix_ticket")}</th>
+                          <th className="p-2">{t("dashboard.tix_qty")}</th>
+                          <th className="p-2">{t("dashboard.tix_admitted")}</th>
+                          <th className="p-2">{t("dashboard.tix_total")}</th>
+                          <th className="p-2">{t("dashboard.tix_promo")}</th>
+                          <th className="p-2">{t("dashboard.tix_payment")}</th>
+                          <th className="p-2">{t("dashboard.tix_status")}</th>
+                          <th className="p-2">{t("dashboard.tix_date")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -762,20 +758,20 @@ export function TicketingStudioClient() {
                                       <Input
                                         value={transferName}
                                         onChange={(event) => setTransferName(event.target.value)}
-                                        placeholder="New holder name"
-                                        aria-label="New holder name"
+                                        placeholder={t("dashboard.tix_holder")}
+                                        aria-label={t("dashboard.tix_holder")}
                                         required
                                         minLength={2}
                                       />
                                       <p className="text-xs text-slate-500">
-                                        The current QR codes stop working. New tickets are issued to this holder.
+                                        {t("dashboard.tix_transfer_note")}
                                       </p>
                                       {transferError ? (
                                         <p role="alert" className="text-xs text-red-600">{transferError}</p>
                                       ) : null}
                                       <div className="flex gap-1">
                                         <Button type="submit" size="sm" disabled={transferring}>
-                                          {transferring ? "Transferring…" : "Issue replacement tickets"}
+                                          {transferring ? t("dashboard.tix_transferring") : t("dashboard.tix_issue_replacement")}
                                         </Button>
                                         <Button
                                           type="button"
@@ -784,7 +780,7 @@ export function TicketingStudioClient() {
                                           disabled={transferring}
                                           onClick={() => setTransferFor(null)}
                                         >
-                                          Cancel
+                                          {t("common.cancel")}
                                         </Button>
                                       </div>
                                     </form>
@@ -799,13 +795,13 @@ export function TicketingStudioClient() {
                                         setTransferError("");
                                       }}
                                     >
-                                      Transfer
+                                      {t("dashboard.tix_transfer")}
                                     </Button>
                                   )}
                                   {refundFor === o.id ? (
                                     <div className="space-y-1">
                                       <p className="text-xs text-slate-500">
-                                        This revokes the admission credentials. No provider refund is sent.
+                                        {t("dashboard.tix_refund_note")}
                                       </p>
                                       {refundError ? (
                                         <p role="alert" className="text-xs text-red-600">{refundError}</p>
@@ -817,7 +813,7 @@ export function TicketingStudioClient() {
                                           disabled={refunding === o.id}
                                           onClick={() => void refundOrder(o.id)}
                                         >
-                                          {refunding === o.id ? "Refunding…" : "Refund and revoke tickets"}
+                                          {refunding === o.id ? t("dashboard.tix_refunding") : t("dashboard.tix_refund_revoke")}
                                         </Button>
                                         <Button
                                           type="button"
@@ -826,7 +822,7 @@ export function TicketingStudioClient() {
                                           disabled={refunding === o.id}
                                           onClick={() => setRefundFor(null)}
                                         >
-                                          Cancel
+                                          {t("common.cancel")}
                                         </Button>
                                       </div>
                                     </div>
@@ -840,7 +836,7 @@ export function TicketingStudioClient() {
                                         setRefundError("");
                                       }}
                                     >
-                                      Refund
+                                      {t("dashboard.tix_refund")}
                                     </Button>
                                   )}
                                 </div>
@@ -857,7 +853,7 @@ export function TicketingStudioClient() {
                             <td className="p-2 text-xs">{o.promoCode ?? "—"}</td>
                             <td className="p-2">
                               <Badge variant={o.payments?.[0]?.status === "SUCCESSFUL" ? "success" : "outline"}>
-                                {o.payments?.[0]?.status ?? (o.totalAmount === 0 ? "FREE" : "—")}
+                                {o.payments?.[0]?.status ?? (o.totalAmount === 0 ? t("dashboard.tix_status_free") : "—")}
                               </Badge>
                             </td>
                             <td className="p-2"><Badge variant={o.status === "PAID" ? "success" : "warning"}>{o.status}</Badge></td>
@@ -875,18 +871,18 @@ export function TicketingStudioClient() {
             <TabsContent value="promos">
               <div className="grid lg:grid-cols-3 gap-6">
                 <Card>
-                  <CardHeader><CardTitle className="text-base">Create promo code</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-base">{t("dashboard.tix_create_promo")}</CardTitle></CardHeader>
                   <CardContent>
                     <form onSubmit={createPromo} className="space-y-3">
-                      <div><Label>Code</Label><Input value={promoForm.code} onChange={(e) => setPromoForm({ ...promoForm, code: e.target.value.toUpperCase() })} placeholder="SAVE10" required /></div>
-                      <div><Label>Discount %</Label><Input type="number" min={0} max={100} value={promoForm.discountPercent} onChange={(e) => setPromoForm({ ...promoForm, discountPercent: e.target.value })} /></div>
-                      <div><Label>Max uses (optional)</Label><Input type="number" min={1} value={promoForm.maxUses} onChange={(e) => setPromoForm({ ...promoForm, maxUses: e.target.value })} /></div>
-                      <Button type="submit" className="w-full">Create promo</Button>
+                      <div><Label>{t("dashboard.tix_code")}</Label><Input value={promoForm.code} onChange={(e) => setPromoForm({ ...promoForm, code: e.target.value.toUpperCase() })} placeholder="SAVE10" required /></div>
+                      <div><Label>{t("dashboard.tix_discount")}</Label><Input type="number" min={0} max={100} value={promoForm.discountPercent} onChange={(e) => setPromoForm({ ...promoForm, discountPercent: e.target.value })} /></div>
+                      <div><Label>{t("dashboard.tix_max_uses")}</Label><Input type="number" min={1} value={promoForm.maxUses} onChange={(e) => setPromoForm({ ...promoForm, maxUses: e.target.value })} /></div>
+                      <Button type="submit" className="w-full">{t("dashboard.tix_create_promo_btn")}</Button>
                     </form>
                   </CardContent>
                 </Card>
                 <Card className="lg:col-span-2">
-                  <CardHeader><CardTitle className="text-base">Active promos</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-base">{t("dashboard.tix_active_promos")}</CardTitle></CardHeader>
                   <CardContent>
                     {promos.length > 0 ? (
                       <div className="space-y-2">
@@ -894,15 +890,15 @@ export function TicketingStudioClient() {
                           <div key={p.id} className="flex items-center justify-between rounded-lg border p-3">
                             <div>
                               <p className="font-mono font-semibold">{p.code}</p>
-                              <p className="text-xs text-slate-500">{p.discountPercent}% off · {p.usedCount}{p.maxUses ? ` / ${p.maxUses}` : ""} uses</p>
+                              <p className="text-xs text-slate-500">{t("dashboard.tix_promo_uses", { pct: p.discountPercent, used: p.usedCount, max: p.maxUses ? ` / ${p.maxUses}` : "" })}</p>
                             </div>
-                            <Button size="sm" variant="ghost" className="text-red-600" onClick={() => void deletePromo(p.id)}>Remove</Button>
+                            <Button size="sm" variant="ghost" className="text-red-600" onClick={() => void deletePromo(p.id)}>{t("dashboard.tix_remove")}</Button>
                           </div>
                         ))}
                       </div>
                     ) : (
                       <p className="text-slate-500 text-sm">
-                        {promoTotal > 0 ? "No promo codes on this page." : "No promo codes yet."}
+                        {promoTotal > 0 ? t("dashboard.tix_no_promos_page") : t("dashboard.tix_no_promos")}
                       </p>
                     )}
                     <PaginationBar
@@ -919,7 +915,7 @@ export function TicketingStudioClient() {
 
             <TabsContent value="analytics">
               <Card>
-                <CardHeader><CardTitle className="text-base">Sales breakdown</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">{t("dashboard.tix_sales_breakdown")}</CardTitle></CardHeader>
                 <CardContent>
                   {stats?.salesByClass && stats.salesByClass.total > 0 && stats.salesByClass.items.length > 0 ? (
                     <div className="space-y-4">
@@ -943,8 +939,8 @@ export function TicketingStudioClient() {
                   ) : (
                     <p className="text-slate-500 text-sm">
                       {(stats?.salesByClass?.total ?? 0) > 0
-                        ? "No ticket classes on this page."
-                        : "No ticket classes yet."}
+                        ? t("dashboard.tix_no_classes_page")
+                        : t("dashboard.tix_no_classes")}
                     </p>
                   )}
                   <PaginationBar
@@ -955,21 +951,21 @@ export function TicketingStudioClient() {
                     onPageChange={setClassPage}
                   />
                   <div className="mt-6">
-                    <p className="text-xs uppercase tracking-wide text-slate-500">Sales by date</p>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">{t("dashboard.tix_sales_by_date")}</p>
                     {stats?.salesByDate && stats.salesByDate.total > 0 && stats.salesByDate.items.length > 0 ? (
                       <ul className="mt-2 space-y-1 text-sm">
                         {stats.salesByDate.items.map((row) => (
                           <li key={row.day} className="flex justify-between">
                             <span>{row.day}</span>
-                            <span className="text-slate-500">{row.orders} orders · {formatCurrency(row.amount)}</span>
+                            <span className="text-slate-500">{t("dashboard.tix_day_orders", { n: row.orders, amount: formatCurrency(row.amount) })}</span>
                           </li>
                         ))}
                       </ul>
                     ) : (
                       <p className="mt-2 text-slate-500 text-sm">
                         {(stats?.salesByDate?.total ?? 0) > 0
-                          ? "No sales days on this page."
-                          : "No sales days yet."}
+                          ? t("dashboard.tix_no_days_page")
+                          : t("dashboard.tix_no_days")}
                       </p>
                     )}
                     <PaginationBar
@@ -982,21 +978,21 @@ export function TicketingStudioClient() {
                     />
                   </div>
                   <div className="mt-6">
-                    <p className="text-xs uppercase tracking-wide text-slate-500">Channels</p>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">{t("dashboard.tix_channels")}</p>
                     {stats?.salesByChannel && stats.salesByChannel.total > 0 && stats.salesByChannel.items.length > 0 ? (
                       <ul className="mt-2 space-y-1 text-sm">
                         {stats.salesByChannel.items.map((row) => (
                           <li key={row.channel} className="flex justify-between">
                             <span>{row.channel}</span>
-                            <span className="text-slate-500">{row.orders} orders</span>
+                            <span className="text-slate-500">{t("dashboard.tix_channel_orders", { n: row.orders })}</span>
                           </li>
                         ))}
                       </ul>
                     ) : (
                       <p className="mt-2 text-slate-500 text-sm">
                         {(stats?.salesByChannel?.total ?? 0) > 0
-                          ? "No channels on this page."
-                          : "No channels yet."}
+                          ? t("dashboard.tix_no_channels_page")
+                          : t("dashboard.tix_no_channels")}
                       </p>
                     )}
                     <PaginationBar

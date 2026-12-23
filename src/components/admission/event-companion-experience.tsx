@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGiftDefault } from "@/lib/gifts/gift-i18n";
 import {
   companionFontStyles,
   type CompanionTheme,
@@ -15,7 +19,6 @@ import { resolveCompanionPlace } from "@/lib/admission/event-companion";
 import { EVENT_TIME_ZONE } from "@/lib/constants";
 import type { ResolvedFeature } from "@/lib/invitation-features/registry";
 import { invitationFontVars } from "@/lib/invitation-fonts";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import { parseWeddingMenuBody } from "@/lib/invitation/wedding-board";
 import { GuestSeatingCard } from "@/components/seating/guest-seating-card";
 import { cn } from "@/lib/utils";
@@ -51,12 +54,25 @@ export type EventCompanionExperienceProps = {
 };
 
 /** Same timezone + clock as live invitations (Africa/Accra, 12-hour). */
-function formatEventWhen(startDate: Date | string): string {
+function dateLocaleTag(locale: string) {
+  if (locale === "zh") return "zh-CN";
+  if (locale === "fr") return "fr-FR";
+  return "en-GB";
+}
+
+function formatEventWhen(
+  startDate: Date | string,
+  locale: string,
+  atLabel: (date: string, time: string) => string
+): string {
   const raw = typeof startDate === "string" ? startDate : startDate.toISOString();
   const instant = new Date(raw);
   if (Number.isNaN(instant.getTime())) return "";
   try {
-    const parts = formatInvitationDateParts(raw);
+    const tag = dateLocaleTag(locale);
+    const weekday = instant.toLocaleString(tag, { timeZone: EVENT_TIME_ZONE, weekday: "long" });
+    const day = instant.toLocaleString(tag, { timeZone: EVENT_TIME_ZONE, day: "numeric" });
+    const month = instant.toLocaleString(tag, { timeZone: EVENT_TIME_ZONE, month: "long" });
     const clock = new Intl.DateTimeFormat("en-GB", {
       timeZone: EVENT_TIME_ZONE,
       hour: "numeric",
@@ -65,10 +81,16 @@ function formatEventWhen(startDate: Date | string): string {
     }).formatToParts(instant);
     const hour = Number(clock.find((p) => p.type === "hour")?.value ?? "0");
     const minute = Number(clock.find((p) => p.type === "minute")?.value ?? "0");
-    const dateLabel = `${parts.weekday} ${parts.day} ${parts.month}`;
+    const dateLabel = `${weekday} ${day} ${month}`;
     // Date-only events are stored at midnight; omit a misleading clock.
     if (hour === 0 && minute === 0) return dateLabel;
-    return `${dateLabel} at ${parts.time}`;
+    const time = new Intl.DateTimeFormat(tag, {
+      timeZone: EVENT_TIME_ZONE,
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: locale !== "zh",
+    }).format(instant);
+    return atLabel(dateLabel, time);
   } catch {
     return "";
   }
@@ -112,6 +134,7 @@ export function EventCompanionExperience({
   menuBody = null,
   menuUrl = null,
 }: EventCompanionExperienceProps) {
+  const { t, locale } = useLocale();
   const { colors } = theme;
   const fonts = companionFontStyles(theme.fonts);
   const enabled = (key: ResolvedFeature["key"]) =>
@@ -125,7 +148,14 @@ export function EventCompanionExperience({
   const menuCopy = (menuBody ?? "").trim() || (theme.menuBody ?? "").trim();
   const menuSections = parseWeddingMenuBody(menuCopy);
   const showMenu = Boolean(menuCopy || menuUrl);
-  const whenLabel = formatEventWhen(event.startDate);
+  const whenLabel = formatEventWhen(event.startDate, locale, (date, time) =>
+    t("invite.companion_at", { date, time })
+  );
+  const localizedGiftHeadline = localizeGiftDefault(giftHeadline, t);
+  const localizedGiftTitle = localizeGiftDefault(giftTitle, t);
+  const localizedGiftTeaser = localizeGiftDefault(giftTeaser, t);
+  const localizedGiftCta = localizeGiftDefault(giftCtaLabel, t);
+  const localizedGiftNote = localizeGiftDefault(giftOptionalNote, t);
   const firstName = guestName?.trim().split(/\s+/)[0] ?? null;
 
   const { place: displaySeat, allocatedSeats } = resolveCompanionPlace(
@@ -192,13 +222,13 @@ export function EventCompanionExperience({
             className="text-xs uppercase tracking-[0.38em] sm:text-sm"
             style={{ color: colors.secondary, fontFamily: fonts.eyebrow, fontWeight: 600 }}
           >
-            You&apos;ve arrived
+            {t("invite.companion_arrived")}
           </p>
           <h1
             className="mt-5 text-[2.85rem] leading-[1.05] sm:text-[3.5rem]"
             style={{ color: colors.primary, fontFamily: fonts.script, fontWeight: 400 }}
           >
-            {firstName ? `Welcome, ${firstName}` : "Welcome"}
+            {firstName ? t("invite.welcome", { name: firstName }) : t("invite.welcome_plain")}
           </h1>
           <SectionRule color={colors.secondary} />
           <p
@@ -224,15 +254,14 @@ export function EventCompanionExperience({
             className="mx-auto mt-6 max-w-md text-base leading-relaxed sm:text-lg"
             style={{ opacity: 0.92, fontWeight: 500 }}
           >
-            You&apos;re in. Here is your seat, today&apos;s programme, and everything you need
-            while the celebration unfolds.
+            {t("invite.companion_lede")}
           </p>
         </header>
 
         {showSeat ? (
           <section className="mt-12" aria-labelledby="ec-seat-heading">
             <h2 id="ec-seat-heading" className="sr-only">
-              Your place
+              {t("invite.companion_place")}
             </h2>
             <GuestSeatingCard
               design={
@@ -242,7 +271,7 @@ export function EventCompanionExperience({
                   fonts: theme.fonts,
                 } as InvitationDesignConfig
               }
-              guestName={guestName ?? "Guest"}
+              guestName={guestName ?? t("invite.companion_guest")}
               tableNumber={displaySeat?.tableNumber}
               seatLabel={displaySeat?.seatLabel}
               zone={displaySeat?.zone}
@@ -273,8 +302,8 @@ export function EventCompanionExperience({
                   <li key={s.guestId}>
                     <span className="font-semibold">{s.guestName}</span>
                     <span style={{ opacity: 0.8 }}>
-                      {s.seatLabel ? ` · Seat ${s.seatLabel}` : ""}
-                      {s.admitted ? " · Arrived" : " · Awaiting arrival"}
+                      {s.seatLabel ? ` · ${t("invite.companion_seat_n", { seat: s.seatLabel })}` : ""}
+                      {s.admitted ? ` · ${t("invite.companion_arrived_seat")}` : ` · ${t("invite.companion_awaiting")}`}
                     </span>
                   </li>
                 ))}
@@ -290,7 +319,7 @@ export function EventCompanionExperience({
               className="text-center text-xs uppercase tracking-[0.32em] sm:text-sm"
               style={{ color: colors.secondary, fontFamily: fonts.eyebrow, fontWeight: 600 }}
             >
-              Today&apos;s programme
+              {t("invite.companion_programme")}
             </h2>
             <SectionRule color={`${colors.secondary}99`} />
             <ol className="mt-7 space-y-0">
@@ -340,7 +369,7 @@ export function EventCompanionExperience({
               className="text-xs uppercase tracking-[0.32em] sm:text-sm"
               style={{ color: colors.secondary, fontFamily: fonts.eyebrow, fontWeight: 600 }}
             >
-              Menu
+              {t("invite.companion_menu")}
             </h2>
             <SectionRule color={`${colors.secondary}99`} />
             {menuSections.length > 0 ? (
@@ -393,7 +422,7 @@ export function EventCompanionExperience({
                   fontWeight: 600,
                 }}
               >
-                View full menu
+                {t("invite.view_full_menu")}
               </Link>
             ) : null}
           </section>
@@ -408,7 +437,7 @@ export function EventCompanionExperience({
               className="text-center text-xs uppercase tracking-[0.32em] sm:text-sm"
               style={{ color: colors.secondary, fontFamily: fonts.eyebrow, fontWeight: 600 }}
             >
-              Take part
+              {t("invite.companion_take_part")}
             </h2>
             <SectionRule color={`${colors.secondary}99`} />
             <div className="mt-7 flex flex-col gap-3.5">
@@ -430,13 +459,13 @@ export function EventCompanionExperience({
                         fontWeight: 600,
                       }}
                     >
-                      Memory Vault
+                      {t("invite.memory_vault")}
                     </span>
                     <span
                       className="mt-1 block text-base sm:text-lg"
                       style={{ color: colors.primary, fontWeight: 500 }}
                     >
-                      Add a photo or video
+                      {t("invite.companion_add_media")}
                     </span>
                   </span>
                   <span style={{ color: colors.secondary }} aria-hidden>
@@ -462,13 +491,13 @@ export function EventCompanionExperience({
                         fontWeight: 600,
                       }}
                     >
-                      Live album
+                      {t("invite.companion_live_album")}
                     </span>
                     <span
                       className="mt-1 block text-base sm:text-lg"
                       style={{ color: colors.primary, fontWeight: 500 }}
                     >
-                      View shared memories
+                      {t("invite.companion_view_memories")}
                     </span>
                   </span>
                   <span style={{ color: colors.secondary }} aria-hidden>
@@ -494,20 +523,19 @@ export function EventCompanionExperience({
                       fontFamily: fonts.eyebrow,
                     }}
                   >
-                    {giftHeadline || "A gift, from the heart"}
+                    {localizedGiftHeadline || t("gift.companion_heart")}
                   </span>
                   <span
                     className="mt-2 block text-lg font-bold leading-snug sm:text-xl"
                     style={{ color: colors.primary, fontFamily: fonts.heading }}
                   >
-                    {giftTitle || "Send a Gift"}
+                    {localizedGiftTitle || t("invite.send_gift")}
                   </span>
                   <span
                     className="mt-2 block text-sm leading-relaxed sm:text-base"
                     style={{ color: colors.text, opacity: 0.92 }}
                   >
-                    {giftTeaser ||
-                      "Your presence at this celebration means the most. Should you wish to send a gift to the celebrants, you may do so securely here."}
+                    {localizedGiftTeaser || t("gift.teaser_couple")}
                   </span>
                   <span
                     className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full px-5 text-sm font-bold"
@@ -516,13 +544,13 @@ export function EventCompanionExperience({
                       color: colors.background,
                     }}
                   >
-                    {giftCtaLabel || "Send a Gift"}
+                    {localizedGiftCta || t("invite.send_gift")}
                   </span>
                   <span
                     className="mt-3 block text-xs font-semibold uppercase tracking-[0.14em]"
                     style={{ color: colors.secondary }}
                   >
-                    {giftOptionalNote || "Entirely optional · Securely processed"}
+                    {localizedGiftNote || t("gift.companion_optional")}
                   </span>
                 </Link>
               ) : null}
@@ -544,13 +572,13 @@ export function EventCompanionExperience({
                         fontWeight: 600,
                       }}
                     >
-                      Need help
+                      {t("invite.companion_need_help")}
                     </span>
                     <span
                       className="mt-1 block text-base sm:text-lg"
                       style={{ color: colors.primary, fontWeight: 500 }}
                     >
-                      Call host · {contactPhoneDisplay}
+                      {t("invite.companion_call_host", { phone: contactPhoneDisplay })}
                     </span>
                   </span>
                   <span style={{ color: colors.secondary }} aria-hidden>
@@ -568,7 +596,7 @@ export function EventCompanionExperience({
             className="text-xs uppercase tracking-[0.24em] underline-offset-4 hover:underline sm:text-sm"
             style={{ color: colors.secondary, fontFamily: fonts.eyebrow, fontWeight: 600 }}
           >
-            View invitation
+            {t("invite.companion_view_invite")}
           </Link>
         </footer>
       </div>

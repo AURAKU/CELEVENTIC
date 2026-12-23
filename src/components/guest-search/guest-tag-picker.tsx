@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export interface GuestTagOption {
   id: string;
@@ -32,6 +33,7 @@ export function GuestTagPicker({
   onChange,
   disabled,
 }: GuestTagPickerProps) {
+  const { t } = useLocale();
   const [tags, setTags] = useState<GuestTagOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,16 +48,16 @@ export function GuestTagPicker({
       const res = await fetch(`/api/events/${eventId}/guest-tags`);
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not load tags.");
+        setError(json.error ?? t("dashboard.crm_tags_load_failed"));
         return;
       }
       setTags((json.data?.tags as GuestTagOption[]) ?? []);
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, t]);
 
   useEffect(() => {
     void loadTags();
@@ -83,7 +85,7 @@ export function GuestTagPicker({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not add that tag.");
+        setError(json.error ?? t("dashboard.crm_tag_add_failed"));
         return;
       }
       const created = json.data?.tag as GuestTagOption | undefined;
@@ -97,7 +99,7 @@ export function GuestTagPicker({
         setCustomLabel("");
       }
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setAdding(false);
     }
@@ -106,7 +108,7 @@ export function GuestTagPicker({
   async function removeFromCatalog(tag: GuestTagOption) {
     if (disabled || deletingId) return;
     const ok = window.confirm(
-      `Remove “${tag.label}” from this event’s tag list? It will also be cleared from any guests who have it.`
+      t("dashboard.crm_tag_delete_confirm", { label: tag.label })
     );
     if (!ok) return;
 
@@ -118,7 +120,7 @@ export function GuestTagPicker({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json.error ?? "Could not delete that tag.");
+        setError(json.error ?? t("dashboard.crm_tag_delete_failed"));
         return;
       }
       setTags((prev) => prev.filter((row) => row.id !== tag.id));
@@ -126,7 +128,7 @@ export function GuestTagPicker({
         onChange(selectedIds.filter((id) => id !== tag.id));
       }
     } catch {
-      setError("Could not reach the server.");
+      setError(t("dashboard.crm_server"));
     } finally {
       setDeletingId(null);
     }
@@ -136,14 +138,14 @@ export function GuestTagPicker({
     <div className="space-y-2">
       <Label className="inline-flex items-center gap-1.5">
         <Tags className="h-3.5 w-3.5" />
-        Guest tags
-        <span className="font-normal text-slate-500">(organizer only · seating)</span>
+        {t("dashboard.crm_tags")}
+        <span className="font-normal text-slate-500">{t("dashboard.crm_tags_organizer")}</span>
       </Label>
 
       {loading ? (
-        <p className="text-xs text-slate-500">Loading tags…</p>
+        <p className="text-xs text-slate-500">{t("dashboard.crm_tags_loading")}</p>
       ) : tags.length === 0 ? (
-        <p className="text-xs text-slate-500">No tags yet. Add one below.</p>
+        <p className="text-xs text-slate-500">{t("dashboard.crm_tags_empty")}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {tags.map((tag) => {
@@ -166,7 +168,7 @@ export function GuestTagPicker({
                   onClick={() => toggle(tag.id)}
                   className="truncate py-0.5 text-left hover:underline disabled:no-underline"
                   aria-pressed={selected}
-                  title={selected ? "Remove from this guest" : "Assign to this guest"}
+                  title={selected ? t("dashboard.crm_tag_remove") : t("dashboard.crm_tag_assign")}
                 >
                   {tag.label}
                 </button>
@@ -180,8 +182,8 @@ export function GuestTagPicker({
                     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-500",
                     busy && "opacity-50"
                   )}
-                  aria-label={`Delete tag ${tag.label}`}
-                  title="Delete tag from this event"
+                  aria-label={t("dashboard.crm_tag_delete", { label: tag.label })}
+                  title={t("dashboard.crm_tag_delete_title")}
                 >
                   <X className="h-3 w-3" strokeWidth={2.5} />
                 </button>
@@ -195,7 +197,7 @@ export function GuestTagPicker({
         <Input
           value={customLabel}
           onChange={(e) => setCustomLabel(e.target.value)}
-          placeholder="Add custom tag…"
+          placeholder={t("dashboard.crm_tag_placeholder")}
           disabled={disabled || adding}
           maxLength={80}
           onKeyDown={(e) => {
@@ -213,12 +215,12 @@ export function GuestTagPicker({
           disabled={disabled || adding || customLabel.trim().length < 2}
         >
           <Plus className="h-3.5 w-3.5" />
-          Add
+          {t("dashboard.crm_tag_add")}
         </Button>
       </div>
 
       <p className="text-[11px] leading-relaxed text-slate-500">
-        Tap a label to assign it to this guest. Use × to delete a tag from the event. Guests never see these on their invitation.
+        {t("dashboard.crm_tags_help")}
       </p>
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

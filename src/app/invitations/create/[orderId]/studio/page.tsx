@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { MvpShell } from "@/components/invitation-mvp/mvp-shell";
 import { PageLoader } from "@/components/ui/page-loader";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/invitation-mvp/packages";
 
 export default function StudioPage() {
+  const { t } = useLocale();
   const router = useRouter();
   const params = useParams();
   const { data: session } = useSession();
@@ -88,7 +90,7 @@ export default function StudioPage() {
             }
           }
         }
-        setGateMessage("Complete checkout to unlock Design Studio.");
+        setGateMessage(t("istudio.gate"));
         setOrder(d.data);
         return;
       }
@@ -101,7 +103,7 @@ export default function StudioPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bootstrap once per order/session role
-  }, [orderId, session?.user?.role]);
+  }, [orderId, session?.user?.role, t]);
 
   const persist = useCallback(
     async (value: NonNullable<typeof snapshot>) => {
@@ -114,9 +116,9 @@ export default function StudioPage() {
           galleryUrls: value.galleryUrls,
         }),
       });
-      if (!res.ok) throw new Error("Save failed");
+      if (!res.ok) throw new Error(t("istudio.save_fail"));
     },
-    [orderId]
+    [orderId, t]
   );
 
   const autosave = useStudioAutosave({
@@ -141,7 +143,7 @@ export default function StudioPage() {
   }, [autosave.status]);
 
   const hostName = useMemo(() => {
-    if (!order) return "Host";
+    if (!order) return t("istudio.preview_host");
     return displayHostNameFromOrder({
       eventType: order.eventType as string | undefined,
       hostName: order.hostName as string | undefined,
@@ -149,13 +151,13 @@ export default function StudioPage() {
       coupleName2: order.coupleName2 as string | undefined,
       deceasedName: order.deceasedName as string | undefined,
     });
-  }, [order]);
+  }, [order, t]);
 
   const previewEvent = useMemo(() => {
     if (!order) {
       return studioOrderPreviewEvent({
-        hostName: "Host",
-        eventTitle: "Your Event",
+        hostName: t("istudio.preview_host"),
+        eventTitle: t("istudio.preview_event"),
         eventDate: null,
         eventTime: null,
         story: null,
@@ -180,7 +182,7 @@ export default function StudioPage() {
       dressCode: (order.dressCode as string | null) ?? null,
       deceasedName: (order.deceasedName as string | null) ?? null,
     });
-  }, [order, hostName]);
+  }, [order, hostName, t]);
 
   async function saveAndGoPreview() {
     if (!snapshot) return;
@@ -226,14 +228,14 @@ export default function StudioPage() {
 
   if (gateMessage) {
     return (
-      <MvpShell step={5} title="Design Studio" subtitle="Locked until checkout">
+      <MvpShell step={5} title={t("istudio.locked_title")} subtitle={t("istudio.locked_lede")}>
         <div className="mx-auto max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
           <p className="text-slate-700">{gateMessage}</p>
           <Button
             className="mt-6 bg-[#0B8A83]"
             onClick={() => router.push(`/invitations/create/${orderId}/checkout`)}
           >
-            Go to Checkout
+            {t("istudio.checkout")}
           </Button>
         </div>
       </MvpShell>
@@ -241,7 +243,7 @@ export default function StudioPage() {
   }
 
   if (!order || !snapshot || !bootstrapped) {
-    return <PageLoader label="Loading studio…" className="min-h-screen" />;
+    return <PageLoader label={t("istudio.loading")} className="min-h-screen" />;
   }
 
   const catalogSlug = (order.templateSlug as string) ?? null;
@@ -255,24 +257,18 @@ export default function StudioPage() {
     <MvpShell
       step={5}
       variant="workspace"
-      title="Invitation Studio"
-      subtitle={
-        isLive
-          ? "This invitation is live, every saved change updates the guest link"
-          : "Design the guest experience, live preview matches publish"
-      }
+      title={t("istudio.title")}
+      subtitle={isLive ? t("istudio.lede_live") : t("istudio.lede_draft")}
     >
       {customisationChat ? (
         <div className="mb-4 rounded-2xl border border-[#D4A63A]/40 bg-[#0F172A] px-5 py-4 text-white flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex-1">
-            <p className="text-sm font-semibold">Customisation package unlocked</p>
-            <p className="text-sm text-white/70 mt-0.5">
-              Chat with the Celeventic team about your brief. We build this template with you.
-            </p>
+            <p className="text-sm font-semibold">{t("istudio.custom_unlocked")}</p>
+            <p className="text-sm text-white/70 mt-0.5">{t("istudio.custom_lede")}</p>
           </div>
           <Button asChild className="shrink-0 bg-[#D4A63A] text-[#0F172A] hover:bg-[#F7EFD8]">
             <a href={`/dashboard/messages?thread=${encodeURIComponent(customisationThreadId(orderId))}`}>
-              Open team chat
+              {t("istudio.open_chat")}
             </a>
           </Button>
         </div>
@@ -322,14 +318,14 @@ export default function StudioPage() {
           className="flex-1"
           onClick={() => router.push(`/invitations/create/${orderId}/checkout`)}
         >
-          Back
+          {t("istudio.back")}
         </Button>
         <Button
           className="flex-1 bg-[#0B8A83]"
           onClick={() => hubRef.current?.openPublishChecklist()}
           disabled={saving}
         >
-          Preview & Publish
+          {t("istudio.preview_publish")}
         </Button>
       </div>
     </MvpShell>

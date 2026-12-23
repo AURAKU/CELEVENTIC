@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Clock, MapPin, Menu, Phone, X } from "lucide-react";
 import { InvitationRsvpPanel } from "@/components/invitation/shared/invitation-rsvp-panel";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { SetReminderButton } from "@/components/guest-portal/set-reminder-button";
 import { useCountdown } from "@/hooks/use-countdown";
 import { trackInviteEvent } from "@/lib/analytics/invite-events";
@@ -81,6 +82,7 @@ function OutfitLookbookDeck({
   id: string;
   slides: readonly OutfitSlide[];
 }) {
+  const { t } = useLocale();
   const [index, setIndex] = useState(0);
   const [drag, setDrag] = useState(0);
   const startX = useRef<number | null>(null);
@@ -143,7 +145,7 @@ function OutfitLookbookDeck({
 
   return (
     <figure id={id} className={styles.outfitPanel}>
-      <div className={styles.outfitTabs} role="tablist" aria-label="Guest lookbook">
+      <div className={styles.outfitTabs} role="tablist" aria-label={t("invite.aurelia_guest_lookbook")}>
         {slides.map((slide, slideIndex) => (
           <button
             key={slide.id}
@@ -163,7 +165,7 @@ function OutfitLookbookDeck({
         data-testid="seraphine-outfit-deck"
         role="group"
         aria-roledescription="carousel"
-        aria-label="Guest outfit looks"
+        aria-label={t("invite.aurelia_outfit_looks")}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -200,7 +202,7 @@ function OutfitLookbookDeck({
         <button
           type="button"
           className={`${styles.outfitNav} ${styles.outfitNavPrev}`}
-          aria-label={index === 0 ? "Previous look" : `View ${slides[index - 1]?.label} look`}
+          aria-label={index === 0 ? t("invite.aurelia_previous_look") : t("invite.aurelia_view_look", { label: slides[index - 1]?.label ?? "" })}
           disabled={index === 0}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => goTo(index - 1)}
@@ -210,7 +212,7 @@ function OutfitLookbookDeck({
         <button
           type="button"
           className={`${styles.outfitNav} ${styles.outfitNavNext}`}
-          aria-label={nextSlide ? `View ${nextSlide.label} look` : "Next look"}
+          aria-label={nextSlide ? t("invite.aurelia_view_look", { label: nextSlide.label }) : t("invite.aurelia_next_look")}
           disabled={index === last}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => goTo(index + 1)}
@@ -219,10 +221,10 @@ function OutfitLookbookDeck({
         </button>
       </div>
       <p className={styles.outfitHint}>
-        {index + 1} of {slides.length} · swipe to see every look
+        {t("invite.aurelia_look_progress", { current: index + 1, total: slides.length })}
       </p>
       <figcaption className={styles.outfitCaption}>
-        A lookbook for colour and mood. Not a uniform.
+        {t("invite.aurelia_lookbook_caption")}
       </figcaption>
     </figure>
   );
@@ -325,6 +327,7 @@ function AureliaLocationPreview({
 }
 
 export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) {
+  const { t } = useLocale();
   const config = useMemo(
     () =>
       mergeAureliaWedding(
@@ -492,7 +495,7 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
         <button
           type="button"
           className={styles.menuButton}
-          aria-label="Open invitation menu"
+          aria-label={t("invite.aurelia_open_menu")}
           aria-expanded={menuOpen}
           aria-controls={menuId}
           onClick={() => setMenuOpen(true)}
@@ -502,7 +505,7 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
       </header>
 
       {menuOpen ? (
-        <div className={styles.overlay} id={menuId} role="dialog" aria-modal="true" aria-label="Invitation menu">
+        <div className={styles.overlay} id={menuId} role="dialog" aria-modal="true" aria-label={t("invite.aurelia_menu")}>
           <div className={styles.overlayHead}>
             <div className={styles.overlayBrand}>
               {familyMonogram ? (
@@ -550,12 +553,12 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
             type="button"
             className={styles.overlayClose}
             onClick={() => setMenuOpen(false)}
-            aria-label="Close menu"
+            aria-label={t("invite.aurelia_close_menu")}
           >
             <span className={styles.overlayCloseMark} aria-hidden>
               <X size={17} strokeWidth={1.7} />
             </span>
-            <span className={styles.overlayCloseLabel}>Close</span>
+            <span className={styles.overlayCloseLabel}>{t("common.close")}</span>
           </button>
         </div>
       ) : null}
@@ -615,7 +618,7 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
         </div>
       </section>
 
-      <section className={styles.countdown} aria-label="Countdown">
+      <section className={styles.countdown} aria-label={t("invite.countdown")}>
         <span className={`${styles.eyebrow} ${styles.countdownDates}`}>
           {isSeraphine ? (
             <>
@@ -803,7 +806,7 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
                       allDay: timePending,
                       description: [
                         timePending
-                          ? "Time details to be announced."
+                          ? t("invite.aurelia_time_tba")
                           : [ceremony.weekday, ceremony.dateLabel, ceremony.timeLabel]
                               .filter(Boolean)
                               .join(" · "),
@@ -906,7 +909,7 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
                     aria-controls={lookbookId}
                     onClick={() => setLookbookOpen((open) => !open)}
                   >
-                    <span>{lookbookOpen ? "Hide the lookbook" : "View the lookbook"}</span>
+                    <span>{lookbookOpen ? t("invite.aurelia_hide_lookbook") : t("invite.aurelia_view_lookbook")}</span>
                     <ChevronDown
                       size={18}
                       className={lookbookOpen ? styles.outfitChevronOpen : styles.outfitChevron}
@@ -1035,20 +1038,24 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
                 accentColor={config.theme.terracotta}
                 showEmail={false}
                 choiceLabels={{
-                  accepted: "Joyfully accept",
-                  declined: "Regretfully decline",
-                  maybe: "Maybe",
+                  accepted: t("invite.aurelia_accept"),
+                  declined: t("invite.aurelia_decline"),
+                  maybe: t("invite.aurelia_maybe"),
                 }}
               />
             </div>
             {(config.rsvpContacts ?? []).length > 0 ? (
               <div className={styles.rsvpContacts}>
                 <p className={styles.rsvpContactsEyebrow}>
-                  {config.rsvpContactsEyebrow || "Call or WhatsApp"}
+                  {config.rsvpContactsEyebrow || t("invite.call_or_whatsapp")}
                 </p>
                 <ul className={styles.rsvpContactList}>
                   {(config.rsvpContacts ?? []).map((contact) => {
-                    const message = `Hello ${contact.name}, I would like to RSVP for ${config.partnerOneName} and ${config.partnerTwoName}.`;
+                    const message = t("invite.aurelia_whatsapp_rsvp", {
+                      name: contact.name,
+                      partnerOne: config.partnerOneName,
+                      partnerTwo: config.partnerTwoName,
+                    });
                     const links = aureliaGuestPhoneLinks(contact.phone, message);
                     if (!links) return null;
                     return (
@@ -1063,17 +1070,17 @@ export function AureliaEditorialWeddingTemplate(props: InvitationRendererProps) 
                           <a
                             className={styles.rsvpCall}
                             href={links.telHref}
-                            aria-label={`Call ${contact.name}`}
+                            aria-label={t("invite.call_contact", { name: contact.name })}
                           >
                             <Phone aria-hidden size={14} strokeWidth={1.75} />
-                            Call
+                            {t("invite.action_call")}
                           </a>
                           <a
                             className={styles.rsvpWhatsApp}
                             href={links.whatsAppHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`WhatsApp ${contact.name}`}
+                            aria-label={t("invite.whatsapp_contact", { name: contact.name })}
                           >
                             <WhatsAppIcon title="" className={styles.rsvpWhatsAppLogo} />
                             WhatsApp

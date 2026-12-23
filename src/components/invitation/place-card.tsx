@@ -16,6 +16,13 @@ import {
 } from "@/lib/invitation-features/place-card";
 import { GuestSeatingCard } from "@/components/seating/guest-seating-card";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizePlaceCardAllowance,
+  localizePlaceCardHeading,
+  localizePlaceCardRecipient,
+  localizePlaceCardSalutation,
+} from "@/lib/invitation-features/place-card-i18n";
 
 /**
  * Personalised Place Card, the shared, template-agnostic implementation.
@@ -114,11 +121,16 @@ export function PlaceCard({
   design,
   className,
 }: PlaceCardProps) {
+  const { t } = useLocale();
   const tokens = useMemo(() => resolveFeatureThemeTokens(design), [design]);
   const model = useMemo(
     () => buildPlaceCardViewModel(config, recipient, party),
     [config, recipient, party]
   );
+  const heading = localizePlaceCardHeading(model.heading, t);
+  const salutation = model.salutation ? localizePlaceCardSalutation(model.salutation, t) : "";
+  const recipientLine = localizePlaceCardRecipient(model.recipientLine, t);
+  const allowanceCopy = localizePlaceCardAllowance(model.allowanceCopy, t);
 
   const treatment = THEME_TREATMENT[model.theme] ?? THEME_TREATMENT.inherit;
   const scriptSalutation =
@@ -143,7 +155,7 @@ export function PlaceCard({
 
   return (
     <section
-      aria-label="Your place card"
+      aria-label={t("invite.place_your_card")}
       className={cn("px-4 pt-8 pb-2", className)}
       data-testid="invitation-place-card"
     >
@@ -204,7 +216,7 @@ export function PlaceCard({
               className="text-[10px] uppercase leading-snug sm:text-[11px]"
               style={{ color: tokens.primary, letterSpacing: treatment.letterSpacing }}
             >
-              {model.heading}
+              {heading}
             </p>
             <span
               aria-hidden
@@ -213,7 +225,7 @@ export function PlaceCard({
             />
           </div>
 
-          {model.salutation && (
+          {salutation && (
             <p
               className={cn(
                 "relative mt-5 leading-none",
@@ -229,7 +241,7 @@ export function PlaceCard({
                 fontWeight: 400,
               }}
             >
-              {model.salutation}
+              {salutation}
             </p>
           )}
 
@@ -242,7 +254,7 @@ export function PlaceCard({
               letterSpacing: fallbackGuest ? "0.16em" : "0.12em",
             }}
           >
-            {model.recipientLine}
+            {recipientLine}
           </p>
 
           {showCapacity ? (
@@ -251,7 +263,7 @@ export function PlaceCard({
               style={{ color: tokens.text, fontFamily: tokens.fontBody }}
               data-testid="place-card-capacity"
             >
-              {model.allowanceCopy}
+              {allowanceCopy}
             </p>
           ) : null}
 
@@ -260,7 +272,7 @@ export function PlaceCard({
               <GuestSeatingCard
                 variant="placeCard"
                 design={design}
-                guestName={model.recipientLine}
+                guestName={recipientLine}
                 tableNumber={seating.reception?.tableNumber}
                 seatLabel={seating.reception?.seatLabel}
                 zone={seating.reception?.zone}

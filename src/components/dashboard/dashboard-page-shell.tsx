@@ -40,8 +40,8 @@ export function DashboardPageShell({
     <div className={cn("space-y-6 max-w-6xl mx-auto w-full", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{title}</h1>
-          {description && <p className="mt-1.5 text-sm sm:text-base text-slate-600 max-w-2xl">{description}</p>}
+          <h1 className="page-heading">{title}</h1>
+          {description && <p className="page-subtitle max-w-2xl">{description}</p>}
         </div>
         {action && <div className="shrink-0 flex flex-wrap gap-2">{action}</div>}
       </div>

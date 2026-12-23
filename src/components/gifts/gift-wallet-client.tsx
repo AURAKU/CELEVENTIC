@@ -24,6 +24,13 @@ import { useEventContext } from "@/hooks/use-event-context";
 import { formatMinor, toMinorUnits, MoneyError } from "@/lib/gifts/money";
 import { GIFT_TYPE_LABELS } from "@/lib/gifts/gift-copy";
 import { GIFT_PAYMENT_METHODS } from "@/lib/gifts/gift-providers";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeGiftWalletType,
+  localizeGiftWalletTypeLabel,
+  settingsDateLocale,
+} from "@/lib/dashboard/organizer-chrome-i18n";
+import { localizeGiftMethodLabel } from "@/lib/gifts/gift-i18n";
 
 /**
  * Organiser gift wallet.
@@ -132,6 +139,7 @@ const STATUS_VARIANT: Record<string, "success" | "warning" | "destructive" | "ou
 const METHOD_LABELS = new Map(GIFT_PAYMENT_METHODS.map((m) => [m.id, m.shortLabel]));
 
 export function GiftWalletClient() {
+  const { t } = useLocale();
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
   const [tab, setTab] = useState<
     "overview" | "transactions" | "pending" | "refunds" | "withdrawals" | "settings"
@@ -172,13 +180,13 @@ export function GiftWalletClient() {
     const res = await fetch(`/api/gifts/admin/campaign?eventId=${eventId}`);
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "Could not load gift settings");
+      setError(data.error ?? t("dashboard.giftw_load_settings_fail"));
       return;
     }
     setCampaign(data.data.campaign);
     setLinks(data.data.links);
     setCanRefund(Boolean(data.data.permissions?.canRefund));
-  }, [eventId]);
+  }, [eventId, t]);
 
   const loadTransactions = useCallback(async () => {
     if (!eventId) return;
@@ -195,7 +203,7 @@ export function GiftWalletClient() {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(data.error ?? "Could not load gifts");
+      setError(data.error ?? t("dashboard.giftw_load_fail"));
       return;
     }
     setTransactions(data.data.transactions.items);
@@ -208,7 +216,7 @@ export function GiftWalletClient() {
     setWithdrawnMinor(data.data.wallet.lifetimeWithdrawnMinor ?? 0);
     setCurrency(data.data.wallet.currency);
     setCanRefund(Boolean(data.data.permissions?.canRefund));
-  }, [eventId, page, status, method, search]);
+  }, [eventId, page, status, method, search, t]);
 
   const loadWithdrawals = useCallback(async () => {
     if (!eventId) return;
@@ -216,7 +224,7 @@ export function GiftWalletClient() {
     const res = await fetch(`/api/gifts/admin/withdrawals?${params}`);
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "Could not load withdrawals");
+      setError(data.error ?? t("dashboard.giftw_load_wd_fail"));
       return;
     }
     setWithdrawals(data.data.withdrawals.items);
@@ -228,7 +236,7 @@ export function GiftWalletClient() {
     setCanApproveWithdrawals(Boolean(data.data.permissions?.canApproveWithdrawals));
     setIsPlatformAdmin(Boolean(data.data.permissions?.isPlatformAdmin));
     setActorId(data.data.permissions?.actorId ?? null);
-  }, [eventId, wdPage]);
+  }, [eventId, wdPage, t]);
 
   useEffect(() => {
     if (eventId) void loadCampaign();
@@ -264,7 +272,7 @@ export function GiftWalletClient() {
     const data = await res.json();
     setBusy(null);
     if (!res.ok) {
-      setError(data.error ?? "That action did not complete");
+      setError(data.error ?? t("dashboard.giftw_action_fail"));
       return;
     }
     setNotice(successMessage);
@@ -284,31 +292,31 @@ export function GiftWalletClient() {
     const data = await res.json();
     setBusy(null);
     if (!res.ok) {
-      setError(data.error ?? "Could not save gift settings");
+      setError(data.error ?? t("dashboard.giftw_save_fail"));
       return;
     }
     setCampaign(data.data.campaign);
     setLinks(data.data.links);
-    setNotice("Gift settings saved.");
+    setNotice(t("dashboard.giftw_saved"));
   }
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Gift Wallet</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">{t("dashboard.giftw_title")}</h1>
           <p className="page-subtitle">
-            Cash gifts sent by your guests. Only you and your finance team can see this.
+            {t("dashboard.giftw_lede")}
           </p>
         </div>
         {eventId && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => void loadTransactions()}>
-              <RefreshCw className="h-4 w-4" /> Refresh
+              <RefreshCw className="h-4 w-4" /> {t("dashboard.giftw_refresh")}
             </Button>
             <a href={`/api/gifts/admin/export?eventId=${eventId}&status=${status}`} download>
               <Button variant="outline" size="sm" type="button">
-                <Download className="h-4 w-4" /> Export CSV
+                <Download className="h-4 w-4" /> {t("dashboard.giftw_export")}
               </Button>
             </a>
           </div>
@@ -332,7 +340,7 @@ export function GiftWalletClient() {
       {!eventId ? (
         <Card>
           <CardContent className="p-10 text-center text-slate-500">
-            Choose an event to see its gift wallet.
+            {t("dashboard.giftw_pick")}
           </CardContent>
         </Card>
       ) : (
@@ -360,12 +368,12 @@ export function GiftWalletClient() {
           <div className="flex flex-wrap gap-2 border-b">
             {(
               [
-                ["overview", "Overview"],
-                ["transactions", "Gifts"],
-                ["pending", "Pending"],
-                ["refunds", "Refunds"],
-                ["withdrawals", "Withdrawals"],
-                ["settings", "Campaign Settings"],
+                ["overview", t("dashboard.giftw_tab_overview")],
+                ["transactions", t("dashboard.giftw_tab_gifts")],
+                ["pending", t("dashboard.giftw_tab_pending")],
+                ["refunds", t("dashboard.giftw_tab_refunds")],
+                ["withdrawals", t("dashboard.giftw_tab_withdrawals")],
+                ["settings", t("dashboard.giftw_tab_settings")],
               ] as const
             ).map(([id, label]) => (
               <TabButton key={id} active={tab === id} onClick={() => setTab(id)}>
@@ -437,51 +445,52 @@ function SummaryCards({
   reservedMinor?: number;
   withdrawnMinor?: number;
 }) {
+  const { t } = useLocale();
   const cards = [
     {
-      label: "Available to withdraw",
+      label: t("dashboard.giftw_available"),
       value: formatMinor(availableMinor, currency),
       icon: Wallet,
       tone: "text-brand-600",
     },
     {
-      label: "Gross gifts",
+      label: t("dashboard.giftw_gross"),
       value: formatMinor(summary?.grossMinor ?? 0, currency),
       icon: Gift,
       tone: "text-emerald-600",
     },
     {
-      label: "Provider fees",
+      label: t("dashboard.giftw_fees"),
       value: formatMinor(summary?.feesMinor ?? 0, currency),
       icon: Wallet,
       tone: "text-slate-600",
     },
     {
-      label: "Wallet balance",
+      label: t("dashboard.giftw_balance"),
       value: formatMinor(walletBalanceMinor, currency),
       icon: Wallet,
       tone: "text-emerald-600",
     },
     {
-      label: "Reserved",
+      label: t("dashboard.giftw_reserved"),
       value: formatMinor(reservedMinor, currency),
       icon: Wallet,
       tone: "text-amber-600",
     },
     {
-      label: "Withdrawn",
+      label: t("dashboard.giftw_withdrawn"),
       value: formatMinor(withdrawnMinor, currency),
       icon: Wallet,
       tone: "text-slate-600",
     },
     {
-      label: "Successful gifts",
+      label: t("dashboard.giftw_success_n"),
       value: String(summary?.giftCount ?? 0),
       icon: Gift,
       tone: "text-emerald-600",
     },
     {
-      label: "Refunded",
+      label: t("dashboard.giftw_refunded_amt"),
       value: formatMinor(summary?.refundedMinor ?? 0, currency),
       icon: Gift,
       tone: "text-red-600",
@@ -504,18 +513,20 @@ function SummaryCards({
           <CardContent className="flex flex-wrap gap-6 p-4 text-sm">
             {summary.pendingCount > 0 && (
               <span>
-                Awaiting confirmation: <strong>{summary.pendingCount}</strong>
+                {t("dashboard.giftw_awaiting")} <strong>{summary.pendingCount}</strong>
               </span>
             )}
             {summary.refundedCount > 0 && (
               <span>
-                Refunded: <strong>{formatMinor(summary.refundedMinor, currency)}</strong> across{" "}
-                {summary.refundedCount}
+                {t("dashboard.giftw_refunded_across", {
+                  amount: formatMinor(summary.refundedMinor, currency),
+                  count: summary.refundedCount,
+                })}
               </span>
             )}
             {summary.feesMinor > 0 && (
               <span>
-                Processing fees: <strong>{formatMinor(summary.feesMinor, currency)}</strong>
+                {t("dashboard.giftw_processing_fees")} <strong>{formatMinor(summary.feesMinor, currency)}</strong>
               </span>
             )}
           </CardContent>
@@ -536,21 +547,22 @@ function GiftLinkCard({
   onToggleStatus: () => void;
   busy: boolean;
 }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3">
-        <CardTitle className="text-base">Your gift link &amp; QR</CardTitle>
+        <CardTitle className="text-base">{t("dashboard.giftw_link_title")}</CardTitle>
         <Badge variant={campaign.status === "ACTIVE" ? "success" : "warning"}>
-          {campaign.status === "ACTIVE" ? "Live" : campaign.status}
+          {campaign.status === "ACTIVE" ? t("dashboard.giftw_live") : campaign.status}
         </Badge>
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-[auto_1fr]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={links.qrImageUrl}
-          alt="Gift QR code"
+          alt={t("dashboard.giftw_qr_alt")}
           width={160}
           height={160}
           className="h-40 w-40 rounded-lg border bg-white p-2"
@@ -570,26 +582,25 @@ function GiftLinkCard({
                 setTimeout(() => setCopied(false), 2000);
               }}
             >
-              <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy link"}
+              <Copy className="h-4 w-4" /> {copied ? t("dashboard.giftw_copied") : t("dashboard.giftw_copy")}
             </Button>
             <a href={links.qrDownloadUrl} download>
               <Button variant="outline" size="sm" type="button">
-                <QrCode className="h-4 w-4" /> Download QR
+                <QrCode className="h-4 w-4" /> {t("dashboard.giftw_download_qr")}
               </Button>
             </a>
             <Button variant="outline" size="sm" onClick={onToggleStatus} disabled={busy}>
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : campaign.status === "ACTIVE" ? (
-                "Pause gifting"
+                t("dashboard.giftw_pause")
               ) : (
-                "Start gifting"
+                t("dashboard.giftw_start")
               )}
             </Button>
           </div>
           <p className="text-xs text-slate-500">
-            Print this QR on your invitation cards or share the link in your digital invite. Guests
-            never see totals or other guests&apos; gifts.
+            {t("dashboard.giftw_print")}
           </p>
         </div>
       </CardContent>
@@ -630,10 +641,11 @@ function TransactionsPanel({
   onSearch: (value: string) => void;
   onAction: (id: string, body: Record<string, unknown>, message: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Gift transactions</CardTitle>
+        <CardTitle className="text-base">{t("dashboard.giftw_tx_title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -642,7 +654,7 @@ function TransactionsPanel({
             <Input
               value={search}
               onChange={(e) => onSearch(e.target.value)}
-              placeholder="Search name, reference, email"
+              placeholder={t("dashboard.giftw_search_ph")}
               className="pl-9"
             />
           </div>
@@ -650,37 +662,37 @@ function TransactionsPanel({
             value={status}
             onChange={(e) => onStatus(e.target.value)}
             className="h-10 rounded-md border border-slate-200 px-3 text-sm"
-            aria-label="Filter by status"
+            aria-label={t("dashboard.giftw_filter_status")}
           >
-            <option value="ALL">All statuses</option>
-            <option value="SUCCESS">Confirmed</option>
-            <option value="PENDING">Pending</option>
-            <option value="PROCESSING">Processing</option>
-            <option value="FAILED">Failed</option>
-            <option value="ABANDONED">Abandoned</option>
-            <option value="REFUNDED">Refunded</option>
-            <option value="DISPUTED">Disputed</option>
+            <option value="ALL">{t("dashboard.giftw_all_status")}</option>
+            <option value="SUCCESS">{t("dashboard.giftw_confirmed")}</option>
+            <option value="PENDING">{t("dashboard.giftw_tab_pending")}</option>
+            <option value="PROCESSING">{t("dashboard.giftw_processing")}</option>
+            <option value="FAILED">{t("dashboard.setf_pay_failed")}</option>
+            <option value="ABANDONED">{t("dashboard.giftw_abandoned")}</option>
+            <option value="REFUNDED">{t("dashboard.setf_pay_refunded")}</option>
+            <option value="DISPUTED">{t("dashboard.setf_pay_disputed")}</option>
           </select>
           <select
             value={method}
             onChange={(e) => onMethod(e.target.value)}
             className="h-10 rounded-md border border-slate-200 px-3 text-sm"
-            aria-label="Filter by payment method"
+            aria-label={t("dashboard.giftw_filter_method")}
           >
-            <option value="ALL">All methods</option>
+            <option value="ALL">{t("dashboard.giftw_all_methods")}</option>
             {GIFT_PAYMENT_METHODS.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label}
+                {localizeGiftMethodLabel(m.id, m.label, t)}
               </option>
             ))}
           </select>
         </div>
 
         {loading ? (
-          <p className="py-10 text-center text-slate-500">Loading gifts…</p>
+          <p className="py-10 text-center text-slate-500">{t("dashboard.giftw_loading")}</p>
         ) : transactions.length === 0 ? (
           <p className="py-10 text-center text-slate-500">
-            No gifts yet. Share your gift link or QR to get started.
+            {t("dashboard.giftw_empty")}
           </p>
         ) : (
           <div className="space-y-3">
@@ -719,6 +731,7 @@ function TransactionRow({
   busy: boolean;
   onAction: (id: string, body: Record<string, unknown>, message: string) => Promise<void>;
 }) {
+  const { t, locale } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [note, setNote] = useState(tx.organiserNote ?? "");
 
@@ -728,22 +741,22 @@ function TransactionRow({
         <div className="min-w-0">
           <p className="font-medium">
             {tx.guestName}
-            {tx.isAnonymous && <span className="ml-2 text-xs text-slate-400">anonymous</span>}
+            {tx.isAnonymous && <span className="ml-2 text-xs text-slate-400">{t("dashboard.giftw_anon")}</span>}
           </p>
           <p className="text-xs text-slate-500">
-            {new Date(tx.createdAt).toLocaleString("en-GB", {
+            {new Date(tx.createdAt).toLocaleString(settingsDateLocale(locale), {
               dateStyle: "medium",
               timeStyle: "short",
             })}
-            {tx.method && ` · ${METHOD_LABELS.get(tx.method as never) ?? tx.method}`}
-            {` · ${tx.giftTypeLabel}`}
+            {tx.method && ` · ${localizeGiftMethodLabel(tx.method, METHOD_LABELS.get(tx.method as never) ?? tx.method, t, true)}`}
+            {` · ${localizeGiftWalletTypeLabel(tx.giftTypeLabel, t)}`}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <span className="font-semibold">{tx.amountFormatted}</span>
           <Badge variant={STATUS_VARIANT[tx.status] ?? "outline"}>{tx.status}</Badge>
           <Button variant="outline" size="sm" onClick={() => setExpanded((v) => !v)}>
-            {expanded ? "Hide" : "View"}
+            {expanded ? t("dashboard.giftw_hide") : t("dashboard.giftw_view")}
           </Button>
         </div>
       </div>
@@ -751,20 +764,20 @@ function TransactionRow({
       {expanded && (
         <div className="mt-4 space-y-3 border-t pt-4 text-sm">
           <dl className="grid gap-2 sm:grid-cols-2">
-            <Detail label="Reference">{tx.reference}</Detail>
-            <Detail label="Net after fees">
+            <Detail label={t("dashboard.giftw_reference")}>{tx.reference}</Detail>
+            <Detail label={t("dashboard.giftw_net")}>
               {formatMinor(tx.netAmountMinor, tx.currency)}
             </Detail>
-            {tx.guestEmail && <Detail label="Email">{tx.guestEmail}</Detail>}
-            {tx.guestPhone && <Detail label="Phone">{tx.guestPhone}</Detail>}
+            {tx.guestEmail && <Detail label={t("dashboard.setf_email")}>{tx.guestEmail}</Detail>}
+            {tx.guestPhone && <Detail label={t("dashboard.setf_phone")}>{tx.guestPhone}</Detail>}
             {tx.paidAt && (
-              <Detail label="Paid at">
-                {new Date(tx.paidAt).toLocaleString("en-GB")}
+              <Detail label={t("dashboard.giftw_paid_at")}>
+                {new Date(tx.paidAt).toLocaleString(settingsDateLocale(locale))}
               </Detail>
             )}
             {tx.reconciledAt && (
-              <Detail label="Reconciled">
-                {new Date(tx.reconciledAt).toLocaleDateString("en-GB")}
+              <Detail label={t("dashboard.giftw_reconciled")}>
+                {new Date(tx.reconciledAt).toLocaleDateString(settingsDateLocale(locale))}
               </Detail>
             )}
           </dl>
@@ -777,22 +790,22 @@ function TransactionRow({
 
           <div className="space-y-2">
             <Label htmlFor={`note-${tx.id}`} className="text-xs">
-              Private note
+              {t("dashboard.giftw_note")}
             </Label>
             <div className="flex gap-2">
               <Input
                 id={`note-${tx.id}`}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Only your team sees this"
+                placeholder={t("dashboard.giftw_note_ph")}
               />
               <Button
                 variant="outline"
                 size="sm"
                 disabled={busy}
-                onClick={() => void onAction(tx.id, { action: "note", note }, "Note saved.")}
+                onClick={() => void onAction(tx.id, { action: "note", note }, t("dashboard.giftw_note_saved"))}
               >
-                Save
+                {t("dashboard.giftw_save")}
               </Button>
             </div>
           </div>
@@ -803,10 +816,10 @@ function TransactionRow({
               size="sm"
               disabled={busy}
               onClick={() =>
-                void onAction(tx.id, { action: "reconcile" }, "Marked as reconciled.")
+                void onAction(tx.id, { action: "reconcile" }, t("dashboard.giftw_reconciled_ok"))
               }
             >
-              Mark reconciled
+              {t("dashboard.giftw_mark_reconciled")}
             </Button>
             {tx.status !== "SUCCESS" && (
               <Button
@@ -814,10 +827,10 @@ function TransactionRow({
                 size="sm"
                 disabled={busy}
                 onClick={() =>
-                  void onAction(tx.id, { action: "reverify" }, "Re-checked with the provider.")
+                  void onAction(tx.id, { action: "reverify" }, t("dashboard.giftw_reverify_ok"))
                 }
               >
-                Re-verify
+                {t("dashboard.giftw_reverify")}
               </Button>
             )}
             {canRefund && tx.status === "SUCCESS" && (
@@ -826,12 +839,12 @@ function TransactionRow({
                 size="sm"
                 disabled={busy}
                 onClick={() => {
-                  const reason = window.prompt("Why are you refunding this gift?");
+                  const reason = window.prompt(t("dashboard.giftw_refund_reason"));
                   if (!reason || reason.trim().length < 3) return;
-                  void onAction(tx.id, { action: "refund", reason }, "Refund requested.");
+                  void onAction(tx.id, { action: "refund", reason }, t("dashboard.giftw_refund_ok"))
                 }}
               >
-                Refund
+                {t("dashboard.giftw_refund")}
               </Button>
             )}
             {busy && <Loader2 className="h-4 w-4 animate-spin self-center text-slate-400" />}
@@ -851,6 +864,7 @@ function SettingsPanel({
   onSave: (patch: Record<string, unknown>) => Promise<void>;
   busy: boolean;
 }) {
+  const { t } = useLocale();
   const [form, setForm] = useState({
     title: campaign.title,
     subtitle: campaign.subtitle ?? "",
@@ -889,73 +903,73 @@ function SettingsPanel({
       setAmountsError("");
       return values;
     } catch (err) {
-      setAmountsError(err instanceof MoneyError ? err.message : "Check your amounts");
+      setAmountsError(err instanceof MoneyError ? err.message : t("dashboard.giftw_amounts_check"));
       return null;
     }
-  }, [amountsText, campaign.currency]);
+  }, [amountsText, campaign.currency, t]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Gift settings</CardTitle>
+        <CardTitle className="text-base">{t("dashboard.giftw_settings_title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label>Gift type</Label>
+            <Label>{t("dashboard.giftw_type")}</Label>
             <select
               value={form.giftType}
               onChange={(e) => setForm({ ...form, giftType: e.target.value })}
               className="h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
             >
-              {Object.entries(GIFT_TYPE_LABELS).map(([value, label]) => (
+              {Object.keys(GIFT_TYPE_LABELS).map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {localizeGiftWalletType(value, t)}
                 </option>
               ))}
             </select>
           </div>
           <div className="space-y-1">
-            <Label>QR mode</Label>
+            <Label>{t("dashboard.giftw_qr_mode")}</Label>
             <select
               value={form.qrMode}
               onChange={(e) => setForm({ ...form, qrMode: e.target.value })}
               className="h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
             >
-              <option value="EVENT_GIFT_QR">One shared gift QR</option>
-              <option value="PERSONALISED_GIFT_QR">Personalised per guest</option>
+              <option value="EVENT_GIFT_QR">{t("dashboard.giftw_qr_shared")}</option>
+              <option value="PERSONALISED_GIFT_QR">{t("dashboard.giftw_qr_personal")}</option>
             </select>
           </div>
         </div>
 
         <TextField
-          label="Heading"
+          label={t("dashboard.giftw_heading")}
           value={form.title}
           onChange={(v) => setForm({ ...form, title: v })}
         />
         <TextField
-          label="Subheading"
+          label={t("dashboard.giftw_subheading")}
           value={form.subtitle}
           onChange={(v) => setForm({ ...form, subtitle: v })}
         />
         <TextField
-          label="Description"
+          label={t("dashboard.giftw_description")}
           value={form.description}
           onChange={(v) => setForm({ ...form, description: v })}
           multiline
         />
         <TextField
-          label="Button label"
+          label={t("dashboard.giftw_cta")}
           value={form.ctaLabel}
           onChange={(v) => setForm({ ...form, ctaLabel: v })}
         />
         <TextField
-          label="Thank-you heading"
+          label={t("dashboard.giftw_thanks_heading")}
           value={form.thankYouTitle}
           onChange={(v) => setForm({ ...form, thankYouTitle: v })}
         />
         <TextField
-          label="Thank-you message"
+          label={t("dashboard.giftw_thanks_message")}
           value={form.thankYouMessage}
           onChange={(v) => setForm({ ...form, thankYouMessage: v })}
           multiline
@@ -963,57 +977,56 @@ function SettingsPanel({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label>Suggested amounts ({campaign.currency}, comma separated)</Label>
+            <Label>{t("dashboard.giftw_suggested", { currency: campaign.currency })}</Label>
             <Input value={amountsText} onChange={(e) => setAmountsText(e.target.value)} />
             {amountsError && <p className="text-xs text-red-600">{amountsError}</p>}
           </div>
           <div className="space-y-1">
-            <Label>Minimum gift ({campaign.currency})</Label>
+            <Label>{t("dashboard.giftw_min", { currency: campaign.currency })}</Label>
             <Input value={minText} onChange={(e) => setMinText(e.target.value)} />
           </div>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
           <Toggle
-            label="Let guests enter their own amount"
+            label={t("dashboard.giftw_custom_amount")}
             checked={form.allowCustomAmount}
             onChange={(v) => setForm({ ...form, allowCustomAmount: v })}
           />
           <Toggle
-            label="Let guests leave a note"
+            label={t("dashboard.giftw_guest_note")}
             checked={form.allowGuestMessage}
             onChange={(v) => setForm({ ...form, allowGuestMessage: v })}
           />
           <Toggle
-            label="Allow anonymous gifts"
+            label={t("dashboard.giftw_anonymous")}
             checked={form.allowAnonymous}
             onChange={(v) => setForm({ ...form, allowAnonymous: v })}
           />
           <Toggle
-            label="Require a name"
+            label={t("dashboard.giftw_require_name")}
             checked={form.requireGuestName}
             onChange={(v) => setForm({ ...form, requireGuestName: v })}
           />
           <Toggle
-            label="Require email or phone"
+            label={t("dashboard.giftw_require_contact")}
             checked={form.requireGuestContact}
             onChange={(v) => setForm({ ...form, requireGuestContact: v })}
           />
           <Toggle
-            label="Inherit invitation theme"
+            label={t("dashboard.giftw_inherit")}
             checked={form.themeSource === "INVITATION"}
             onChange={(v) => setForm({ ...form, themeSource: v ? "INVITATION" : "PRESET" })}
           />
           <Toggle
-            label="Show gift section in the digital invitation"
+            label={t("dashboard.giftw_show_invite")}
             checked={form.showOnInvitation}
             onChange={(v) => setForm({ ...form, showOnInvitation: v })}
           />
         </div>
 
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          Guests never see how much has been gifted, who else has given, or how many gifts there
-          are. That privacy is enforced on the server and cannot be switched off.
+          {t("dashboard.giftw_privacy")}
         </div>
 
         <Button
@@ -1032,7 +1045,7 @@ function SettingsPanel({
             });
           }}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save gift settings"}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.giftw_save_settings")}
         </Button>
       </CardContent>
     </Card>
@@ -1072,6 +1085,7 @@ function WithdrawalsPanel({
   onError: (msg: string) => void;
   onNotice: (msg: string) => void;
 }) {
+  const { t } = useLocale();
   const [amount, setAmount] = useState("");
   const [phone, setPhone] = useState("");
   const [method, setMethod] = useState("MTN_MOMO");
@@ -1087,7 +1101,7 @@ function WithdrawalsPanel({
       amountMinor = toMinorUnits(amount, currency);
     } catch (err) {
       onBusy(null);
-      onError(err instanceof MoneyError ? err.message : "Invalid amount");
+      onError(err instanceof MoneyError ? err.message : t("dashboard.giftw_wd_invalid"));
       return;
     }
     const res = await fetch("/api/gifts/admin/withdrawals", {
@@ -1105,10 +1119,10 @@ function WithdrawalsPanel({
     const data = await res.json();
     onBusy(null);
     if (!res.ok) {
-      onError(data.error ?? "Could not request withdrawal");
+      onError(data.error ?? t("dashboard.giftw_wd_fail"));
       return;
     }
-    onNotice("Withdrawal requested. Available balance is reserved pending review.");
+    onNotice(t("dashboard.giftw_wd_ok"));
     setAmount("");
     onRefresh();
   }
@@ -1124,10 +1138,10 @@ function WithdrawalsPanel({
     const data = await res.json();
     onBusy(null);
     if (!res.ok) {
-      onError(data.error ?? "Withdrawal action failed");
+      onError(data.error ?? t("dashboard.giftw_wd_action_fail"));
       return;
     }
-    onNotice(`Withdrawal ${action.replace("_", " ")} completed.`);
+    onNotice(t("dashboard.giftw_wd_done", { action: action.replace("_", " ") }));
     onRefresh();
   }
 
@@ -1135,58 +1149,55 @@ function WithdrawalsPanel({
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Request withdrawal</CardTitle>
+          <CardTitle className="text-base">{t("dashboard.giftw_wd_request")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-slate-600">
-            Available funds become eligible for withdrawal after successful payment
-            verification and the configured settlement period. Payouts are recorded as{" "}
-            <strong>manual payouts</strong> until a provider transfer is confirmed.
-            Celeventic never claims an automatic Paystack transfer unless one is verified.
+            {t("dashboard.giftw_wd_lede")}
           </p>
           <p className="text-sm">
-            Available now: <strong>{formatMinor(availableMinor, currency)}</strong>
+            {t("dashboard.giftw_wd_available")} <strong>{formatMinor(availableMinor, currency)}</strong>
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Amount ({currency})</Label>
+              <Label>{t("dashboard.giftw_wd_amount", { currency })}</Label>
               <Input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="200.00" />
             </div>
             <div className="space-y-1">
-              <Label>Destination</Label>
+              <Label>{t("dashboard.giftw_wd_dest")}</Label>
               <select
                 className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
               >
-                <option value="MTN_MOMO">MTN Mobile Money</option>
-                <option value="TELECEL_CASH">Telecel Cash</option>
-                <option value="AIRTELTIGO_MONEY">AT Money</option>
-                <option value="GHANA_BANK">Ghana bank account</option>
+                <option value="MTN_MOMO">{t("dashboard.giftw_wd_momo")}</option>
+                <option value="TELECEL_CASH">{t("dashboard.giftw_wd_telecel")}</option>
+                <option value="AIRTELTIGO_MONEY">{t("dashboard.giftw_wd_at")}</option>
+                <option value="GHANA_BANK">{t("dashboard.giftw_wd_bank")}</option>
               </select>
             </div>
             <div className="space-y-1">
-              <Label>{method === "GHANA_BANK" ? "Account number" : "Mobile money number"}</Label>
+              <Label>{method === "GHANA_BANK" ? t("dashboard.giftw_wd_account_no") : t("dashboard.giftw_wd_momo_no")}</Label>
               <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Account name</Label>
+              <Label>{t("dashboard.giftw_wd_account_name")}</Label>
               <Input value={accountName} onChange={(e) => setAccountName(e.target.value)} />
             </div>
           </div>
           <Button disabled={busy === "wd-request"} onClick={() => void requestWithdrawal()}>
-            {busy === "wd-request" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Request withdrawal"}
+            {busy === "wd-request" ? <Loader2 className="h-4 w-4 animate-spin" /> : t("dashboard.giftw_wd_request")}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Withdrawal history</CardTitle>
+          <CardTitle className="text-base">{t("dashboard.giftw_wd_history")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {withdrawals.length === 0 ? (
-            <p className="text-sm text-slate-500">No withdrawals yet.</p>
+            <p className="text-sm text-slate-500">{t("dashboard.giftw_wd_empty")}</p>
           ) : (
             withdrawals.map((row) => {
               const isRequester = actorId && row.requestedBy?.id === actorId;
@@ -1202,17 +1213,17 @@ function WithdrawalsPanel({
                     </p>
                     <p className="text-xs text-slate-500">
                       {row.payoutMethod} · {row.payoutKind} ·{" "}
-                      {row.payoutPhoneMasked || row.bankAccountMasked || "None"}
+                      {row.payoutPhoneMasked || row.bankAccountMasked || t("dashboard.giftw_wd_none")}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {row.status === "REQUESTED" && mayReview ? (
                       <>
                         <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(row.id, "approve")}>
-                          Approve
+                          {t("dashboard.giftw_approve")}
                         </Button>
-                        <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(row.id, "reject", { reason: "Rejected by reviewer" })}>
-                          Reject
+                        <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(row.id, "reject", { reason: t("dashboard.giftw_reject") })}>
+                          {t("dashboard.giftw_reject")}
                         </Button>
                       </>
                     ) : null}
@@ -1220,7 +1231,7 @@ function WithdrawalsPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <Input
                           className="h-8 w-40"
-                          placeholder="Evidence ref"
+                          placeholder={t("dashboard.giftw_evidence")}
                           value={evidence}
                           onChange={(e) => setEvidence(e.target.value)}
                         />
@@ -1231,13 +1242,13 @@ function WithdrawalsPanel({
                             void act(row.id, "mark_paid", { evidenceReference: evidence || `manual-${row.id}` })
                           }
                         >
-                          Mark paid (manual)
+                          {t("dashboard.giftw_mark_paid")}
                         </Button>
                       </div>
                     ) : null}
                     {row.status === "REQUESTED" && isRequester ? (
                       <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(row.id, "cancel")}>
-                        Cancel
+                        {t("dashboard.giftw_cancel")}
                       </Button>
                     ) : null}
                   </div>

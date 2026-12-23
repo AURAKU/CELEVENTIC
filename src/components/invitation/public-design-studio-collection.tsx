@@ -8,6 +8,7 @@ import { PaginationLinks } from "@/components/ui/pagination";
 import { TemplateCanvas } from "@/components/template-engine/template-canvas";
 import { withoutCatalogDashes } from "@/lib/invitation-mvp/catalog-public-copy";
 import type { TemplateBlock, TemplateCanvas as CanvasType, TemplateRenderContext } from "@/types/template-engine";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type PublicDesignStudioItem = {
   id: string;
@@ -30,16 +31,20 @@ function displayCategory(category: string): string {
   return category;
 }
 
-function productLabel(productType: string): string {
+function productLabel(
+  productType: string,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
   const map: Record<string, string> = {
-    INVITATION: "Invitation",
-    FLYER: "Flyer",
-    TICKET: "Ticket",
-    BUSINESS_CARD: "Business card",
-    COMPLIMENTARY_CARD: "Card",
-    SOCIAL_POST: "Social",
+    INVITATION: "catalog.product_invitation",
+    FLYER: "catalog.product_flyer",
+    TICKET: "catalog.product_ticket",
+    BUSINESS_CARD: "catalog.product_business_card",
+    COMPLIMENTARY_CARD: "catalog.product_card",
+    SOCIAL_POST: "catalog.product_social",
   };
-  return map[productType] ?? productType.replace(/_/g, " ").toLowerCase();
+  const key = map[productType];
+  return key ? t(key) : productType.replace(/_/g, " ").toLowerCase();
 }
 
 function sampleContext(category: string, name: string): TemplateRenderContext {
@@ -236,6 +241,7 @@ export function PublicDesignStudioCollection({
   total: number;
   limit: number;
 }) {
+  const { t } = useLocale();
   if (templates.length === 0) return null;
 
   return (
@@ -244,14 +250,13 @@ export function PublicDesignStudioCollection({
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 text-[#0B8A83] mb-2">
             <Palette className="h-4 w-4" aria-hidden />
-            <p className="text-xs font-semibold uppercase tracking-[0.2em]">Design Studio</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em]">{t("catalog.studio_kicker")}</p>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Print ready studio layouts
+            {t("catalog.studio_title")}
           </h2>
           <p className="mt-2 text-sm sm:text-base text-slate-600">
-            Drag and drop invitations, flyers, tickets and cards in Design Studio. Distinct from the
-            cinematic guest experiences above, these layouts are built for export and print.
+            {t("catalog.studio_lede")}
           </p>
         </div>
         <Button
@@ -260,28 +265,28 @@ export function PublicDesignStudioCollection({
           className="shrink-0 border-[#0B8A83]/30 text-[#0B8A83] hover:bg-[#0B8A83]/5"
         >
           <Link href="/auth/register?next=/dashboard/design-studio">
-            Open Design Studio
+            {t("catalog.open_studio")}
             <ArrowUpRight className="h-4 w-4 ml-1" />
           </Link>
         </Button>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {templates.map((t) => {
-          const category = displayCategory(t.category);
-          const name = withoutCatalogDashes(t.name);
-          const style = withoutCatalogDashes(t.style);
+        {templates.map((item) => {
+          const category = displayCategory(item.category);
+          const name = withoutCatalogDashes(item.name);
+          const style = withoutCatalogDashes(item.style);
           const description = withoutCatalogDashes(
-            t.description?.trim() || `${style} ${productLabel(t.productType)} for ${category.toLowerCase()} events.`
+            item.description?.trim() || `${style} ${productLabel(item.productType, t)} for ${category.toLowerCase()} events.`
           );
-          const scale = canvasScale(t.canvas);
-          const context = sampleContext(t.category, t.name);
-          const hasThumb = Boolean(t.thumbnailUrl || t.previewUrl);
-          const thumb = t.thumbnailUrl || t.previewUrl;
+          const scale = canvasScale(item.canvas);
+          const context = sampleContext(item.category, item.name);
+          const hasThumb = Boolean(item.thumbnailUrl || item.previewUrl);
+          const thumb = item.thumbnailUrl || item.previewUrl;
 
           return (
             <article
-              key={t.id}
+              key={item.id}
               className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden hover:shadow-[0_16px_48px_rgba(11,138,131,0.12)] transition-all flex flex-col"
             >
               <div className="relative h-[200px] bg-[#eceae6] border-b border-slate-200/60 overflow-hidden flex items-center justify-center">
@@ -295,8 +300,8 @@ export function PublicDesignStudioCollection({
                 ) : (
                   <div className="flex h-full w-full items-center justify-center p-3 pointer-events-none">
                     <TemplateCanvas
-                      canvas={t.canvas}
-                      blocks={Array.isArray(t.blocks) ? t.blocks : []}
+                      canvas={item.canvas}
+                      blocks={Array.isArray(item.blocks) ? item.blocks : []}
                       context={context}
                       scale={scale}
                     />
@@ -304,18 +309,18 @@ export function PublicDesignStudioCollection({
                 )}
                 <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                   <span className="rounded-full bg-white/90 backdrop-blur px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700 shadow-sm">
-                    {productLabel(t.productType)}
+                    {productLabel(item.productType, t)}
                   </span>
                 </div>
                 <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
-                  {t.isFeatured && (
+                  {item.isFeatured && (
                     <Badge className="bg-[#D4A63A] text-[#0F172A] shadow-sm">
                       <Sparkles className="h-3 w-3 mr-1" />
-                      Featured
+                      {t("catalog.featured")}
                     </Badge>
                   )}
-                  {t.isPremium && (
-                    <Badge className="bg-[#0B8A83] text-white shadow-sm">Premium</Badge>
+                  {item.isPremium && (
+                    <Badge className="bg-[#0B8A83] text-white shadow-sm">{t("catalog.premium")}</Badge>
                   )}
                 </div>
               </div>
@@ -326,16 +331,16 @@ export function PublicDesignStudioCollection({
                 </p>
                 <h3 className="font-semibold text-[#0F172A] mt-1 leading-snug">{name}</h3>
                 <p className="text-sm text-slate-500 mt-1.5 line-clamp-2 flex-1">{description}</p>
-                <p className="text-xs text-slate-400 mt-2">{style} style</p>
+                <p className="text-xs text-slate-400 mt-2">{t("catalog.style", { style: style ?? "" })}</p>
                 <div className="mt-4 flex gap-2">
                   <Button variant="outline" size="sm" className="flex-1" asChild>
                     <Link href={`/auth/register?next=/dashboard/design-studio/templates`}>
-                      Preview
+                      {t("catalog.preview")}
                     </Link>
                   </Button>
                   <Button size="sm" className="flex-1 bg-[#0B8A83] hover:bg-[#097068]" asChild>
-                    <Link href={`/auth/register?next=/dashboard/design-studio/builder/${t.id}`}>
-                      Use layout
+                    <Link href={`/auth/register?next=/dashboard/design-studio/builder/${item.id}`}>
+                      {t("catalog.use_layout_short")}
                     </Link>
                   </Button>
                 </div>

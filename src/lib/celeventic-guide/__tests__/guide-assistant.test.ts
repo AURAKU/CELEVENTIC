@@ -69,4 +69,44 @@ describe("answerGuideQuestion", () => {
     const res = await answerGuideQuestion({ message: "Hello" });
     assert.match(res.reply, /Customer Service/i);
   });
+
+  it("greets and retrieves guest help in French when locale is fr", async () => {
+    const greet = await answerGuideQuestion({ message: "Bonjour", locale: "fr" });
+    assert.match(greet.reply, /service client/i);
+    const prev = process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    try {
+      const res = await answerGuideQuestion({
+        message: "Comment fonctionne Celeventic ?",
+        locale: "fr",
+      });
+      assert.match(res.reply, /Suivez ces étapes :/);
+      assert.ok(res.relatedGuides.some((guide) => guide.slug === "how-celeventic-works"));
+      assert.equal(
+        res.relatedGuides.find((guide) => guide.slug === "how-celeventic-works")?.title,
+        "Comment fonctionne Celeventic"
+      );
+    } finally {
+      if (prev !== undefined) process.env.OPENAI_API_KEY = prev;
+    }
+  });
+
+  it("retrieves organizer help in French when locale is fr", async () => {
+    const prev = process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    try {
+      const res = await answerGuideQuestion({
+        message: "Comment créer un événement ?",
+        locale: "fr",
+      });
+      assert.match(res.reply, /Suivez ces étapes :/);
+      assert.ok(res.relatedGuides.some((guide) => guide.slug === "create-an-event"));
+      assert.equal(
+        res.relatedGuides.find((guide) => guide.slug === "create-an-event")?.title,
+        "Créer un événement"
+      );
+    } finally {
+      if (prev !== undefined) process.env.OPENAI_API_KEY = prev;
+    }
+  });
 });

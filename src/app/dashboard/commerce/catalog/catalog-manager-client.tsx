@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ImageUploadCropper } from "@/components/media/image-upload-cropper";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 type Product = {
   id: string;
@@ -16,6 +17,7 @@ type Product = {
 };
 
 export function CatalogManagerClient() {
+  const { t } = useLocale();
   const [title, setTitle] = useState("");
   const [priceGhs, setPriceGhs] = useState("10");
   const [qty, setQty] = useState("5");
@@ -55,10 +57,10 @@ export function CatalogManagerClient() {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setStatus(d.error || "Create failed");
+      setStatus(d.error || t("dashboard.mkt_create_failed"));
       return;
     }
-    setStatus(`Created ${d.data.skuCode}`);
+    setStatus(t("dashboard.mkt_created", { sku: d.data.skuCode }));
     setTitle("");
     setImageUrl("");
     await load();
@@ -73,7 +75,7 @@ export function CatalogManagerClient() {
     });
     const d = await res.json();
     setBusy(false);
-    setStatus(res.ok ? `Published · ${d.data.status}` : d.error);
+    setStatus(res.ok ? t("dashboard.mkt_published_status", { status: d.data.status }) : d.error);
     await load();
   }
 
@@ -86,7 +88,7 @@ export function CatalogManagerClient() {
     });
     const d = await res.json();
     setBusy(false);
-    setStatus(res.ok ? "Image attached" : d.error);
+    setStatus(res.ok ? t("dashboard.mkt_image_attached") : d.error);
     await load();
   }
 
@@ -107,30 +109,30 @@ export function CatalogManagerClient() {
     });
     const d = await res.json();
     setBusy(false);
-    setStatus(res.ok ? "Media reordered · primary = first" : d.error);
+    setStatus(res.ok ? t("dashboard.mkt_media_reordered") : d.error);
     await load();
   }
 
   return (
     <div className="space-y-4">
       <section className="space-y-2 rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-        <Label>Product title</Label>
+        <Label>{t("dashboard.mkt_product_title")}</Label>
         <Input className="min-h-[44px]" value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label>Price (GHS)</Label>
+            <Label>{t("dashboard.mkt_price_ghs")}</Label>
             <Input className="min-h-[44px]" value={priceGhs} onChange={(e) => setPriceGhs(e.target.value)} />
           </div>
           <div>
-            <Label>Initial qty</Label>
+            <Label>{t("dashboard.mkt_initial_qty")}</Label>
             <Input className="min-h-[44px]" value={qty} onChange={(e) => setQty(e.target.value)} />
           </div>
         </div>
-        <Label>Category</Label>
+        <Label>{t("dashboard.mkt_category")}</Label>
         <Input className="min-h-[44px]" value={category} onChange={(e) => setCategory(e.target.value)} />
         <ImageUploadCropper
-          label="Primary product image"
-          hint="Upload, crop, and frame — no manual URL required."
+          label={t("dashboard.mkt_primary_image")}
+          hint={t("dashboard.mkt_primary_hint")}
           defaultAspect="1:1"
           allowedAspects={["1:1", "4:5", "free"]}
           uploadEndpoint="/api/invitations/upload"
@@ -140,7 +142,7 @@ export function CatalogManagerClient() {
           onError={(m) => setStatus(m)}
         />
         <Button className="min-h-[44px] w-full" disabled={busy || title.length < 2} onClick={() => void create()}>
-          Create draft product
+          {t("dashboard.mkt_create_draft")}
         </Button>
       </section>
 
@@ -153,10 +155,10 @@ export function CatalogManagerClient() {
               <p className="text-xs text-slate-500">{p.status}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" disabled={busy} onClick={() => void publish(p.id)}>
-                  Publish
+                  {t("dashboard.mkt_publish")}
                 </Button>
                 <Button size="sm" variant="outline" asChild>
-                  <Link href={`/shop/products/${p.id}`}>Preview</Link>
+                  <Link href={`/shop/products/${p.id}`}>{t("dashboard.mkt_preview")}</Link>
                 </Button>
                 <Button
                   size="sm"
@@ -164,13 +166,13 @@ export function CatalogManagerClient() {
                   disabled={busy}
                   onClick={() => setMediaProductId(mediaProductId === p.id ? null : p.id)}
                 >
-                  Media
+                  {t("dashboard.mkt_media")}
                 </Button>
               </div>
               {mediaProductId === p.id ? (
                 <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                   <ImageUploadCropper
-                    label="Add image"
+                    label={t("dashboard.mkt_add_image")}
                     defaultAspect="1:1"
                     allowedAspects={["1:1", "4:5", "16:9", "free"]}
                     uploadEndpoint="/api/invitations/upload"
@@ -203,7 +205,7 @@ export function CatalogManagerClient() {
                           </Button>
                         </div>
                         {m.isPrimary || idx === 0 ? (
-                          <p className="text-[9px] font-semibold text-teal-700">Primary</p>
+                          <p className="text-[9px] font-semibold text-teal-700">{t("dashboard.mkt_primary")}</p>
                         ) : null}
                       </div>
                     ))}
@@ -215,7 +217,7 @@ export function CatalogManagerClient() {
         })}
       </ul>
       <Button asChild variant="outline" className="min-h-[44px] w-full">
-        <Link href="/dashboard/commerce/store">Storefront settings</Link>
+        <Link href="/dashboard/commerce/store">{t("dashboard.mkt_storefront_settings")}</Link>
       </Button>
       {status ? <p className="text-sm text-slate-600">{status}</p> : null}
     </div>

@@ -2,8 +2,13 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { TicketCatalogueClient } from "@/components/ticketing-studio/ticket-catalogue-client";
+import { dashboardPageCopy, dashboardPageMetadata } from "@/lib/i18n/dashboard-metadata";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  return dashboardPageMetadata("ticketing.cat_title");
+}
 
 /**
  * Primary Ticketing destination: template catalogue (design-first),
@@ -16,8 +21,9 @@ export default async function TicketsCataloguePage() {
     redirect("/auth/login?callbackUrl=/dashboard/tickets");
   }
 
+  const loading = await dashboardPageCopy("dashboard.wrap_tickets_loading");
   return (
-    <Suspense fallback={<p className="text-sm text-slate-500">Loading ticket templates…</p>}>
+    <Suspense fallback={<p className="text-sm text-slate-500">{loading}</p>}>
       <TicketCatalogueClient />
     </Suspense>
   );

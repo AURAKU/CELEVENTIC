@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Compass, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import {
   GUEST_ZERO_INTRO_BEATS,
@@ -11,6 +12,7 @@ import {
   hasFinishedGuestIntro,
   rememberGuestIntro,
 } from "@/lib/celeventic-guide/guest-zero-experience";
+import { localizeGuestIntroBeat } from "@/lib/celeventic-guide/guest-intro-i18n";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 
 export function GuestFirstTimeIntro({
@@ -27,6 +29,7 @@ export function GuestFirstTimeIntro({
   forceOpen?: boolean;
   onFinished?: () => void;
 }) {
+  const { t } = useLocale();
   const reduce = useReducedMotion();
   const titleId = useId();
   const [ready, setReady] = useState(false);
@@ -48,14 +51,14 @@ export function GuestFirstTimeIntro({
     if (!tourOpen || reduce) return;
     const beat = GUEST_ZERO_INTRO_BEATS[beatIndex];
     if (!beat) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (beatIndex >= GUEST_ZERO_INTRO_BEATS.length - 1) {
         finish("completed");
         return;
       }
       setBeatIndex((i) => i + 1);
     }, beat.durationMs);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [tourOpen, beatIndex, reduce]);
 
   const totalMs = useMemo(
@@ -76,7 +79,8 @@ export function GuestFirstTimeIntro({
 
   if (!ready || !cardVisible) return null;
 
-  const beat = GUEST_ZERO_INTRO_BEATS[beatIndex];
+  const sourceBeat = GUEST_ZERO_INTRO_BEATS[beatIndex];
+  const beat = sourceBeat ? localizeGuestIntroBeat(sourceBeat, t) : null;
 
   return (
     <>
@@ -87,17 +91,16 @@ export function GuestFirstTimeIntro({
             className
           )}
           role="region"
-          aria-label="First time using Celeventic"
+          aria-label={t("guest_intro.region")}
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 rounded-full bg-[#0B8A83]/10 p-2 text-[#0B8A83]" aria-hidden>
               <Compass className="h-5 w-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-display text-lg text-slate-900">First time using Celeventic?</p>
+              <p className="font-display text-lg text-slate-900">{t("guest_intro.title")}</p>
               <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                A short tour of invitation → RSVP → QR → Event Guide → seating → event day → photos.
-                About {Math.round(totalMs / 1000)} seconds. Sound is optional.
+                {t("guest_intro.body", { seconds: Math.round(totalMs / 1000) })}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button
@@ -109,10 +112,10 @@ export function GuestFirstTimeIntro({
                     trackGuideEvent("guide_tour_start", { tour: "guest-zero-intro" });
                   }}
                 >
-                  Show Me Around
+                  {t("guest_intro.show_me")}
                 </Button>
                 <Button type="button" variant="outline" className="min-h-11" onClick={() => finish("skipped")}>
-                  Skip
+                  {t("common.skip")}
                 </Button>
               </div>
             </div>
@@ -125,7 +128,7 @@ export function GuestFirstTimeIntro({
           <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center p-3 sm:p-6">
             <motion.button
               type="button"
-              aria-label="Close tour"
+              aria-label={t("guest_intro.close_tour")}
               className="absolute inset-0 bg-black/50"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -143,9 +146,9 @@ export function GuestFirstTimeIntro({
             >
               <div className="flex items-center justify-between px-4 pt-4">
                 <p id={titleId} className="text-xs uppercase tracking-[0.22em] text-teal-200">
-                  Show Me Around
+                  {t("guest_intro.show_me")}
                 </p>
-                <Button type="button" size="icon" variant="ghost" className="text-white hover:bg-white/10" onClick={() => finish("skipped")} aria-label="Close">
+                <Button type="button" size="icon" variant="ghost" className="text-white hover:bg-white/10" onClick={() => finish("skipped")} aria-label={t("common.close")}>
                   <X className="h-5 w-5" />
                 </Button>
               </div>
@@ -154,10 +157,10 @@ export function GuestFirstTimeIntro({
                 <h3 className="mt-2 font-display text-2xl sm:text-3xl font-semibold">{beat.caption}</h3>
                 <p className="mt-3 text-sm text-white/75 max-w-sm leading-relaxed">{beat.narration}</p>
                 <div className="mt-5 grid gap-1 text-left text-xs text-white/70 max-w-sm w-full">
-                  <p>What is this? {beat.what}</p>
-                  <p>What should I do? {beat.doNext}</p>
-                  <p>Why? {beat.why}</p>
-                  <p>After? {beat.after}</p>
+                  <p>{t("guest_help.what")} {beat.what}</p>
+                  <p>{t("guest_help.do_next")} {beat.doNext}</p>
+                  <p>{t("guest_intro.why")} {beat.why}</p>
+                  <p>{t("guest_intro.after")} {beat.after}</p>
                 </div>
               </div>
               <div className="px-4 pb-4 space-y-3">
@@ -181,7 +184,7 @@ export function GuestFirstTimeIntro({
                         else setBeatIndex((i) => i + 1);
                       }}
                     >
-                      {beatIndex >= GUEST_ZERO_INTRO_BEATS.length - 1 ? "Done" : "Next"}
+                      {beatIndex >= GUEST_ZERO_INTRO_BEATS.length - 1 ? t("common.done") : t("common.next")}
                     </Button>
                   </div>
                 </div>

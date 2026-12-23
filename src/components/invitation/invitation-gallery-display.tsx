@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils";
 import { UploadedMedia } from "@/components/media/uploaded-media";
 import { InvitationMediaLightbox } from "@/components/invitation/invitation-media-lightbox";
 import type { SlideshowSettings, SlideshowStyleId } from "@/lib/invitation/slideshow-styles";
-import { DEFAULT_SLIDESHOW_SETTINGS, getGalleryFrameClass, getGalleryTapHint } from "@/lib/invitation/slideshow-styles";
+import { DEFAULT_SLIDESHOW_SETTINGS, getGalleryFrameClass } from "@/lib/invitation/slideshow-styles";
 import { gallerySlideWindow } from "@/lib/invitation/gallery-slide-window";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeGalleryTapHint } from "@/lib/invitation/gallery-tap-i18n";
 
 export interface GalleryItem {
   id?: string;
@@ -47,11 +49,12 @@ export function InvitationGalleryDisplay({
   interactive = false,
   chrome = "default",
 }: InvitationGalleryDisplayProps) {
+  const { t } = useLocale();
   const cfg = { ...DEFAULT_SLIDESHOW_SETTINGS, ...settings };
   const autoplay = interactive ? false : cfg.autoplay;
   const isLinen = chrome === "linen";
   const frameClass = isLinen ? "inv-gallery-frame-linen" : getGalleryFrameClass(cfg.style);
-  const tapHint = isLinen ? "Tap to open · swipe gently" : getGalleryTapHint(cfg.style);
+  const tapHint = localizeGalleryTapHint(isLinen ? "linen" : cfg.style, t);
   const [index, setIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const touchStartX = useRef<number | null>(null);

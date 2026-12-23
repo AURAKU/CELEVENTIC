@@ -13,25 +13,28 @@ import {
 } from "@/components/invitation/experience3/modules/feature-strips";
 import { Experience3SectionReveal } from "@/components/invitation/experience3/modules/section-reveal";
 import { IX3_CONCERT_NIGHT } from "@/lib/invitation/studio3/expanded-definitions";
-import { formatInvitationDateParts } from "@/lib/invitation-templates";
 import styles from "./experience3-shell.module.css";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
 
 export function Ix3ConcertNightTemplate(props: InvitationRendererProps) {
-  const date = formatInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
-  const venue = [props.event.venueName, props.event.landmark].filter(Boolean).join(" · ") || "Venue TBA";
+  const { t } = useLocale();
+  const date = useInvitationDateParts(props.event.startDateRaw ?? props.event.startDate);
+  const venue = [props.event.venueName, props.event.landmark].filter(Boolean).join(" · ") || localizeIx3Default("Venue TBA", t);
   const headliner = props.event.hostName || props.event.title;
   const support = props.event.title !== headliner ? props.event.title : null;
 
   const beats = [
     {
-      label: "Doors",
+      label: localizeIx3Default("Doors", t),
       detail: `${date.weekday}, ${date.day} ${date.month} ${date.year}${date.time ? ` · ${date.time}` : ""}`,
     },
-    { label: "Stage", detail: venue },
-    props.event.dressCode ? { label: "Look", detail: props.event.dressCode } : null,
+    { label: localizeIx3Default("Stage", t), detail: venue },
+    props.event.dressCode ? { label: localizeIx3Default("Look", t), detail: props.event.dressCode } : null,
   ].filter(Boolean) as Array<{ label: string; detail: string }>;
 
-  const lineup = [headliner, support, "Special guests"].filter(
+  const lineup = [headliner, support, localizeIx3Default("Special guests", t)].filter(
     (value, index, arr): value is string => Boolean(value) && arr.indexOf(value) === index
   );
 
@@ -43,15 +46,15 @@ export function Ix3ConcertNightTemplate(props: InvitationRendererProps) {
       composition="concert"
       frameMode="ticket"
       headline={props.event.title}
-      kicker="Live performance"
-      welcomeEyebrow="Floor access"
-      welcomeLede="Your pass is ready—arrive early for soundcheck energy."
+      kicker={localizeIx3Default("Live performance", t)}
+      welcomeEyebrow={localizeIx3Default("Floor access", t)}
+      welcomeLede={localizeIx3Default("Your pass is ready—arrive early for soundcheck energy.", t)}
       hideDefaultMeta
       heroMode="center"
       customHero={
         <div style={{ display: "grid", gap: "0.55rem", justifyItems: "center", textAlign: "center" }}>
           <p className={styles.eyebrow} style={{ color: "rgba(255,255,255,0.78)" }}>
-            Tonight only
+            {localizeIx3Default("Tonight only", t)}
           </p>
           <h1
             className={styles.title}
@@ -82,7 +85,7 @@ export function Ix3ConcertNightTemplate(props: InvitationRendererProps) {
         <Experience3TicketStub
           tone="dark"
           title={headliner}
-          subtitle="Admit one · live night"
+          subtitle={localizeIx3Default("Admit one · live night", t)}
           meta={`${date.day} ${date.month} ${date.year}${date.time ? ` · ${date.time}` : ""} · ${venue}`}
         />
       </Experience3SectionReveal>
@@ -97,10 +100,9 @@ export function Ix3ConcertNightTemplate(props: InvitationRendererProps) {
         <Experience3LineupList tone="dark" heading="On the bill" items={lineup.slice(0, 4)} />
       </Experience3SectionReveal>
       <Experience3SectionReveal delay={2}>
-        <section aria-label="Stage note">
+        <section aria-label={localizeIx3Default("Stage note", t)}>
           <p className={styles.note}>
-            Lights down, bass up—this is a night-of experience, not a static poster. Follow the set
-            timing, claim your spot on the floor, and keep your pass ready at the door.
+            {localizeIx3Default("Lights down, bass up—this is a night-of experience, not a static poster. Follow the set timing, claim your spot on the floor, and keep your pass ready at the door.", t)}
           </p>
         </section>
       </Experience3SectionReveal>
@@ -117,7 +119,7 @@ export function Ix3ConcertNightTemplate(props: InvitationRendererProps) {
       <Experience3SectionReveal delay={3}>
         <Experience3VenuePanel
           tone="dark"
-          heading="Venue"
+          heading={localizeIx3Default("Venue", t)}
           venue={props.event.venueName}
           landmark={props.event.landmark}
           dressCode={props.event.dressCode}

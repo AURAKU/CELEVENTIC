@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, Copy, Info, Loader2, Undo2, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PaginationBar } from "@/components/ui/pagination";
 import { requestJson } from "./request";
-import { PARTY_TYPE_LABELS, STATUS_LABELS, type ImportRowView } from "./types";
+import { STATUS_LABELS, type ImportRowView } from "./types";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeImportIssueMessage, localizeImportStatus } from "@/lib/guest-search/guest-ops-i18n";
+import { localizePartyTypeLabel } from "@/lib/guest-search/guest-crm-i18n";
 
 /**
  * The review table.
@@ -69,6 +71,7 @@ export function ImportPreviewTable({
   refreshKey,
   duplicatesInBatch,
 }: Props) {
+  const { t } = useLocale();
   const [rows, setRows] = useState<ImportRowView[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -172,15 +175,25 @@ export function ImportPreviewTable({
                 : "border-slate-200 text-slate-600 hover:border-slate-300"
             }`}
           >
-            {f.label}
+            {f.key === "all"
+              ? t("dashboard.imp_filter_all")
+              : f.key === "READY"
+                ? t("dashboard.imp_ready")
+                : f.key === "NEEDS_REVIEW"
+                  ? t("dashboard.imp_needs_review")
+                  : f.key === "DUPLICATE"
+                    ? t("dashboard.imp_dups")
+                    : f.key === "INVALID"
+                      ? t("dashboard.imp_cannot")
+                      : t("dashboard.imp_skipped")}
           </button>
         ))}
         <div className="ml-auto w-full sm:w-56">
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search names…"
-            aria-label="Search guest names"
+            placeholder={t("dashboard.imp_search_names")}
+            aria-label={t("dashboard.imp_search_names_aria")}
           />
         </div>
       </div>
@@ -190,17 +203,15 @@ export function ImportPreviewTable({
           <span className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              {duplicatesPending} possible duplicate{duplicatesPending === 1 ? "" : "s"} need
-              {duplicatesPending === 1 ? "s" : ""} a decision before you can create invitations.
-              Nothing is merged automatically.
+              {t("dashboard.imp_dup_pending", { n: duplicatesPending })}
             </span>
           </span>
           <div className="flex gap-2 sm:ml-auto">
             <Button size="sm" variant="outline" disabled={busy} onClick={() => bulk("SKIP", "DUPLICATE")}>
-              Skip all duplicates
+              {t("dashboard.imp_skip_all")}
             </Button>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => bulk("CREATE", "DUPLICATE")}>
-              Create all anyway
+              {t("dashboard.imp_create_all")}
             </Button>
           </div>
         </div>
@@ -213,13 +224,13 @@ export function ImportPreviewTable({
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-2 font-medium">#</th>
-              <th className="px-3 py-2 font-medium">Name</th>
-              <th className="px-3 py-2 font-medium">Contact</th>
-              <th className="px-3 py-2 font-medium">Type</th>
-              <th className="px-3 py-2 font-medium">Admits</th>
-              <th className="px-3 py-2 font-medium">Seat</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              {editable && <th className="px-3 py-2 font-medium">Decision</th>}
+              <th className="px-3 py-2 font-medium">{t("dashboard.imp_field_name")}</th>
+              <th className="px-3 py-2 font-medium">{t("dashboard.imp_col_contact_th")}</th>
+              <th className="px-3 py-2 font-medium">{t("dashboard.imp_col_type_th")}</th>
+              <th className="px-3 py-2 font-medium">{t("dashboard.imp_col_admits_th")}</th>
+              <th className="px-3 py-2 font-medium">{t("dashboard.imp_field_seat")}</th>
+              <th className="px-3 py-2 font-medium">{t("dashboard.imp_status")}</th>
+              {editable && <th className="px-3 py-2 font-medium">{t("dashboard.imp_col_decision")}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -228,12 +239,12 @@ export function ImportPreviewTable({
                 <td colSpan={editable ? 8 : 7} className="px-3 py-8 text-center text-slate-500">
                   {loading ? (
                     <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading the preview…
+                      <Loader2 className="h-4 w-4 animate-spin" /> {t("dashboard.imp_loading_preview")}
                     </span>
                   ) : filter === "all" && !debouncedSearch ? (
-                    "This import has no rows."
+                    t("dashboard.imp_no_rows")
                   ) : (
-                    "No rows match this filter."
+                    t("dashboard.imp_no_filter")
                   )}
                 </td>
               </tr>
@@ -249,7 +260,7 @@ export function ImportPreviewTable({
                     <EditableCell
                       value={row.name}
                       onSave={(value) => patchRow(row.id, { name: value })}
-                      ariaLabel={`Name for row ${row.rowIndex + 1}`}
+                      ariaLabel={t("dashboard.imp_name_row", { n: row.rowIndex + 1 })}
                     />
                   ) : (
                     <span className="font-medium">{row.name}</span>
@@ -263,17 +274,17 @@ export function ImportPreviewTable({
                       {row.phone && <p>{row.phone}</p>}
                     </div>
                   ) : (
-                    <span className="italic text-slate-400">Name only</span>
+                    <span className="italic text-slate-400">{t("dashboard.imp_name_only")}</span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-xs">{PARTY_TYPE_LABELS[row.partyType] ?? row.partyType}</td>
+                <td className="px-3 py-2 text-xs">{localizePartyTypeLabel(row.partyType, t)}</td>
                 <td className="px-3 py-2">
                   {editable ? (
                     <EditableCell
                       value={String(row.partySize)}
                       numeric
                       onSave={(value) => patchRow(row.id, { partySize: Number(value) || 1 })}
-                      ariaLabel={`Party allowance for ${row.name}`}
+                      ariaLabel={t("dashboard.imp_party_for", { name: row.name })}
                     />
                   ) : (
                     row.partySize
@@ -282,7 +293,7 @@ export function ImportPreviewTable({
                 <td className="px-3 py-2 text-xs text-slate-500">
                   {row.tableNumber
                     ? `${row.tableNumber}${row.seatLabel ? ` · ${row.seatLabel}` : ""}`
-                    : "None"}
+                    : t("dashboard.crm_none")}
                 </td>
                 <td className="px-3 py-2">
                   <span
@@ -290,7 +301,7 @@ export function ImportPreviewTable({
                       STATUS_STYLES[row.status] ?? "border-slate-200 bg-slate-50 text-slate-600"
                     }`}
                   >
-                    {STATUS_LABELS[row.status] ?? row.status}
+                    {localizeImportStatus(row.status, t) || STATUS_LABELS[row.status] || row.status}
                   </span>
                   {row.error && <p className="mt-1 text-[11px] text-red-600">{row.error}</p>}
                 </td>
@@ -302,7 +313,7 @@ export function ImportPreviewTable({
                         variant={row.decision === "CREATE" ? "default" : "outline"}
                         disabled={busy || row.status === "INVALID"}
                         onClick={() => patchRow(row.id, { decision: "CREATE" })}
-                        aria-label={`Create invitation for ${row.name}`}
+                        aria-label={t("dashboard.imp_create_for", { name: row.name })}
                       >
                         <Check className="h-3.5 w-3.5" />
                       </Button>
@@ -311,7 +322,7 @@ export function ImportPreviewTable({
                         variant={row.decision === "SKIP" ? "default" : "outline"}
                         disabled={busy}
                         onClick={() => patchRow(row.id, { decision: "SKIP" })}
-                        aria-label={`Skip ${row.name}`}
+                        aria-label={t("dashboard.imp_skip_named", { name: row.name })}
                       >
                         <X className="h-3.5 w-3.5" />
                       </Button>
@@ -321,7 +332,7 @@ export function ImportPreviewTable({
                           variant="outline"
                           disabled={busy}
                           onClick={() => patchRow(row.id, { decision: "UPDATE_EXISTING" })}
-                          aria-label={`Update the existing guest instead of creating ${row.name}`}
+                          aria-label={t("dashboard.imp_update_existing", { name: row.name })}
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                         </Button>
@@ -347,6 +358,7 @@ export function ImportPreviewTable({
 }
 
 function RowIssues({ row }: { row: ImportRowView }) {
+  const { t } = useLocale();
   if (!row.issues?.length) return null;
   return (
     <ul className="mt-1 space-y-0.5">
@@ -368,7 +380,7 @@ function RowIssues({ row }: { row: ImportRowView }) {
           ) : (
             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
           )}
-          <span>{issue.message}</span>
+          <span>{localizeImportIssueMessage(issue.message, t)}</span>
         </li>
       ))}
     </ul>
@@ -386,6 +398,7 @@ function EditableCell({
   numeric?: boolean;
   ariaLabel: string;
 }) {
+  const { t } = useLocale();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -397,9 +410,9 @@ function EditableCell({
         type="button"
         onClick={() => setEditing(true)}
         className="rounded px-1 text-left font-medium hover:bg-slate-100"
-        aria-label={`Edit ${ariaLabel}`}
+        aria-label={t("dashboard.imp_edit_aria", { label: ariaLabel })}
       >
-        {value || <span className="italic text-slate-400">Add</span>}
+        {value || <span className="italic text-slate-400">{t("dashboard.imp_add_cell")}</span>}
       </button>
     );
   }

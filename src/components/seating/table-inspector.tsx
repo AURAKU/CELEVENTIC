@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeSeatingPlanningStatus,
+  localizeSeatingTableKind,
+  localizeSeatingZoneName,
+} from "@/lib/dashboard/organizer-chrome-i18n";
 import { Trash2, UserMinus, UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -76,15 +82,21 @@ function planningBadgeClass(status?: string | null): string {
   }
 }
 
-function admissionLabel(guest: StudioGuest): string | null {
+function admissionLabel(
+  guest: StudioGuest,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string | null {
   if (!guest.admission) return null;
   if (guest.admission.state === "CHECKED_IN" || guest.status === "CHECKED_IN") {
-    return "Admitted";
+    return t("dashboard.seat_status_admitted");
   }
   if (guest.admission.admittedCount > 0) {
-    return `${guest.admission.admittedCount}/${guest.admission.allowance} admitted`;
+    return t("dashboard.insp_admitted_n", {
+      admitted: guest.admission.admittedCount,
+      allowance: guest.admission.allowance,
+    });
   }
-  return `${guest.admission.allowance} allowance`;
+  return t("dashboard.insp_allowance", { allowance: guest.admission.allowance });
 }
 
 export function TableInspector({
@@ -105,6 +117,7 @@ export function TableInspector({
   className,
   variant = "drawer",
 }: TableInspectorProps) {
+  const { t } = useLocale();
   const [nameDraft, setNameDraft] = useState(table.label);
   const [customZone, setCustomZone] = useState(() => {
     const zone = table.zone?.trim() ?? "";
@@ -157,19 +170,19 @@ export function TableInspector({
   return (
     <aside
       className={cn("flex max-h-[min(85vh,720px)] flex-col overflow-hidden", shellClass, className)}
-      aria-label={`Table inspector for ${displayName}`}
+      aria-label={t("dashboard.insp_for", { name: displayName })}
     >
       <header className="shrink-0 border-b border-slate-100 px-4 py-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Table inspector
+              {t("dashboard.insp_table")}
             </p>
             <h2 className="truncate text-lg font-semibold text-slate-900">{displayName}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="gap-1 text-[10px]">
                 <Users className="h-3 w-3" aria-hidden />
-                {occupancy} of {capacity}
+                {t("dashboard.insp_of", { occupancy, capacity })}
               </Badge>
               {table.zone && (
                 <Badge
@@ -188,7 +201,7 @@ export function TableInspector({
                       aria-hidden
                     />
                   )}
-                  {table.zone}
+                  {localizeSeatingZoneName(table.zone, t)}
                 </Badge>
               )}
               {isVipZone && (
@@ -198,7 +211,7 @@ export function TableInspector({
               )}
               {table.locked && (
                 <Badge variant="outline" className="text-[10px] text-slate-500">
-                  Locked
+                  {t("dashboard.seat_locked")}
                 </Badge>
               )}
             </div>
@@ -212,7 +225,7 @@ export function TableInspector({
               onClick={onDeleteRequest}
             >
               <Trash2 className="h-4 w-4" aria-hidden />
-              <span className="sr-only sm:not-sr-only">Delete</span>
+              <span className="sr-only sm:not-sr-only">{t("dashboard.insp_delete")}</span>
             </Button>
           )}
         </div>
@@ -221,34 +234,33 @@ export function TableInspector({
       <Tabs defaultValue="guests" className="flex min-h-0 flex-1 flex-col">
         <TabsList className="mx-4 mt-3 h-auto w-auto shrink-0 flex-wrap justify-start gap-1 bg-slate-100/80 p-1">
           <TabsTrigger value="guests" className="min-h-9 px-2.5 text-xs sm:text-sm">
-            Guests
+            {t("dashboard.insp_guests")}
           </TabsTrigger>
           <TabsTrigger value="details" className="min-h-9 px-2.5 text-xs sm:text-sm">
-            Table Details
+            {t("dashboard.insp_details")}
           </TabsTrigger>
           <TabsTrigger value="appearance" className="min-h-9 px-2.5 text-xs sm:text-sm">
-            Appearance
+            {t("dashboard.insp_appearance")}
           </TabsTrigger>
           <TabsTrigger value="rules" className="min-h-9 px-2.5 text-xs sm:text-sm">
-            Rules
+            {t("dashboard.insp_rules")}
           </TabsTrigger>
           <TabsTrigger value="activity" className="min-h-9 px-2.5 text-xs sm:text-sm">
-            Activity
+            {t("dashboard.insp_activity")}
           </TabsTrigger>
         </TabsList>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <TabsContent value="guests" className="mt-0 space-y-4">
             <p className="text-sm text-slate-600">
-              <span className="font-medium text-slate-900">{occupancy}</span> of{" "}
-              <span className="font-medium text-slate-900">{capacity}</span> places assigned
+              {t("dashboard.insp_places", { occupancy, capacity })}
             </p>
 
             {tableAssignments.length === 0 && tableHolds.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-8 text-center">
-                <p className="text-sm font-medium text-slate-700">No guests assigned yet</p>
+                <p className="text-sm font-medium text-slate-700">{t("dashboard.insp_no_guests")}</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Assign named guests{tableOnly ? "" : " and seats"} from your guest list.
+                  {tableOnly ? t("dashboard.insp_assign_hint") : t("dashboard.insp_assign_hint_seats")}
                 </p>
               </div>
             ) : (
@@ -257,7 +269,7 @@ export function TableInspector({
                   const guest = guestById.get(assignment.guestId);
                   if (!guest) return null;
                   const showVip = guest.vip || guest.tags?.some((tag) => /vip/i.test(tag.label));
-                  const admission = admissionLabel(guest);
+                  const admission = admissionLabel(guest, t);
                   return (
                     <li
                       key={assignment.guestId}
@@ -293,7 +305,7 @@ export function TableInspector({
                             <Badge
                               className={cn("text-[10px]", planningBadgeClass(guest.status))}
                             >
-                              {seatingPlanningLabel(guest.status)}
+                              {localizeSeatingPlanningStatus(seatingPlanningLabel(guest.status), t)}
                             </Badge>
                             {admission && (
                               <Badge variant="outline" className="text-[10px]">
@@ -307,11 +319,11 @@ export function TableInspector({
                             )}
                             {tableOnly && (
                               <Badge variant="outline" className="text-[10px]">
-                                Table place
+                                {t("dashboard.insp_table_place")}
                               </Badge>
                             )}
                             <Badge variant="outline" className="text-[10px]">
-                              Party {guest.partySize}
+                              {t("dashboard.insp_party", { count: guest.partySize })}
                             </Badge>
                           </div>
                         </div>
@@ -327,7 +339,7 @@ export function TableInspector({
                             }}
                           >
                             <UserMinus className="h-4 w-4" aria-hidden />
-                            <span className="sr-only">Unassign {guest.name}</span>
+                            <span className="sr-only">{t("dashboard.insp_unassign_name", { name: guest.name })}</span>
                           </Button>
                         )}
                       </div>
@@ -345,10 +357,10 @@ export function TableInspector({
                         <p className="font-medium text-slate-900">{hold.displayLabel}</p>
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           <Badge variant="outline" className="text-[10px]">
-                            Companion place
+                            {t("dashboard.insp_companion")}
                           </Badge>
                           <Badge variant="warning" className="text-[10px]">
-                            Held
+                            {t("dashboard.insp_held")}
                           </Badge>
                           {!tableOnly && hold.seatLabel && (
                             <Badge variant="outline" className="text-[10px]">
@@ -366,7 +378,7 @@ export function TableInspector({
                           onClick={() => onUnassignHold(hold.id)}
                         >
                           <UserMinus className="h-4 w-4" aria-hidden />
-                          <span className="sr-only">Release {hold.displayLabel}</span>
+                          <span className="sr-only">{t("dashboard.insp_release", { name: hold.displayLabel })}</span>
                         </Button>
                       )}
                     </div>
@@ -383,7 +395,7 @@ export function TableInspector({
                   onClick={onAssignGuests}
                 >
                   <UserPlus className="h-4 w-4" aria-hidden />
-                  Assign guests
+                  {t("dashboard.insp_assign_guests")}
                 </Button>
                 {(tableAssignments.length > 0 || tableHolds.length > 0) && (
                   <Button
@@ -392,7 +404,7 @@ export function TableInspector({
                     className="min-h-11"
                     onClick={onUnassignAll}
                   >
-                    Unassign all
+                    {t("dashboard.insp_unassign_all")}
                   </Button>
                 )}
               </div>
@@ -401,7 +413,7 @@ export function TableInspector({
 
           <TabsContent value="details" className="mt-0 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor={`table-name-${table.id}`}>Table name</Label>
+              <Label htmlFor={`table-name-${table.id}`}>{t("dashboard.insp_table_name")}</Label>
               <Input
                 id={`table-name-${table.id}`}
                 value={nameDraft}
@@ -420,7 +432,7 @@ export function TableInspector({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`table-kind-${table.id}`}>Table type</Label>
+              <Label htmlFor={`table-kind-${table.id}`}>{t("dashboard.insp_table_type")}</Label>
               <select
                 id={`table-kind-${table.id}`}
                 disabled={readOnly}
@@ -440,14 +452,14 @@ export function TableInspector({
               >
                 {Object.entries(TABLE_KIND_PRESETS).map(([key, preset]) => (
                   <option key={key} value={key}>
-                    {preset.label} · {preset.defaultSeats} seats
+                    {localizeSeatingTableKind(preset.label, t)} · {t("dashboard.insp_seats", { count: preset.defaultSeats })}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`table-capacity-${table.id}`}>Capacity</Label>
+              <Label htmlFor={`table-capacity-${table.id}`}>{t("dashboard.insp_capacity")}</Label>
               <Input
                 id={`table-capacity-${table.id}`}
                 type="number"
@@ -463,7 +475,7 @@ export function TableInspector({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`table-zone-${table.id}`}>Zone</Label>
+              <Label htmlFor={`table-zone-${table.id}`}>{t("dashboard.insp_zone")}</Label>
               <select
                 id={`table-zone-${table.id}`}
                 disabled={readOnly}
@@ -478,17 +490,17 @@ export function TableInspector({
                   onUpdateTable({ zone: value || undefined });
                 }}
               >
-                <option value="">No zone</option>
+                <option value="">{t("dashboard.insp_no_zone")}</option>
                 {ZONE_PRESETS.map((preset) => (
                   <option key={preset.name} value={preset.name}>
-                    {preset.name}
+                    {localizeSeatingZoneName(preset.name, t)}
                   </option>
                 ))}
-                <option value="__custom__">Custom zone…</option>
+                <option value="__custom__">{t("dashboard.insp_custom_zone")}</option>
               </select>
               {(!zoneIsPreset || customZone) && (
                 <Input
-                  placeholder="Custom zone name"
+                  placeholder={t("dashboard.insp_custom_zone_name")}
                   disabled={readOnly}
                   value={customZone}
                   onChange={(event) => {
@@ -501,12 +513,12 @@ export function TableInspector({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`table-notes-${table.id}`}>Notes</Label>
+              <Label htmlFor={`table-notes-${table.id}`}>{t("dashboard.insp_notes")}</Label>
               <Textarea
                 id={`table-notes-${table.id}`}
                 disabled={readOnly}
                 value={table.notes ?? ""}
-                placeholder="Usher notes, dietary reminders, accessibility details…"
+                placeholder={t("dashboard.insp_notes_ph")}
                 className="min-h-[88px]"
                 onChange={(event) => onUpdateTable({ notes: event.target.value || undefined })}
               />
@@ -521,7 +533,7 @@ export function TableInspector({
                   className="h-4 w-4 rounded border-slate-300"
                   onChange={(event) => onUpdateTable({ vip: event.target.checked })}
                 />
-                <span className="text-sm font-medium text-slate-800">VIP table</span>
+                <span className="text-sm font-medium text-slate-800">{t("dashboard.insp_vip_table")}</span>
               </label>
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input
@@ -531,7 +543,7 @@ export function TableInspector({
                   className="h-4 w-4 rounded border-slate-300"
                   onChange={(event) => onUpdateTable({ locked: event.target.checked })}
                 />
-                <span className="text-sm font-medium text-slate-800">Lock table layout</span>
+                <span className="text-sm font-medium text-slate-800">{t("dashboard.insp_lock_table")}</span>
               </label>
             </div>
           </TabsContent>
@@ -544,19 +556,19 @@ export function TableInspector({
                 aria-hidden
               />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900">Table colour</p>
+                <p className="text-sm font-medium text-slate-900">{t("dashboard.insp_table_colour")}</p>
                 <p className="text-xs text-slate-500">
                   {table.color
-                    ? "Custom table colour"
+                    ? t("dashboard.insp_custom_colour_state")
                     : table.zone
-                      ? `Inherited from ${table.zone} zone`
-                      : "Default floor plan styling"}
+                      ? t("dashboard.insp_inherited", { zone: localizeSeatingZoneName(table.zone, t) })
+                      : t("dashboard.insp_default_style")}
                 </p>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`table-color-${table.id}`}>Custom colour (hex)</Label>
+              <Label htmlFor={`table-color-${table.id}`}>{t("dashboard.insp_custom_hex")}</Label>
               <div className="flex gap-2">
                 <Input
                   id={`table-color-${table.id}`}
@@ -573,14 +585,14 @@ export function TableInspector({
                   value={table.color ?? zoneColor ?? "#64748B"}
                   className="h-11 w-11 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
                   onChange={(event) => onUpdateTable({ color: event.target.value })}
-                  aria-label="Pick table colour"
+                  aria-label={t("dashboard.insp_pick_colour")}
                 />
               </div>
             </div>
 
             {!table.color && table.zone && (
               <div className="space-y-2">
-                <Label>Zone palette</Label>
+                <Label>{t("dashboard.insp_zone_palette")}</Label>
                 <div className="flex flex-wrap gap-2">
                   {ZONE_PRESETS.map((preset) => (
                     <button
@@ -600,7 +612,7 @@ export function TableInspector({
                         style={{ backgroundColor: preset.color }}
                         aria-hidden
                       />
-                      {preset.name}
+                      {localizeSeatingZoneName(preset.name, t)}
                     </button>
                   ))}
                 </div>
@@ -610,8 +622,7 @@ export function TableInspector({
 
           <TabsContent value="rules" className="mt-0 space-y-4">
             <p className="text-sm text-slate-600">
-              Configure seating behaviour for this table. Use notes for accessibility or usher
-              guidance that does not have a dedicated field.
+              {t("dashboard.insp_rules_lede")}
             </p>
 
             <div className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
@@ -623,7 +634,7 @@ export function TableInspector({
                   className="h-4 w-4 rounded border-slate-300"
                   onChange={(event) => onUpdateTable({ seatsAtEnds: event.target.checked })}
                 />
-                <span className="text-sm text-slate-800">Place seats at table ends</span>
+                <span className="text-sm text-slate-800">{t("dashboard.insp_seats_ends")}</span>
               </label>
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input
@@ -633,13 +644,13 @@ export function TableInspector({
                   className="h-4 w-4 rounded border-slate-300"
                   onChange={(event) => onUpdateTable({ numberingClockwise: event.target.checked })}
                 />
-                <span className="text-sm text-slate-800">Number seats clockwise</span>
+                <span className="text-sm text-slate-800">{t("dashboard.insp_clockwise")}</span>
               </label>
             </div>
 
             {table.category && (
               <div className="rounded-xl border border-slate-100 px-3 py-2 text-sm text-slate-600">
-                Category: <span className="font-medium text-slate-900">{table.category}</span>
+                {t("dashboard.insp_category", { name: table.category })}
               </div>
             )}
           </TabsContent>
@@ -647,7 +658,7 @@ export function TableInspector({
           <TabsContent value="activity" className="mt-0">
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-10 text-center">
               <p className="text-sm text-slate-600">
-                Recent seating changes appear in audit history.
+                {t("dashboard.insp_activity_empty")}
               </p>
             </div>
           </TabsContent>

@@ -8,13 +8,19 @@ import { EntranceReveal } from "@/components/motion/entrance-reveal";
 import { DriftLayer } from "@/components/motion/drift-layer";
 import { useParallax } from "@/components/motion/use-parallax";
 import { scrollToInvitePage } from "@/components/invitation-paged/use-active-page";
-import { parseCoupleNames, formatInvitationDateParts } from "@/lib/invitation-templates";
+import { parseCoupleNames } from "@/lib/invitation-templates";
 import { resolveFuneralCoverCopy, parseMemorialNameCard, resolveMemorialAgeYears } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import {
   MEMORIAL_COVER_PORTRAIT_SRC,
   MEMORIAL_SEAL_LIFESPAN,
 } from "@/components/experience/memorial-envelope-layout";
 import type { InvitePageProps } from "@/lib/invite-blueprints/blueprint-types";
+import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  localizeFuneralCoverDefaults,
+  localizePagedIntro,
+} from "@/lib/invite-blueprints/funeral-page-i18n";
 
 /** Soft ambient backdrop (blurred), used under the framed funeral portrait. */
 function CoverAmbientMedia({ url }: { url: string }) {
@@ -75,14 +81,19 @@ export function CoverPage({ context, page }: InvitePageProps) {
   const { event, design, theme, category, guestName } = context;
   const heroUrl =
     event.coverImageUrl ?? design.media?.find((m) => m.role === "hero" && m.type === "image")?.url;
-  const dateParts = event.startDateRaw ? formatInvitationDateParts(event.startDateRaw) : null;
+  const { t } = useLocale();
+  const formattedDate = useInvitationDateParts(event.startDateRaw ?? "");
+  const dateParts = event.startDateRaw ? formattedDate : null;
   const isFuneral = category === "funeral";
   const funeralPreferred =
     design.studio && "visionBoard" in design.studio
       ? (design.studio as { visionBoard?: { coupleName1?: string } }).visionBoard?.coupleName1
       : undefined;
   const funeralCopy = isFuneral
-    ? resolveFuneralCoverCopy(event, design.introText, undefined, funeralPreferred)
+    ? localizeFuneralCoverDefaults(
+        resolveFuneralCoverCopy(event, design.introText, undefined, funeralPreferred),
+        t
+      )
     : null;
   const memorialAgeYears = (() => {
     if (!isFuneral) return null;
@@ -116,7 +127,7 @@ export function CoverPage({ context, page }: InvitePageProps) {
 
   const introText = isFuneral
     ? funeralCopy!.eyebrow
-    : (design.introText ?? "Together with their families");
+    : localizePagedIntro(design.introText ?? "Together with their families", t);
 
   const subtitle = isFuneral ? funeralCopy!.subtitle : null;
 
@@ -150,7 +161,7 @@ export function CoverPage({ context, page }: InvitePageProps) {
       )}
       {guestName && (
         <EntranceReveal delay={0.14}>
-          <p className="inv-script">Dear {guestName}, you are warmly invited</p>
+          <p className="inv-script">{t("invite.paged_dear_invited", { name: guestName })}</p>
         </EntranceReveal>
       )}
       <EntranceReveal delay={0.2}>
@@ -161,7 +172,7 @@ export function CoverPage({ context, page }: InvitePageProps) {
           <dl className="inv-cover-meta">
             {dateParts && (
               <div className="inv-cover-meta-chip">
-                <dt>{isFuneral ? "Date & time" : "When"}</dt>
+                <dt>{isFuneral ? t("invite.paged_date_time") : t("invite.paged_when")}</dt>
                 <dd>
                   {dateParts.weekday}, {dateParts.month} {dateParts.day}, {dateParts.year}
                   {dateParts.time ? ` · ${dateParts.time}` : ""}
@@ -170,13 +181,13 @@ export function CoverPage({ context, page }: InvitePageProps) {
             )}
             {event.venueName && (
               <div className="inv-cover-meta-chip">
-                <dt>{isFuneral ? "Service venue" : "Where"}</dt>
+                <dt>{isFuneral ? t("invite.paged_service_venue") : t("invite.paged_where")}</dt>
                 <dd>{event.venueName}</dd>
               </div>
             )}
             {isFuneral && event.dressCode && (
               <div className="inv-cover-meta-chip">
-                <dt>Dress</dt>
+                <dt>{t("invite.paged_dress")}</dt>
                 <dd>{event.dressCode}</dd>
               </div>
             )}
@@ -191,14 +202,14 @@ export function CoverPage({ context, page }: InvitePageProps) {
               className="inv-btn inv-btn-primary"
               onClick={() => scrollToInvitePage("details")}
             >
-              View arrangements
+              {t("invite.paged_view_arrangements")}
             </button>
             <button
               type="button"
               className="inv-btn inv-btn-secondary"
               onClick={() => scrollToInvitePage("rsvp")}
             >
-              Confirm attendance
+              {t("invite.paged_confirm_attendance")}
             </button>
           </div>
         </EntranceReveal>
@@ -225,17 +236,19 @@ export function CoverPage({ context, page }: InvitePageProps) {
             <div className="inv-funeral-cover-portrait-stage">
               <span className="inv-funeral-cover-portrait-glow" aria-hidden />
               <MemorialCoverPortrait
-                alt={`Memorial portrait of ${typeof names === "string" ? names : "the deceased"}`}
+                alt={t("invite.paged_memorial_portrait_of", {
+                  name: typeof names === "string" ? names : t("invite.paged_the_deceased"),
+                })}
                 src={heroUrl}
                 livePortrait={Boolean(heroUrl)}
               />
               {memorialAgeYears != null ? (
                 <div
                   className="inv-memorial-age-seal"
-                  aria-label={`Aged ${memorialAgeYears}`}
+                  aria-label={t("invite.paged_aged_aria", { age: memorialAgeYears })}
                 >
                   <span className="inv-memorial-age-seal__ring" aria-hidden />
-                  <span className="inv-memorial-age-seal__label">Aged</span>
+                  <span className="inv-memorial-age-seal__label">{t("invite.paged_aged")}</span>
                   <span className="inv-memorial-age-seal__value">{memorialAgeYears}</span>
                 </div>
               ) : null}

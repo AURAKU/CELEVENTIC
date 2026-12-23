@@ -7,6 +7,7 @@ import {
   isAureliaEditorialLayout,
   SERAPHINE_LAYOUT_SLUG,
 } from "@/lib/experience/aurelia-editorial";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 type PassTone = "aurelia" | "seraphine" | "classic";
 
@@ -192,10 +193,17 @@ export function GuestPassCard({
   help?: ReactNode;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   const greeting = parseAssignedGuestGreeting(guestName);
   const assigned = Boolean(greeting);
   const capacity = Math.max(1, Math.trunc(partyAllowance || 1));
-  const count = assigned ? formatPassAdmitCount(capacity) : null;
+  const unit = capacity === 1 ? t("invite.pass_guest_one") : t("invite.pass_guest_many");
+  const count = assigned
+    ? {
+        capacity,
+        label: t("invite.pass_admits_n", { count: capacity, unit }),
+      }
+    : null;
   const palette = TONE[toneFor(layout)];
   const dearLine = greeting
     ? greeting.honorific
@@ -215,7 +223,7 @@ export function GuestPassCard({
             palette.eyebrow
           )}
         >
-          {assigned ? "Your personal invitation" : "Your pass"}
+          {assigned ? t("invite.pass_personal") : t("invite.pass_yours")}
         </p>
 
         {greeting && dearLine ? (
@@ -235,7 +243,7 @@ export function GuestPassCard({
             />
           </>
         ) : (
-          <h2 className={cn("font-display mt-3 text-lg font-bold", palette.name)}>Your Pass</h2>
+          <h2 className={cn("font-display mt-3 text-lg font-bold", palette.name)}>{t("invite.pass_title")}</h2>
         )}
 
         {count ? (
@@ -246,14 +254,14 @@ export function GuestPassCard({
             )}
             aria-label={count.label}
           >
-            <span>Admits</span>
+            <span>{t("invite.pass_admits")}</span>
             <span
               className="text-[1.15rem] font-bold leading-none tracking-normal tabular-nums sm:text-[1.25rem]"
               data-testid="guest-pass-admit-count"
             >
               {count.capacity}
             </span>
-            <span>{count.capacity === 1 ? "guest" : "guests"}</span>
+            <span>{count.capacity === 1 ? t("invite.pass_guest_one") : t("invite.pass_guest_many")}</span>
           </p>
         ) : null}
 

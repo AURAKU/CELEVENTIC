@@ -282,6 +282,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invitation is no longer active" }, { status: 403 });
     }
 
+    let session: Session | null = null;
+    try {
+      session = await getServerSession(authOptions);
+    } catch {
+      session = null;
+    }
+    const canModerate = await isWishEventModerator(
+      resolved.eventId,
+      session?.user?.id,
+      session?.user?.role as UserRole | undefined
+    );
+    // Guests must prove invitation access via link / invitationId.
+    // Organizers may post event-wide without an invitation.
+    if (!resolved.invitationId && !canModerate) {
+      return NextResponse.json(
+        { error: "Invite link or invitationId required" },
+        { status: 400 }
+      );
+    }
+
     const invitationId =
       body.invitationId && !isPreviewInvitationId(body.invitationId)
         ? body.invitationId

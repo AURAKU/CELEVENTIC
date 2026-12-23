@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CloudDownload, CloudUpload, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { clearPackage } from "@/lib/admission/offline-store";
 import {
   isPackStale,
@@ -17,6 +18,13 @@ import {
   OFFLINE_PACK_EVENT,
 } from "@/lib/admission/offline-gate";
 import type { OfflinePackage } from "@/services/admission/offline-admission.service";
+
+const KNOWN_PACK_ERRORS: Record<string, string> = {
+  "Could not download the gate pack.": "qr_admission.pack_download_fail",
+  "Sync failed": "qr_admission.pack_sync_fail",
+  "Could not issue entry passes.": "qr_admission.pack_issue_fail",
+  "Could not reach the server.": "qr_admission.pack_server_fail",
+};
 
 /**
  * The single offline gate pack control: download once, admit all night without
@@ -34,11 +42,20 @@ export function OfflineGatePack({
   onResetAll?: () => void;
   resetting?: boolean;
 }) {
+  const { t } = useLocale();
   const [pkg, setPkg] = useState<OfflinePackage | null>(null);
   const [queued, setQueued] = useState(0);
   const [busy, setBusy] = useState<"download" | "sync" | "clear" | "issue" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const localizeKnown = useCallback(
+    (value: string) => {
+      const key = KNOWN_PACK_ERRORS[value];
+      return key ? t(key) : value;
+    },
+    [t]
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -68,17 +85,22 @@ export function OfflineGatePack({
       const next = await downloadGatePack(eventId);
       const counts = packCounts(next);
       setMessage(
-        `Gate pack ready · ${counts.passes} guest passes (${counts.guests} people) · ${counts.vendorCards} vendor access cards · ${counts.codes} gate codes${
-          next.truncated ? " · pack may be incomplete (pass cap reached)" : ""
-        }`
+        t("qr_admission.pack_ready", {
+          passes: counts.passes,
+          people: counts.guests,
+          vendors: counts.vendorCards,
+          codes: counts.codes,
+        }) + (next.truncated ? t("qr_admission.pack_ready_incomplete") : "")
       );
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not download the gate pack.");
+      setError(
+        localizeKnown(err instanceof Error ? err.message : t("qr_admission.pack_download_fail"))
+      );
     } finally {
       setBusy(null);
     }
-  }, [eventId, refresh]);
+  }, [eventId, localizeKnown, refresh, t]);
 
   const sync = useCallback(async () => {
     setBusy("sync");
@@ -88,18 +110,23 @@ export function OfflineGatePack({
       const result = await syncGateQueue(eventId);
       setMessage(
         result.applied + result.duplicates + result.conflicts === 0
-          ? "Nothing waiting to sync."
-          : `Synced ${result.applied} · ${result.duplicates} already recorded · ${result.conflicts} need review${
-              result.pending ? ` · ${result.pending} still queued` : ""
-            }`
+          ? t("qr_admission.pack_sync_none")
+          : t("qr_admission.pack_synced", {
+              applied: result.applied,
+              duplicates: result.duplicates,
+              conflicts: result.conflicts,
+            }) +
+              (result.pending
+                ? t("qr_admission.pack_synced_pending", { pending: result.pending })
+                : "")
       );
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      setError(localizeKnown(err instanceof Error ? err.message : t("qr_admission.pack_sync_fail")));
     } finally {
       setBusy(null);
     }
-  }, [eventId, refresh]);
+  }, [eventId, localizeKnown, refresh, t]);
 
   // A gate that only downloads when asked is a gate that has nothing the night
   // the signal drops. Fetch once, quietly, the first time an event is picked.
@@ -115,7 +142,7 @@ export function OfflineGatePack({
         await downloadGatePack(eventId);
         await refresh();
       } catch {
-        /* the operator can retry with Download pack; online admission is unaffected */
+        /* the operator can retry the pack download; online admission is unaffected */
       }
     })();
     return () => {
@@ -149,23 +176,23 @@ export function OfflineGatePack({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.success) {
-        setError(json?.error ?? "Could not issue entry passes.");
+        setError(localizeKnown(json?.error ?? t("qr_admission.pack_issue_fail")));
         return;
       }
       const next = await downloadGatePack(eventId);
       const counts = packCounts(next);
-      setMessage(`Entry passes issued. Gate pack now holds ${counts.passes} guest passes.`);
+      setMessage(t("qr_admission.pack_issued", { n: counts.passes }));
       await refresh();
     } catch {
-      setError("Could not reach the server.");
+      setError(t("qr_admission.pack_server_fail"));
     } finally {
       setBusy(null);
     }
-  }, [eventId, refresh]);
+  }, [eventId, localizeKnown, refresh, t]);
 
   const clear = useCallback(async () => {
     if (queued > 0) {
-      setError("Sync the queued admissions before clearing this pack.");
+      setError(t("qr_admission.pack_clear_blocked"));
       return;
     }
     setBusy("clear");
@@ -173,12 +200,12 @@ export function OfflineGatePack({
     try {
       await clearPackage(eventId);
       notifyPackChanged(eventId);
-      setMessage("Offline pack removed from this device.");
+      setMessage(t("qr_admission.pack_cleared"));
       await refresh();
     } finally {
       setBusy(null);
     }
-  }, [eventId, queued, refresh]);
+  }, [eventId, queued, refresh, t]);
 
   const counts = packCounts(pkg);
   const age = packAgeMinutes(pkg);
@@ -191,60 +218,58 @@ export function OfflineGatePack({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-medium text-slate-800">
             <CloudDownload className="h-4 w-4 shrink-0 text-brand-600" />
-            Offline gate pack
+            {t("qr_admission.pack_title")}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Caches guest entry passes, vendor access cards and their 4/6-digit gate codes on this
-            device, so scanning keeps working with no signal. Admissions saved here are judged
-            again when this device reconnects, using the event&apos;s repeat-scan setting
-            (Block, Warn, or Allow).
-          </p>
+          <p className="mt-0.5 text-xs text-slate-500">{t("qr_admission.pack_lede")}</p>
 
           <div className="mt-2 flex flex-wrap gap-1.5">
             {pkg ? (
               <>
                 <Badge variant="outline" className="text-[11px]">
-                  {counts.passes} guest passes · {counts.guests} people
+                  {t("qr_admission.pack_passes", { passes: counts.passes, people: counts.guests })}
                 </Badge>
                 <Badge variant="outline" className="text-[11px]">
-                  {counts.vendorCards} vendor access cards
+                  {t("qr_admission.pack_vendors", { n: counts.vendorCards })}
                 </Badge>
                 <Badge variant="outline" className="text-[11px]">
-                  {counts.codes} gate codes
+                  {t("qr_admission.pack_codes", { n: counts.codes })}
                 </Badge>
                 <Badge variant={stale ? "warning" : "outline"} className="text-[11px]">
-                  {stale ? `Stale · cached ${age} min ago` : `Cached ${age} min ago`}
+                  {stale
+                    ? t("qr_admission.pack_stale", { age: age ?? 0 })
+                    : t("qr_admission.pack_cached", { age: age ?? 0 })}
                 </Badge>
                 {pkg.truncated && (
                   <Badge variant="warning" className="text-[11px]">
-                    Pack may be incomplete
+                    {t("qr_admission.pack_incomplete")}
                   </Badge>
                 )}
               </>
             ) : (
               <Badge variant="warning" className="text-[11px]">
-                No pack on this device yet
+                {t("qr_admission.pack_none")}
               </Badge>
             )}
             {queued > 0 && (
               <Badge variant="warning" className="text-[11px]">
-                {queued} admissions waiting to sync
+                {t("qr_admission.pack_queued", { n: queued })}
               </Badge>
             )}
           </div>
 
           {pkg?.truncated && (
-            <p className="mt-2 text-xs text-amber-800">
-              This pack hit the offline pass limit, so some guest passes may be missing. Refresh
-              after trimming the guest list, or contact support for events above the cap.
-            </p>
+            <p className="mt-2 text-xs text-amber-800">{t("qr_admission.pack_cap")}</p>
           )}
 
           {missingPasses > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               <span>
-                {missingPasses} invitation{missingPasses === 1 ? " has" : "s have"} no entry pass
-                yet, so they cannot be admitted offline.
+                {t(
+                  missingPasses === 1
+                    ? "qr_admission.pack_missing_one"
+                    : "qr_admission.pack_missing_many",
+                  { n: missingPasses }
+                )}
               </span>
               <Button
                 type="button"
@@ -255,7 +280,7 @@ export function OfflineGatePack({
                 onClick={() => void issuePasses()}
               >
                 {busy === "issue" ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                Issue entry passes
+                {t("qr_admission.pack_issue")}
               </Button>
             </div>
           )}
@@ -263,9 +288,7 @@ export function OfflineGatePack({
           {message && <p className="mt-1.5 text-xs text-brand-700">{message}</p>}
           {error && <p className="mt-1.5 text-xs text-rose-700">{error}</p>}
           {!isOnline && !pkg && (
-            <p className="mt-1.5 text-xs text-rose-700">
-              You are offline with no cached pack. Reconnect once to download it.
-            </p>
+            <p className="mt-1.5 text-xs text-rose-700">{t("qr_admission.pack_offline_empty")}</p>
           )}
         </div>
 
@@ -283,7 +306,7 @@ export function OfflineGatePack({
             ) : (
               <CloudDownload className="h-3.5 w-3.5" />
             )}
-            {pkg ? "Refresh pack" : "Download pack"}
+            {pkg ? t("qr_admission.pack_refresh") : t("qr_admission.pack_download")}
           </Button>
           <Button
             type="button"
@@ -298,7 +321,7 @@ export function OfflineGatePack({
             ) : (
               <CloudUpload className="h-3.5 w-3.5" />
             )}
-            Sync {queued > 0 ? `(${queued})` : ""}
+            {t("qr_admission.pack_sync")} {queued > 0 ? `(${queued})` : ""}
           </Button>
           {pkg && (
             <Button
@@ -308,10 +331,10 @@ export function OfflineGatePack({
               className="gap-1.5"
               disabled={busy !== null}
               onClick={() => void clear()}
-              title={queued > 0 ? "Sync queued admissions first" : undefined}
+              title={queued > 0 ? t("qr_admission.pack_clear_title") : undefined}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Clear
+              {t("qr_admission.pack_clear")}
             </Button>
           )}
           {onResetAll && (
@@ -324,7 +347,7 @@ export function OfflineGatePack({
               onClick={onResetAll}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset all admissions
+              {t("qr_admission.pack_reset_all")}
             </Button>
           )}
         </div>

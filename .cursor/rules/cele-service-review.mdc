@@ -1,0 +1,40 @@
+---
+description: Mandatory service review — ownership, consolidation, admin, Guide, i18n, verify
+alwaysApply: true
+---
+
+# Service review standard
+
+When the founder names a service or page, **inspect thoroughly before changing**.
+
+Review: pages, buttons, nav/routes, forms, backend, APIs, DB, admin, Guide, EN/FR/zh, security, integrations, performance, tests.
+
+- Preserve working implementations; consolidate onto the **authoritative** owner.
+- Multiple entry points are OK if they call the same authoritative logic — do not delete convenience shortcuts.
+- Relocate misplaced features; retire only with explicit approval and data/URL safety.
+
+## Ownership (do not fork)
+
+| Domain | Owner |
+|---|---|
+| Finance / wallet / payouts | CelePay |
+| Messaging / calls | CeleMe |
+| AI assistance | CelePocket |
+| Digital identity / QR / NFC | CeleYou |
+| Loyalty points | CeleRewards |
+| Biometrics | CelePalm |
+| Tracking / recovery marks | CeleFind |
+
+Reuse shared auth, identity, permissions, payments, messaging, notifications, media, search, QR, subscriptions, analytics, audit, i18n, preferences. Never duplicate financial books or bypass privacy/subscriptions/security.
+
+## Admin + Guide + i18n (same scope)
+
+- No feature is complete without **real** admin controls that enforce policy server-side (least privilege; no decorative buttons; no unrestricted private messages/passwords/biometrics/memories/sensitive finance).
+- Update Celeventic Guide in the **same** scope; contextual help preferred; never document unimplemented work as live.
+- Support **EN / 简体中文 / Français** via existing i18n — no hardcoded English UI strings, no per-service translation systems. Language must not mutate currency/region/records.
+
+## Quality + verification
+
+Every control must work; collections must paginate/virtualize; uploads stay upload-first; do not present sandbox/mock as live money. Browser-verify authorized + unauthorized + admin + EN/FR/zh + responsive; report with the mandated statuses. End each approved review with the 17-point completion report in the standards doc.
+
+Assignment 12B: every operational control in the reviewed service must have a backend owner, persistence evidence, authorization, and a preservation check for existing customer links and records. Disconnected buttons and mock success remain defects.
