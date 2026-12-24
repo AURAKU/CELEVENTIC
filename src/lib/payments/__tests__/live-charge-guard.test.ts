@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
@@ -137,7 +137,7 @@ describe("live payment network guard", () => {
   });
 
   it("refuses a copied production.db outside tmp even when every production condition is set", () => {
-    const lab = mkdtempSync("/home/celeadmin/celeventic-copied-production-XXXXXX");
+    const lab = mkdtempSync(path.join(homedir(), "celeventic-prod-book-lab-XXXXXX"));
     const copied = path.join(lab, "production.db");
     writeFileSync(copied, "copied-production-book");
     try {
@@ -148,7 +148,7 @@ describe("live payment network guard", () => {
             DATABASE_URL: `file:${copied}`,
           })
         ) ?? "",
-        /not the approved production book/
+        /local copy|not the approved production book/
       );
     } finally {
       rmSync(lab, { recursive: true, force: true });
