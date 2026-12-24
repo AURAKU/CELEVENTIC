@@ -33,14 +33,14 @@ function draftAmountLabel(intent: CelePayIntentRecord, locale: string): string {
 export default async function CelePayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; action?: string }>;
+  searchParams: Promise<{ page?: string; action?: string; qr?: string }>;
 }) {
   const session = await getSession();
   if (!session?.user?.id) redirect("/auth/login?callbackUrl=/dashboard/celepay");
 
   const { locale } = await getSafeServerI18nState();
   const product = CELEPAY_PRODUCT_NAME;
-  const { page: requestedPage, action } = await searchParams;
+  const { page: requestedPage, action, qr } = await searchParams;
   const listed = await listCelePayIntents(session.user.id, createPrismaCelePayIntentRepository(), {
     page: requestedPage,
     status: "DRAFT",
@@ -106,6 +106,7 @@ export default async function CelePayPage({
         userId={session.user.id}
         userName={session.user.name ?? "Celeventic Member"}
         initialAction={action}
+        initialRecipient={qr ?? null}
       />
 
       <section className="celepay-rise-delay space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:p-5">

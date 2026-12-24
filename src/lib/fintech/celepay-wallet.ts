@@ -424,6 +424,51 @@ export const CELEPAY_COPY = {
     fr: "Suivant",
     zh: "下一页",
   },
+  receiveQrTitle: {
+    en: "Receive code",
+    fr: "Code de réception",
+    zh: "收款码",
+  },
+  merchantQrTitle: {
+    en: "Merchant collection code",
+    fr: "Code d’encaissement marchand",
+    zh: "商家收款码",
+  },
+  requestQrTitle: {
+    en: "Payment request",
+    fr: "Demande de paiement",
+    zh: "付款请求",
+  },
+  invoiceQrTitle: {
+    en: "Invoice code",
+    fr: "Code de facture",
+    zh: "发票码",
+  },
+  receiveQrBody: {
+    en: "This code identifies a recipient. It does not take money. Confirm the person in CelePay if you choose to send an eligible transfer.",
+    fr: "Ce code identifie un destinataire. Il ne prélève pas d’argent. Confirmez la personne dans CelePay si vous choisissez d’envoyer un virement éligible.",
+    zh: "此代码仅标识收款人，不会扣款。如需发送符合条件的转账，请在 CelePay 中确认对方。",
+  },
+  receiveQrInvalid: {
+    en: "This receive code is not valid",
+    fr: "Ce code de réception n’est pas valide",
+    zh: "此收款码无效",
+  },
+  receiveQrInvalidBody: {
+    en: "It does not authorize a payment.",
+    fr: "Il n’autorise aucun paiement.",
+    zh: "它不能授权付款。",
+  },
+  receiveQrContinue: {
+    en: "Continue in CelePay",
+    fr: "Continuer dans CelePay",
+    zh: "在 CelePay 中继续",
+  },
+  receiveQrHome: {
+    en: "Go to Celeventic",
+    fr: "Aller sur Celeventic",
+    zh: "前往 Celeventic",
+  },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
 export type CelePayCopyKey = keyof typeof CELEPAY_COPY;

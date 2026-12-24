@@ -27,6 +27,8 @@ export default async function AdminDashboardPage() {
     { href: "/admin/payments", label: "Payments", icon: CreditCard, desc: "Logs, webhooks, export reports" },
     { href: "/admin/celewallet", label: "CeleWallet Financial Command", icon: Shield, desc: "Double-entry ledger explorer, reconciliation & maker-checker" },
     { href: "/admin/celepalm", label: "CelePalm consent ledger", icon: Shield, desc: "Consent records only — no biometric templates" },
+    { href: "/admin/celefind", label: "CeleFind devices", icon: Shield, desc: "Registered accessories and lost marks — no live map" },
+    { href: "/admin/ecosystem", label: "Ecosystem capabilities", icon: BarChart3, desc: "Honest hardware, identity, and payment lanes" },
     { href: "/admin/celeme", label: "CeleMe safety reports", icon: Mail, desc: "Abuse reports without private message bodies" },
     { href: "/admin/commercial-readiness", label: "Commercial readiness", icon: BarChart3, desc: "CeleMe, CelePay, and CelePalm evidence counts" },
     { href: "/admin/celecard", label: "CeleYou Command Center", icon: CeleYouMarkIcon, desc: "Cards, activations, invitations, entitlements" },

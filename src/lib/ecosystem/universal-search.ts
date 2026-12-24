@@ -325,7 +325,33 @@ export function resolveSafeQrNavigationTarget(rawInput: string): SafeQrResolutio
       };
     }
 
-    // Financial codes stay confirmation-gated and do not move money from a scan.
+    if (
+      parsed.namespace === "personal_receive" ||
+      parsed.namespace === "merchant_receive" ||
+      parsed.namespace === "fixed_request" ||
+      parsed.namespace === "invoice"
+    ) {
+      const pathPrefix =
+        parsed.namespace === "personal_receive"
+          ? "/pay/r/"
+          : parsed.namespace === "merchant_receive"
+            ? "/pay/m/"
+            : parsed.namespace === "fixed_request"
+              ? "/pay/f/"
+              : "/pay/i/";
+      return {
+        status: "SUPPORTED_ROUTE",
+        namespace: parsed.namespace,
+        label: financialQrCustomerCopy(parsed.namespace).label,
+        summary: financialQrCustomerCopy(parsed.namespace).summary,
+        destinationHref: `${pathPrefix}${encodeURIComponent(safeToken)}`,
+        autoExecuteAllowed: false,
+        requiresExplicitConfirmation: true,
+        safetyNote: baseSafetyNote,
+      };
+    }
+
+    // Remaining financial codes stay confirmation-gated and do not move money from a scan.
     return {
       status: "GATED_FEATURE",
       namespace: parsed.namespace,

@@ -197,6 +197,13 @@ export default async function CeleFindPage({
             transferPreview: celefindCopy("transferPreview", locale),
             transferDone: celefindCopy("transferDone", locale),
             deviceSaveFailed: celefindCopy("deviceSaveFailed", locale),
+            trustedLabel: celefindCopy("trustedLabel", locale),
+            previewShare: celefindCopy("previewShare", locale),
+            confirmShare: celefindCopy("confirmShare", locale),
+            revokeShare: celefindCopy("revokeShare", locale),
+            sharePreview: celefindCopy("sharePreview", locale),
+            shareDone: celefindCopy("shareDone", locale),
+            shareRevoked: celefindCopy("shareRevoked", locale),
           }}
         />
       </section>

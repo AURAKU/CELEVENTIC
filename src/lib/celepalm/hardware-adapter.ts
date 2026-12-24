@@ -5,6 +5,10 @@
  */
 
 import { getCelePalmProvider } from "@/lib/celepalm/provider";
+import {
+  CELEPALM_SIMULATOR_PRODUCTION_REFUSAL,
+  isCelePalmSimulatorAllowed,
+} from "@/lib/celepalm/simulator-guard";
 
 export type CelePalmHardwareCapture = {
   deviceSerial: string;
@@ -68,6 +72,21 @@ export function createSyntheticCelePalmAdapter(): CelePalmHardwareAdapter {
   };
 }
 
-export function getCelePalmHardwareAdapter(): CelePalmHardwareAdapter {
+export function createUnconfiguredCelePalmAdapter(): CelePalmHardwareAdapter {
+  return {
+    id: "unconfigured",
+    kind: "unconfigured",
+    async capture() {
+      return refuse("unconfigured", CELEPALM_SIMULATOR_PRODUCTION_REFUSAL);
+    },
+  };
+}
+
+export function getCelePalmHardwareAdapter(
+  env: { NODE_ENV?: string; CELEPALM_SIMULATOR?: string } = process.env
+): CelePalmHardwareAdapter {
+  if (!isCelePalmSimulatorAllowed(env)) {
+    return createUnconfiguredCelePalmAdapter();
+  }
   return createSyntheticCelePalmAdapter();
 }

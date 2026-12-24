@@ -122,11 +122,14 @@ export function CeleWalletClient({
   userId,
   userName,
   initialAction,
+  initialRecipient,
 }: {
   userId: string;
   userName: string;
   /** Deep-link from /dashboard/celepay?action=send|receive */
   initialAction?: string | null;
+  /** Receive QR payload from /pay/r/{token}. Never auto-debits. */
+  initialRecipient?: string | null;
 }) {
   const { locale, t } = useLocale();
   const product = CELEPAY_PRODUCT_NAME;
@@ -281,10 +284,14 @@ export function CeleWalletClient({
   useEffect(() => {
     const action = (initialAction ?? "").trim().toLowerCase();
     if (action === "receive") setReceiveOpen(true);
-    if (action === "send") openSendModal();
+    if (action === "send") {
+      openSendModal();
+      const qr = (initialRecipient ?? "").trim();
+      if (qr) setRecipientInput(qr);
+    }
     // Deep-link once on mount from the CelePay dashboard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialAction]);
+  }, [initialAction, initialRecipient]);
 
   async function handleResolveRecipient() {
     setSendError(null);

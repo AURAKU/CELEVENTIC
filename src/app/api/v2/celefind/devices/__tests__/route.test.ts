@@ -31,6 +31,12 @@ describe("CeleFind device routes", () => {
     assert.match(transfer, /confirm: parsed\.body\.confirm/);
     assert.equal(remove.includes("parsed.body.ownerUserId"), false);
     assert.equal(transfer.includes("parsed.body.ownerUserId"), false);
+
+    const share = read("../share/route.ts");
+    assert.match(share, /requireCeleFindDeviceOwner/);
+    assert.match(share, /shareCeleFindDevice/);
+    assert.match(share, /revokeCeleFindDeviceShare/);
+    assert.equal(share.includes("parsed.body.ownerUserId"), false);
   });
 
   it("refuses sound, battery, proximity, geofence, and certified network routes without a repository", () => {

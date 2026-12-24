@@ -30,6 +30,13 @@ type Labels = {
   transferPreview: string;
   transferDone: string;
   deviceSaveFailed: string;
+  trustedLabel: string;
+  previewShare: string;
+  confirmShare: string;
+  revokeShare: string;
+  sharePreview: string;
+  shareDone: string;
+  shareRevoked: string;
 };
 
 const controlClass =
@@ -49,6 +56,7 @@ export function CeleFindDevicesPanel({
   const [name, setName] = useState("");
   const [deviceClass, setDeviceClass] = useState(classes[0]?.id ?? "CELEYOU_STANDARD");
   const [recipients, setRecipients] = useState<Record<string, string>>({});
+  const [trusted, setTrusted] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -117,6 +125,41 @@ export function CeleFindDevicesPanel({
     if (payload?.data?.persisted) {
       setNotice(labels.transferDone);
       router.refresh();
+    }
+  }
+
+  async function share(deviceId: string, confirm: boolean, revoke = false) {
+    setPending(`${deviceId}:${revoke ? "revoke" : confirm ? "share" : "share-preview"}`);
+    setError(null);
+    setNotice(null);
+    const response = await fetch("/api/v2/celefind/devices/share", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        deviceId,
+        trustedUserId: trusted[deviceId] ?? "",
+        confirm,
+        revoke,
+      }),
+    });
+    const payload = (await response.json().catch(() => null)) as {
+      data?: { preview?: boolean; persisted?: boolean };
+    } | null;
+    setPending(null);
+    if (!response.ok) {
+      setError(labels.deviceSaveFailed);
+      return;
+    }
+    if (revoke && payload?.data?.persisted) {
+      setNotice(labels.shareRevoked);
+      return;
+    }
+    if (payload?.data?.preview) {
+      setNotice(labels.sharePreview);
+      return;
+    }
+    if (payload?.data?.persisted) {
+      setNotice(labels.shareDone);
     }
   }
 
@@ -201,6 +244,45 @@ export function CeleFindDevicesPanel({
                   onClick={() => transfer(device.id, true)}
                 >
                   {labels.confirmTransfer}
+                </Button>
+              </div>
+              <label className="mt-3 block text-sm font-medium text-slate-800 dark:text-slate-100">
+                {labels.trustedLabel}
+                <input
+                  className={controlClass}
+                  value={trusted[device.id] ?? ""}
+                  maxLength={200}
+                  onChange={(event) =>
+                    setTrusted((current) => ({ ...current, [device.id]: event.target.value }))
+                  }
+                />
+              </label>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 min-w-11"
+                  disabled={pending !== null}
+                  onClick={() => share(device.id, false)}
+                >
+                  {labels.previewShare}
+                </Button>
+                <Button
+                  type="button"
+                  className="min-h-11 min-w-11"
+                  disabled={pending !== null}
+                  onClick={() => share(device.id, true)}
+                >
+                  {labels.confirmShare}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 min-w-11"
+                  disabled={pending !== null}
+                  onClick={() => share(device.id, true, true)}
+                >
+                  {labels.revokeShare}
                 </Button>
               </div>
             </li>

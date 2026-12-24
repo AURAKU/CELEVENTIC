@@ -672,6 +672,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
       ["Open CeleFind", "The page is under your CeleYou tools."],
       ["Register what you own", "Add a device or accessory that belongs to this account."],
       ["Mark it lost", "Lost mode is a status on the record. It does not show a live map."],
+      ["Share with a trusted person", "They can see the device name. Location is never copied. You can revoke the share."],
       ["Passive cards", "An NTAG-style card is not a tracker and has no certified location network."]
     ),
   },

@@ -152,6 +152,11 @@ export type ParsedEcosystemQr =
 
 const TOKEN_RE = /^[A-Za-z0-9._-]{4,128}$/;
 
+/** Opaque QR token: letters, numbers, `.`, `_`, `-`. Never a debit authority. */
+export function isEcosystemQrToken(token: string): boolean {
+  return TOKEN_RE.test(token) && !token.includes("..");
+}
+
 const HTTPS_PATH_MAP: ReadonlyArray<{ prefix: string; namespace: EcosystemQrNamespace }> = [
   { prefix: "/pay/r/", namespace: "personal_receive" },
   { prefix: "/pay/m/", namespace: "merchant_receive" },

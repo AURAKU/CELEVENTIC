@@ -71,6 +71,8 @@ const adminSections: NavSection[] = [
     items: [
       { href: "/admin/celecard", label: "CeleYou", icon: CeleYouIcon },
       { href: "/admin/celepalm", label: "CelePalm consent", icon: ShieldIcon },
+      { href: "/admin/celefind", label: "CeleFind devices", icon: DiscoverIcon },
+      { href: "/admin/ecosystem", label: "Ecosystem capabilities", icon: LayersIcon },
       { href: "/admin/celeyou/production", label: "CeleYou Production", icon: NfcIcon },
       { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: InspirationIcon },
     ],

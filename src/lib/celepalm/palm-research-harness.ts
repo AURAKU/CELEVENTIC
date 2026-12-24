@@ -4,6 +4,11 @@
  * and must never authorize a payment.
  */
 
+import {
+  CELEPALM_SIMULATOR_PRODUCTION_REFUSAL,
+  isCelePalmSimulatorAllowed,
+} from "@/lib/celepalm/simulator-guard";
+
 export type PalmResearchObservation = {
   purpose: "ux-research";
   identityVerified: false;
@@ -15,7 +20,16 @@ export function assessPalmResearchFrame(input: {
   handDetected: boolean;
   lightingOk: boolean;
   motionLow: boolean;
+  env?: { NODE_ENV?: string; CELEPALM_SIMULATOR?: string };
 }): PalmResearchObservation {
+  if (!isCelePalmSimulatorAllowed(input.env ?? process.env)) {
+    return {
+      purpose: "ux-research",
+      identityVerified: false,
+      paymentAuthorized: false,
+      guidance: CELEPALM_SIMULATOR_PRODUCTION_REFUSAL,
+    };
+  }
   if (!input.handDetected) {
     return {
       purpose: "ux-research",

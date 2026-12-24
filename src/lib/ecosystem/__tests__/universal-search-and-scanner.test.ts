@@ -56,11 +56,17 @@ test("Phase 10.1E: Universal Scanner routes supported Celeventic QR codes safely
   assert.equal(admit.status, "SUPPORTED_ROUTE");
   assert.equal(admit.destinationHref, "/dashboard/qr-admission?token=check-in-42");
 
-  // Financial & hardware namespaces remain strictly GATED
+  // Receive codes open a confirmation page. Scanning never takes money.
   const payReceive = resolveSafeQrNavigationTarget("cele://v1/pay-receive/u-1234");
-  assert.equal(payReceive.status, "GATED_FEATURE");
-  assert.equal(payReceive.destinationHref, null);
+  assert.equal(payReceive.status, "SUPPORTED_ROUTE");
+  assert.equal(payReceive.destinationHref, "/pay/r/u-1234");
   assert.equal(payReceive.autoExecuteAllowed, false);
+  assert.equal(payReceive.requiresExplicitConfirmation, true);
+
+  const httpsReceive = resolveSafeQrNavigationTarget("https://www.celeventic.com/pay/r/u-1234");
+  assert.equal(httpsReceive.status, "SUPPORTED_ROUTE");
+  assert.equal(httpsReceive.destinationHref, "/pay/r/u-1234");
+  assert.equal(httpsReceive.autoExecuteAllowed, false);
 
   const dynamicPay = resolveSafeQrNavigationTarget("cele://v1/pay-vendor/dyn-9999");
   assert.equal(dynamicPay.status, "GATED_FEATURE");
