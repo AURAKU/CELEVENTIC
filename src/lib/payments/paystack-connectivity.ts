@@ -46,6 +46,7 @@ export function paystackAuthenticationMessage(input: {
   httpStatus: number;
   mode: PaystackKeyMode;
   decryptOk: boolean;
+  liveCheckoutRefusal?: string | null;
 }): string {
   if (!input.decryptOk) {
     return "Stored Paystack secret cannot be decrypted on this host.";
@@ -56,7 +57,14 @@ export function paystackAuthenticationMessage(input: {
     }
     return `Paystack authentication failed (HTTP ${input.httpStatus}).`;
   }
-  if (input.mode === "live") return "Paystack secret authenticated in live mode.";
-  if (input.mode === "test") return "Paystack secret authenticated in test mode.";
-  return "Paystack secret authenticated.";
+  const authenticated =
+    input.mode === "live"
+      ? "Paystack secret authenticated in live mode."
+      : input.mode === "test"
+        ? "Paystack secret authenticated in test mode."
+        : "Paystack secret authenticated.";
+  if (input.mode === "live" && input.liveCheckoutRefusal) {
+    return `${authenticated} Live checkout is blocked on this host. ${input.liveCheckoutRefusal}`;
+  }
+  return authenticated;
 }

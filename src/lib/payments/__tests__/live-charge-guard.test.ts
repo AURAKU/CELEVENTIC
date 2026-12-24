@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
+import {
+  DEFAULT_PRODUCTION_SQLITE_PATH,
+  livePaymentNetworkRefusal,
+  resolveSqliteFilePath,
+  sanitizeLiveChargeRefusal,
+} from "@/lib/payments/live-charge-guard";
+
+const productionSqlite = `file:${DEFAULT_PRODUCTION_SQLITE_PATH}`;
 
 const production = {
+  NODE_ENV: "production",
   CELEVENTIC_PAYMENT_ENV: "production",
-  DATABASE_URL: "postgresql://celeventic@db.internal:5432/celeventic",
+  DATABASE_URL: productionSqlite,
   NEXTAUTH_URL: "https://www.celeventic.com",
   NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+  CELEVENTIC_PRODUCTION_DATABASE_PATH: DEFAULT_PRODUCTION_SQLITE_PATH,
 };
 
 function guardEnv(overrides: Record<string, string | undefined>): NodeJS.ProcessEnv {
@@ -56,56 +65,87 @@ describe("live payment network guard", () => {
     );
   });
 
-  it("allows an explicit production class on the public host", () => {
+  it("allows authorized production sqlite only with payment env, runtime, origin, and path identity", () => {
     assert.equal(livePaymentNetworkRefusal(guardEnv(production)), null);
   });
 
-  it("still allows the current public production host before the class is set", () => {
-    const { CELEVENTIC_PAYMENT_ENV: _ignored, ...legacy } = production;
-    assert.equal(livePaymentNetworkRefusal(guardEnv(legacy)), null);
+  it("does not allow production sqlite when CELEVENTIC_PAYMENT_ENV is unset", () => {
+    const { CELEVENTIC_PAYMENT_ENV: _ignored, ...withoutClass } = production;
+    assert.match(
+      livePaymentNetworkRefusal(guardEnv(withoutClass)) ?? "",
+      /CELEVENTIC_PAYMENT_ENV=production/
+    );
   });
 
-  it("allows the live sqlite production book on the public host", () => {
+  it("does not allow CELEVENTIC_PAYMENT_ENV=production to skip sqlite identity", () => {
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          ...production,
+          DATABASE_URL: "file:/tmp/production.db",
+        })
+      ) ?? "",
+      /local copy/
+    );
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          ...production,
+          DATABASE_URL: "file:/home/celeadmin/apps/celeventic-integration-payments/prisma/production.db",
+        })
+      ) ?? "",
+      /local copy/
+    );
+  });
+
+  it("refuses a relocated CELEVENTIC_PRODUCTION_DATABASE_PATH even when DATABASE_URL matches it", () => {
+    const relocated = "/var/lib/celeventic/production.db";
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          ...production,
+          DATABASE_URL: `file:${relocated}`,
+          CELEVENTIC_PRODUCTION_DATABASE_PATH: relocated,
+        })
+      ) ?? "",
+      /not the approved production book/
+    );
+  });
+
+  it("allows postgres on the authorized production runtime", () => {
     assert.equal(
       livePaymentNetworkRefusal(
         guardEnv({
-          NODE_ENV: "production",
-          DATABASE_URL: "file:/var/lib/celeventic/production.db",
-          NEXTAUTH_URL: "https://www.celeventic.com",
-          NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+          ...production,
+          DATABASE_URL: "postgresql://celeventic@db.internal:5432/celeventic",
         })
       ),
       null
     );
   });
 
-  it("still refuses ephemeral sqlite even on the public origin", () => {
+  it("refuses a production.db basename that is not the approved path", () => {
     assert.match(
       livePaymentNetworkRefusal(
         guardEnv({
-          NODE_ENV: "production",
-          CELEVENTIC_PAYMENT_ENV: "production",
-          DATABASE_URL: "file:/tmp/celeventic-preview.db",
-          NEXTAUTH_URL: "https://www.celeventic.com",
-          NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+          ...production,
+          DATABASE_URL: "file:/var/lib/celeventic/production.db",
         })
       ) ?? "",
-      /local copy/
+      /not the approved production book/
     );
   });
 
-  it("refuses a durable sqlite that is not the production book", () => {
+  it("refuses the apex origin even on the approved sqlite book", () => {
     assert.match(
       livePaymentNetworkRefusal(
         guardEnv({
-          NODE_ENV: "production",
-          CELEVENTIC_PAYMENT_ENV: "production",
-          DATABASE_URL: "file:/var/lib/celeventic/preview.db",
-          NEXTAUTH_URL: "https://www.celeventic.com",
-          NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+          ...production,
+          NEXTAUTH_URL: "https://celeventic.com",
+          NEXT_PUBLIC_APP_URL: "https://celeventic.com",
         })
       ) ?? "",
-      /local copy/
+      /canonical production origin/
     );
   });
 
@@ -113,6 +153,50 @@ describe("live payment network guard", () => {
     assert.match(
       livePaymentNetworkRefusal(guardEnv({ CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1" })) ?? "",
       /does not open a live payment/
+    );
+  });
+
+  it("keeps initializePayment as the single live-charge gate for provider checkout", () => {
+    const fs = require("node:fs") as typeof import("node:fs");
+    const path = require("node:path") as typeof import("node:path");
+    const source = fs.readFileSync(
+      new URL("../../../services/payments/payment.service.ts", import.meta.url),
+      "utf8"
+    );
+    assert.match(source, /livePaymentNetworkRefusal\(\)/);
+    assert.match(source, /liveChargeCorrelationId\(\)/);
+
+    const roots = ["src/app", "src/services"];
+    const callers: string[] = [];
+    function walk(dir: string) {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (!entry.name.endsWith(".ts") && !entry.name.endsWith(".tsx")) continue;
+        if (full.includes("/__tests__/")) continue;
+        const text = fs.readFileSync(full, "utf8");
+        if (text.includes("paymentService.initializePayment") || text.includes("adapter.initializePayment")) {
+          callers.push(full);
+        }
+      }
+    }
+    for (const root of roots) walk(root);
+    assert.ok(callers.some((file) => file.endsWith("gift-payment.service.ts")));
+    assert.ok(callers.some((file) => file.endsWith("initialize/route.ts")));
+    assert.ok(callers.every((file) => !file.includes("transfer.service.ts")));
+  });
+
+  it("resolves sqlite file URLs and redacts paths from client messages", () => {
+    assert.equal(
+      resolveSqliteFilePath(`file:${DEFAULT_PRODUCTION_SQLITE_PATH}`),
+      DEFAULT_PRODUCTION_SQLITE_PATH
+    );
+    assert.equal(
+      sanitizeLiveChargeRefusal(`refused file:${DEFAULT_PRODUCTION_SQLITE_PATH}`).includes("/home/"),
+      false
     );
   });
 });

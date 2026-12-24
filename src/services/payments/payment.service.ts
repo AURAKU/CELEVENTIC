@@ -8,7 +8,11 @@ import {
   isProviderEnabled,
 } from "@/lib/integrations/integration-runtime";
 import { resolvePaymentProvider } from "@/lib/integrations/platform-provider-settings";
-import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
+import {
+  liveChargeCorrelationId,
+  livePaymentNetworkRefusal,
+  sanitizeLiveChargeRefusal,
+} from "@/lib/payments/live-charge-guard";
 import { sharedSecretWebhookAllowed } from "@/lib/payments/webhook-guard";
 import { parsePaystackWebhook, paystackChargeAmountMinor, paystackHmacValid } from "@/lib/payments/paystack";
 import {
@@ -645,7 +649,12 @@ export class PaymentService {
     }
   ) {
     const liveChargeRefusal = livePaymentNetworkRefusal();
-    if (liveChargeRefusal) throw new PaymentProviderError(liveChargeRefusal);
+    if (liveChargeRefusal) {
+      const correlationId = liveChargeCorrelationId();
+      const sanitized = sanitizeLiveChargeRefusal(liveChargeRefusal);
+      console.error("[payments.initialize]", correlationId, sanitized);
+      throw new PaymentProviderError(`${sanitized} [${correlationId}]`);
+    }
     if (request.callbackUrl) {
       const callbackRefusal = refusalForOutboundCustomerUrl(request.callbackUrl);
       if (callbackRefusal) throw new PaymentProviderError(callbackRefusal);

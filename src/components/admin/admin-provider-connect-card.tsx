@@ -250,7 +250,17 @@ export function AdminProviderConnectCard({
               </p>
             ) : null}
             {docsHint ? <p className="text-xs text-slate-700 dark:text-slate-300">{docsHint}</p> : null}
-            {message ? <p className="text-sm text-teal-800 dark:text-teal-300">{message}</p> : null}
+            {message ? (
+              <p
+                className={
+                  row?.paystack?.liveCheckoutRefusal
+                    ? "text-sm text-amber-800 dark:text-amber-300"
+                    : "text-sm text-teal-800 dark:text-teal-300"
+                }
+              >
+                {message}
+              </p>
+            ) : null}
             {error ? <p className="text-sm text-red-700">{error}</p> : null}
           </>
         )}

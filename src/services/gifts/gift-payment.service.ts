@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerAppUrl } from "@/lib/app-url";
 import { createAuditLog } from "@/lib/audit";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
+import { sanitizeLiveChargeRefusal } from "@/lib/payments/live-charge-guard";
 import { eventWalletService } from "@/services/gifts/event-wallet.service";
 import { giftCampaignService } from "@/services/gifts/gift-campaign.service";
 import { giftReceiptService } from "@/services/gifts/gift-receipt.service";
@@ -233,12 +234,14 @@ export class GiftPaymentService {
           status: "FAILED",
           failedAt: new Date(),
           failureReason:
-            error instanceof Error ? error.message.slice(0, 300) : "Could not start payment",
+            error instanceof Error
+              ? sanitizeLiveChargeRefusal(error.message).slice(0, 300)
+              : "Could not start payment",
         },
       });
       if (error instanceof PaymentProviderError) {
         const missing = /not configured|secret key|disabled/i.test(error.message);
-        const blocked = /live provider checkout|local copy|local app URL|cannot open a live payment/i.test(
+        const blocked = /live provider checkout|local copy|local app URL|cannot open a live payment|approved production|canonical production origin/i.test(
           error.message
         );
         throw new GiftPaymentError(
