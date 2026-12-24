@@ -16,6 +16,10 @@ import {
   paystackKeyPairIssue,
   paystackSecretMode,
 } from "@/lib/payments/paystack-connectivity";
+import {
+  livePaymentNetworkRefusal,
+  sanitizeLiveChargeRefusal,
+} from "@/lib/payments/live-charge-guard";
 import { canonicalPaystackWebhookUrl, describePaystackWebhookUrl } from "@/lib/payments/paystack-webhooks";
 import {
   derivePaystackOperationalState,
@@ -468,6 +472,7 @@ export class IntegrationService {
     restoreOnFailure?: boolean;
     mode?: string;
     decryptOk?: boolean;
+    liveCheckoutRefusal?: string | null;
   }> {
     const row = await prisma.apiSetting.findUnique({ where: { id } });
     if (!row) return { ok: false, message: "Integration not found" };
@@ -520,15 +525,20 @@ export class IntegrationService {
           if (pairIssue) return { ok: false, decryptOk, mode: paystackSecretMode(key), message: pairIssue };
           const auth = await authenticatePaystackSecret(key);
           const mode = paystackSecretMode(key);
+          const liveCheckoutRefusal =
+            mode === "live" ? sanitizeLiveChargeRefusal(livePaymentNetworkRefusal() ?? "") || null : null;
+          const refusal = liveCheckoutRefusal || null;
           return {
             ok: auth.ok,
             decryptOk,
             mode,
+            liveCheckoutRefusal: refusal,
             message: paystackAuthenticationMessage({
               ok: auth.ok,
               httpStatus: auth.httpStatus,
               mode,
               decryptOk,
+              liveCheckoutRefusal: refusal,
             }),
           };
         }

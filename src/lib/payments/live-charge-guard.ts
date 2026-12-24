@@ -1,12 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import { randomBytes } from "node:crypto";
+import { CANONICAL_PUBLIC_HOST, CANONICAL_PUBLIC_ORIGIN } from "@/lib/app-url";
+
+/**
+ * Authoritative live merchant book after the sqlite cutover.
+ * Copies, backups, previews, and any other sqlite file are not this identity.
+ */
+export const DEFAULT_PRODUCTION_SQLITE_PATH =
+  "/home/celeadmin/apps/celeventic-production/prisma/production.db";
+
 /**
  * Decides whether this process may open a live card, mobile-money, or bank checkout.
- * Automated tests, explicit non-production classes, ephemeral sqlite files, and
- * local app URLs are refused even if CELEVENTIC_ALLOW_LIVE_PAYMENTS=1.
  *
- * Production after the sqlite cutover stores the live book at a `file:` URL
- * whose basename is `production.db`. That file is the live merchant book, not a
- * local copy. Preview databases, /tmp files, and any other sqlite name stay
- * refused even when the public origin is configured.
+ * Every refusal class is evaluated independently. Setting
+ * CELEVENTIC_PAYMENT_ENV=production does not skip sqlite identity, localhost,
+ * or automated-test checks. CELEVENTIC_ALLOW_LIVE_PAYMENTS never opens a charge.
  */
 export function livePaymentNetworkRefusal(
   env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
@@ -14,32 +23,92 @@ export function livePaymentNetworkRefusal(
   if (env.NODE_TEST_CONTEXT || env.VITEST) {
     return "Automated tests cannot open a live payment.";
   }
+
   const paymentEnv = (env.CELEVENTIC_PAYMENT_ENV ?? "").trim().toLowerCase();
   if (paymentEnv === "test" || paymentEnv === "integration" || paymentEnv === "sandbox") {
     return `Payment environment ${paymentEnv} cannot open a live payment.`;
   }
-  const appUrl = `${env.NEXTAUTH_URL ?? ""} ${env.NEXT_PUBLIC_APP_URL ?? ""}`;
-  if (appUrl.includes("127.0.0.1") || appUrl.includes("localhost")) {
+
+  if (appUrlLooksLocal(env)) {
     return "A local app URL cannot open a live payment.";
   }
-  const database = env.DATABASE_URL ?? "";
-  if (isLocalCopySqliteUrl(database)) {
+
+  const database = (env.DATABASE_URL ?? "").trim();
+  const sqliteIdentity = inspectSqliteIdentity(database, env);
+  if (sqliteIdentity.kind === "copy") {
     return "This database is a local copy. Live provider checkout is refused.";
   }
-  if (paymentEnv === "production") return null;
+  if (sqliteIdentity.kind === "unapproved") {
+    return "This SQLite database is not the approved production book. Live provider checkout is refused.";
+  }
+
   if (env.CELEVENTIC_ALLOW_LIVE_PAYMENTS === "1") {
     return "CELEVENTIC_ALLOW_LIVE_PAYMENTS does not open a live payment. Set CELEVENTIC_PAYMENT_ENV=production on the production host.";
   }
-  const publicHost = /https:\/\/([a-z0-9.-]*\.)?celeventic\.com/i.test(appUrl);
-  const postgres = database.startsWith("postgres");
-  const liveSqlite = isLiveProductionSqliteUrl(database);
-  const productionRuntime = (env.NODE_ENV ?? "").trim() === "production";
-  if (publicHost && postgres) return null;
-  if (publicHost && liveSqlite && productionRuntime) return null;
-  return "Live provider checkout requires CELEVENTIC_PAYMENT_ENV=production on a public database.";
+
+  if (paymentEnv !== "production") {
+    return "Live provider checkout requires CELEVENTIC_PAYMENT_ENV=production on the authorized production runtime.";
+  }
+
+  if ((env.NODE_ENV ?? "").trim() !== "production") {
+    return "Live provider checkout requires NODE_ENV=production on the authorized production runtime.";
+  }
+
+  if (!originsAreCanonicalProduction(env)) {
+    return "Live provider checkout requires the canonical production origin https://www.celeventic.com.";
+  }
+
+  if (database.startsWith("postgres")) return null;
+  if (sqliteIdentity.kind === "approved") return null;
+  return "Live provider checkout requires the approved production database.";
 }
 
-/** Disposable or non-production sqlite — never a live merchant book. */
+export function approvedProductionSqlitePath(
+  _env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): string {
+  return path.resolve(DEFAULT_PRODUCTION_SQLITE_PATH);
+}
+
+export function resolveSqliteFilePath(databaseUrl: string, cwd: string = process.cwd()): string | null {
+  if (!databaseUrl.startsWith("file:")) return null;
+  let filePath: string;
+  try {
+    if (databaseUrl.startsWith("file://")) {
+      filePath = new URL(databaseUrl).pathname;
+    } else {
+      filePath = databaseUrl.slice("file:".length).split("?")[0];
+    }
+  } catch {
+    filePath = databaseUrl.slice("file:".length).split("?")[0];
+  }
+  if (!filePath) return null;
+  const resolved = path.resolve(cwd, filePath);
+  try {
+    if (fs.existsSync(resolved)) return fs.realpathSync.native(resolved);
+  } catch {
+    /* use resolved path when the file is not yet present */
+  }
+  return resolved;
+}
+
+export function inspectSqliteIdentity(
+  databaseUrl: string,
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env,
+  cwd: string = process.cwd()
+): { kind: "not_sqlite" | "approved" | "copy" | "unapproved" } {
+  if (!databaseUrl.startsWith("file:")) return { kind: "not_sqlite" };
+  if (isEphemeralSqliteUrl(databaseUrl)) return { kind: "copy" };
+  const resolved = resolveSqliteFilePath(databaseUrl, cwd);
+  if (!resolved) return { kind: "copy" };
+  if (pathLooksLikeCopiedSqlite(resolved)) return { kind: "copy" };
+  if (path.basename(resolved) !== "production.db") return { kind: "copy" };
+  const declared = (env.CELEVENTIC_PRODUCTION_DATABASE_PATH ?? "").trim();
+  const approved = approvedProductionSqlitePath(env);
+  if (declared && path.resolve(declared) !== approved) return { kind: "unapproved" };
+  if (resolved !== approved) return { kind: "unapproved" };
+  return { kind: "approved" };
+}
+
 export function isEphemeralSqliteUrl(database: string): boolean {
   if (!database) return false;
   if (database.includes("integration-test.db")) return true;
@@ -48,14 +117,61 @@ export function isEphemeralSqliteUrl(database: string): boolean {
   return false;
 }
 
-export function isLiveProductionSqliteUrl(database: string): boolean {
-  if (!database.startsWith("file:")) return false;
-  if (isEphemeralSqliteUrl(database)) return false;
-  const path = database.slice("file:".length).split("?")[0];
-  return /(^|[\\/])production\.db$/.test(path);
+export function isLiveProductionSqliteUrl(
+  database: string,
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): boolean {
+  return inspectSqliteIdentity(database, env).kind === "approved";
 }
 
-export function isLocalCopySqliteUrl(database: string): boolean {
-  if (!database.startsWith("file:")) return false;
-  return !isLiveProductionSqliteUrl(database);
+export function isLocalCopySqliteUrl(
+  database: string,
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): boolean {
+  const identity = inspectSqliteIdentity(database, env);
+  return identity.kind === "copy" || identity.kind === "unapproved";
+}
+
+export function sanitizeLiveChargeRefusal(reason: string): string {
+  return reason
+    .replace(/file:[^\s]+/gi, "file:[redacted]")
+    .replace(/\/home\/[^\s]+/g, "[path]")
+    .replace(/sk_(?:live|test)_[a-z0-9]+/gi, "[secret]")
+    .slice(0, 240);
+}
+
+export function liveChargeCorrelationId(): string {
+  return `paycorr_${randomBytes(8).toString("hex")}`;
+}
+
+function appUrlLooksLocal(env: NodeJS.ProcessEnv | Record<string, string | undefined>): boolean {
+  const appUrl = `${env.NEXTAUTH_URL ?? ""} ${env.NEXT_PUBLIC_APP_URL ?? ""}`;
+  return appUrl.includes("127.0.0.1") || appUrl.includes("localhost");
+}
+
+function originsAreCanonicalProduction(
+  env: NodeJS.ProcessEnv | Record<string, string | undefined>
+): boolean {
+  return isCanonicalOrigin(env.NEXTAUTH_URL) && isCanonicalOrigin(env.NEXT_PUBLIC_APP_URL);
+}
+
+function isCanonicalOrigin(value: string | undefined): boolean {
+  if (!value?.trim()) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname === CANONICAL_PUBLIC_HOST &&
+      `${parsed.protocol}//${parsed.hostname}` === CANONICAL_PUBLIC_ORIGIN
+    );
+  } catch {
+    return false;
+  }
+}
+
+function pathLooksLikeCopiedSqlite(resolved: string): boolean {
+  const lower = resolved.toLowerCase();
+  if (lower.includes("/tmp/") || lower.startsWith("/tmp/")) return true;
+  if (/\/celeventic-integration(?:-[^/]+)?\//i.test(resolved)) return true;
+  return /(?:backup|copy|bak|preview|snapshot|restore|worktree|payments-preview)/i.test(resolved);
 }

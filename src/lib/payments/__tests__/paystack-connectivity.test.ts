@@ -43,6 +43,19 @@ describe("Paystack connectivity probe", () => {
     assert.match(message, /test mode/);
   });
 
+  it("does not present live authentication as checkout when the host is blocked", () => {
+    const message = paystackAuthenticationMessage({
+      ok: true,
+      httpStatus: 200,
+      mode: "live",
+      decryptOk: true,
+      liveCheckoutRefusal: "This database is a local copy. Live provider checkout is refused.",
+    });
+    assert.match(message, /authenticated in live mode/);
+    assert.match(message, /Live checkout is blocked/);
+    assert.match(message, /local copy/);
+  });
+
   it("reports decrypt failure without echoing ciphertext", () => {
     const message = paystackAuthenticationMessage({
       ok: false,

@@ -92,7 +92,11 @@ export function AdminIntegrationsClient() {
   const [editForm, setEditForm] = useState({ ...EMPTY_FORM });
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    message: string;
+    liveCheckoutRefusal?: string | null;
+  } | null>(null);
   const [error, setError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [addMode, setAddMode] = useState<"catalog" | "custom">("catalog");
@@ -992,7 +996,15 @@ export function AdminIntegrationsClient() {
                 </div>
 
                 {testResult && (
-                  <div className={`rounded-lg p-3 text-sm ${testResult.ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
+                  <div
+                    className={`rounded-lg p-3 text-sm ${
+                      testResult.ok && !testResult.liveCheckoutRefusal
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        : testResult.ok
+                          ? "bg-amber-50 text-amber-900 border border-amber-200"
+                          : "bg-red-50 text-red-800 border border-red-200"
+                    }`}
+                  >
                     {testResult.message}
                   </div>
                 )}
