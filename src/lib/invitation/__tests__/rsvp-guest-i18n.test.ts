@@ -281,7 +281,7 @@ describe("guest RSVP and help i18n", () => {
     const femmora = localizeFashionHouse(FEMMORA_HOUSE_DEFAULTS, tFr);
     assert.equal(femmora.rsvpHeading, "Vous verra-t-on chez Femmora ?");
     assert.equal(FEMMORA_HOUSE_DEFAULTS.rsvpHeading, "Will we see you at Femmora?");
-    assert.equal(frenchHouse.visitDayOptions.length, 0);
+    assert.equal(frenchHouse.visitDayOptions?.length ?? 0, 0);
     const frenchFemmoraDays = localizeFashionHouse(FEMMORA_HOUSE_DEFAULTS, tFr);
     assert.equal(frenchFemmoraDays.visitDayOptions?.[0]?.label, "29 août");
     assert.equal(
@@ -355,7 +355,7 @@ describe("guest RSVP and help i18n", () => {
       thankYouMessage: wedding.thankYouMessage,
       privacyNote: wedding.privacyNote,
       closedReason: null,
-    } as PublicGiftCampaignView;
+    } as unknown as PublicGiftCampaignView;
     const localized = localizeGiftCampaign(campaign, tFr);
     assert.equal(localized.title, "Offrir un cadeau au couple");
     assert.equal(localized.subtitle, "A custom host subtitle");

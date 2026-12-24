@@ -18,7 +18,6 @@ export class TemplateMarketplaceService {
       isActive: true,
       OR: [
         { approvalStatus: "APPROVED" as const },
-        { approvalStatus: "PUBLISHED" as const },
         { lifecycleStatus: "PUBLISHED" },
       ],
       ...(filters?.category ? { category: filters.category } : {}),
