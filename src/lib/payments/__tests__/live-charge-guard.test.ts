@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -238,9 +238,7 @@ describe("live payment network guard", () => {
   });
 
   it("keeps initializePayment as the single live-charge gate for provider checkout", () => {
-    const fs = require("node:fs") as typeof import("node:fs");
-    const pathMod = require("node:path") as typeof import("node:path");
-    const source = fs.readFileSync(
+    const source = readFileSync(
       new URL("../../../services/payments/payment.service.ts", import.meta.url),
       "utf8"
     );
@@ -250,15 +248,15 @@ describe("live payment network guard", () => {
     const roots = ["src/app", "src/services"];
     const callers: string[] = [];
     function walk(dir: string) {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = pathMod.join(dir, entry.name);
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           walk(full);
           continue;
         }
         if (!entry.name.endsWith(".ts") && !entry.name.endsWith(".tsx")) continue;
         if (full.includes("/__tests__/")) continue;
-        const text = fs.readFileSync(full, "utf8");
+        const text = readFileSync(full, "utf8");
         if (text.includes("paymentService.initializePayment") || text.includes("adapter.initializePayment")) {
           callers.push(full);
         }
