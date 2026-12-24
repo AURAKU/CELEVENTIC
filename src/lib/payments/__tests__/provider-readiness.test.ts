@@ -5,10 +5,12 @@ import { paymentProviderReadiness } from "../provider-readiness";
 
 const productionHost = {
   NODE_ENV: "production",
+  PORT: "3001",
   CELEVENTIC_PAYMENT_ENV: "production",
   DATABASE_URL: `file:${DEFAULT_PRODUCTION_SQLITE_PATH}`,
   NEXTAUTH_URL: "https://www.celeventic.com",
   NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+  CELEVENTIC_PRODUCTION_DATABASE_PATH: DEFAULT_PRODUCTION_SQLITE_PATH,
 };
 
 describe("paymentProviderReadiness", () => {

@@ -10,12 +10,25 @@ import { CANONICAL_PUBLIC_HOST, CANONICAL_PUBLIC_ORIGIN } from "@/lib/app-url";
 export const DEFAULT_PRODUCTION_SQLITE_PATH =
   "/home/celeadmin/apps/celeventic-production/prisma/production.db";
 
+/** Canonical production listen port. Preview :3000 and isolated :3020 are not this runtime. */
+export const PRODUCTION_LISTEN_PORT = "3001";
+
+const NON_PRODUCTION_APP_ENVS = new Set([
+  "preview",
+  "integration",
+  "development",
+  "test",
+  "sandbox",
+]);
+
 /**
  * Decides whether this process may open a live card, mobile-money, or bank checkout.
  *
  * Every refusal class is evaluated independently. Setting
- * CELEVENTIC_PAYMENT_ENV=production does not skip sqlite identity, localhost,
- * or automated-test checks. CELEVENTIC_ALLOW_LIVE_PAYMENTS never opens a charge.
+ * CELEVENTIC_PAYMENT_ENV=production or NODE_ENV=production does not skip sqlite
+ * identity, canonical origin, trusted runtime, localhost, or automated-test
+ * checks. Naming a copied database production.db cannot authorize checkout.
+ * CELEVENTIC_ALLOW_LIVE_PAYMENTS never opens a charge.
  */
 export function livePaymentNetworkRefusal(
   env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
@@ -27,6 +40,11 @@ export function livePaymentNetworkRefusal(
   const paymentEnv = (env.CELEVENTIC_PAYMENT_ENV ?? "").trim().toLowerCase();
   if (paymentEnv === "test" || paymentEnv === "integration" || paymentEnv === "sandbox") {
     return `Payment environment ${paymentEnv} cannot open a live payment.`;
+  }
+
+  const appEnv = (env.CELEVENTIC_APP_ENV ?? "").trim().toLowerCase();
+  if (NON_PRODUCTION_APP_ENVS.has(appEnv)) {
+    return `App environment ${appEnv} cannot open a live payment.`;
   }
 
   if (appUrlLooksLocal(env)) {
@@ -56,6 +74,17 @@ export function livePaymentNetworkRefusal(
 
   if (!originsAreCanonicalProduction(env)) {
     return "Live provider checkout requires the canonical production origin https://www.celeventic.com.";
+  }
+
+  if (!isTrustedProductionRuntime(env)) {
+    return "Live provider checkout requires the authorized production runtime on port 3001.";
+  }
+
+  if (database.startsWith("file:")) {
+    const declared = (env.CELEVENTIC_PRODUCTION_DATABASE_PATH ?? "").trim();
+    if (!declared || path.resolve(declared) !== approvedProductionSqlitePath(env)) {
+      return "Live provider checkout requires trusted production database configuration.";
+    }
   }
 
   if (database.startsWith("postgres")) return null;
@@ -104,7 +133,7 @@ export function inspectSqliteIdentity(
   if (path.basename(resolved) !== "production.db") return { kind: "copy" };
   const declared = (env.CELEVENTIC_PRODUCTION_DATABASE_PATH ?? "").trim();
   const approved = approvedProductionSqlitePath(env);
-  if (declared && path.resolve(declared) !== approved) return { kind: "unapproved" };
+  if (!declared || path.resolve(declared) !== approved) return { kind: "unapproved" };
   if (resolved !== approved) return { kind: "unapproved" };
   return { kind: "approved" };
 }
@@ -142,6 +171,12 @@ export function sanitizeLiveChargeRefusal(reason: string): string {
 
 export function liveChargeCorrelationId(): string {
   return `paycorr_${randomBytes(8).toString("hex")}`;
+}
+
+export function isTrustedProductionRuntime(
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
+): boolean {
+  return (env.PORT ?? "").trim() === PRODUCTION_LISTEN_PORT;
 }
 
 function appUrlLooksLocal(env: NodeJS.ProcessEnv | Record<string, string | undefined>): boolean {

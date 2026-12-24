@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, it } from "node:test";
 import {
   DEFAULT_PRODUCTION_SQLITE_PATH,
@@ -11,6 +14,7 @@ const productionSqlite = `file:${DEFAULT_PRODUCTION_SQLITE_PATH}`;
 
 const production = {
   NODE_ENV: "production",
+  PORT: "3001",
   CELEVENTIC_PAYMENT_ENV: "production",
   DATABASE_URL: productionSqlite,
   NEXTAUTH_URL: "https://www.celeventic.com",
@@ -65,7 +69,7 @@ describe("live payment network guard", () => {
     );
   });
 
-  it("allows authorized production sqlite only with payment env, runtime, origin, and path identity", () => {
+  it("allows authorized production sqlite only with payment env, runtime, origin, path identity, and port 3001", () => {
     assert.equal(livePaymentNetworkRefusal(guardEnv(production)), null);
   });
 
@@ -96,6 +100,59 @@ describe("live payment network guard", () => {
       ) ?? "",
       /local copy/
     );
+  });
+
+  it("refuses a copied production.db that satisfies NODE_ENV, payment env, and canonical origin", () => {
+    const lab = mkdtempSync(path.join(tmpdir(), "celeventic-copied-production-XXXXXX"));
+    const copied = path.join(lab, "production.db");
+    writeFileSync(copied, "copied-production-book");
+    try {
+      assert.match(
+        livePaymentNetworkRefusal(
+          guardEnv({
+            ...production,
+            DATABASE_URL: `file:${copied}`,
+            CELEVENTIC_PRODUCTION_DATABASE_PATH: copied,
+          })
+        ) ?? "",
+        /local copy|not the approved production book/
+      );
+      assert.match(
+        livePaymentNetworkRefusal(
+          guardEnv({
+            NODE_ENV: "production",
+            PORT: "3001",
+            CELEVENTIC_PAYMENT_ENV: "production",
+            DATABASE_URL: `file:${copied}`,
+            NEXTAUTH_URL: "https://www.celeventic.com",
+            NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+            CELEVENTIC_PRODUCTION_DATABASE_PATH: DEFAULT_PRODUCTION_SQLITE_PATH,
+          })
+        ) ?? "",
+        /local copy|not the approved production book/
+      );
+    } finally {
+      rmSync(lab, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a copied production.db outside tmp even when every production condition is set", () => {
+    const lab = mkdtempSync("/home/celeadmin/celeventic-copied-production-XXXXXX");
+    const copied = path.join(lab, "production.db");
+    writeFileSync(copied, "copied-production-book");
+    try {
+      assert.match(
+        livePaymentNetworkRefusal(
+          guardEnv({
+            ...production,
+            DATABASE_URL: `file:${copied}`,
+          })
+        ) ?? "",
+        /not the approved production book/
+      );
+    } finally {
+      rmSync(lab, { recursive: true, force: true });
+    }
   });
 
   it("refuses a relocated CELEVENTIC_PRODUCTION_DATABASE_PATH even when DATABASE_URL matches it", () => {
@@ -149,6 +206,30 @@ describe("live payment network guard", () => {
     );
   });
 
+  it("refuses isolated verification port 3020 even on the approved sqlite book", () => {
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          ...production,
+          PORT: "3020",
+        })
+      ) ?? "",
+      /port 3001/
+    );
+  });
+
+  it("refuses preview port 3000 even when NODE_ENV is production", () => {
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          ...production,
+          PORT: "3000",
+        })
+      ) ?? "",
+      /port 3001/
+    );
+  });
+
   it("does not treat the allow flag as a production class", () => {
     assert.match(
       livePaymentNetworkRefusal(guardEnv({ CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1" })) ?? "",
@@ -158,7 +239,7 @@ describe("live payment network guard", () => {
 
   it("keeps initializePayment as the single live-charge gate for provider checkout", () => {
     const fs = require("node:fs") as typeof import("node:fs");
-    const path = require("node:path") as typeof import("node:path");
+    const pathMod = require("node:path") as typeof import("node:path");
     const source = fs.readFileSync(
       new URL("../../../services/payments/payment.service.ts", import.meta.url),
       "utf8"
@@ -170,7 +251,7 @@ describe("live payment network guard", () => {
     const callers: string[] = [];
     function walk(dir: string) {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
+        const full = pathMod.join(dir, entry.name);
         if (entry.isDirectory()) {
           walk(full);
           continue;
