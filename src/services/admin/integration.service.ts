@@ -9,6 +9,7 @@ import {
   type IntegrationCategory,
 } from "@/lib/integrations/integration-catalog";
 import { assertSafeOutboundUrl } from "@/lib/integrations/endpoint-safety";
+import { paymentProviderReadiness, type PaymentProviderReadiness } from "@/lib/payments/provider-readiness";
 
 export interface IntegrationListItem {
   id: string;
@@ -27,6 +28,7 @@ export interface IntegrationListItem {
   isCustom: boolean;
   docsUrl: string | null;
   webhookPath: string | null;
+  checkout?: PaymentProviderReadiness;
 }
 
 export interface CreateIntegrationInput {
@@ -91,7 +93,23 @@ function toListItem(row: {
     isCustom: row.provider.startsWith("CUSTOM_"),
     docsUrl: catalog?.docsUrl ?? null,
     webhookPath: catalog?.webhookPath ?? null,
+    checkout: checkoutReadinessFor(row.provider, row.isEnabled, !!row.encryptedKey || envConfiguredForProvider(row.provider), (row.config as Record<string, unknown>) ?? {}),
   };
+}
+
+function checkoutReadinessFor(
+  provider: string,
+  isEnabled: boolean,
+  credentialsSaved: boolean,
+  config: Record<string, unknown>
+): PaymentProviderReadiness | undefined {
+  if (provider !== "PAYSTACK") return undefined;
+  const lastTestStatus = typeof config.lastTestStatus === "string" ? config.lastTestStatus : null;
+  return paymentProviderReadiness({
+    enabled: isEnabled,
+    credentialsSaved,
+    lastTestStatus,
+  });
 }
 
 export class IntegrationService {
@@ -354,6 +372,23 @@ export class IntegrationService {
     if (endpoint) {
       await assertSafeOutboundUrl(endpoint);
     }
+  }
+
+  async recordConnectionTest(id: string, result: { ok: boolean; message: string }) {
+    const existing = await prisma.apiSetting.findUnique({ where: { id } });
+    if (!existing) return;
+    const prevConfig = (existing.config as Record<string, unknown>) ?? {};
+    await prisma.apiSetting.update({
+      where: { id },
+      data: {
+        config: {
+          ...prevConfig,
+          lastTestedAt: new Date().toISOString(),
+          lastTestStatus: result.ok ? "ok" : "failed",
+          lastTestMessage: result.message,
+        },
+      },
+    });
   }
 
   async testConnection(id: string): Promise<{ ok: boolean; message: string; restoreOnFailure?: boolean }> {

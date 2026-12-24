@@ -4,6 +4,7 @@ import crypto from "crypto";
 import {
   parsePaystackWebhook,
   paystackAmountsMatch,
+  paystackChargeAmountMinor,
   paystackHmacValid,
 } from "../paystack";
 import { nextPaymentStatus } from "../payment-status";
@@ -66,4 +67,10 @@ test("provider amount must match expected minor units exactly", () => {
   assert.equal(paystackAmountsMatch(12000, 12000.9), true);
   assert.equal(paystackAmountsMatch(12000, 11999), false);
   assert.equal(paystackAmountsMatch(12000, "12000"), false);
+});
+
+test("Paystack initialize amount prefers integer minor units", () => {
+  assert.equal(paystackChargeAmountMinor({ amount: 12, amountMinor: 1200 }), 1200);
+  assert.equal(paystackChargeAmountMinor({ amount: 50.5 }), 5050);
+  assert.throws(() => paystackChargeAmountMinor({ amount: 0 }));
 });

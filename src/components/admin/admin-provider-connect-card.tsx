@@ -21,6 +21,13 @@ export interface ProviderConnectState {
   publicKey: string | null;
   webhookPath?: string | null;
   docsUrl?: string | null;
+  checkout?: {
+    credentialsSaved: boolean;
+    enabled: boolean;
+    connectionVerified: boolean;
+    liveTransactionsAuthorized: boolean;
+    availableForCheckout: boolean;
+  };
 }
 
 interface AdminProviderConnectCardProps {
@@ -119,9 +126,11 @@ export function AdminProviderConnectCard({
     else setError(null);
   }
 
-  const ready =
+  const credentialsReady =
     Boolean(row?.isEnabled && (row.hasSecret || row.hasEnvFallback)) &&
     (!requirePublicKey || Boolean(row?.publicKey || publicKey.trim()));
+  const liveReady = row?.checkout?.availableForCheckout === true;
+  const ready = credentialsReady;
 
   return (
     <Card className="border-teal-200/80 bg-gradient-to-br from-teal-50/50 to-white dark:from-teal-950/20 dark:to-slate-950 dark:text-slate-100">
@@ -129,7 +138,16 @@ export function AdminProviderConnectCard({
         <CardTitle className="text-base flex flex-wrap items-center gap-2 dark:text-slate-100">
           <KeyRound className="h-4 w-4 text-[#0B8A83]" />
           {title}
-          {ready ? <Badge variant="success">Configured</Badge> : <Badge variant="outline">Not ready</Badge>}
+          {liveReady ? (
+            <Badge variant="success">Live checkout ready</Badge>
+          ) : ready ? (
+            <Badge variant="secondary">Configured</Badge>
+          ) : (
+            <Badge variant="outline">Not ready</Badge>
+          )}
+          {row?.checkout && !liveReady && ready ? (
+            <Badge variant="secondary">Live checkout blocked on this host</Badge>
+          ) : null}
           {row?.hasEnvFallback ? <Badge variant="secondary">Env fallback</Badge> : null}
         </CardTitle>
         <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>

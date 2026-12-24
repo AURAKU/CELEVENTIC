@@ -46,6 +46,13 @@ interface IntegrationRow {
   isCustom: boolean;
   docsUrl: string | null;
   webhookPath: string | null;
+  checkout?: {
+    credentialsSaved: boolean;
+    enabled: boolean;
+    connectionVerified: boolean;
+    liveTransactionsAuthorized: boolean;
+    availableForCheckout: boolean;
+  };
 }
 
 const EMPTY_FORM = {

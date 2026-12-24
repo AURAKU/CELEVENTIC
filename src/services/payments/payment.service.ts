@@ -10,7 +10,7 @@ import {
 import { resolvePaymentProvider } from "@/lib/integrations/platform-provider-settings";
 import { livePaymentNetworkRefusal } from "@/lib/payments/live-charge-guard";
 import { sharedSecretWebhookAllowed } from "@/lib/payments/webhook-guard";
-import { parsePaystackWebhook, paystackHmacValid } from "@/lib/payments/paystack";
+import { parsePaystackWebhook, paystackChargeAmountMinor, paystackHmacValid } from "@/lib/payments/paystack";
 import {
   getCheckoutMethod,
   ghsToWalletChargeMinor,
@@ -111,7 +111,7 @@ class PaystackAdapter implements PaymentProviderAdapter {
       },
       body: JSON.stringify({
         email: params.email,
-        amount: Math.round(params.amount * 100),
+        amount: paystackChargeAmountMinor(params),
         currency: params.currency ?? "GHS",
         reference: params.reference,
         callback_url: callbackUrl,

@@ -65,6 +65,50 @@ describe("live payment network guard", () => {
     assert.equal(livePaymentNetworkRefusal(guardEnv(legacy)), null);
   });
 
+  it("allows the live sqlite production book on the public host", () => {
+    assert.equal(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          NODE_ENV: "production",
+          DATABASE_URL: "file:/var/lib/celeventic/production.db",
+          NEXTAUTH_URL: "https://www.celeventic.com",
+          NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+        })
+      ),
+      null
+    );
+  });
+
+  it("still refuses ephemeral sqlite even on the public origin", () => {
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          NODE_ENV: "production",
+          CELEVENTIC_PAYMENT_ENV: "production",
+          DATABASE_URL: "file:/tmp/celeventic-preview.db",
+          NEXTAUTH_URL: "https://www.celeventic.com",
+          NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+        })
+      ) ?? "",
+      /local copy/
+    );
+  });
+
+  it("refuses a durable sqlite that is not the production book", () => {
+    assert.match(
+      livePaymentNetworkRefusal(
+        guardEnv({
+          NODE_ENV: "production",
+          CELEVENTIC_PAYMENT_ENV: "production",
+          DATABASE_URL: "file:/var/lib/celeventic/preview.db",
+          NEXTAUTH_URL: "https://www.celeventic.com",
+          NEXT_PUBLIC_APP_URL: "https://www.celeventic.com",
+        })
+      ) ?? "",
+      /local copy/
+    );
+  });
+
   it("does not treat the allow flag as a production class", () => {
     assert.match(
       livePaymentNetworkRefusal(guardEnv({ CELEVENTIC_ALLOW_LIVE_PAYMENTS: "1" })) ?? "",

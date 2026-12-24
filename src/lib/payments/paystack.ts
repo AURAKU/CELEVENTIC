@@ -83,3 +83,17 @@ export function parsePaystackWebhook(payload: unknown): ParsedPaystackWebhook {
 export function paystackAmountsMatch(expectedMinor: number, providerMinor: unknown): boolean {
   return typeof providerMinor === "number" && Math.trunc(providerMinor) === expectedMinor;
 }
+
+/**
+ * Paystack `amount` is integer minor units (pesewas for GHS). Prefer an already
+ * integer minor value. Fall back to major×100 only when callers still send majors.
+ */
+export function paystackChargeAmountMinor(params: { amount: number; amountMinor?: number }): number {
+  if (Number.isInteger(params.amountMinor) && (params.amountMinor as number) > 0) {
+    return params.amountMinor as number;
+  }
+  if (!Number.isFinite(params.amount) || params.amount <= 0) {
+    throw new Error("Paystack charge amount is invalid");
+  }
+  return Math.round(params.amount * 100);
+}
