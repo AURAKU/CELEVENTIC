@@ -3,8 +3,8 @@
   "head": "197101c3",
   "note": "Discovery from src/app. A row is not a passed purpose test. Acceptance stays not_verified until recorded.",
   "counts": {
-    "handlers": 605,
-    "apiHandlers": 601,
+    "handlers": 606,
+    "apiHandlers": 602,
     "adminApiHandlers": 113
   },
   "handlers": [
@@ -7435,6 +7435,18 @@
       "surface": "api",
       "authExpectation": "authenticated",
       "source": "src/app/api/wallet/export/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/webhooks/paystack",
+      "path": "/api/webhooks/paystack",
+      "methods": [
+        "POST"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/webhooks/paystack/route.ts",
       "dynamic": false,
       "acceptance": "not_verified"
     },

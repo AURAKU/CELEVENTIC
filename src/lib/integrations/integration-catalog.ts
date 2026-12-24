@@ -55,6 +55,7 @@ export const INTEGRATION_CATALOG: IntegrationCatalogEntry[] = [
     secretFieldLabel: "Secret Key",
     publicKeyLabel: "Public Key",
     webhookPath: "/api/payments/webhook",
+    // Historic dashboards used /api/webhooks/paystack. That path is an alias, not a redirect.
     docsUrl: "https://paystack.com/docs",
   },
   {

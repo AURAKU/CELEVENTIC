@@ -2,15 +2,15 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 840,
+    "total": 841,
     "pages": 235,
-    "handlers": 605,
+    "handlers": 606,
     "dynamic": 283,
     "verified": 0,
     "bySurface": {
       "public": 96,
       "administrative": 169,
-      "api": 472,
+      "api": 473,
       "vendor": 21,
       "authenticated-dashboard": 75,
       "development": 7
@@ -8797,6 +8797,19 @@
         "GET"
       ],
       "source": "src/app/api/wallet/export/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/webhooks/paystack",
+      "path": "/api/webhooks/paystack",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/webhooks/paystack/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },

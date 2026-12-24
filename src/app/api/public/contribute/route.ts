@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerAppUrl } from "@/lib/app-url";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
 import { isPaymentProviderId } from "@/lib/integrations/platform-provider-settings";
+import { MoneyError, toMajorUnits, toMinorUnits } from "@/lib/gifts/money";
 
 const schema = z.object({
   eventSlug: z.string(),
@@ -55,12 +56,14 @@ export async function POST(req: Request) {
     // webhook-only.
     const callbackUrl = `${baseUrl}/memorial/${encodeURIComponent(event.slug)}?tab=contribute&payment=callback`;
 
+    const amountMinor = toMinorUnits(data.amount, "GHS");
     const result = await paymentService.initializePayment(
       undefined,
       provider,
       "CONTRIBUTION",
       {
-        amount: data.amount,
+        amount: toMajorUnits(amountMinor, "GHS"),
+        amountMinor,
         email: data.email,
         purpose: "CONTRIBUTION",
         method: data.method,
@@ -100,6 +103,9 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+    }
+    if (error instanceof MoneyError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof PaymentProviderError) {
       return NextResponse.json({ error: error.message }, { status: 503 });

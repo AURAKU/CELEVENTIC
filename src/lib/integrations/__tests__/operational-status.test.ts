@@ -49,6 +49,37 @@ describe("deriveIntegrationOperationalStatus", () => {
     );
   });
 
+  it("distinguishes a saved Paystack key from live checkout on this host", () => {
+    assert.equal(
+      deriveIntegrationOperationalStatus({
+        isEnabled: true,
+        hasSecret: true,
+        hasEnvFallback: false,
+        checkout: {
+          availableForCheckout: false,
+          liveTransactionsAuthorized: false,
+          credentialsSaved: true,
+          enabled: true,
+        },
+      }),
+      "configured_live_blocked"
+    );
+    assert.equal(
+      deriveIntegrationOperationalStatus({
+        isEnabled: true,
+        hasSecret: true,
+        hasEnvFallback: false,
+        checkout: {
+          availableForCheckout: true,
+          liveTransactionsAuthorized: true,
+          credentialsSaved: true,
+          enabled: true,
+        },
+      }),
+      "live_checkout_ready"
+    );
+  });
+
   it("reports not_configured when nothing is present", () => {
     assert.equal(
       deriveIntegrationOperationalStatus({

@@ -112,6 +112,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       "ADVERTISING",
       {
         amount: plan.priceGhs,
+        amountMinor: plan.pricePesewas,
         currency: SMARTCARD_CURRENCY,
         email,
         purpose: "ADVERTISING",

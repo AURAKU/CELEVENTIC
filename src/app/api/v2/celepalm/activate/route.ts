@@ -72,6 +72,7 @@ export async function POST(req: Request) {
       "ADVERTISING",
       {
         amount: CELEPALM_ADDON.priceGhs,
+        amountMinor: Math.round(CELEPALM_ADDON.priceGhs * 100),
         currency: CELEPALM_ADDON.currency,
         email,
         purpose: "ADVERTISING",
