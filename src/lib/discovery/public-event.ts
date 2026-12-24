@@ -1,8 +1,4 @@
-import type { TicketStatus } from "@prisma/client";
 import { EVENT_TIME_ZONE } from "@/lib/constants";
-import { publicSalesAccess, readCommercialPolicy } from "@/lib/tickets/commercial-campaign";
-
-const PUBLIC_TICKET_STATUS_EXCLUDE: TicketStatus[] = ["CANCELLED", "REFUNDED", "EXPIRED"];
 
 export type PublicDiscoverEvent = {
   id: string;
@@ -13,6 +9,10 @@ export type PublicDiscoverEvent = {
   description: string | null;
   startDate: string;
   endDate: string | null;
+  /** False when the host stored a calendar day only. Midnight is then a placeholder, not a clock. */
+  startHasClock?: boolean;
+  /** IANA zone used to present the invitation start. Defaults to Africa/Accra. */
+  timeZone?: string;
   venueName: string | null;
   landmark: string | null;
   city: string | null;
@@ -30,141 +30,27 @@ export type PublicDiscoverEvent = {
   currency: string;
 };
 
-export const PUBLIC_EVENT_SELECT = {
-  id: true,
-  slug: true,
-  title: true,
-  eventType: true,
-  hostName: true,
-  description: true,
-  startDate: true,
-  endDate: true,
-  venueName: true,
-  landmark: true,
-  city: true,
-  region: true,
-  country: true,
-  coverImageUrl: true,
-  pricingType: true,
-  isFeatured: true,
-  status: true,
-  tickets: {
-    where: {
-      guestId: null,
-      status: { notIn: PUBLIC_TICKET_STATUS_EXCLUDE },
-    },
-    select: {
-      price: true,
-      type: true,
-      soldCount: true,
-      maxQuantity: true,
-      currency: true,
-      eligibilityJson: true,
-      inventoryState: true,
-    },
-  },
-};
-
-type TicketRow = {
-  price: { toString(): string } | number | string;
-  type: string;
-  soldCount: number;
-  maxQuantity: number | null;
-  currency: string;
-  eligibilityJson?: string | null;
-  inventoryState?: string | null;
-};
-
-type EventRow = {
-  id: string;
-  slug: string;
-  title: string;
-  eventType: string;
-  hostName: string;
-  description: string | null;
-  startDate: Date | string;
-  endDate: Date | string | null;
-  venueName: string | null;
-  landmark: string | null;
-  city: string | null;
-  region: string | null;
-  country: string | null;
-  coverImageUrl: string | null;
-  pricingType: "FREE" | "PAID";
-  isFeatured: boolean;
-  status: string;
-  tickets?: TicketRow[];
-};
-
-function toIso(value: Date | string | null | undefined): string | null {
+function asDate(value: Date | string | null | undefined): Date | null {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function money(value: TicketRow["price"]): number {
-  const n = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function clipDescription(value: string | null): string | null {
-  if (!value) return null;
-  const compact = value.replace(/\s+/g, " ").trim();
-  if (!compact) return null;
-  if (compact.length <= 160) return compact;
-  const cut = compact.slice(0, 157);
-  const lastSpace = cut.lastIndexOf(" ");
-  const base = lastSpace > 80 ? cut.slice(0, lastSpace) : cut.trimEnd();
-  return `${base}...`;
-}
-
-function hostIsSelling(status: string, tickets: TicketRow[]): boolean {
-  return tickets.some((ticket) => {
-    if (ticket.inventoryState === "PAUSED" || ticket.inventoryState === "CLOSED" || ticket.inventoryState === "SOLD_OUT") {
-      return false;
-    }
-    if (ticket.maxQuantity != null && ticket.soldCount >= ticket.maxQuantity) return false;
-    const access = publicSalesAccess({
-      eventStatus: status,
-      isPublic: true,
-      visibility: readCommercialPolicy(ticket.eligibilityJson).visibility,
-    });
-    return access === "listed";
-  });
-}
-
-export function toPublicDiscoverEvent(row: EventRow): PublicDiscoverEvent {
-  const tickets = row.tickets ?? [];
-  const prices = tickets.map(money);
-  const fromPrice = prices.length ? Math.min(...prices) : null;
-  const ticketsOpen = tickets.some((ticket) => ticket.maxQuantity == null || ticket.soldCount < ticket.maxQuantity);
-  const ticketsSelling = hostIsSelling(row.status, tickets);
-
-  return {
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    eventType: row.eventType,
-    hostName: row.hostName,
-    description: clipDescription(row.description),
-    startDate: toIso(row.startDate) ?? new Date(0).toISOString(),
-    endDate: toIso(row.endDate),
-    venueName: row.venueName,
-    landmark: row.landmark,
-    city: row.city,
-    region: row.region,
-    country: row.country,
-    coverImageUrl: row.coverImageUrl,
-    pricingType: row.pricingType,
-    isFeatured: row.isFeatured,
-    status: row.status,
-    hasTickets: tickets.length > 0,
-    ticketsOpen,
-    ticketsSelling,
-    fromPrice,
-    currency: tickets[0]?.currency || "GHS",
-  };
+/** Date-only rows are stored at 00:00 in the event zone. That is not a guest-facing clock. */
+export function isEventZoneMidnight(value: Date | string, timeZone = EVENT_TIME_ZONE): boolean {
+  const date = asDate(value);
+  if (!date) return false;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+  const second = Number(parts.find((part) => part.type === "second")?.value ?? "0");
+  return hour === 0 && minute === 0 && second === 0;
 }
 
 export function guestPageHref(event: { slug: string }): string {
@@ -179,52 +65,100 @@ export function discoverEventHref(event: PublicDiscoverEvent): string {
   return event.ticketsSelling ? ticketPageHref(event) : guestPageHref(event);
 }
 
+function formatDiscoverAmount(event: PublicDiscoverEvent): string {
+  return new Intl.NumberFormat("en-GH", {
+    style: "currency",
+    currency: event.currency || "GHS",
+    maximumFractionDigits: 0,
+  }).format(event.fromPrice ?? 0);
+}
+
 export function discoverEventCta(event: PublicDiscoverEvent): string {
-  if (event.hasTickets && !event.ticketsOpen) return "Sold out";
-  if (event.hasTickets && (event.fromPrice ?? 0) > 0) return "Get tickets";
-  if (event.hasTickets) return "Get free tickets";
+  if (event.hasTickets && !event.ticketsSelling) return "Sold out";
+  if (event.ticketsSelling && (event.fromPrice ?? 0) > 0) return "Get tickets";
+  if (event.ticketsSelling) return "Get free tickets";
   return "Open event";
 }
 
-/** Price copy only when the host set tickets. Never infer Free entry from the default pricing type. */
+/** Price copy only when the host listed public tickets. Never infer Free entry from the default pricing type. */
 export function discoverPriceLabel(event: PublicDiscoverEvent): string | null {
   if (!event.hasTickets) return null;
-  if (!event.ticketsOpen) return "Sold out";
-  if ((event.fromPrice ?? 0) > 0) {
-    return `From ${new Intl.NumberFormat("en-GH", {
-      style: "currency",
-      currency: event.currency || "GHS",
-      maximumFractionDigits: 0,
-    }).format(event.fromPrice ?? 0)}`;
-  }
+  if (!event.ticketsSelling) return "Sold out";
+  if ((event.fromPrice ?? 0) > 0) return `From ${formatDiscoverAmount(event)}`;
   return "Free entry";
 }
 
-function inEventZone(date: Date, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: EVENT_TIME_ZONE, ...options }).format(date);
+type DiscoverTranslate = (key: string, params?: Record<string, string | number>) => string;
+
+/** Localized offer line for Discover. Same rules as discoverPriceLabel. */
+export function discoverOfferLabel(event: PublicDiscoverEvent, t: DiscoverTranslate): string | null {
+  if (!event.hasTickets) return null;
+  if (!event.ticketsSelling) return t("discover.sold_out");
+  if ((event.fromPrice ?? 0) > 0) {
+    return t("discover.from_price", { amount: formatDiscoverAmount(event) });
+  }
+  return t("discover.free_entry");
 }
 
-export function discoverDateParts(startIso: string, endIso?: string | null) {
+export function discoverTicketCta(event: PublicDiscoverEvent, t: DiscoverTranslate): string {
+  if (event.hasTickets && !event.ticketsSelling) return t("discover.sold_out");
+  if (event.ticketsSelling && (event.fromPrice ?? 0) > 0) return t("discover.get_tickets");
+  if (event.ticketsSelling) return t("discover.get_free_tickets");
+  return t("discover.guest_page");
+}
+
+function discoverLocaleTag(locale?: string) {
+  if (locale === "zh") return "zh-CN";
+  if (locale === "fr") return "fr-FR";
+  return "en-GB";
+}
+
+function inEventZone(
+  date: Date,
+  options: Intl.DateTimeFormatOptions,
+  locale?: string,
+  timeZone = EVENT_TIME_ZONE
+) {
+  return new Intl.DateTimeFormat(discoverLocaleTag(locale), { timeZone, ...options }).format(date);
+}
+
+export function discoverDateParts(
+  startIso: string,
+  endIso?: string | null,
+  options?: { locale?: string; hasClock?: boolean; timeZone?: string }
+) {
   const start = new Date(startIso);
   const end = endIso ? new Date(endIso) : null;
+  const locale = options?.locale;
+  const timeZone = options?.timeZone?.trim() || EVENT_TIME_ZONE;
+  const hour12 = locale !== "fr" && locale !== "zh";
+  const hasClock = options?.hasClock ?? !isEventZoneMidnight(start, timeZone);
   const sameDay =
     !end ||
-    inEventZone(start, { year: "numeric", month: "short", day: "numeric" }) ===
-      inEventZone(end, { year: "numeric", month: "short", day: "numeric" });
+    inEventZone(start, { year: "numeric", month: "short", day: "numeric" }, locale, timeZone) ===
+      inEventZone(end, { year: "numeric", month: "short", day: "numeric" }, locale, timeZone);
+  const dateOnly = inEventZone(
+    start,
+    { day: "numeric", month: "short", year: "numeric" },
+    locale,
+    timeZone
+  );
+  const clock = inEventZone(start, { hour: "numeric", minute: "2-digit", hour12 }, locale, timeZone);
 
   return {
-    weekday: inEventZone(start, { weekday: "short" }),
-    day: inEventZone(start, { day: "2-digit" }),
-    month: inEventZone(start, { month: "short" }).toUpperCase(),
-    year: inEventZone(start, { year: "numeric" }),
-    time: inEventZone(start, { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase(),
+    weekday: inEventZone(start, { weekday: "short" }, locale, timeZone),
+    day: inEventZone(start, { day: "2-digit" }, locale, timeZone),
+    month: inEventZone(start, { month: "short" }, locale, timeZone).toUpperCase(),
+    year: inEventZone(start, { year: "numeric" }, locale, timeZone),
+    hasClock,
+    time: hasClock ? (hour12 ? clock.toLowerCase() : clock) : dateOnly,
     rangeLabel: sameDay
       ? null
-      : `${inEventZone(start, { day: "numeric", month: "short" })} to ${inEventZone(end!, {
+      : `${inEventZone(start, { day: "numeric", month: "short" }, locale, timeZone)} to ${inEventZone(end!, {
           day: "numeric",
           month: "short",
           year: "numeric",
-        })}`,
+        }, locale, timeZone)}`,
   };
 }
 

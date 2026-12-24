@@ -33,13 +33,14 @@ export function celeYouBrandStroke(_darkInkOnPlate?: boolean) {
 
 type CeleYouMarkIconProps = {
   className?: string;
+  style?: CSSProperties;
 };
 
 /** Official CeleYou orb. Drop-in wherever a Lucide icon was standing in for the product. */
-export function CeleYouMarkIcon({ className }: CeleYouMarkIconProps) {
+export function CeleYouMarkIcon({ className, style }: CeleYouMarkIconProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={CELEYOU_MARK_SRC} alt="" className={cn("shrink-0 object-contain", className)} />
+    <img src={CELEYOU_MARK_SRC} alt="" className={cn("shrink-0 object-contain", className)} style={style} />
   );
 }
 

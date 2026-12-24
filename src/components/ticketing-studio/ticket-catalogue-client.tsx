@@ -6,10 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TemplateCanvas } from "@/components/template-engine/template-canvas";
 import { useLocale } from "@/components/i18n/locale-provider";
 import {
+  catalogueHeroFanTemplates,
   listCollections,
   listDiscoverableCategories,
   listPremiumTemplates,
   queryPremiumTemplates,
+  selectCatalogueGlance,
   type TicketFormatId,
 } from "@/lib/ticketing-studio/catalog";
 import { ticketCategoryLabel } from "@/lib/ticketing-studio/catalog/category-labels";
@@ -22,14 +24,152 @@ import {
 } from "@/lib/ticketing-studio/catalog/prefs";
 import { createTicketSnapshot, syntheticTicketContext, type TicketFormat } from "@/lib/ticketing-studio/model";
 import { cn } from "@/lib/utils";
+import styles from "@/components/ticketing-studio/ticket-catalogue.module.css";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 24;
 const SAMPLE = syntheticTicketContext();
 
-function previewScale(format: TicketFormat) {
-  if (format === "portrait") return 0.14;
+function previewScale(format: TicketFormat, density: "grid" | "rail" | "hero") {
+  if (density === "hero") {
+    if (format === "portrait") return 0.13;
+    if (format === "landscape") return 0.09;
+    return 0.16;
+  }
+  if (density === "rail") {
+    if (format === "portrait") return 0.2;
+    if (format === "landscape") return 0.14;
+    return 0.24;
+  }
+  if (format === "portrait") return 0.15;
   if (format === "landscape") return 0.1;
-  return 0.15;
+  return 0.17;
+}
+
+function formatLabel(format: TicketFormatId, t: (key: string) => string) {
+  if (format === "portrait") return t("ticketing.lib_format_portrait");
+  if (format === "landscape") return t("ticketing.lib_format_landscape");
+  return t("ticketing.lib_format_compact");
+}
+
+function TicketPreview({
+  templateId,
+  format,
+  density,
+  artwork,
+  sponsor,
+}: {
+  templateId: string;
+  format: TicketFormat;
+  density: "grid" | "rail" | "hero";
+  artwork: string;
+  sponsor: string;
+}) {
+  const snapshot = createTicketSnapshot(templateId, format);
+  return (
+    <TemplateCanvas
+      canvas={snapshot.schema.canvas}
+      blocks={snapshot.schema.blocks}
+      context={SAMPLE}
+      scale={previewScale(format, density)}
+      interactive={false}
+      qrSrc="/api/ticketing/studio/qr"
+      emptyImageLabel={artwork}
+      emptyLogoLabel={sponsor}
+    />
+  );
+}
+
+function TicketCard({
+  templateId,
+  title,
+  categoryLabel,
+  description,
+  formatLabels,
+  format,
+  density,
+  previewHref,
+  favorite,
+  onUse,
+  onToggleFavorite,
+  t,
+}: {
+  templateId: string;
+  title: string;
+  categoryLabel: string;
+  description: string;
+  formatLabels: string;
+  format: TicketFormat;
+  density: "grid" | "rail";
+  previewHref: string;
+  favorite: boolean;
+  onUse: () => void;
+  onToggleFavorite: () => void;
+  t: (key: string, params?: Record<string, string | number>) => string;
+}) {
+  const artwork = t("ticketing.prev_artwork");
+  const sponsor = t("ticketing.prev_sponsor");
+  return (
+    <article
+      className={cn(styles.card, density === "grid" && styles.cardGrid)}
+      data-premium-template={templateId}
+    >
+      <div className={styles.stage}>
+        <Link
+          href={previewHref}
+          className={styles.stageLink}
+          aria-label={t("ticketing.cat_open_preview_aria", { title })}
+        >
+          <TicketPreview
+            templateId={templateId}
+            format={format}
+            density={density}
+            artwork={artwork}
+            sponsor={sponsor}
+          />
+        </Link>
+        {density === "grid" ? (
+          <div className={styles.stageActions}>
+            <button type="button" className={styles.use} onClick={onUse}>
+              {t("ticketing.cat_use")}
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className={styles.body}>
+        <p className={styles.kicker}>{categoryLabel}</p>
+        <h2 className={styles.name}>{title}</h2>
+        {density === "grid" ? (
+          <>
+            <p className={styles.blurb}>{description}</p>
+            <p className={styles.formats}>{formatLabels}</p>
+          </>
+        ) : null}
+        <div className={styles.actions}>
+          <button type="button" className={styles.use} onClick={onUse}>
+            {t("ticketing.cat_use")}
+          </button>
+          <Link href={previewHref} className={styles.preview}>
+            {t("ticketing.cat_preview")}
+          </Link>
+          {density === "grid" ? (
+            <button
+              type="button"
+              aria-pressed={favorite}
+              aria-label={
+                favorite
+                  ? t("ticketing.lib_unsave_aria", { title })
+                  : t("ticketing.lib_save_aria", { title })
+              }
+              className={cn(styles.save, favorite && styles.saveOn)}
+              onClick={onToggleFavorite}
+            >
+              {favorite ? t("ticketing.cat_saved") : t("ticketing.cat_save")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
 }
 
 /**
@@ -50,12 +190,9 @@ export function TicketCatalogueClient({
   const previewBase = isPublic ? "/tickets/catalogue/preview" : "/dashboard/tickets/preview";
 
   const collections = useMemo(() => listCollections().filter((c) => c.publication === "published"), []);
-  const categories = useMemo(
-    () => listDiscoverableCategories(listPremiumTemplates()),
-    []
-  );
+  const categories = useMemo(() => listDiscoverableCategories(listPremiumTemplates()), []);
   const allowedIds = useMemo(
-    () => listPremiumTemplates().filter((t) => t.publication === "published").map((t) => t.id),
+    () => listPremiumTemplates().filter((item) => item.publication === "published").map((item) => item.id),
     []
   );
   const publishedCount = allowedIds.length;
@@ -65,16 +202,30 @@ export function TicketCatalogueClient({
   const category = searchParams.get("category") ?? "";
   const format = (searchParams.get("format") as TicketFormat | null) ?? "portrait";
   const page = Math.max(1, Number(searchParams.get("page") ?? 1) || 1);
-  const view = searchParams.get("view") ?? "all"; // all | favorites | recent | featured
+  const view = searchParams.get("view") ?? "all";
 
   const [searchInput, setSearchInput] = useState(q);
   const [prefs, setPrefs] = useState<TemplatePrefs>({ favorites: [], recent: [] });
   const [ready, setReady] = useState(false);
+  const [creatorTickets, setCreatorTickets] = useState<
+    Array<{ id: string; name: string; slug: string; licenseType: string; originOfficial: boolean }>
+  >([]);
 
   useEffect(() => {
     setPrefs(readTemplatePrefs(window.localStorage, allowedIds));
     setReady(true);
   }, [allowedIds]);
+
+  useEffect(() => {
+    fetch("/api/creators/discover?productType=TICKET&limit=24")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) setCreatorTickets(d.data.items ?? []);
+      })
+      .catch(() => {
+        setCreatorTickets([]);
+      });
+  }, []);
 
   useEffect(() => {
     setSearchInput(q);
@@ -103,22 +254,34 @@ export function TicketCatalogueClient({
   const featuredIds =
     view === "featured"
       ? listPremiumTemplates()
-          .filter((t) => t.publication === "published" && t.collectionId === "elite")
-          .map((t) => t.id)
+          .filter((item) => item.publication === "published" && item.collectionId === "elite")
+          .map((item) => item.id)
       : undefined;
+
+  const safeFormat: TicketFormat = (["portrait", "landscape", "compact"] as TicketFormatId[]).includes(
+    format
+  )
+    ? format
+    : "portrait";
 
   const result = queryPremiumTemplates({
     query: q,
     collectionId: collectionId || undefined,
     category: category || undefined,
-    format: (["portrait", "landscape", "compact"] as TicketFormatId[]).includes(format)
-      ? format
-      : "portrait",
+    format: safeFormat,
     publication: "published",
     ids: featuredIds ?? idFilter,
     page,
     limit: PAGE_SIZE,
   });
+
+  const glanceOpen = view === "all" && !q && !collectionId && !category && page === 1;
+  const glanceItems = glanceOpen ? selectCatalogueGlance(12) : [];
+  const heroFan = catalogueHeroFanTemplates();
+  const showsAtelier =
+    collectionId === "atelier" ||
+    glanceItems.some((item) => item.collectionId === "atelier") ||
+    result.items.some((item) => item.collectionId === "atelier");
 
   function persist(next: TemplatePrefs) {
     setPrefs(writeTemplatePrefs(window.localStorage, next, allowedIds));
@@ -126,7 +289,7 @@ export function TicketCatalogueClient({
 
   function openStudioWithTemplate(id: string) {
     persist(rememberTemplate(prefs, id));
-    const studio = `/dashboard/ticketing/studio?template=${encodeURIComponent(id)}&format=${encodeURIComponent(format)}`;
+    const studio = `/dashboard/ticketing/studio?template=${encodeURIComponent(id)}&format=${encodeURIComponent(safeFormat)}`;
     if (isPublic) {
       router.push(`/auth/login?callbackUrl=${encodeURIComponent(studio)}`);
       return;
@@ -136,275 +299,283 @@ export function TicketCatalogueClient({
 
   const secondary = isPublic
     ? [
-        {
-          href: "/auth/login?callbackUrl=%2Ftickets%2Fmy",
-          label: t("ticketing.cat_my_tickets") || "My purchased tickets",
-        },
+        { href: "/auth/login?callbackUrl=%2Ftickets%2Fmy", label: t("ticketing.cat_my_tickets") },
         {
           href: "/auth/login?callbackUrl=%2Fdashboard%2Ftickets%2Fmanage",
-          label: t("ticketing.cat_manage") || "Manage campaigns",
+          label: t("ticketing.cat_manage"),
         },
         {
           href: "/auth/login?callbackUrl=%2Fdashboard%2Fticketing%2Fstudio",
-          label: t("ticketing.cat_my_designs") || "My ticket designs",
+          label: t("ticketing.cat_my_designs"),
         },
-        {
-          href: "/guide/tickets-organizer",
-          label: t("ticketing.cat_guide") || "Ticketing Guide",
-        },
+        { href: "/guide/tickets-organizer", label: t("ticketing.cat_guide") },
       ]
     : [
-        {
-          href: "/tickets/my",
-          label: t("ticketing.cat_my_tickets") || "My purchased tickets",
-        },
-        {
-          href: "/dashboard/tickets/manage",
-          label: t("ticketing.cat_manage") || "Manage campaigns",
-        },
-        {
-          href: "/dashboard/ticketing/studio",
-          label: t("ticketing.cat_my_designs") || "My ticket designs",
-        },
-        {
-          href: "/guide/tickets-organizer",
-          label: t("ticketing.cat_guide") || "Ticketing Guide",
-        },
+        { href: "/tickets/my", label: t("ticketing.cat_my_tickets") },
+        { href: "/dashboard/tickets/manage", label: t("ticketing.cat_manage") },
+        { href: "/dashboard/ticketing/studio", label: t("ticketing.cat_my_designs") },
+        { href: "/guide/tickets-organizer", label: t("ticketing.cat_guide") },
       ];
 
+  function previewHref(id: string) {
+    return `${previewBase}/${encodeURIComponent(id)}?format=${encodeURIComponent(safeFormat)}`;
+  }
+
+  function cardCopy(template: { category: string; description: string; formats: TicketFormatId[] }) {
+    return {
+      categoryLabel: ticketCategoryLabel(template.category, locale),
+      description: template.description,
+      formatLabels: template.formats.map((item) => formatLabel(item, t)).join(" · "),
+    };
+  }
+
   return (
-    <div className="space-y-5" data-ticket-catalogue="primary">
-      <header className="space-y-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">
-            {t("ticketing.cat_eyebrow") || "Celeventic · Ticketing"}
+    <div className={styles.page} data-ticket-catalogue="primary">
+      <header className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <p className={styles.eyebrow}>{t("ticketing.cat_eyebrow")}</p>
+          <h1 className={styles.title}>{t("ticketing.cat_title")}</h1>
+          <p className={styles.intro}>{t("ticketing.cat_intro")}</p>
+          <ol className={styles.journey} aria-label={t("ticketing.cat_journey_aria")}>
+            {[
+              t("ticketing.cat_step_choose"),
+              t("ticketing.cat_step_customize"),
+              t("ticketing.cat_step_sell"),
+            ].map((label, index) => (
+              <li key={label} className={styles.step}>
+                <span className={styles.stepNum} aria-hidden>
+                  {index + 1}
+                </span>
+                <span className={styles.stepLabel}>{label}</span>
+              </li>
+            ))}
+          </ol>
+          <p className={styles.meta}>
+            {publishedCount} {t("ticketing.cat_published_count")} · {collections.length}{" "}
+            {t("ticketing.cat_collections")}
           </p>
-          <h1 className="page-heading mt-1">
-            {t("ticketing.cat_title") || "Ticket Template Catalogue"}
-          </h1>
-          <p className="page-subtitle mt-1 max-w-2xl">
-            {t("ticketing.cat_intro") ||
-              "Explore designed ticket templates first — then customize in Ticket Studio and configure sales."}
-          </p>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            {publishedCount}{" "}
-            {t("ticketing.cat_published_count") || "published templates"} · {collections.length}{" "}
-            {t("ticketing.cat_collections") || "collections"}
-          </p>
+          {showsAtelier ? <p className={styles.note}>{t("ticketing.atelier_review_note")}</p> : null}
+          <nav aria-label={t("ticketing.cat_secondary_nav")} className={styles.shortcuts}>
+            {secondary.map((item) => (
+              <Link key={item.href} href={item.href} className={styles.shortcut}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
-        <nav
-          aria-label={t("ticketing.cat_secondary_nav") || "Ticketing shortcuts"}
-          className="flex flex-wrap gap-2"
-        >
-          {secondary.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:border-[#0B8A83]/40 hover:text-[#0B6E68] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        {heroFan.length > 0 ? (
+          <div className={styles.fan} role="group" aria-label={t("ticketing.cat_hero_fan_aria")}>
+            {heroFan.map((template) => (
+              <div key={template.id} className={styles.fanTicket}>
+                <TicketPreview
+                  templateId={template.id}
+                  format="portrait"
+                  density="hero"
+                  artwork={t("ticketing.prev_artwork")}
+                  sponsor={t("ticketing.prev_sponsor")}
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
       </header>
 
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-2 xl:grid-cols-[minmax(14rem,1.4fr)_minmax(12rem,1fr)_minmax(12rem,1fr)]">
-        <label className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-2 xl:col-span-1">
-          {t("ticketing.cat_search") || "Search"}
-          <input
-            aria-label={t("ticketing.cat_search") || "Search templates"}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-            placeholder={t("ticketing.cat_search_ph") || "Title or collection"}
-          />
-        </label>
-        <label className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300">
-          {t("ticketing.cat_collection") || "Collection"}
+      <div className={styles.toolbar} data-ticket-catalogue-toolbar="">
+        <input
+          aria-label={t("ticketing.cat_search")}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          className={styles.search}
+          placeholder={t("ticketing.cat_search_ph")}
+        />
+        <div className={styles.filters}>
           <select
-            aria-label={t("ticketing.cat_collection") || "Collection"}
+            aria-label={t("ticketing.cat_collection")}
             value={collectionId}
             onChange={(e) => setParams({ collection: e.target.value || null, page: null })}
-            className="mt-1 min-h-11 w-full min-w-[12rem] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className={styles.select}
           >
-            <option value="">{t("ticketing.cat_all_collections") || "All collections"}</option>
+            <option value="">{t("ticketing.cat_all_collections")}</option>
             {collections.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
               </option>
             ))}
           </select>
-        </label>
-        <label className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300">
-          {t("ticketing.cat_category") || "Category"}
           <select
-            aria-label={t("ticketing.cat_category") || "Category"}
+            aria-label={t("ticketing.cat_category")}
             value={category}
             onChange={(e) => setParams({ category: e.target.value || null, page: null })}
-            className="mt-1 min-h-11 w-full min-w-[12rem] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className={styles.select}
           >
-            <option value="">{t("ticketing.cat_all_categories") || "All categories"}</option>
+            <option value="">{t("ticketing.cat_all_categories")}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {ticketCategoryLabel(c, locale)}
               </option>
             ))}
           </select>
-        </label>
-        <div className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-2 xl:col-span-3">
-          {t("ticketing.cat_format") || "Format"}
-          <div className="mt-1 flex flex-wrap gap-1">
-            {(["portrait", "landscape", "compact"] as TicketFormatId[]).map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={format === item}
-                className={cn(
-                  "min-h-11 rounded-full border px-3 text-sm capitalize",
-                  format === item
-                    ? "border-[#0B8A83] bg-[#0B8A83] text-white"
-                    : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
-                )}
-                onClick={() => setParams({ format: item, page: null })}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-end gap-1 sm:col-span-2 xl:col-span-3">
+          {(["portrait", "landscape", "compact"] as TicketFormatId[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={safeFormat === item}
+              className={cn(styles.chip, safeFormat === item && styles.chipOn)}
+              onClick={() => setParams({ format: item, page: null })}
+            >
+              {formatLabel(item, t)}
+            </button>
+          ))}
           {(
             [
-              ["all", t("ticketing.cat_view_all") || "All"],
-              ["featured", t("ticketing.cat_view_featured") || "Featured"],
-              ["favorites", t("ticketing.cat_view_saved") || "Saved"],
-              ["recent", t("ticketing.cat_view_recent") || "Recent"],
+              ["all", t("ticketing.cat_view_all")],
+              ["featured", t("ticketing.cat_view_featured")],
+              ["favorites", t("ticketing.cat_view_saved")],
+              ["recent", t("ticketing.cat_view_recent")],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
               type="button"
               aria-pressed={view === id}
-              className={cn(
-                "min-h-11 rounded-full border px-3 text-sm",
-                view === id
-                  ? "border-amber-500/60 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
-                  : "border-slate-200 dark:border-slate-700"
-              )}
+              className={cn(styles.chip, view === id && styles.chipGold)}
               onClick={() => setParams({ view: id === "all" ? null : id, page: null })}
             >
               {label}
             </button>
           ))}
         </div>
+        <div
+          className={styles.collectionRail}
+          role="toolbar"
+          aria-label={t("ticketing.cat_browse_collections")}
+        >
+          <button
+            type="button"
+            aria-pressed={!collectionId}
+            className={styles.collectionChip}
+            onClick={() => setParams({ collection: null, page: null })}
+          >
+            {t("ticketing.cat_all_collections")}
+          </button>
+          {collections.map((collection) => (
+            <button
+              key={collection.id}
+              type="button"
+              aria-pressed={collectionId === collection.id}
+              className={styles.collectionChip}
+              onClick={() =>
+                setParams({
+                  collection: collectionId === collection.id ? null : collection.id,
+                  page: null,
+                })
+              }
+            >
+              {collection.title}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {glanceItems.length > 0 ? (
+        <section className={styles.railWrap} data-ticket-catalogue-rail="">
+          <div className={styles.railHead}>
+            <h2 className={styles.railLabel}>{t("ticketing.cat_glance")}</h2>
+            <p className={styles.railHint}>{t("ticketing.cat_glance_hint")}</p>
+          </div>
+          <div className={styles.rail}>
+            {glanceItems.map((template) => (
+              <div key={template.id} className={styles.railCard}>
+                <TicketCard
+                  templateId={template.id}
+                  title={template.title}
+                  {...cardCopy(template)}
+                  format={safeFormat}
+                  density="rail"
+                  previewHref={previewHref(template.id)}
+                  favorite={prefs.favorites.includes(template.id)}
+                  onUse={() => openStudioWithTemplate(template.id)}
+                  onToggleFavorite={() => persist(toggleFavorite(prefs, template.id))}
+                  t={t}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {!ready ? (
-        <p className="text-sm text-slate-500">{t("ticketing.cat_loading") || "Loading templates…"}</p>
+        <p className={styles.loading}>{t("ticketing.cat_loading")}</p>
       ) : result.total === 0 ? (
-        <p
-          className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300"
-          role="status"
-        >
+        <p className={styles.empty} role="status">
           {view === "favorites"
-            ? t("ticketing.cat_empty_saved") || "No saved templates yet."
+            ? t("ticketing.cat_empty_saved")
             : view === "recent"
-              ? t("ticketing.cat_empty_recent") || "No recently used templates yet."
-              : t("ticketing.cat_empty") || "No templates match these filters."}
+              ? t("ticketing.cat_empty_recent")
+              : t("ticketing.cat_empty")}
         </p>
       ) : (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {result.items.map((template) => {
-              const snapshot = createTicketSnapshot(template.id, format);
-              const favorite = prefs.favorites.includes(template.id);
-              return (
-                <li
-                  key={template.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950"
-                  data-premium-template={template.id}
-                >
-                  <div className="overflow-hidden rounded-xl bg-slate-950 p-2">
-                    <TemplateCanvas
-                      canvas={snapshot.schema.canvas}
-                      blocks={snapshot.schema.blocks}
-                      context={SAMPLE}
-                      scale={previewScale(format)}
-                      interactive={false}
-                      qrSrc="/api/ticketing/studio/qr"
-                      emptyImageLabel="Artwork"
-                      emptyLogoLabel="Sponsor"
-                    />
-                  </div>
-                  <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0B8A83]">
-                    {ticketCategoryLabel(template.category, locale)}
-                  </p>
-                  <h2 className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                    {template.title}
-                  </h2>
-                  <p className="mt-1 min-h-10 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                    {template.description}
-                  </p>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {template.formats.join(" · ")}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Link
-                      href={`${previewBase}/${encodeURIComponent(template.id)}?format=${encodeURIComponent(format)}`}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800 hover:border-[#0B8A83]/50 dark:border-slate-700 dark:text-slate-100"
-                    >
-                      {t("ticketing.cat_preview") || "Preview"}
-                    </Link>
-                    <button
-                      type="button"
-                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0B8A83] px-3 text-sm font-semibold text-white hover:bg-[#0a7a74]"
-                      onClick={() => openStudioWithTemplate(template.id)}
-                    >
-                      {t("ticketing.cat_use") || "Use this template"}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={favorite}
-                      aria-label={
-                        favorite
-                          ? `Remove ${template.title} from favorites`
-                          : `Save ${template.title}`
-                      }
-                      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700"
-                      onClick={() => persist(toggleFavorite(prefs, template.id))}
-                    >
-                      {favorite
-                        ? t("ticketing.cat_saved") || "Saved"
-                        : t("ticketing.cat_save") || "Save"}
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
+          <div className={styles.gridHead}>
+            <h2 className={styles.railLabel}>{t("ticketing.cat_results")}</h2>
+            <p className={styles.railHint}>
+              {t("ticketing.cat_showing", { shown: result.items.length, total: result.total })}
+            </p>
+          </div>
+          <ul className={styles.grid} data-ticket-catalogue-grid="">
+            {result.items.map((template) => (
+              <li key={template.id}>
+                <TicketCard
+                  templateId={template.id}
+                  title={template.title}
+                  {...cardCopy(template)}
+                  format={safeFormat}
+                  density="grid"
+                  previewHref={previewHref(template.id)}
+                  favorite={prefs.favorites.includes(template.id)}
+                  onUse={() => openStudioWithTemplate(template.id)}
+                  onToggleFavorite={() => persist(toggleFavorite(prefs, template.id))}
+                  t={t}
+                />
+              </li>
+            ))}
           </ul>
-          <div className="flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
+          <div className={styles.pager}>
             <button
               type="button"
-              className="min-h-11 rounded-xl border border-slate-200 px-3 disabled:opacity-40 dark:border-slate-700"
               disabled={result.page <= 1}
               onClick={() => setParams({ page: String(result.page - 1) })}
             >
-              {t("ticketing.cat_prev") || "Previous"}
+              {t("ticketing.cat_prev")}
             </button>
             <span>
-              {t("ticketing.cat_page") || "Page"} {result.page} / {result.pages}
+              {t("ticketing.cat_page")} {result.page} / {result.pages}
             </span>
             <button
               type="button"
-              className="min-h-11 rounded-xl border border-slate-200 px-3 disabled:opacity-40 dark:border-slate-700"
               disabled={!result.hasMore}
               onClick={() => setParams({ page: String(result.page + 1) })}
             >
-              {t("ticketing.cat_next") || "Next"}
+              {t("ticketing.cat_next")}
             </button>
           </div>
         </>
       )}
+      {creatorTickets.length > 0 ? (
+        <section className={styles.railWrap} data-ticket-catalogue-creator="">
+          <h2 className={styles.railLabel}>{t("sellers.catalogue_creator_tickets")}</h2>
+          <ul className={styles.grid}>
+            {creatorTickets.map((item) => (
+              <li key={item.id} className={styles.card}>
+                <p className={styles.blurb}>{item.name}</p>
+                <Link className={styles.use} href={`/dashboard/design-studio/marketplace`}>
+                  {t("creators.use_template")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export default function PublicDiscoverPage() {
   return (
     <>
       <HeaderShell />
-      <main className="min-h-app-viewport bg-mesh">
+      <main className="min-h-app-viewport bg-mesh pb-24 md:pb-28">
         <DiscoverEventsClient />
       </main>
       <Footer />

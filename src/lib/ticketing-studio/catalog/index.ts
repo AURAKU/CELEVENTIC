@@ -65,7 +65,7 @@ export function queryPremiumTemplates(input: TemplateQuery = {}) {
     const haystack = [template.id, template.title, template.description, template.category, tagHay, template.style, collection?.title ?? ""].join(" ").toLowerCase();
     return haystack.includes(needle);
   });
-  const limit = Math.min(12, Math.max(1, Math.floor(input.limit ?? 4)));
+  const limit = Math.min(24, Math.max(1, Math.floor(input.limit ?? 4)));
   const pages = Math.max(1, Math.ceil(filtered.length / limit));
   const page = Math.min(pages, Math.max(1, Math.floor(input.page ?? 1)));
   const start = (page - 1) * limit;
@@ -109,4 +109,59 @@ export function premiumSchema(id: string, format: TicketFormatId, canvas: { widt
     fontPairing: { heading: template.tokens.headingFont, body: template.tokens.bodyFont },
     variables: ["{{qr_credential}}", "{{event_title}}", "{{ticket_holder}}", "{{venue}}", "{{event_date}}", "{{entry_gate}}", "{{section}}", "{{row}}", "{{seat}}", "{{ticket_class}}"],
   };
+}
+
+const HERO_FAN_IDS = [
+  "atelier-headliner-billboard",
+  "atelier-editorial-vip",
+  "atelier-carnival-ink",
+] as const;
+
+function cloneTemplate(template: PremiumTemplate): PremiumTemplate {
+  return {
+    ...template,
+    formats: [...template.formats],
+    contrast: template.contrast.map((item) => ({ ...item })),
+  };
+}
+
+/** Published Atelier flagships for the catalogue hero fan — skipped if unpublished. */
+export function catalogueHeroFanTemplates(): PremiumTemplate[] {
+  return HERO_FAN_IDS.map((id) => TEMPLATES.find((item) => item.id === id))
+    .filter((item): item is PremiumTemplate => Boolean(item && item.publication === "published"))
+    .map(cloneTemplate);
+}
+
+/**
+ * Glance rail: Atelier flagships first, then one look from each other collection
+ * so hosts can scan many designs without paging.
+ */
+export function selectCatalogueGlance(limit = 12): PremiumTemplate[] {
+  const cap = Math.min(24, Math.max(1, Math.floor(limit)));
+  const published = TEMPLATES.filter((template) => template.publication === "published");
+  const atelier = published.filter((template) => template.collectionId === "atelier");
+  const picked: PremiumTemplate[] = [];
+  const seen = new Set<string>();
+  const atelierCap = Math.min(atelier.length, Math.max(6, Math.ceil(cap * 0.55)));
+  for (const item of atelier) {
+    if (picked.length >= atelierCap) break;
+    picked.push(item);
+    seen.add(item.id);
+  }
+  const firstByCollection = new Map<string, PremiumTemplate>();
+  for (const item of published) {
+    if (seen.has(item.id) || firstByCollection.has(item.collectionId)) continue;
+    firstByCollection.set(item.collectionId, item);
+  }
+  for (const item of firstByCollection.values()) {
+    if (picked.length >= cap) break;
+    picked.push(item);
+    seen.add(item.id);
+  }
+  for (const item of published) {
+    if (picked.length >= cap) break;
+    if (seen.has(item.id)) continue;
+    picked.push(item);
+  }
+  return picked.map(cloneTemplate);
 }

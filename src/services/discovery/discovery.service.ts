@@ -7,11 +7,13 @@ import {
   PUBLIC_GRID_LIMIT,
   type PaginatedResult,
 } from "@/lib/pagination";
+import { type PublicDiscoverEvent } from "@/lib/discovery/public-event";
 import {
   PUBLIC_EVENT_SELECT,
   toPublicDiscoverEvent,
-  type PublicDiscoverEvent,
-} from "@/lib/discovery/public-event";
+  type InvitationScheduleHint,
+} from "@/lib/discovery/public-event-server";
+import type { InvitationDesignConfig } from "@/types/invitation-design";
 import {
   accraDateKey,
   accraDayStart,
@@ -61,11 +63,58 @@ function listingWhere(filters: DiscoveryFilters) {
   return { AND: parts.filter((part) => Object.keys(part).length > 0) };
 }
 
+function asDesignConfig(value: unknown): InvitationDesignConfig | null {
+  if (!value || typeof value !== "object") return null;
+  return value as InvitationDesignConfig;
+}
+
+async function invitationSchedulesFor(eventIds: string[]): Promise<Map<string, InvitationScheduleHint>> {
+  const uniqueIds = [...new Set(eventIds.filter(Boolean))];
+  const schedules = new Map<string, InvitationScheduleHint>();
+  if (uniqueIds.length === 0) return schedules;
+
+  const [orders, invitations] = await Promise.all([
+    prisma.invitationOrder.findMany({
+      where: { eventId: { in: uniqueIds } },
+      select: { eventId: true, eventDate: true, eventTime: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.invitation.findMany({
+      where: { eventId: { in: uniqueIds }, status: "ACTIVE" },
+      select: { eventId: true, designConfig: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+
+  for (const order of orders) {
+    if (!order.eventId || schedules.has(order.eventId)) continue;
+    schedules.set(order.eventId, { eventDate: order.eventDate, eventTime: order.eventTime });
+  }
+
+  for (const invitation of invitations) {
+    if (!invitation.eventId) continue;
+    const current = schedules.get(invitation.eventId) ?? {};
+    if (current.design) continue;
+    schedules.set(invitation.eventId, {
+      ...current,
+      design: asDesignConfig(invitation.designConfig),
+    });
+  }
+  return schedules;
+}
+
+function mapDiscoverEvents<T extends { id: string }>(
+  rows: T[],
+  schedules: Map<string, InvitationScheduleHint>
+): PublicDiscoverEvent[] {
+  return rows.map((row) => toPublicDiscoverEvent(row as Parameters<typeof toPublicDiscoverEvent>[0], schedules.get(row.id)));
+}
+
 export class DiscoveryService {
   async discover(filters: DiscoveryFilters): Promise<BillboardListing> {
     const { page, limit, skip } = parsePaginationInput(filters, { limit: PUBLIC_GRID_LIMIT });
 
-    const cacheKey = `discovery:v6:${JSON.stringify({ ...filters, page, limit })}`;
+    const cacheKey = `discovery:v9:${JSON.stringify({ ...filters, page, limit })}`;
     const cached = await cacheGet<BillboardListing>(cacheKey);
     if (cached) return cached;
 
@@ -126,10 +175,15 @@ export class DiscoveryService {
         .map((entry) => entry.event);
     }
 
+    const schedules = await invitationSchedulesFor([
+      ...rows.map((row) => row.id),
+      ...spotlightRows.map((row) => row.id),
+    ]);
+
     const result: BillboardListing = {
-      ...paginatedResult(rows.map(toPublicDiscoverEvent), announced, page, limit),
+      ...paginatedResult(mapDiscoverEvents(rows, schedules), announced, page, limit),
       announced,
-      spotlight: spotlightRows.map(toPublicDiscoverEvent),
+      spotlight: mapDiscoverEvents(spotlightRows, schedules),
       cities: cities.map((row) => row.city).filter((city): city is string => Boolean(city?.trim())),
     };
     await cacheSet(cacheKey, result, 120);
@@ -143,7 +197,8 @@ export class DiscoveryService {
       take: 6,
       orderBy: { startDate: "asc" },
     });
-    return events.map(toPublicDiscoverEvent);
+    const schedules = await invitationSchedulesFor(events.map((event) => event.id));
+    return mapDiscoverEvents(events, schedules);
   }
 
   async getNearbyEvents(latitude: number, longitude: number, radiusKm = 25, page = 1) {

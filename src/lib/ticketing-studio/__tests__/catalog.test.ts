@@ -125,6 +125,10 @@ describe("premium template catalog", () => {
     assert.equal(queryPremiumTemplates({ query: "ivory aisle" }).items[0]?.id, "vows-ivory-aisle");
     assert.equal(queryPremiumTemplates({ query: "open lawn" }).items[0]?.id, "gate-open-lawn");
     assert.equal(queryPremiumTemplates({ publication: "archived" }).total, 0);
+    const gallery = queryPremiumTemplates({ limit: 24, page: 1 });
+    assert.equal(gallery.items.length, 24);
+    assert.equal(gallery.pages, 4);
+    assert.equal(gallery.hasMore, true);
   });
 
   it("keeps sporting templates free of a hardcoded sport", () => {
