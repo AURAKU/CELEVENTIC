@@ -12,7 +12,7 @@ export type CapabilityLane =
 
 export type EcosystemCapability = {
   id: string;
-  product: "CeleFind" | "CelePalm" | "CeleMe" | "CelePay" | "CeleWallet" | "CeleYou" | "Platform";
+  product: "CeleFind" | "CelePalm" | "CeleMe" | "CelePay" | "CeleWallet" | "CeleYou" | "CelePocket" | "Platform";
   name: string;
   customerRoute: string;
   api: string;
@@ -193,6 +193,45 @@ export const ECOSYSTEM_CAPABILITIES: readonly EcosystemCapability[] = [
     hardwareRequired: false,
     liveMoney: false,
     note: "HTTPS receive links resolve a recipient and never debit.",
+  },
+  {
+    id: "pocket-briefing",
+    product: "CelePocket",
+    name: "Daily briefing and local commands",
+    customerRoute: "/dashboard/celepocket",
+    api: "GET /api/v2/celepocket/briefing",
+    lane: "IMPLEMENTED_VERIFIED",
+    web: true,
+    nativeRequired: false,
+    hardwareRequired: false,
+    liveMoney: false,
+    note: "Retrieved from tasks and the local calendar. No remote model.",
+  },
+  {
+    id: "pocket-voice",
+    product: "CelePocket",
+    name: "Tap-to-speak (browser)",
+    customerRoute: "/dashboard/celepocket",
+    api: "POST /api/v2/celepocket/command",
+    lane: "IMPLEMENTED_VERIFIED",
+    web: true,
+    nativeRequired: false,
+    hardwareRequired: false,
+    liveMoney: false,
+    note: "Web Speech API only. No wake word, no background listening, no audio storage.",
+  },
+  {
+    id: "celeai-actions",
+    product: "CelePocket",
+    name: "CeleAI action registry",
+    customerRoute: "/admin/celeai",
+    api: "POST /api/v2/celeai/actions",
+    lane: "IMPLEMENTED_VERIFIED",
+    web: true,
+    nativeRequired: false,
+    hardwareRequired: false,
+    liveMoney: false,
+    note: "Typed tools with risk classes. Payments and palm matching stay forbidden.",
   },
   {
     id: "native-nfc-ble",

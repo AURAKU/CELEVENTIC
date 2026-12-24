@@ -25,6 +25,15 @@ describe("ecosystem capability matrix", () => {
     assert.ok(publicEcosystemCapabilities().every((row) => row.label.length > 0));
   });
 
+  it("marks CelePocket briefing and CeleAI actions as verified without a remote model claim", () => {
+    const briefing = ECOSYSTEM_CAPABILITIES.find((row) => row.id === "pocket-briefing");
+    const actions = ECOSYSTEM_CAPABILITIES.find((row) => row.id === "celeai-actions");
+    assert.equal(briefing?.lane, "IMPLEMENTED_VERIFIED");
+    assert.equal(briefing?.liveMoney, false);
+    assert.equal(actions?.lane, "IMPLEMENTED_VERIFIED");
+    assert.match(actions?.note ?? "", /forbidden/i);
+  });
+
   it("records trusted sharing as verified software and palm simulator as non-production", () => {
     const share = ECOSYSTEM_CAPABILITIES.find((row) => row.id === "find-share");
     const simulator = ECOSYSTEM_CAPABILITIES.find((row) => row.id === "palm-simulator");

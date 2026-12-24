@@ -651,6 +651,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     steps: steps(
       ["Open CelePocket", "It works for life, work, and business, with or without an event."],
       ["Save a preference or task", "Name, personality, autonomy, tasks, and reminders stay on your account."],
+      ["Tap to speak", "In a supporting browser, speak a short command. Audio is not uploaded. There is no wake word."],
       ["What it will not do yet", "It does not call a remote model, place a voice call, or write to an external calendar."]
     ),
   },

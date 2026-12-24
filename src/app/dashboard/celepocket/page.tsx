@@ -5,6 +5,7 @@ import { CelePocketProductMark } from "@/components/celepocket/celepocket-produc
 import { celepocketCopy } from "@/lib/ecosystem/celepocket-identity";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { CelePocketAutonomyCentre } from "@/components/celepocket/celepocket-autonomy-centre";
+import { CelePocketDailyHome } from "@/components/celepocket/celepocket-daily-home";
 import { CelePocketOnboardingClient } from "./celepocket-onboarding-client";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function CelePocketPage() {
           <CelePocketProductMark detail={celepocketCopy("localReady", locale)} />
         </div>
       )}
+      <CelePocketDailyHome />
       <CelePocketAutonomyCentre />
       <CelePocketOnboardingClient />
     </div>

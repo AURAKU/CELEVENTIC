@@ -29,6 +29,8 @@ export default async function AdminDashboardPage() {
     { href: "/admin/celepalm", label: "CelePalm consent ledger", icon: Shield, desc: "Consent records only — no biometric templates" },
     { href: "/admin/celefind", label: "CeleFind devices", icon: Shield, desc: "Registered accessories and lost marks — no live map" },
     { href: "/admin/ecosystem", label: "Ecosystem capabilities", icon: BarChart3, desc: "Honest hardware, identity, and payment lanes" },
+    { href: "/admin/celeai", label: "CeleAI operations", icon: Sparkles, desc: "Local tools only — no paid remote model" },
+    { href: "/admin/icons", label: "Product icons", icon: Palette, desc: "Original registry silhouettes and SVG export" },
     { href: "/admin/celeme", label: "CeleMe safety reports", icon: Mail, desc: "Abuse reports without private message bodies" },
     { href: "/admin/commercial-readiness", label: "Commercial readiness", icon: BarChart3, desc: "CeleMe, CelePay, and CelePalm evidence counts" },
     { href: "/admin/celecard", label: "CeleYou Command Center", icon: CeleYouMarkIcon, desc: "Cards, activations, invitations, entitlements" },

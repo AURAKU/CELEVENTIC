@@ -1103,13 +1103,19 @@ export function iconSilhouette(id: CeleventicIconId): string {
 const PROVENANCE =
   "Celeventic original icon. Drawn for the Celeventic visual identity. This file does not claim trademark registration and is not copied from a third-party icon library.";
 
-export function renderIconSvg(id: CeleventicIconId, size: IconSize = 24): string {
+export function renderIconSvg(
+  id: CeleventicIconId,
+  size: IconSize = 24,
+  options?: { variant?: IconVariant; dark?: boolean }
+): string {
   const icon = CELEVENTIC_ICONS[id];
+  const variant = options?.variant ?? "duotone";
+  const paint = options?.dark ? "#F8FAFC" : icon.accent;
   const body = icon.marks
     .map((mark) => {
-      const fill =
-        mark.fill === "none" ? "none" : mark.fill === "soft" ? icon.accent : icon.accent;
-      const opacity = mark.fill === "soft" ? ' fill-opacity="0.34"' : "";
+      const color = variant === "mono" || variant === "inherit" ? "currentColor" : paint;
+      const fill = mark.fill === "none" ? "none" : color;
+      const opacity = mark.fill === "soft" && variant === "duotone" ? ' fill-opacity="0.34"' : "";
       const stroke = mark.stroke === false ? ' stroke="none"' : ' stroke="currentColor"';
       const dash = mark.dash ? ' stroke-dasharray="1.6 1.6"' : "";
       if (mark.d) {

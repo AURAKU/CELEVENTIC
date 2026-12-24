@@ -106,6 +106,8 @@ const adminSections: NavSection[] = [
     title: "Infrastructure and Integrations",
     items: [
       { href: "/admin/integrations", label: "Integrations & API", icon: PlugIcon },
+      { href: "/admin/celeai", label: "CeleAI operations", icon: PocketIcon },
+      { href: "/admin/icons", label: "Product icons", icon: StudioIcon },
     ],
   },
   {

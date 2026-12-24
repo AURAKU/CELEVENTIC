@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { CelePocketVoiceCapture, speakCelePocketReply } from "@/components/celepocket/celepocket-voice-capture";
 
 type DueItem = { id: string; title: string; dueAt: string | null };
 
@@ -23,6 +24,7 @@ export function CelePocketCommandPanel() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [items, setItems] = useState<DueItem[]>([]);
+  const [speakReply, setSpeakReply] = useState(false);
 
   async function run() {
     const text = instruction.trim();
@@ -38,8 +40,10 @@ export function CelePocketCommandPanel() {
       });
       const body = (await res.json()) as { error?: string; data?: CommandPayload };
       const data = body.data;
-      setMessage(data?.summary || data?.reason || body.error || "No result");
+      const text = data?.summary || data?.reason || body.error || "No result";
+      setMessage(text);
       setItems(Array.isArray(data?.items) ? data.items : []);
+      if (speakReply && text) speakCelePocketReply(text, "en");
     } catch {
       setMessage("The local command could not be sent.");
     } finally {
@@ -60,6 +64,7 @@ export function CelePocketCommandPanel() {
           placeholder='create task Call Ama due 2026-12-11'
           className="min-h-[88px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
         />
+        <CelePocketVoiceCapture language="en" onTranscript={setInstruction} />
       </div>
       <p className="text-[11px] text-slate-500">
         One action: create a task, complete a task you own, save a memory you type, or list what is
@@ -73,6 +78,14 @@ export function CelePocketCommandPanel() {
           onChange={(event) => setConfirm(event.target.checked)}
         />
         Confirm and save this action
+      </label>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={speakReply}
+          onChange={(event) => setSpeakReply(event.target.checked)}
+        />
+        Speak the reply on this device
       </label>
       <Button type="button" className="min-h-[44px] w-full" disabled={busy || !instruction.trim()} onClick={() => void run()}>
         {busy ? "Running…" : confirm ? "Confirm and run" : "Preview"}
