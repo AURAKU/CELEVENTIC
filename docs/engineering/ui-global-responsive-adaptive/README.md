@@ -81,7 +81,7 @@ Notable fixes: CeleYou hero CTAs no longer clip at 320px; invitation catalogue f
 |------|--------|
 | Production untouched | VERIFIED — `:3001` remains `67a8f126` / `I4RJZk9sV-ZdujRtL9vhC` |
 | Isolated preview | VERIFIED — `:3020` |
-| Git commit on branch | **Pending** — worktree dirty, uncommitted |
+| Git commit on branch | `25fece14e20b0f439614c122a00d0a173f76e618` on `ui/global-responsive-adaptive` |
 | Founder approval for cutover | **Required** |
 | Deploy to celeventic.com | **NOT AUTHORIZED** |
 
