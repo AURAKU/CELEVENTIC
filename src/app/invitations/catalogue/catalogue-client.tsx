@@ -240,18 +240,18 @@ export function CatalogueClient({
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-8">
+      <div className="mb-8 flex min-w-0 max-w-full flex-col gap-3 sm:grid sm:grid-cols-2 lg:flex lg:flex-row">
         <input
           type="search"
           placeholder="Search templates..."
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="flex-1 h-11 rounded-xl border border-slate-200 px-4 text-sm focus:outline-none focus:border-[#0B8A83] focus:ring-2 focus:ring-[#0B8A83]/15"
+          className="h-11 min-w-0 w-full flex-1 rounded-xl border border-slate-200 px-4 text-sm focus:outline-none focus:border-[#0B8A83] focus:ring-2 focus:ring-[#0B8A83]/15 lg:min-w-[12rem]"
         />
         <select
           value={category}
           onChange={(e) => setParams({ category: e.target.value })}
-          className="h-11 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-11 min-w-0 w-full max-w-full rounded-xl border border-slate-200 px-3 text-sm"
         >
           <option value="all">All Categories</option>
           {INVITATION_CATEGORIES.map((c) => (
@@ -261,7 +261,7 @@ export function CatalogueClient({
         <select
           value={style}
           onChange={(e) => setParams({ style: e.target.value })}
-          className="h-11 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-11 min-w-0 w-full max-w-full rounded-xl border border-slate-200 px-3 text-sm"
         >
           <option value="all">All Styles</option>
           {INVITATION_STYLES.map((s) => (
@@ -271,7 +271,7 @@ export function CatalogueClient({
         <select
           value={mood}
           onChange={(e) => setParams({ mood: e.target.value })}
-          className="h-11 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-11 min-w-0 w-full max-w-full rounded-xl border border-slate-200 px-3 text-sm"
         >
           <option value="all">All Moods</option>
           {INVITATION_MOODS.map((m) => (

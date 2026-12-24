@@ -25,7 +25,7 @@ export default async function HomePage() {
     <>
       <HeaderShell />
       <div className="pb-24 md:pb-0">
-        <main className="page-scaffold min-w-0 overflow-x-hidden">
+        <main className="page-scaffold min-w-0">
           <Features />
           <Hero />
           <InvitationExperience />

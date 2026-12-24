@@ -537,7 +537,7 @@ export function TicketStudioEditor({
           <PublishingPanel draftId={draftId} />
         </aside>
 
-        <section ref={stageRef} className="order-1 overflow-auto rounded-3xl border border-white/10 bg-slate-900 p-3 lg:order-2" data-ticket-canvas={preview ? "preview" : "editor"} data-ticket-format={snapshot.format} data-ticket-template={snapshot.templateKind}>
+        <section ref={stageRef} className="studio-fit order-1 overflow-auto rounded-3xl border border-white/10 bg-slate-900 p-3 lg:order-2" data-ticket-canvas={preview ? "preview" : "editor"} data-ticket-format={snapshot.format} data-ticket-template={snapshot.templateKind}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label className="text-sm text-slate-300">
               Design name

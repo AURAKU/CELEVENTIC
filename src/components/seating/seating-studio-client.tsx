@@ -3414,7 +3414,7 @@ export function SeatingStudioClient({ eventId }: SeatingStudioClientProps) {
                   ref={canvasSurfaceRef}
                   tabIndex={0}
                   className={cn(
-                    "relative overflow-hidden bg-[radial-gradient(circle_at_top,#f8fafc,transparent_55%),linear-gradient(#e2e8f022_1px,transparent_1px),linear-gradient(90deg,#e2e8f022_1px,transparent_1px)] bg-[size:auto,24px_24px,24px_24px] outline-none",
+                    "studio-fit relative overflow-hidden bg-[radial-gradient(circle_at_top,#f8fafc,transparent_55%),linear-gradient(#e2e8f022_1px,transparent_1px),linear-gradient(90deg,#e2e8f022_1px,transparent_1px)] bg-[size:auto,24px_24px,24px_24px] outline-none",
                     isFullscreen
                       ? "min-h-0 flex-1 rounded-none"
                       : "h-[70vh] rounded-xl",

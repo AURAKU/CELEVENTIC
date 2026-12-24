@@ -43,7 +43,7 @@ export function DashboardPageShell({
           <h1 className="page-heading">{title}</h1>
           {description && <p className="page-subtitle max-w-2xl">{description}</p>}
         </div>
-        {action && <div className="shrink-0 flex flex-wrap gap-2">{action}</div>}
+        {action && <div className="action-group shrink-0 flex flex-wrap gap-2 sm:justify-end">{action}</div>}
       </div>
 
       {loading && (

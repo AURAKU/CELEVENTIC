@@ -105,7 +105,7 @@ export function MobileBottomNav({ unifiedNav }: { unifiedNav?: boolean } = {}) {
   return (
     <nav
       className={cn(
-        "md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[70] px-2 transition-[transform,translate] duration-300 ease-out motion-reduce:transition-none",
+        "lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[70] px-2 transition-[transform,translate] duration-300 ease-out motion-reduce:transition-none",
         "pb-[max(0.35rem,env(safe-area-inset-bottom))]"
       )}
       style={{ transform: tucked ? "translateY(calc(100% + 0.5rem))" : "translateY(0)" }}

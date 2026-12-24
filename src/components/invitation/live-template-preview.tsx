@@ -72,8 +72,8 @@ function PreviewDeviceChrome({
   if (device === "mobile") {
     return (
       <div
-        className="mx-auto shrink-0 rounded-[2rem] border-[5px] border-slate-900 bg-slate-900 shadow-xl overflow-hidden"
-        style={{ width: MOBILE_FRAME_WIDTH }}
+        className="mx-auto w-full min-w-0 max-w-[390px] rounded-[2rem] border-[5px] border-slate-900 bg-slate-900 shadow-xl overflow-hidden"
+        style={{ width: "min(100%, 390px)" }}
       >
         <div className="flex h-5 items-end justify-center bg-slate-900 pb-0.5">
           <div className="h-1 w-14 rounded-full bg-slate-600" />
@@ -584,10 +584,10 @@ export function LiveTemplatePreview({
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="flex justify-center origin-top mx-auto"
+              className="mx-auto flex min-w-0 max-w-full origin-top justify-center"
               style={{
                 transform: displayScale < 1 ? `scale(${displayScale})` : undefined,
-                width: isFullLayout ? frameWidth : MOBILE_FRAME_WIDTH,
+                width: "100%",
                 maxWidth: "100%",
                 height: scaledFrameHeight,
               }}

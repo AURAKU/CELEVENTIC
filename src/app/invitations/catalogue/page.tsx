@@ -47,8 +47,8 @@ export default async function CataloguePage({
   return (
     <>
       <HeaderShell />
-      <main className="min-h-app-viewport bg-[#FAF8F4] py-12">
-        <div className="mx-auto max-w-7xl px-4">
+      <main className="min-h-app-viewport min-w-0 bg-[#FAF8F4] py-12">
+        <div className="mx-auto max-w-7xl min-w-0 px-4">
           <div className="text-center mb-10">
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0F172A]">Invitation Catalogue</h1>
             <p className="mt-3 text-slate-600 max-w-2xl mx-auto">

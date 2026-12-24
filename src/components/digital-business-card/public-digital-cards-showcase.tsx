@@ -142,7 +142,7 @@ function HeroFan() {
       role="group"
       tabIndex={0}
       aria-label="CeleYou identity cards. Click or press Enter to shuffle the stack."
-      className="relative mx-auto w-full max-w-[480px] cursor-pointer py-6 outline-none focus-visible:ring-2 focus-visible:ring-teal-300/70"
+      className="relative mx-auto w-full min-w-0 max-w-[min(100%,480px)] overflow-x-clip py-6 outline-none focus-visible:ring-2 focus-visible:ring-teal-300/70"
       style={{ perspective: 1400 }}
     >
       <motion.div
@@ -306,8 +306,8 @@ export function PublicDigitalCardsShowcase({
           aria-hidden
         />
 
-        <div className="relative grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-          <div>
+        <div className="relative grid min-w-0 gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+          <div className="min-w-0">
             <CeleYouBrandMark variant="chip" tone="dark" className="mb-4" markClassName="h-10 w-10" />
             <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-balance text-white sm:text-4xl lg:text-[2.85rem]">
               {t("celeyou.hero_line")}
@@ -320,8 +320,8 @@ export function PublicDigitalCardsShowcase({
               {SMARTCARD_BRAND_TAGLINE}
               <span className="h-px w-7 bg-teal-300/45" aria-hidden />
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild className="min-h-11 bg-[#0B8A83] px-5 text-white hover:bg-[#097a74]">
+            <div className="action-group mt-7 flex min-w-0 max-w-full flex-wrap gap-3">
+              <Button asChild className="min-h-11 w-full bg-[#0B8A83] px-5 text-white hover:bg-[#097a74] sm:w-auto">
                 <Link href={registerHref}>
                   {t("celeyou.cta_primary")}
                   <ArrowUpRight className="ml-1 h-4 w-4" />
@@ -331,7 +331,7 @@ export function PublicDigitalCardsShowcase({
                 <Button
                   asChild
                   variant="outline"
-                  className="min-h-11 border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                  className="min-h-11 w-full max-w-full whitespace-normal border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white sm:w-auto"
                 >
                   <Link href={loginHref}>{t("celeyou.sign_in_account")}</Link>
                 </Button>
@@ -339,7 +339,7 @@ export function PublicDigitalCardsShowcase({
               <Button
                 asChild
                 variant="outline"
-                className="min-h-11 border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                className="min-h-11 w-full border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white sm:w-auto"
               >
                 <a href="#smartcard-themes">{t("celeyou.cta_secondary")}</a>
               </Button>

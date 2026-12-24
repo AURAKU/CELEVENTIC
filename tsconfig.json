@@ -33,9 +33,10 @@
     "**/*.tsx",
     ".next-candidate-2003682b/types/**/*.ts",
     ".next-preview/types/**/*.ts",
+    ".next-ticket-preview-a01/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-ticket-preview-a01/types/**/*.ts"
+    ".next-responsive/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
