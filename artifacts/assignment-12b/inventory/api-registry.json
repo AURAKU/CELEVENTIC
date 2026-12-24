@@ -3,9 +3,9 @@
   "head": "197101c3",
   "note": "Discovery from src/app. A row is not a passed purpose test. Acceptance stays not_verified until recorded.",
   "counts": {
-    "handlers": 606,
-    "apiHandlers": 602,
-    "adminApiHandlers": 113
+    "handlers": 621,
+    "apiHandlers": 617,
+    "adminApiHandlers": 119
   },
   "handlers": [
     {
@@ -735,6 +735,71 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/admin/creators",
+      "path": "/api/admin/creators",
+      "methods": [
+        "GET"
+      ],
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/api/admin/creators/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/creators/agreements",
+      "path": "/api/admin/creators/agreements",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/api/admin/creators/agreements/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/creators/complaints",
+      "path": "/api/admin/creators/complaints",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ],
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/api/admin/creators/complaints/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/creators/sales",
+      "path": "/api/admin/creators/sales",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/api/admin/creators/sales/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/creators/submissions",
+      "path": "/api/admin/creators/submissions",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/api/admin/creators/submissions/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/admin/events",
       "path": "/api/admin/events",
       "methods": [
@@ -1294,6 +1359,19 @@
       "surface": "administrative",
       "authExpectation": "admin",
       "source": "src/app/api/admin/security/authorization/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/sellers",
+      "path": "/api/admin/sellers",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/api/admin/sellers/route.ts",
       "dynamic": false,
       "acceptance": "not_verified"
     },
@@ -1914,6 +1992,93 @@
       "authExpectation": "authenticated",
       "source": "src/app/api/contributions/route.ts",
       "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/discover",
+      "path": "/api/creators/discover",
+      "methods": [
+        "GET"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/discover/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/earnings",
+      "path": "/api/creators/earnings",
+      "methods": [
+        "GET"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/earnings/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/me",
+      "path": "/api/creators/me",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/me/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/public/[username]",
+      "path": "/api/creators/public/[username]",
+      "methods": [
+        "GET"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/public/[username]/route.ts",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/templates/[id]/pricing",
+      "path": "/api/creators/templates/[id]/pricing",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/templates/[id]/pricing/route.ts",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/templates/[id]/submit",
+      "path": "/api/creators/templates/[id]/submit",
+      "methods": [
+        "POST"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/templates/[id]/submit/route.ts",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/creators/templates/[id]/validate",
+      "path": "/api/creators/templates/[id]/validate",
+      "methods": [
+        "POST"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/creators/templates/[id]/validate/route.ts",
+      "dynamic": true,
       "acceptance": "not_verified"
     },
     {
@@ -5652,6 +5817,30 @@
       "authExpectation": "authenticated",
       "source": "src/app/api/seating/[token]/map/route.ts",
       "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/sellers/earnings",
+      "path": "/api/sellers/earnings",
+      "methods": [
+        "GET"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/sellers/earnings/route.ts",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/sellers/roles",
+      "path": "/api/sellers/roles",
+      "methods": [
+        "GET"
+      ],
+      "surface": "api",
+      "authExpectation": "authenticated",
+      "source": "src/app/api/sellers/roles/route.ts",
+      "dynamic": false,
       "acceptance": "not_verified"
     },
     {
