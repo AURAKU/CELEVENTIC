@@ -32,9 +32,10 @@ interface DashboardSidebarProps {
   mobileOpen?: boolean;
   open?: boolean;
   onClose?: () => void;
+  compact?: boolean;
 }
 
-export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebarProps) {
+export function DashboardSidebar({ mobileOpen, open, onClose, compact = false }: DashboardSidebarProps) {
   const navOpen = open ?? mobileOpen ?? false;
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -128,6 +129,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
     <aside
       id="dashboard-sidebar"
       data-state={navOpen ? "open" : "closed"}
+      data-compact={compact ? "true" : undefined}
       inert={!desktopNav && !navOpen ? true : undefined}
       className={cn(
         "dashboard-drawer fixed top-0 left-0 z-[60] flex h-[100dvh] max-h-[100dvh] w-[min(17.5rem,calc(100vw-2.75rem))] max-w-[17.5rem] flex-col",
@@ -140,7 +142,9 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
       <div className="shrink-0 p-4 sm:p-5 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/10 flex items-center justify-between gap-2">
         <Link href="/" onClick={onClose} className="min-w-0 flex items-center gap-2" aria-label="Celeventic home">
           <Logo variant="light" size="xs" decorative />
-          <span className="font-display font-bold text-white text-base leading-none hidden sm:inline">Celeventic</span>
+          <span className="nav-brand-name font-display font-bold text-white text-base leading-none hidden sm:inline">
+            Celeventic
+          </span>
         </Link>
         <button
           type="button"
@@ -158,11 +162,11 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
             className="inline-flex w-full min-h-[44px] flex-nowrap items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#D4A63A] to-[#C4952E] hover:from-[#E0B44A] hover:to-[#D4A63A] text-slate-900 font-semibold shadow-md border-0 touch-manipulation px-4 text-sm"
           >
             <CreateIcon className="h-4 w-4" />
-            {t("dashboard.create_event")}
+            <span className="nav-create-label">{t("dashboard.create_event")}</span>
           </span>
         </Link>
 
-        <div className="flex gap-2 lg:hidden">
+        <div className="nav-extra flex gap-2 lg:hidden">
           <Link
             href="/dashboard/qr-admission"
             onClick={onClose}
@@ -205,7 +209,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
                 onClick={() => toggleSection(section.id)}
                 className="w-full flex items-center justify-between px-3 mb-1 lg:cursor-default"
               >
-                <p className="text-[11px] font-bold text-slate-300 uppercase tracking-[0.14em]">
+                <p className="nav-section-label text-[11px] font-bold text-slate-200 uppercase tracking-[0.14em]">
                   {t(section.labelKey)}
                 </p>
                 <span className="lg:hidden text-slate-500">
@@ -225,15 +229,17 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
                       key={key}
                       href={item.href}
                       onClick={onClose}
+                      title={t(item.labelKey)}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all touch-manipulation",
+                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all touch-manipulation min-h-11",
                         active
                           ? "bg-white/15 text-white shadow-sm ring-1 ring-white/10"
                           : "text-slate-200 hover:text-white hover:bg-white/8"
                       )}
                     >
                       <item.icon className={cn("h-4 w-4 shrink-0", active && "text-brand-300")} />
-                      <span className="truncate">{t(item.labelKey)}</span>
+                      <span className="nav-copy truncate">{t(item.labelKey)}</span>
                     </Link>
                   );
                 })}
@@ -258,7 +264,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
               onClick={onClose}
             >
               <ShieldIcon className="h-4 w-4" />
-              {t("dashboard.admin_control_center")}
+              <span className="nav-copy">{t("dashboard.admin_control_center")}</span>
             </Button>
           </form>
         </div>
@@ -273,7 +279,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
           className="w-full min-h-[44px] justify-start text-slate-300 hover:text-red-300 hover:bg-red-500/10 touch-manipulation"
         >
           <LogoutIcon className="h-4 w-4" />
-          {loggingOut ? t("common.signing_out") : t("common.sign_out")}
+          <span className="nav-copy">{loggingOut ? t("common.signing_out") : t("common.sign_out")}</span>
         </Button>
       </div>
     </aside>

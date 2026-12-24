@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getServerAppUrl } from "@/lib/app-url";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 import { isPaymentProviderId } from "@/lib/integrations/platform-provider-settings";
 import { MoneyError, toMajorUnits, toMinorUnits } from "@/lib/gifts/money";
 
@@ -108,8 +109,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof PaymentProviderError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
+      return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 503 });
     }
-    return NextResponse.json({ error: "Contribution failed" }, { status: 500 });
+    return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 500 });
   }
 }

@@ -28,6 +28,7 @@ import {
   recordCeleCardLifecycleEvent,
 } from "@/services/digital-business-card/digital-business-card.service";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 
 const bodySchema = z.object({
   planId: z.enum(["monthly", "quarter", "half", "yearly"]),
@@ -144,11 +145,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     });
   } catch (error) {
     if (error instanceof PaymentProviderError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
+      return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 503 });
     }
     console.error("[smartcard.subscribe]", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Checkout failed" },
+      { error: customerFacingPaymentMessage(error) },
       { status: 500 }
     );
   }

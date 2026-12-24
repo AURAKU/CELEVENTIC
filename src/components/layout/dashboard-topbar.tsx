@@ -17,14 +17,28 @@ interface DashboardTopbarProps {
   onMenuClick?: () => void;
   menuOpen?: boolean;
   className?: string;
+  navMode?: "expanded" | "compact" | "hidden";
 }
 
 /**
  * Social-app topbar pattern:
  * [Menu] [Search……………………] · [Create] [Prefs] [Help] [Alerts] [You]
  */
-export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: DashboardTopbarProps) {
+export function DashboardTopbar({
+  onMenuClick,
+  menuOpen = false,
+  className,
+  navMode = "expanded",
+}: DashboardTopbarProps) {
   const { t } = useLocale();
+  const navLabel =
+    navMode === "expanded"
+      ? t("dashboard.nav_mode_compact")
+      : navMode === "compact"
+        ? t("dashboard.nav_mode_hide")
+        : menuOpen
+          ? t("dashboard.close_menu")
+          : t("dashboard.nav_restore");
 
   return (
     <header
@@ -40,8 +54,8 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
         type="button"
         onClick={onMenuClick}
         id="dashboard-nav-toggle"
-        className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0 lg:hidden"
-        aria-label={menuOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
+        className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0"
+        aria-label={navLabel}
         aria-expanded={menuOpen}
         aria-controls="dashboard-sidebar"
       >

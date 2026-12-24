@@ -12,6 +12,7 @@ import { addonFulfillmentService } from "@/services/invitation-os/addon-fulfillm
 import { isAdminCommerceBypass } from "@/lib/access/package-access";
 import { isQuoteOnlyInvitationPackage } from "@/lib/invitation-mvp/packages";
 import { getAppUrlFromEnv } from "@/lib/app-url";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 import { unlockPaidInvitationPackage } from "@/services/packages/unlock-paid-package.service";
 import { isCheckoutMethodId } from "@/lib/payments/checkout-methods";
 import { toMinorUnits } from "@/lib/gifts/money";
@@ -173,7 +174,7 @@ export async function POST(
     });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Checkout failed" },
+      { error: customerFacingPaymentMessage(error) },
       { status: 500 }
     );
   }

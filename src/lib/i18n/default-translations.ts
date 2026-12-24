@@ -809,7 +809,12 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
   // ── Errors ──
   { namespace: "errors", key: "generic", enValue: "Something went wrong. Please try again.", frValue: "Une erreur s'est produite. Veuillez réessayer." },
   { namespace: "errors", key: "payment_failed", enValue: "Payment failed", frValue: "Échec du paiement" },
-  { namespace: "errors", key: "paystack_not_configured", enValue: "Paystack not configured. Add PAYSTACK_SECRET_KEY to .env", frValue: "Paystack non configuré. Ajoutez PAYSTACK_SECRET_KEY au fichier .env" },
+  { namespace: "errors", key: "paystack_not_configured", enValue: "This service is temporarily unavailable. Please try again shortly.", frValue: "Ce service est temporairement indisponible. Veuillez réessayer dans un instant." },
+  { namespace: "errors", key: "payment_start", enValue: "We couldn't start your payment. Please try again.", frValue: "Nous n'avons pas pu démarrer votre paiement. Veuillez réessayer." },
+  { namespace: "errors", key: "service_unavailable", enValue: "This service is temporarily unavailable. Please try again shortly.", frValue: "Ce service est temporairement indisponible. Veuillez réessayer dans un instant." },
+  { namespace: "errors", key: "insufficient_balance", enValue: "Your available balance is insufficient. Add funds or choose another payment method.", frValue: "Votre solde disponible est insuffisant. Ajoutez des fonds ou choisissez un autre moyen de paiement." },
+  { namespace: "errors", key: "gift_sent", enValue: "Your gift has been sent successfully.", frValue: "Votre cadeau a été envoyé." },
+  { namespace: "errors", key: "payment_pending", enValue: "We're confirming your payment. You can safely return to this page.", frValue: "Nous confirmons votre paiement. Vous pouvez revenir sur cette page en toute sécurité." },
   { namespace: "errors", key: "forbidden", enValue: "You do not have permission to perform this action.", frValue: "Vous n'avez pas la permission d'effectuer cette action." },
   { namespace: "errors", key: "not_found", enValue: "The requested resource was not found.", frValue: "La ressource demandée est introuvable." },
 

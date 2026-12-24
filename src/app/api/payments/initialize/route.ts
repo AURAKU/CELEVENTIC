@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
 import { sandboxTicketCheckoutAllowed } from "@/lib/payments/ticket-sandbox";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 
 const initSchema = z.object({
   amount: z.number().positive(),
@@ -62,11 +63,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }
     if (error instanceof PaymentProviderError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
+      return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 503 });
     }
     console.error("[payments.initialize]", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Payment initialization failed" },
+      { error: customerFacingPaymentMessage(error) },
       { status: 500 }
     );
   }

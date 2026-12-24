@@ -118,9 +118,10 @@ const adminSections: NavSection[] = [
 interface AdminSidebarProps {
   mobileOpen?: boolean;
   onClose?: () => void;
+  compact?: boolean;
 }
 
-export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps) {
+export function AdminSidebar({ mobileOpen = false, onClose, compact = false }: AdminSidebarProps) {
   const pathname = usePathname();
   const { t, locale } = useLocale();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -133,15 +134,18 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
 
   return (
     <aside
+      id="admin-sidebar"
+      data-state={mobileOpen ? "open" : "closed"}
+      data-compact={compact ? "true" : undefined}
       className={cn(
-        "fixed lg:sticky top-0 z-50 flex w-72 max-w-[85vw] flex-col sidebar-gradient text-slate-300 h-screen border-r border-white/10 transition-transform duration-300 lg:translate-x-0",
-        mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        "dashboard-drawer fixed top-0 left-0 z-50 flex h-[100dvh] max-h-[100dvh] w-[min(18rem,calc(100vw-2.75rem))] max-w-[18rem] flex-col sidebar-gradient text-slate-200 border-r border-white/10",
+        "lg:sticky lg:z-30 lg:w-72 lg:max-w-none lg:shrink-0"
       )}
     >
       <div className="p-5 border-b border-white/10 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Logo variant="light" size="sm" />
-          <p className="text-[10px] text-gold-400 mt-2 font-semibold tracking-wide uppercase">
+            <p className="nav-section-label text-[10px] text-gold-400 mt-2 font-semibold tracking-wide uppercase">
             Ecosystem Command Centre
           </p>
         </div>
@@ -158,7 +162,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
       <nav className="flex-1 p-4 space-y-5 overflow-y-auto">
         {adminSections.map((section) => (
           <div key={section.title}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400/90 px-3 mb-2">
+            <p className="nav-section-label text-[10px] font-semibold uppercase tracking-wider text-slate-200 px-3 mb-2">
               {section.title}
             </p>
             <div className="space-y-0.5">
@@ -179,12 +183,13 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
                     onClick={onClose}
                     title={label}
                     className={cn(
-                      "nav-item",
-                      active ? "nav-active" : "text-slate-400 hover:text-white hover:bg-white/8"
+                      "nav-item min-h-11",
+                      active ? "nav-active" : "text-slate-200 hover:text-white hover:bg-white/8"
                     )}
+                    aria-current={active ? "page" : undefined}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{label}</span>
+                    <span className="nav-copy truncate">{label}</span>
                   </Link>
                 );
               })}
@@ -197,7 +202,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
         <form action="/api/admin/switch-view" method="POST">
           <Button type="submit" variant="secondary" className="w-full min-h-[44px]">
             <Eye className="h-4 w-4" />
-            Return to Organizer View
+            <span className="nav-copy">Return to Organizer View</span>
           </Button>
         </form>
         <Button
@@ -208,7 +213,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
           className="w-full min-h-[44px] justify-start text-slate-300 hover:text-red-300 hover:bg-red-500/10 touch-manipulation"
         >
           <LogoutIcon className="h-4 w-4" />
-          {loggingOut ? t("common.signing_out") : t("common.sign_out")}
+          <span className="nav-copy">{loggingOut ? t("common.signing_out") : t("common.sign_out")}</span>
         </Button>
       </div>
     </aside>

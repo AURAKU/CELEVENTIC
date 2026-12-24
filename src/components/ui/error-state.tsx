@@ -28,7 +28,7 @@ export function ErrorState({
         <AlertCircle className="h-7 w-7" />
       </div>
       <h3 className="font-display text-xl font-bold text-slate-900">{title}</h3>
-      <p className="text-sm text-slate-500 mt-2 max-w-md leading-relaxed">{description}</p>
+      <p className="text-sm text-slate-700 mt-2 max-w-md leading-relaxed">{description}</p>
       <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
         {onRetry && (
           <Button onClick={onRetry}>

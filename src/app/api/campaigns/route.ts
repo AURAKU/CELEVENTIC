@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { communicationService } from "@/services/communications/communication.service";
 import { verifyEventAccess } from "@/lib/event-access";
 import { parsePaginationFromUrl } from "@/lib/pagination";
+import { customerFacingMessage } from "@/lib/errors/customer-facing";
 
 const createSchema = z.object({
   eventId: z.string().min(1),
@@ -116,6 +117,6 @@ export async function POST(req: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Campaign creation failed" }, { status: 500 });
+    return NextResponse.json({ error: customerFacingMessage(error) }, { status: 500 });
   }
 }

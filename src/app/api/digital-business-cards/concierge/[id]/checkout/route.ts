@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getAppUrlFromEnv } from "@/lib/app-url";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 import { prisma } from "@/lib/prisma";
 import { CELECARD_CONCIERGE_PAYMENT_KIND, SMARTCARD_CURRENCY } from "@/lib/digital-business-card/plans";
 import { isCheckoutMethodId } from "@/lib/payments/checkout-methods";
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     });
   } catch (error) {
     if (error instanceof PaymentProviderError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
+      return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 503 });
     }
     console.error("[celecard.concierge.checkout]", error);
     return NextResponse.json({ error: "Could not start concierge checkout" }, { status: 500 });

@@ -12,6 +12,7 @@ import {
 } from "@/services/celepalm/addon.service";
 import { prisma } from "@/lib/prisma";
 import { paymentService, PaymentProviderError } from "@/services/payments/payment.service";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,11 +104,11 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     if (error instanceof PaymentProviderError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
+      return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 503 });
     }
     console.error("[celepalm.activate]", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Checkout failed" },
+      { error: customerFacingPaymentMessage(error) },
       { status: 500 }
     );
   }

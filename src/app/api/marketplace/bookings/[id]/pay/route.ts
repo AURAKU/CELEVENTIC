@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { paymentService } from "@/services/payments/payment.service";
+import { customerFacingPaymentMessage } from "@/lib/errors/customer-facing";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { decimalToMinorUnits, toMajorUnits } from "@/lib/gifts/money";
@@ -58,8 +59,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Payment init failed" },
-      { status: 400 }
+      { error: customerFacingPaymentMessage(error) },
+      { status: 503 }
     );
   }
 }

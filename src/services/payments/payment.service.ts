@@ -653,7 +653,7 @@ export class PaymentService {
       const correlationId = liveChargeCorrelationId();
       const sanitized = sanitizeLiveChargeRefusal(liveChargeRefusal);
       console.error("[payments.initialize]", correlationId, sanitized);
-      throw new PaymentProviderError(`${sanitized} [${correlationId}]`);
+      throw new PaymentProviderError(sanitized);
     }
     if (request.callbackUrl) {
       const callbackRefusal = refusalForOutboundCustomerUrl(request.callbackUrl);
