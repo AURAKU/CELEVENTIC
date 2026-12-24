@@ -139,15 +139,15 @@ export class InvitationService {
       invitation.uniqueLink === EDWIN_PUBLIC_INVITE_PATH;
     const songReady = invitation.event.defaultMusicTrack?.url === EDWIN_EVENT_SONG_URL;
     const portalReady = invitation.postAdmissionEnabled;
-    if (
-      publishedEdwin &&
-      (!edwinPublishedContentIsCurrent(invitation.designConfig) || !songReady || !portalReady)
-    ) {
+    const designReady = edwinPublishedContentIsCurrent(invitation.designConfig);
+    const needsCompanionRefresh = publishedEdwin && (!designReady || !songReady || !portalReady);
+    if (needsCompanionRefresh) {
       try {
         await applyEdwinPublishedDesign(invitation.uniqueLink);
         return this.findInvitationByExactLink(invitation.uniqueLink);
       } catch (error) {
         console.error("[edwin-design] could not refresh the published invitation", error);
+        if (designReady) return invitation;
       }
     }
     return invitation;
