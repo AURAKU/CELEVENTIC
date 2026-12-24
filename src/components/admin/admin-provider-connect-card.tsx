@@ -28,6 +28,21 @@ export interface ProviderConnectState {
     liveTransactionsAuthorized: boolean;
     availableForCheckout: boolean;
   };
+  paystack?: {
+    primary: string;
+    label: string;
+    webhookVerified: boolean;
+    liveCheckoutRefusal: string | null;
+    webhook: {
+      stored: string | null;
+      canonical: string;
+      alias: string;
+      matchesCanonical: boolean;
+      issue: string | null;
+    };
+    customerCallbackNote: string;
+    connectivityProbeNote: string;
+  };
 }
 
 interface AdminProviderConnectCardProps {
@@ -138,16 +153,26 @@ export function AdminProviderConnectCard({
         <CardTitle className="text-base flex flex-wrap items-center gap-2 dark:text-slate-100">
           <KeyRound className="h-4 w-4 text-[#0B8A83]" />
           {title}
-          {liveReady ? (
+          {row?.paystack ? (
+            <Badge
+              variant={
+                row.paystack.primary === "checkout_operational" || row.paystack.primary === "test_mode_operational"
+                  ? "success"
+                  : row.paystack.primary === "degraded"
+                    ? "warning"
+                    : "secondary"
+              }
+            >
+              {row.paystack.label}
+            </Badge>
+          ) : liveReady ? (
             <Badge variant="success">Live checkout ready</Badge>
           ) : ready ? (
-            <Badge variant="secondary">Configured</Badge>
+            <Badge variant="secondary">Credentials configured</Badge>
           ) : (
-            <Badge variant="outline">Not ready</Badge>
+            <Badge variant="outline">Not configured</Badge>
           )}
-          {row?.checkout && !liveReady && ready ? (
-            <Badge variant="secondary">Live checkout blocked on this host</Badge>
-          ) : null}
+          {row?.paystack?.webhookVerified ? <Badge variant="success">Webhook verified</Badge> : null}
           {row?.hasEnvFallback ? <Badge variant="secondary">Env fallback</Badge> : null}
         </CardTitle>
         <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>
@@ -186,23 +211,41 @@ export function AdminProviderConnectCard({
                 />
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="flex min-h-11 items-center gap-2">
                 <Switch checked={enabled} onCheckedChange={setEnabled} id={`${provider}-on`} />
                 <Label htmlFor={`${provider}-on`}>Enable for checkouts / runtime</Label>
               </div>
-              <Button type="button" className="min-h-[44px]" disabled={saving} onClick={() => void connect()}>
+              <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={saving} onClick={() => void connect()}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />}
-                {saving ? "Connecting…" : "Save & test connection"}
+                {saving ? "Connecting…" : "Save & authenticate secret"}
               </Button>
-              <Button type="button" variant="outline" className="min-h-[44px]" asChild>
+              <Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" asChild>
                 <Link href="/admin/integrations">All integrations</Link>
               </Button>
             </div>
-            {row?.webhookPath ? (
+            {row?.paystack ? (
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3 text-xs text-slate-700 dark:text-slate-300">
+                <p className="flex items-start gap-1.5 min-w-0">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
+                  <span className="min-w-0 break-all">
+                    Inbound Paystack webhook: {row.paystack.webhook.canonical}
+                  </span>
+                </p>
+                <p className="break-all">Compatibility alias: {row.paystack.webhook.alias}</p>
+                <p className="break-words">{row.paystack.customerCallbackNote}</p>
+                <p className="break-words">{row.paystack.connectivityProbeNote}</p>
+                {row.paystack.webhook.issue ? (
+                  <p className="break-words text-amber-800">{row.paystack.webhook.issue}</p>
+                ) : null}
+                {row.paystack.liveCheckoutRefusal ? (
+                  <p className="break-words text-amber-800">{row.paystack.liveCheckoutRefusal}</p>
+                ) : null}
+              </div>
+            ) : row?.webhookPath ? (
               <p className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-1.5">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
-                Webhook path: <code className="text-[11px]">{row.webhookPath}</code>
+                Webhook path: <code className="text-[11px] break-all">{row.webhookPath}</code>
                 {origin ? ` → ${origin}${row.webhookPath}` : ""}
               </p>
             ) : null}

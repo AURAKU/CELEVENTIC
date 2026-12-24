@@ -10,6 +10,18 @@ import {
 } from "@/lib/integrations/integration-catalog";
 import { assertSafeOutboundUrl } from "@/lib/integrations/endpoint-safety";
 import { paymentProviderReadiness, type PaymentProviderReadiness } from "@/lib/payments/provider-readiness";
+import {
+  authenticatePaystackSecret,
+  paystackAuthenticationMessage,
+  paystackKeyPairIssue,
+  paystackSecretMode,
+} from "@/lib/payments/paystack-connectivity";
+import { canonicalPaystackWebhookUrl, describePaystackWebhookUrl } from "@/lib/payments/paystack-webhooks";
+import {
+  derivePaystackOperationalState,
+  paystackOperationalLabel,
+  type PaystackOperationalState,
+} from "@/lib/payments/paystack-operational-state";
 
 export interface IntegrationListItem {
   id: string;
@@ -29,6 +41,15 @@ export interface IntegrationListItem {
   docsUrl: string | null;
   webhookPath: string | null;
   checkout?: PaymentProviderReadiness;
+  paystack?: {
+    primary: PaystackOperationalState;
+    label: string;
+    webhookVerified: boolean;
+    liveCheckoutRefusal: string | null;
+    webhook: ReturnType<typeof describePaystackWebhookUrl>;
+    customerCallbackNote: string;
+    connectivityProbeNote: string;
+  };
 }
 
 export interface CreateIntegrationInput {
@@ -94,6 +115,44 @@ function toListItem(row: {
     docsUrl: catalog?.docsUrl ?? null,
     webhookPath: catalog?.webhookPath ?? null,
     checkout: checkoutReadinessFor(row.provider, row.isEnabled, !!row.encryptedKey || envConfiguredForProvider(row.provider), (row.config as Record<string, unknown>) ?? {}),
+    paystack: paystackDiagnostics(row),
+  };
+}
+
+function paystackDiagnostics(row: {
+  provider: string;
+  isEnabled: boolean;
+  encryptedKey: string | null;
+  publicKey: string | null;
+  webhookUrl: string | null;
+  config: unknown;
+}): IntegrationListItem["paystack"] {
+  if (row.provider !== "PAYSTACK") return undefined;
+  const config = (row.config as Record<string, unknown>) ?? {};
+  const credentialsSaved = !!row.encryptedKey || envConfiguredForProvider("PAYSTACK");
+  const webhook = describePaystackWebhookUrl(row.webhookUrl);
+  const lastTestStatus = typeof config.lastTestStatus === "string" ? config.lastTestStatus : null;
+  const lastTestMode =
+    config.lastTestMode === "live" || config.lastTestMode === "test" ? config.lastTestMode : null;
+  const decryptFailed = config.lastDecryptOk === false;
+  const derived = derivePaystackOperationalState({
+    enabled: row.isEnabled,
+    credentialsSaved,
+    decryptOk: decryptFailed ? false : true,
+    authenticationVerified: lastTestStatus === "ok",
+    keyMode: lastTestMode,
+    webhookMatchesCanonical: webhook.matchesCanonical,
+  });
+  return {
+    primary: derived.primary,
+    label: paystackOperationalLabel(derived.primary),
+    webhookVerified: derived.webhookVerified,
+    liveCheckoutRefusal: derived.liveCheckoutRefusal,
+    webhook,
+    customerCallbackNote:
+      "Checkout return URLs are per payment (gift status, tickets, billing). They are not the webhook URL.",
+    connectivityProbeNote:
+      "Test connection authenticates the stored secret against Paystack /balance. It does not open a charge and does not prove checkout.",
   };
 }
 
@@ -198,7 +257,7 @@ export class IntegrationService {
         category: input.category ?? catalog?.category ?? "custom",
         description: input.description ?? catalog?.description,
         publicKey: input.publicKey,
-        webhookUrl: input.webhookUrl,
+        webhookUrl: provider === "PAYSTACK" ? canonicalPaystackWebhookUrl() : input.webhookUrl,
         config: config as Prisma.InputJsonValue,
         isEnabled: input.isEnabled ?? false,
         encryptedKey: input.secret ? encrypt(input.secret) : undefined,
@@ -218,7 +277,10 @@ export class IntegrationService {
     if (input.category !== undefined) data.category = input.category;
     if (input.description !== undefined) data.description = input.description;
     if (input.publicKey !== undefined) data.publicKey = input.publicKey || null;
-    if (input.webhookUrl !== undefined) data.webhookUrl = input.webhookUrl || null;
+    if (input.webhookUrl !== undefined) {
+      data.webhookUrl =
+        existing.provider === "PAYSTACK" ? canonicalPaystackWebhookUrl() : input.webhookUrl || null;
+    }
     if (input.isEnabled !== undefined) data.isEnabled = input.isEnabled;
     if (input.config !== undefined) data.config = input.config as Prisma.InputJsonValue;
     if (input.secret && input.secret.trim()) {
@@ -284,7 +346,11 @@ export class IntegrationService {
       isEnabled: input.isEnabled ?? true,
     };
     if (publicKey !== undefined) data.publicKey = publicKey || null;
-    if (input.webhookUrl !== undefined) data.webhookUrl = input.webhookUrl || null;
+    if (provider === "PAYSTACK") {
+      data.webhookUrl = canonicalPaystackWebhookUrl();
+    } else if (input.webhookUrl !== undefined) {
+      data.webhookUrl = input.webhookUrl || null;
+    }
     if (input.config !== undefined) data.config = input.config as Prisma.InputJsonValue;
     if (secret) data.encryptedKey = encrypt(secret);
 
@@ -297,7 +363,7 @@ export class IntegrationService {
             category: catalog.category,
             description: catalog.description,
             publicKey: publicKey || null,
-            webhookUrl: input.webhookUrl || null,
+            webhookUrl: provider === "PAYSTACK" ? canonicalPaystackWebhookUrl() : input.webhookUrl || null,
             config: (input.config ?? {}) as Prisma.InputJsonValue,
             isEnabled: input.isEnabled ?? true,
             encryptedKey: secret ? encrypt(secret) : undefined,
@@ -374,7 +440,10 @@ export class IntegrationService {
     }
   }
 
-  async recordConnectionTest(id: string, result: { ok: boolean; message: string }) {
+  async recordConnectionTest(
+    id: string,
+    result: { ok: boolean; message: string; mode?: string; decryptOk?: boolean }
+  ) {
     const existing = await prisma.apiSetting.findUnique({ where: { id } });
     if (!existing) return;
     const prevConfig = (existing.config as Record<string, unknown>) ?? {};
@@ -386,49 +455,82 @@ export class IntegrationService {
           lastTestedAt: new Date().toISOString(),
           lastTestStatus: result.ok ? "ok" : "failed",
           lastTestMessage: result.message,
+          ...(result.mode ? { lastTestMode: result.mode } : {}),
+          ...(result.decryptOk === undefined ? {} : { lastDecryptOk: result.decryptOk }),
         },
       },
     });
   }
 
-  async testConnection(id: string): Promise<{ ok: boolean; message: string; restoreOnFailure?: boolean }> {
+  async testConnection(id: string): Promise<{
+    ok: boolean;
+    message: string;
+    restoreOnFailure?: boolean;
+    mode?: string;
+    decryptOk?: boolean;
+  }> {
     const row = await prisma.apiSetting.findUnique({ where: { id } });
     if (!row) return { ok: false, message: "Integration not found" };
 
-    const creds = row.encryptedKey
-      ? { secret: (await import("@/lib/encryption")).decrypt(row.encryptedKey), publicKey: row.publicKey }
-      : { secret: null, publicKey: row.publicKey };
+    let decryptedSecret: string | null = null;
+    if (row.encryptedKey) {
+      try {
+        decryptedSecret = (await import("@/lib/encryption")).decrypt(row.encryptedKey);
+      } catch {
+        if (row.provider === "PAYSTACK") {
+          return {
+            ok: false,
+            decryptOk: false,
+            message: "Stored Paystack secret cannot be decrypted on this host.",
+          };
+        }
+      }
+    }
+    const creds = { secret: decryptedSecret, publicKey: row.publicKey };
 
     const catalog = getCatalogEntry(row.provider);
 
     try {
       switch (row.provider) {
         case "PAYSTACK": {
-          const key = creds.secret ?? process.env.PAYSTACK_SECRET_KEY;
-          if (!key) return { ok: false, message: "No secret key configured" };
+          let decryptOk = true;
+          let key: string | null = null;
+          if (row.encryptedKey) {
+            try {
+              key = (await import("@/lib/encryption")).decrypt(row.encryptedKey);
+            } catch {
+              decryptOk = false;
+            }
+          }
+          if (!key) key = process.env.PAYSTACK_SECRET_KEY?.trim() || null;
+          if (!decryptOk && !key) {
+            return {
+              ok: false,
+              decryptOk: false,
+              message: "Stored Paystack secret cannot be decrypted on this host.",
+            };
+          }
+          if (!key) return { ok: false, decryptOk, message: "No secret key configured" };
           const pk =
             creds.publicKey ??
             process.env.PAYSTACK_PUBLIC_KEY ??
             process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ??
             null;
-          if (!pk) {
-            return {
-              ok: false,
-              message: "Secret accepted path ready, but Public Key (pk_…) is still missing",
-            };
-          }
-          if (!/^pk_(test|live)_/i.test(pk)) {
-            return { ok: false, message: "Public key must start with pk_test_ or pk_live_" };
-          }
-          const res = await fetch("https://api.paystack.co/bank?perPage=1", {
-            headers: { Authorization: `Bearer ${key}` },
-          });
-          return res.ok
-            ? {
-                ok: true,
-                message: `Paystack connection verified (${pk.startsWith("pk_live_") ? "live" : "test"} public key present)`,
-              }
-            : { ok: false, message: `Paystack returned ${res.status} — check the secret key` };
+          const pairIssue = paystackKeyPairIssue(key, pk);
+          if (pairIssue) return { ok: false, decryptOk, mode: paystackSecretMode(key), message: pairIssue };
+          const auth = await authenticatePaystackSecret(key);
+          const mode = paystackSecretMode(key);
+          return {
+            ok: auth.ok,
+            decryptOk,
+            mode,
+            message: paystackAuthenticationMessage({
+              ok: auth.ok,
+              httpStatus: auth.httpStatus,
+              mode,
+              decryptOk,
+            }),
+          };
         }
         case "OPENAI": {
           const key = creds.secret ?? process.env.OPENAI_API_KEY;

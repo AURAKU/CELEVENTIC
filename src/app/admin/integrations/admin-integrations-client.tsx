@@ -53,6 +53,21 @@ interface IntegrationRow {
     liveTransactionsAuthorized: boolean;
     availableForCheckout: boolean;
   };
+  paystack?: {
+    primary: string;
+    label: string;
+    webhookVerified: boolean;
+    liveCheckoutRefusal: string | null;
+    webhook: {
+      stored: string | null;
+      canonical: string;
+      alias: string;
+      matchesCanonical: boolean;
+      issue: string | null;
+    };
+    customerCallbackNote: string;
+    connectivityProbeNote: string;
+  };
 }
 
 const EMPTY_FORM = {
@@ -318,10 +333,12 @@ export function AdminIntegrationsClient() {
     openEdit(d.data);
   }
 
-  function copyWebhook(path: string | null) {
-    if (!path) return;
-    const origin = customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "");
-    navigator.clipboard.writeText(`${origin}${path}`);
+  function copyWebhook(pathOrUrl: string | null) {
+    if (!pathOrUrl) return;
+    const text = /^https?:\/\//i.test(pathOrUrl)
+      ? pathOrUrl
+      : `${customerShareOrigin(typeof window !== "undefined" ? window.location.origin : "")}${pathOrUrl}`;
+    navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -731,6 +748,18 @@ export function AdminIntegrationsClient() {
                   listClassName="grid sm:grid-cols-2 gap-3"
                   renderItem={(row) => {
                     const operationalStatus = deriveIntegrationOperationalStatus(row);
+                    const statusLabel = row.paystack?.label ?? integrationOperationalLabel(operationalStatus);
+                    const statusTone = row.paystack
+                      ? row.paystack.primary === "degraded"
+                        ? "warning"
+                        : row.paystack.primary === "checkout_operational" ||
+                            row.paystack.primary === "test_mode_operational" ||
+                            row.paystack.primary === "live_mode_authorized"
+                          ? "success"
+                          : row.paystack.primary === "not_configured"
+                            ? "outline"
+                            : "secondary"
+                      : integrationOperationalTone(operationalStatus);
                     return (
                     <Card
                       className={`cursor-pointer transition-all hover:border-brand-300 min-w-0 ${
@@ -745,10 +774,10 @@ export function AdminIntegrationsClient() {
                             <p className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">{row.provider}</p>
                           </div>
                           <Badge
-                            variant={integrationOperationalTone(operationalStatus)}
-                            className="shrink-0 max-w-[9.5rem] whitespace-normal text-center leading-tight"
+                            variant={statusTone}
+                            className="shrink-0 max-w-[11rem] whitespace-normal text-center leading-tight"
                           >
-                            {integrationOperationalLabel(operationalStatus)}
+                            {statusLabel}
                           </Badge>
                         </div>
                       </CardHeader>
@@ -878,12 +907,28 @@ export function AdminIntegrationsClient() {
                     />
                   </div>
                   <div>
-                    <Label className="flex items-center gap-1"><Webhook className="h-3 w-3" /> Webhook URL (outbound)</Label>
+                    <Label className="flex items-center gap-1">
+                      <Webhook className="h-3 w-3" />
+                      {selected.provider === "PAYSTACK"
+                        ? "Stored Paystack dashboard URL"
+                        : "Outbound application webhook"}
+                    </Label>
                     <Input
                       value={editForm.webhookUrl}
                       onChange={(e) => setEditForm({ ...editForm, webhookUrl: e.target.value })}
-                      placeholder="https://your-service.com/webhook"
+                      placeholder={
+                        selected.provider === "PAYSTACK"
+                          ? "https://www.celeventic.com/api/payments/webhook"
+                          : "https://your-service.com/webhook"
+                      }
+                      className="min-h-11 font-mono text-xs"
                     />
+                    {selected.provider === "PAYSTACK" ? (
+                      <p className="text-[11px] text-slate-500 mt-1 break-words">
+                        Paystack must POST here. Saving Paystack overwrites this with the canonical inbound URL.
+                        This is not the customer checkout return URL.
+                      </p>
+                    ) : null}
                   </div>
                   {(selected.isCustom || selected.provider === "SMS") && (
                     <div>
@@ -899,20 +944,39 @@ export function AdminIntegrationsClient() {
                     </div>
                   )}
                   {selected.webhookPath && (
-                    <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-                      <p className="text-xs font-medium text-slate-700 mb-1">Inbound webhook endpoint</p>
-                      <div className="flex items-center gap-2">
-                        <code className="text-xs text-brand-700 flex-1 truncate">{selected.webhookPath}</code>
+                    <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2 min-w-0">
+                      <p className="text-xs font-medium text-slate-700">Inbound provider webhook</p>
+                      <div className="flex items-start gap-2 min-w-0">
+                        <code className="text-xs text-brand-700 flex-1 break-all">
+                          {selected.paystack?.webhook.canonical ?? selected.webhookPath}
+                        </code>
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-7 shrink-0"
-                          onClick={() => copyWebhook(selected.webhookPath)}
+                          className="h-11 min-w-11 shrink-0"
+                          onClick={() =>
+                            copyWebhook(selected.paystack?.webhook.canonical ?? selected.webhookPath)
+                          }
                         >
                           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         </Button>
                       </div>
+                      {selected.paystack ? (
+                        <>
+                          <p className="text-[11px] text-slate-600 break-words">
+                            Compatibility alias (same handler, no redirect): {selected.paystack.webhook.alias}
+                          </p>
+                          <p className="text-[11px] text-slate-600 break-words">{selected.paystack.customerCallbackNote}</p>
+                          <p className="text-[11px] text-slate-600 break-words">{selected.paystack.connectivityProbeNote}</p>
+                          {selected.paystack.webhook.issue ? (
+                            <p className="text-[11px] text-amber-800 break-words">{selected.paystack.webhook.issue}</p>
+                          ) : null}
+                          {selected.paystack.liveCheckoutRefusal ? (
+                            <p className="text-[11px] text-amber-800 break-words">{selected.paystack.liveCheckoutRefusal}</p>
+                          ) : null}
+                        </>
+                      ) : null}
                     </div>
                   )}
                   <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3">
