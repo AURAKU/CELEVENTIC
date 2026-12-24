@@ -6,6 +6,7 @@ import { paymentService, PaymentProviderError } from "@/services/payments/paymen
 import { prisma } from "@/lib/prisma";
 import { CELECARD_CONCIERGE_PAYMENT_KIND, SMARTCARD_CURRENCY } from "@/lib/digital-business-card/plans";
 import { isCheckoutMethodId } from "@/lib/payments/checkout-methods";
+import { decimalToMinorUnits } from "@/lib/gifts/money";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       "ADVERTISING",
       {
         amount: order.totalGhs,
+        amountMinor: decimalToMinorUnits(order.totalGhs, SMARTCARD_CURRENCY),
         currency: SMARTCARD_CURRENCY,
         email: session.user.email,
         purpose: "ADVERTISING",

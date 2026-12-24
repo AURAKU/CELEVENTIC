@@ -51,6 +51,7 @@ export async function POST(req: Request) {
     let test: { ok: boolean; message: string; restoreOnFailure?: boolean } | null = null;
     if (body.test !== false) {
       test = await integrationService.testConnection(integration.id);
+      await integrationService.recordConnectionTest(integration.id, test);
       if (!test.ok && test.restoreOnFailure !== false) {
         await integrationService.restoreSnapshot(snapshot, snapshot ? undefined : integration.id);
         const restored = snapshot

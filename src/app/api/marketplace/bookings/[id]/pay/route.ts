@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { paymentService } from "@/services/payments/payment.service";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { decimalToMinorUnits, toMajorUnits } from "@/lib/gifts/money";
 
 const schema = z.object({
   provider: z.enum(["PAYSTACK", "FLUTTERWAVE", "HUBTEL", "STRIPE"]).optional().nullable(),
@@ -27,12 +28,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Booking is not awaiting payment" }, { status: 400 });
     }
 
-    const amount =
+    const source =
       booking.status === "AWAITING_PAYMENT"
-        ? Number(booking.depositAmount ?? booking.agreedAmount)
-        : Number(booking.remainingAmount ?? 0);
+        ? (booking.depositAmount ?? booking.agreedAmount)
+        : booking.remainingAmount;
+    const amountMinor = source == null ? 0 : decimalToMinorUnits(source, booking.currency);
 
-    if (amount <= 0) return NextResponse.json({ error: "Nothing to pay" }, { status: 400 });
+    if (amountMinor <= 0) return NextResponse.json({ error: "Nothing to pay" }, { status: 400 });
 
     const result = await paymentService.initializePayment(
       session.user.id,
@@ -40,7 +42,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       "VENDOR_BOOKING",
       {
         email: body.email,
-        amount,
+        amount: toMajorUnits(amountMinor, booking.currency),
+        amountMinor,
         currency: booking.currency,
         purpose: "VENDOR_BOOKING",
         method: body.method,

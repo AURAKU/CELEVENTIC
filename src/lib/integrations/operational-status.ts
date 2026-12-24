@@ -6,6 +6,8 @@
 
 export type IntegrationOperationalStatus =
   | "operational"
+  | "live_checkout_ready"
+  | "configured_live_blocked"
   | "configured_via_env"
   | "configured_disabled"
   | "enabled_missing_credentials"
@@ -15,12 +17,23 @@ export interface IntegrationStatusInput {
   isEnabled: boolean;
   hasSecret: boolean;
   hasEnvFallback: boolean;
+  checkout?: {
+    availableForCheckout: boolean;
+    liveTransactionsAuthorized: boolean;
+    credentialsSaved: boolean;
+    enabled: boolean;
+  } | null;
 }
 
 export function deriveIntegrationOperationalStatus(
   row: IntegrationStatusInput
 ): IntegrationOperationalStatus {
   const credsPresent = row.hasSecret || row.hasEnvFallback;
+
+  if (row.checkout) {
+    if (row.checkout.availableForCheckout) return "live_checkout_ready";
+    if (row.checkout.enabled && row.checkout.credentialsSaved) return "configured_live_blocked";
+  }
 
   if (row.isEnabled && credsPresent) {
     return row.hasSecret ? "operational" : "configured_via_env";
@@ -38,6 +51,10 @@ export function integrationOperationalLabel(status: IntegrationOperationalStatus
   switch (status) {
     case "operational":
       return "Configured";
+    case "live_checkout_ready":
+      return "Live checkout ready";
+    case "configured_live_blocked":
+      return "Configured — live checkout blocked on this host";
     case "configured_via_env":
       return "Configured via environment";
     case "configured_disabled":
@@ -55,8 +72,10 @@ export function integrationOperationalTone(
 ): "success" | "warning" | "destructive" | "outline" | "secondary" {
   switch (status) {
     case "operational":
+    case "live_checkout_ready":
     case "configured_via_env":
       return "success";
+    case "configured_live_blocked":
     case "configured_disabled":
       return "secondary";
     case "enabled_missing_credentials":

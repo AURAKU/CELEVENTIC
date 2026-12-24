@@ -180,6 +180,7 @@ export class GiftPaymentService {
         "EVENT_GIFT",
         {
           amount: toMajorUnits(validation.amountMinor, campaign.currency),
+          amountMinor: validation.amountMinor,
           currency: campaign.currency,
           email: receiptEmail,
           purpose: "EVENT_GIFT",
@@ -237,10 +238,15 @@ export class GiftPaymentService {
       });
       if (error instanceof PaymentProviderError) {
         const missing = /not configured|secret key|disabled/i.test(error.message);
+        const blocked = /live provider checkout|local copy|local app URL|cannot open a live payment/i.test(
+          error.message
+        );
         throw new GiftPaymentError(
           missing
             ? "Paystack is not connected for this invitation. Please try again shortly."
-            : "Gifting is temporarily unavailable. Please try again shortly.",
+            : blocked
+              ? "Live checkout is not available on this host. Use the public Celeventic site."
+              : "Gifting is temporarily unavailable. Please try again shortly.",
           503
         );
       }

@@ -411,6 +411,7 @@ export class ProductionWorkflowService {
       {
         email,
         amount,
+        amountMinor: Math.round(amount * 100),
         currency: "GHS",
         purpose: "INVITATION_REVISION",
         metadata: { revisionId, invitationOrderId: revision.invitationOrderId },
