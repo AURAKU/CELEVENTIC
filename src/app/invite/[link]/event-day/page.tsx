@@ -116,7 +116,7 @@ export default async function EventDayPortal({
 
   // Same alias + repair path as the ceremony page so pretty live URLs never 404.
   const loaded = await invitationService.getInvitationByLink(link);
-  let invitation = loaded
+  const invitation = loaded
     ? await prisma.invitation.findUnique({
         where: { id: loaded.id },
         select: inviteSelect,

@@ -228,7 +228,7 @@ export class GuestWishService {
     });
     if (!event) throw new Error("Event not found");
 
-    let invitationId = input.invitationId;
+    const invitationId = input.invitationId;
     if (invitationId) {
       const inv = await prisma.invitation.findFirst({
         where: { id: invitationId, eventId: input.eventId },
@@ -237,7 +237,7 @@ export class GuestWishService {
       if (!inv) throw new Error("Invitation not found for this event");
     }
 
-    let guestId = input.guestId;
+    const guestId = input.guestId;
     if (guestId) {
       const guest = await prisma.guest.findFirst({
         where: {
