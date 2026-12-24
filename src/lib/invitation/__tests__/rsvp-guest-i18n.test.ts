@@ -281,7 +281,7 @@ describe("guest RSVP and help i18n", () => {
     const femmora = localizeFashionHouse(FEMMORA_HOUSE_DEFAULTS, tFr);
     assert.equal(femmora.rsvpHeading, "Vous verra-t-on chez Femmora ?");
     assert.equal(FEMMORA_HOUSE_DEFAULTS.rsvpHeading, "Will we see you at Femmora?");
-    assert.equal(frenchHouse.visitDayOptions?.length ?? 0, 0);
+    assert.equal(frenchHouse.visitDayOptions.length, 0);
     const frenchFemmoraDays = localizeFashionHouse(FEMMORA_HOUSE_DEFAULTS, tFr);
     assert.equal(frenchFemmoraDays.visitDayOptions?.[0]?.label, "29 août");
     assert.equal(
@@ -355,7 +355,7 @@ describe("guest RSVP and help i18n", () => {
       thankYouMessage: wedding.thankYouMessage,
       privacyNote: wedding.privacyNote,
       closedReason: null,
-    } as unknown as PublicGiftCampaignView;
+    } as PublicGiftCampaignView;
     const localized = localizeGiftCampaign(campaign, tFr);
     assert.equal(localized.title, "Offrir un cadeau au couple");
     assert.equal(localized.subtitle, "A custom host subtitle");
@@ -373,6 +373,7 @@ describe("guest RSVP and help i18n", () => {
       "invite.album_shared",
       "invite.album_lede_lens",
       ...seatingI18nKeys(),
+      "invite.seraphine_hour_come",
       "invite.seraphine_glass_promise",
       "invite.seraphine_aria",
       "invite.passport_kicker",
@@ -394,6 +395,8 @@ describe("guest RSVP and help i18n", () => {
       localizeSeatingHoldMessage("awaiting_rsvp", tFr),
       "Vos informations de placement seront disponibles après votre réponse à l'invitation."
     );
+    assert.equal(resolveTranslation("invite.seraphine_hour_come", "fr", dicts.fr), "L'heure est venue");
+    assert.equal(resolveTranslation("invite.seraphine_hour_come", "zh", dicts.zh), "时刻已到");
     assert.equal(resolveTranslation("invite.seraphine_glass_promise", "fr", dicts.fr), "Le verre garde notre promesse");
     assert.equal(resolveTranslation("invite.event_day_today", "fr", dicts.fr), "C'est le grand jour");
     assert.equal(

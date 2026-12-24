@@ -12,6 +12,7 @@ import {
   clampAttendingCount,
   localizeRsvpGuestFeedback,
   localizeRsvpPartyCopy,
+  rsvpGuestFeedbackSurface,
 } from "@/lib/invitation/rsvp-party-slots";
 import {
   normalizeRsvpChoice,
@@ -72,6 +73,7 @@ export function InvitationRsvpPanel({
   guestId,
   guestName: initialGuestName,
   accentColor = "#0D9488",
+  textColor,
   variant = "light",
   buttonStyle,
   label,
@@ -226,6 +228,25 @@ export function InvitationRsvpPanel({
       rsvpStatus === "ACCEPTED" || rsvpStatus === "DECLINED" || rsvpStatus === "MAYBE"
         ? localizeRsvpGuestFeedback(rsvpStatus, confirmedAttending, allowance, t)
         : null;
+    const surface = fashion
+      ? null
+      : rsvpGuestFeedbackSurface({ accentColor, variant, textColor });
+    const customSuccess = successCopy?.trim() ?? "";
+    const titleClass = fashion
+      ? "ff-rsvp-confirmed-title"
+      : memorial
+        ? "inv-rsvp-confirmed-title"
+        : "text-lg font-semibold leading-snug";
+    const choiceClass = fashion
+      ? "ff-rsvp-confirmed-title"
+      : memorial
+        ? "inv-rsvp-confirmed-title"
+        : "text-[0.78rem] font-semibold uppercase tracking-[0.16em]";
+    const detailClass = fashion
+      ? "ff-rsvp-confirmed-detail"
+      : memorial
+        ? "inv-rsvp-confirmed-detail"
+        : "text-sm font-normal leading-relaxed";
     return (
       <div
         className={
@@ -236,59 +257,84 @@ export function InvitationRsvpPanel({
               : "text-center p-4 rounded-lg font-medium inv-fade-in space-y-1"
         }
         style={
-          memorial || fashion
-            ? undefined
-            : { backgroundColor: `${accentColor}18`, color: accentColor }
+          surface
+            ? {
+                backgroundColor: surface.backgroundColor,
+                color: surface.color,
+                border: `1px solid ${surface.borderColor}`,
+              }
+            : undefined
         }
         role="status"
         aria-live="polite"
         data-testid="rsvp-guest-feedback"
+        data-rsvp-choice={rsvpStatus}
         data-sandbox={isSandboxPreview ? "true" : undefined}
       >
         {isSandboxPreview ? (
           <p
-            className="text-[10px] uppercase tracking-[0.22em] opacity-70 mb-1"
+            className="text-[10px] uppercase tracking-[0.22em] mb-1"
+            style={surface ? { color: surface.bodyColor } : undefined}
             data-testid="rsvp-sandbox-badge"
           >
             {t("rsvp.sandbox_badge")}
           </p>
         ) : null}
-        <p
-          className={
-            fashion
-              ? "ff-rsvp-confirmed-title"
-              : memorial
-                ? "inv-rsvp-confirmed-title"
-                : undefined
-          }
-        >
-          {successCopy?.trim()
-            ? successCopy.trim()
-            : choice
-              ? `${t("rsvp.thank_you")} ${choice.headline}`
-              : `${t("rsvp.title")}: ${rsvpStatus.replace(/_/g, " ")}, ${t("rsvp.thank_you")}`}
-        </p>
-        {choice && !successCopy?.trim() ? (
+        {customSuccess ? (
           <p
-            className={
-              fashion
-                ? "ff-rsvp-confirmed-detail"
-                : memorial
-                  ? "inv-rsvp-confirmed-detail"
-                  : "text-sm font-normal opacity-90"
-            }
+            className={titleClass}
+            style={surface ? { color: surface.thanksColor } : undefined}
           >
-            {choice.whisper}. {choice.body}
+            {customSuccess}
           </p>
+        ) : choice ? (
+          <>
+            <p
+              className={titleClass}
+              style={surface ? { color: surface.thanksColor } : undefined}
+              data-testid="rsvp-feedback-thanks"
+            >
+              {t("rsvp.thank_you")}
+            </p>
+            <p
+              className={choiceClass}
+              style={surface ? { color: surface.choiceColor } : undefined}
+              data-testid="rsvp-feedback-choice"
+            >
+              {choice.headline}
+            </p>
+          </>
+        ) : (
+          <p
+            className={titleClass}
+            style={surface ? { color: surface.thanksColor } : undefined}
+          >
+            {`${t("rsvp.title")}: ${rsvpStatus.replace(/_/g, " ")}, ${t("rsvp.thank_you")}`}
+          </p>
+        )}
+        {choice && !customSuccess ? (
+          <>
+            <p
+              className={
+                fashion || memorial ? detailClass : "text-sm font-medium italic"
+              }
+              style={surface ? { color: surface.whisperColor } : undefined}
+              data-testid="rsvp-feedback-whisper"
+            >
+              {choice.whisper}
+            </p>
+            <p
+              className={detailClass}
+              style={surface ? { color: surface.bodyColor } : undefined}
+              data-testid="rsvp-feedback-body"
+            >
+              {choice.body}
+            </p>
+          </>
         ) : rsvpStatus === "ACCEPTED" && allowance > 1 ? (
           <p
-            className={
-              fashion
-                ? "ff-rsvp-confirmed-detail"
-                : memorial
-                  ? "inv-rsvp-confirmed-detail"
-                  : "text-sm font-normal opacity-90"
-            }
+            className={detailClass}
+            style={surface ? { color: surface.bodyColor } : undefined}
           >
             {localizeRsvpGuestFeedback("ACCEPTED", confirmedAttending, allowance, t).body}
           </p>

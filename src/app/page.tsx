@@ -1,9 +1,7 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HeaderShell } from "@/components/layout/header-shell";
 import { Hero } from "@/components/landing/hero";
 import { Features } from "@/components/landing/features";
-import { HomeDock } from "@/components/landing/home-dock";
 import dynamic from "next/dynamic";
 const HowItWorks = dynamic(() => import("@/components/landing/how-it-works").then((m) => m.HowItWorks), { ssr: true });
 import { EventCategories } from "@/components/landing/event-categories";
@@ -15,16 +13,11 @@ import { PageLoaderClient } from "@/components/ui/page-loader-client";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-  openGraph: { url: "/" },
-};
-
 export default async function HomePage() {
   return (
     <>
       <HeaderShell />
-      <div className="pb-24 md:pb-0">
+      <div className="pb-24 md:pb-28">
         <main className="page-scaffold min-w-0 overflow-x-hidden">
           <Features />
           <Hero />
@@ -38,7 +31,6 @@ export default async function HomePage() {
         </main>
         <Footer />
       </div>
-      <HomeDock />
     </>
   );
 }

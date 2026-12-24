@@ -1,13 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   clampAttendingCount,
   localizeRsvpGuestFeedback,
   localizeRsvpPartyCopy,
   rsvpAcceptedThankYou,
+  rsvpContrastRatio,
   rsvpGuestFeedback,
+  rsvpGuestFeedbackSurface,
   rsvpPartyCapacityLine,
   rsvpPartySlotGuidance,
+  RSVP_FEEDBACK_CREAM,
+  RSVP_FEEDBACK_INK,
 } from "../rsvp-party-slots";
 import { buildStaticMessageDictionaries } from "@/lib/i18n/static-messages";
 import { resolveTranslation } from "@/lib/i18n/translate";
@@ -89,5 +94,85 @@ describe("rsvp party slots", () => {
     assert.equal(accept.headline, "J'accepte");
     assert.equal(accept.whisper, "Avec joie");
     assert.match(accept.body, /gratitude/);
+  });
+
+  it("paints RSVP confirmation on solid cream with dark ink, never accent-on-accent wash", () => {
+    const seraphine = rsvpGuestFeedbackSurface({
+      accentColor: "#5F7A58",
+      variant: "dark",
+    });
+    assert.equal(seraphine.backgroundColor, RSVP_FEEDBACK_CREAM);
+    assert.equal(seraphine.thanksColor, RSVP_FEEDBACK_INK);
+    assert.ok((rsvpContrastRatio(seraphine.thanksColor, seraphine.backgroundColor) ?? 0) >= 7);
+    assert.ok((rsvpContrastRatio(seraphine.bodyColor, seraphine.backgroundColor) ?? 0) >= 7);
+    assert.ok((rsvpContrastRatio(seraphine.whisperColor, seraphine.backgroundColor) ?? 0) >= 7);
+    assert.ok((rsvpContrastRatio(seraphine.choiceColor, seraphine.backgroundColor) ?? 0) >= 7);
+    assert.notEqual(seraphine.backgroundColor.toUpperCase(), "#5F7A5818");
+    assert.notEqual(seraphine.color.toUpperCase(), "#5F7A58");
+
+    for (const accent of ["#B65A37", "#C9A227", "#7dd3fc", "#0D9488", "#5F7A58"]) {
+      const surface = rsvpGuestFeedbackSurface({ accentColor: accent, variant: "light" });
+      assert.equal(surface.backgroundColor, RSVP_FEEDBACK_CREAM);
+      assert.ok((rsvpContrastRatio(surface.thanksColor, surface.backgroundColor) ?? 0) >= 7, accent);
+      assert.ok((rsvpContrastRatio(surface.bodyColor, surface.backgroundColor) ?? 0) >= 7, accent);
+      assert.ok((rsvpContrastRatio(surface.choiceColor, surface.backgroundColor) ?? 0) >= 7, accent);
+    }
+
+    const paleInk = rsvpGuestFeedbackSurface({
+      accentColor: "#C9A227",
+      variant: "dark",
+      textColor: "#F8F4EA",
+    });
+    assert.equal(paleInk.thanksColor, RSVP_FEEDBACK_INK);
+  });
+
+  it("keeps the shared RSVP panel off the faint accent wash", () => {
+    const panel = readFileSync("src/components/invitation/shared/invitation-rsvp-panel.tsx", "utf8");
+    assert.match(panel, /rsvpGuestFeedbackSurface/);
+    assert.match(panel, /data-testid="rsvp-guest-feedback"/);
+    assert.match(panel, /data-testid="rsvp-feedback-thanks"/);
+    assert.match(panel, /data-testid="rsvp-feedback-choice"/);
+    assert.doesNotMatch(panel, /\$\{accentColor\}18/);
+    assert.doesNotMatch(panel, /backgroundColor: `\$\{accentColor\}18`/);
+    assert.doesNotMatch(panel, /\$\{t\("rsvp\.thank_you"\)\} \$\{choice\.headline\}/);
+  });
+
+  it("keeps guest RSVP confirmation CSS off accent-on-wash recipes", () => {
+    const funeral = readFileSync("src/components/invitation-pages/invitation-pages.css", "utf8");
+    const ix3 = readFileSync(
+      "src/components/invitation/experience3/modules/ix3-rsvp-experience.module.css",
+      "utf8"
+    );
+    const fashion = readFileSync(
+      "src/components/invitation/templates/luxury-fashion/luxury-fashion-flagship.module.css",
+      "utf8"
+    );
+    const aurelia = readFileSync(
+      "src/components/invitation/templates/aurelia-editorial-wedding.module.css",
+      "utf8"
+    );
+    const funeralConfirmed = funeral.match(
+      /\.inv-paged-root\[data-inv-category="funeral"\] \.inv-rsvp-confirmed \{[^}]+\}/
+    )?.[0];
+    const funeralTitle = funeral.match(
+      /\.inv-paged-root\[data-inv-category="funeral"\] \.inv-rsvp-confirmed-title \{[^}]+\}/
+    )?.[0];
+    assert.ok(funeralConfirmed);
+    assert.ok(funeralTitle);
+    assert.match(funeralConfirmed, /var\(--inv-color-surface\)/);
+    assert.doesNotMatch(funeralConfirmed, /14%, transparent/);
+    assert.match(funeralTitle, /color: var\(--inv-color-ink\);/);
+    const ix3Mark = ix3.match(/\.confirmationMark \{[^}]+\}/)?.[0];
+    const ix3Panel = ix3.match(/\.confirmation \{[^}]+\}/)?.[0];
+    assert.ok(ix3Mark);
+    assert.ok(ix3Panel);
+    assert.match(ix3Mark, /color: var\(--ix3-text/);
+    assert.doesNotMatch(ix3Panel, /8%, transparent/);
+    assert.match(
+      fashion,
+      /\.ff-rsvp-confirmed-detail\) \{\n  margin: 0\.45rem 0 0;\n  font-size: 0\.92rem;\n  color: var\(--ff-espresso/
+    );
+    assert.match(aurelia, /\[data-testid="rsvp-guest-feedback"\]/);
+    assert.match(aurelia, /background-color: #fffdf8 !important;/);
   });
 });

@@ -236,8 +236,8 @@ export function OfflineGatePack({
                 </Badge>
                 <Badge variant={stale ? "warning" : "outline"} className="text-[11px]">
                   {stale
-                    ? t("qr_admission.pack_stale", { age: age ?? 0 })
-                    : t("qr_admission.pack_cached", { age: age ?? 0 })}
+                    ? t("qr_admission.pack_stale", { age })
+                    : t("qr_admission.pack_cached", { age })}
                 </Badge>
                 {pkg.truncated && (
                   <Badge variant="warning" className="text-[11px]">

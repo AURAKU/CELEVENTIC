@@ -37,6 +37,9 @@ export default async function ShopHomePage({
             <Link href="/dashboard/commerce/store" className="font-semibold text-slate-600">
               Sell on CeleMarket
             </Link>
+            <Link href="/dashboard/design-studio/marketplace" className="font-semibold text-teal-700">
+              Licensed templates
+            </Link>
           </div>
         </header>
         <ShopClient initial={data} initialQuery={sp.q ?? ""} />

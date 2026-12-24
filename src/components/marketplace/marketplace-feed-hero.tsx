@@ -1,7 +1,8 @@
 "use client";
 
 import type { RefObject } from "react";
-import { MapPin, Search, Store } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
+import { CeleventicIcon } from "@/components/icons/celeventic-icon";
 
 interface MarketplaceFeedHeroProps {
   badge: string;
@@ -50,7 +51,13 @@ export function MarketplaceFeedHero({
           >
             <div className="grid h-full w-full place-items-center rounded-full bg-slate-950 p-[3px]">
               <div className="grid h-full w-full place-items-center rounded-full bg-gradient-to-br from-brand-700 to-slate-950">
-                <Store className="h-7 w-7 text-gold-300 sm:h-8 sm:w-8" strokeWidth={1.6} />
+                <CeleventicIcon
+                  id="marketplace-bag"
+                  size={32}
+                  tone="duotone"
+                  className="h-7 w-7 text-gold-300 sm:h-8 sm:w-8"
+                  strokeWidth={1.6}
+                />
               </div>
             </div>
           </div>
