@@ -14,6 +14,14 @@ export const REQUIRED_RUNTIME_FILES = [
     rel: "scripts/fixtures/edwin-lordina-design.json",
     sha256: "23df1c19a614ea9096e6da6c0b6d120ebefcb35f8cf47ac8aa32bd7b139b713d",
   },
+  {
+    rel: "scripts/fixtures/kojo-fafa-design.json",
+    sha256: "59604c9c6fd4ed69eda770609904cdc38795e945cd102b58e67ffb8ae20321ae",
+  },
+  {
+    rel: "scripts/fixtures/applied-sqlite-schema.sql",
+    sha256: "023a608e0831b9014347f603a0a224fe46a480af7dab76ced42d8779e627ce3b",
+  },
 ];
 
 /**

@@ -57,7 +57,7 @@ describe("public invite alias", () => {
       "utf8"
     );
     assert.match(serviceSource, /getInvitationByLink/);
-    assert.match(serviceSource, /applyEdwinPublishedDesign/);
+    assert.doesNotMatch(serviceSource, /applyEdwinPublishedDesign/);
     assert.match(pageSource, /getInvitationByLink/);
     assert.match(pageSource, /guestFacingInviteLink/);
     assert.doesNotMatch(pageSource, /applyEdwinPublishedDesign/);

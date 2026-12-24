@@ -32,6 +32,7 @@ The same file was installed into the active production runtime working directory
 1. Package all of `scripts/fixtures/` into integration runtime artifacts.
 2. `scripts/ci-artifact-required-files.mjs` — pinned completeness + SHA checks in package and portability verify steps.
 3. `edwinPublishedContentIsCurrent` — guest rendering uses persisted `designConfig` when the fixture is absent; recovery/admin paths still require the file on disk.
+4. Public `getInvitationByLink` and `/invite/[link]/event-day` no longer call `applyEdwinPublishedDesign`. That write path stays on admin recovery (`/api/admin/events/recover-edwin`) and `scripts/apply-edwin-live-design.ts`.
 
 ## Verification
 

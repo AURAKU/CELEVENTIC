@@ -1031,6 +1031,7 @@ enum PaymentPurpose {
   INVITATION_ORDER
   INVITATION_REVISION
   EVENT_GIFT
+  TEMPLATE_LICENSE
 }
 
 model Payment {

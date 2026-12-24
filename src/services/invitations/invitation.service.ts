@@ -10,16 +10,7 @@ import { normalizeEmail, normalizeGhanaPhone } from "@/lib/guest-import/contact"
 import { assertNoActiveGuestDuplicate } from "@/lib/guest-search/duplicate-guests";
 import { computeGuestCrmPeopleStats } from "@/lib/seating/people-stats";
 import { repairInviteLink } from "@/services/invitations/invite-link-resolver.service";
-import {
-  applyEdwinPublishedDesign,
-  EDWIN_EVENT_SONG_URL,
-  edwinPublishedContentIsCurrent,
-} from "@/lib/invitation/edwin-published-design";
-import {
-  EDWIN_PUBLIC_INVITE_PATH,
-  EDWIN_PUBLISHED_INVITE_LINK,
-  inviteLinkIdentityKeys,
-} from "@/lib/invitation/public-invite-alias";
+import { inviteLinkIdentityKeys } from "@/lib/invitation/public-invite-alias";
 import { assertGuestQuota, assertInvitationQuota } from "@/lib/packages/package-quota";
 import { isRsvpOpen, RsvpClosedError } from "@/lib/rsvp/deadline";
 import { shouldReuseLatestRsvp } from "@/lib/rsvp/idempotency";
@@ -134,22 +125,8 @@ export class InvitationService {
       }
     }
     if (!invitation) return null;
-    const publishedEdwin =
-      invitation.uniqueLink === EDWIN_PUBLISHED_INVITE_LINK ||
-      invitation.uniqueLink === EDWIN_PUBLIC_INVITE_PATH;
-    const songReady = invitation.event.defaultMusicTrack?.url === EDWIN_EVENT_SONG_URL;
-    const portalReady = invitation.postAdmissionEnabled;
-    const designReady = edwinPublishedContentIsCurrent(invitation.designConfig);
-    const needsCompanionRefresh = publishedEdwin && (!designReady || !songReady || !portalReady);
-    if (needsCompanionRefresh) {
-      try {
-        await applyEdwinPublishedDesign(invitation.uniqueLink);
-        return this.findInvitationByExactLink(invitation.uniqueLink);
-      } catch (error) {
-        console.error("[edwin-design] could not refresh the published invitation", error);
-        if (designReady) return invitation;
-      }
-    }
+    // Public guest rendering uses persisted designConfig. Recovery writes stay
+    // on admin/recovery paths only.
     return invitation;
   }
 

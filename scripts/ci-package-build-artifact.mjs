@@ -193,6 +193,10 @@ if (existsSync(join(root, "src"))) {
 }
 
 mkdirSync(join(stageDir, "scripts"), { recursive: true });
+// scripts/ is copied by whitelist, not wholesale. That whitelist previously
+// omitted scripts/fixtures/, so packaged runtimes lacked
+// scripts/fixtures/edwin-lordina-design.json and live recovery/public paths
+// threw ENOENT even though the file is git-tracked.
 for (const name of [
   "video-jobs-worker.ts",
   "generate-prisma-clients.sh",
