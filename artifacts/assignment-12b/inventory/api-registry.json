@@ -1,9 +1,9 @@
 {
-  "capturedAt": "2026-12-23T08:30:05Z",
-  "head": "197101c3",
+  "capturedAt": "2026-12-25T04:43:36Z",
+  "head": "55520c1e",
   "note": "Discovery from src/app. A row is not a passed purpose test. Acceptance stays not_verified until recorded.",
   "counts": {
-    "handlers": 621,
+    "handlers": 622,
     "apiHandlers": 617,
     "adminApiHandlers": 119
   },
@@ -6267,7 +6267,8 @@
       "id": "handler:/api/uploads/[...path]",
       "path": "/api/uploads/[...path]",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
       "surface": "api",
       "authExpectation": "authenticated",
@@ -7709,6 +7710,19 @@
       "surface": "public",
       "authExpectation": "public",
       "source": "src/app/u/[username]/og/route.ts",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/uploads/[...path]",
+      "path": "/uploads/[...path]",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/uploads/[...path]/route.ts",
       "dynamic": true,
       "acceptance": "not_verified"
     }
