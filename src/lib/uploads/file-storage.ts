@@ -21,11 +21,28 @@ function normalizeRelativePath(relativePath: string): string {
   return relativePath.replace(/^\/+/, "").replace(/^uploads\//, "").replace(/\\/g, "/");
 }
 
+function assertContainedInRoot(root: string, full: string): void {
+  const resolvedRoot = path.resolve(root);
+  const resolvedFull = path.resolve(full);
+  const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : `${resolvedRoot}${path.sep}`;
+  if (resolvedFull !== resolvedRoot && !resolvedFull.startsWith(prefix)) {
+    throw new Error("Invalid upload path");
+  }
+}
+
 export function resolveUploadPath(relativePath: string): string {
-  const root = getUploadRoot();
+  const root = path.resolve(getUploadRoot());
   const normalized = normalizeRelativePath(relativePath);
-  const full = path.normalize(path.join(root, normalized));
-  if (!full.startsWith(path.normalize(root))) {
+  if (!normalized || normalized.includes("\0")) {
+    throw new Error("Invalid upload path");
+  }
+  const segments = normalized.split("/").filter((segment) => segment.length > 0);
+  if (segments.length === 0 || segments.some((segment) => segment === "." || segment === "..")) {
+    throw new Error("Invalid upload path");
+  }
+  const full = path.resolve(root, ...segments);
+  assertContainedInRoot(root, full);
+  if (full === root) {
     throw new Error("Invalid upload path");
   }
   return full;

@@ -112,6 +112,18 @@ describe("api/uploads/[...path]. Stream-safe media responses", () => {
     assert.equal(buf[0], 0xff);
   });
 
+  it("refuses directory listing and parent-path traversal", async () => {
+    const { GET } = await loadRoute();
+    const dir = await GET(new Request("http://localhost/api/uploads/invitations/u1"), {
+      params: Promise.resolve({ path: ["invitations", "u1"] }),
+    });
+    assert.equal(dir.status, 404);
+    const traversal = await GET(new Request("http://localhost/api/uploads/../secret"), {
+      params: Promise.resolve({ path: ["..", "secret"] }),
+    });
+    assert.equal(traversal.status, 400);
+  });
+
   it("does not 307 /api/uploads to /uploads (overlay public/ is empty)", async () => {
     const { GET } = await loadRoute();
     const req = new Request("http://localhost/api/uploads/invitations/u1/photo.jpg");
