@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import path from "node:path";
+import { resolvePrivateMediaPath as resolveContainedPrivateMediaPath } from "@/lib/ecosystem/media-scan-processor";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -18,17 +18,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function resolvePrivateMediaPath(storageKey: string): string | null {
-  if (!storageKey || storageKey.includes("\0") || storageKey.includes("..")) {
-    return null;
-  }
-  const root = path.resolve(
-    process.env.PRIVATE_MEDIA_ROOT?.trim() || path.join(process.cwd(), "storage", "private-media")
-  );
-  const resolved = path.resolve(root, storageKey);
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
-    return null;
-  }
-  return resolved;
+  return resolveContainedPrivateMediaPath(storageKey);
 }
 
 export async function GET(

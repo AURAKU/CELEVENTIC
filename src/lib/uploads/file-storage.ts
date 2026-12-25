@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from "fs";
 import { mkdir, readFile, unlink, writeFile } from "fs/promises";
 import path from "path";
 import {
@@ -30,6 +31,40 @@ function assertContainedInRoot(root: string, full: string): void {
   }
 }
 
+/**
+ * Canonicalise an existing path (or its nearest existing parent) so a symlink
+ * inside UPLOAD_DIR cannot escape to another tree. New files keep a path that
+ * still resolves under the real parent.
+ */
+function canonicalizeInsideRoot(root: string, full: string): string {
+  let cursor = full;
+  const prefix = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
+  while (cursor === root || cursor.startsWith(prefix)) {
+    if (existsSync(cursor)) {
+      let real: string;
+      try {
+        real = realpathSync(cursor);
+      } catch {
+        throw new Error("Invalid upload path");
+      }
+      assertContainedInRoot(root, real);
+      if (cursor === full) return real;
+      const suffix = path.relative(cursor, full);
+      if (!suffix || suffix.split(path.sep).some((segment) => segment === "..")) {
+        throw new Error("Invalid upload path");
+      }
+      const joined = path.resolve(real, suffix);
+      assertContainedInRoot(root, joined);
+      return joined;
+    }
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    cursor = parent;
+  }
+  assertContainedInRoot(root, full);
+  return full;
+}
+
 export function resolveUploadPath(relativePath: string): string {
   const root = path.resolve(getUploadRoot());
   const normalized = normalizeRelativePath(relativePath);
@@ -45,7 +80,7 @@ export function resolveUploadPath(relativePath: string): string {
   if (full === root) {
     throw new Error("Invalid upload path");
   }
-  return full;
+  return canonicalizeInsideRoot(root, full);
 }
 
 /** Public URL for local disk. Prefer `/uploads/` so Nginx (prod) / Next public (dev) serve Range. */

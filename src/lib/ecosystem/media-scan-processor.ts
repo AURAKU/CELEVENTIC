@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +24,14 @@ export function resolvePrivateMediaPath(storageKey: string): string | null {
   if (resolved !== root && !resolved.startsWith(root + path.sep)) {
     return null;
   }
-  return resolved;
+  if (!existsSync(resolved)) return resolved;
+  try {
+    const real = realpathSync(resolved);
+    if (real !== root && !real.startsWith(root + path.sep)) return null;
+    return real;
+  } catch {
+    return null;
+  }
 }
 
 export function assertScanWorkerIsolation(): void {
