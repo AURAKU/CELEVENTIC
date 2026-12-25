@@ -83,7 +83,11 @@ export async function serveLocalUpload(
 
   let size: number;
   try {
-    size = (await stat(filePath)).size;
+    const info = await stat(filePath);
+    if (!info.isFile()) {
+      return NextResponse.json({ error: "File not found" }, { status: 404 });
+    }
+    size = info.size;
   } catch {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }

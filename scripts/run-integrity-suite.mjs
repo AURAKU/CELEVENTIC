@@ -68,6 +68,8 @@ const SHARED_GLOBS = [
   "src/lib/workspace/__tests__/*.test.ts",
   "src/lib/events/__tests__/*.test.ts",
   "src/lib/security/__tests__/*.test.ts",
+  "src/lib/uploads/__tests__/*.test.ts",
+  "src/app/api/uploads/__tests__/*.test.ts",
   "src/services/support/__tests__/*.test.ts",
 ];
 

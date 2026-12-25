@@ -47,7 +47,7 @@
     "media:backfill": "tsx scripts/media-audit.ts --backfill",
     "media:backfill:dry-run": "tsx scripts/media-audit.ts --backfill --dry-run",
     "media:urls:fix": "tsx scripts/media-urls-fix.ts",
-    "test:media-url": "tsx --test src/lib/uploads/__tests__/media-url.test.ts",
+    "test:media-url": "tsx --test src/lib/uploads/__tests__/*.test.ts",
     "test:media-audit": "tsx --test src/lib/video/__tests__/media-audit-utils.test.ts",
     "test:media-health": "tsx --test src/lib/media/__tests__/*.test.ts src/lib/video/__tests__/background-job-queue-contract.test.ts",
     "test:transformstream-race": "tsx --test src/lib/runtime/__tests__/transformstream-race.test.ts",
