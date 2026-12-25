@@ -17,7 +17,7 @@ interface PreferencesMenuProps {
   iconOnly?: boolean;
   /** Header/admin chrome. When true, the floating LocaleDock hides itself. */
   chrome?: boolean;
-  /** Where the picker opens relative to the trigger. Top docks should use `below`. */
+  /** Where the picker opens relative to the trigger. Bottom docks should use `above`. */
   panelPlacement?: "below" | "above";
 }
 
@@ -139,14 +139,24 @@ export function PreferencesMenu({
       const trigger = triggerRef.current;
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
-      const right = Math.max(PANEL_EDGE_PAD_PX, window.innerWidth - rect.right);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const panelWidth = Math.min(18.75 * 16, vw - PANEL_EDGE_PAD_PX * 2);
+      const alignStart = rect.left + rect.width / 2 < vw / 2;
+      const left = alignStart
+        ? Math.max(PANEL_EDGE_PAD_PX, Math.min(rect.left, vw - panelWidth - PANEL_EDGE_PAD_PX))
+        : undefined;
+      const right = alignStart
+        ? undefined
+        : Math.max(PANEL_EDGE_PAD_PX, vw - rect.right);
+
       if (openAbove) {
-        const bottom = Math.max(PANEL_EDGE_PAD_PX, window.innerHeight - rect.top + PANEL_GAP_PX);
+        const bottom = Math.max(PANEL_EDGE_PAD_PX, vh - rect.top + PANEL_GAP_PX);
         setPortalStyle({
           position: "fixed",
           top: "auto",
-          left: "auto",
-          right,
+          left: alignStart ? left : "auto",
+          right: alignStart ? "auto" : right,
           bottom,
           zIndex: PANEL_Z_INDEX,
         });
@@ -156,8 +166,8 @@ export function PreferencesMenu({
       setPortalStyle({
         position: "fixed",
         top,
-        left: "auto",
-        right,
+        left: alignStart ? left : "auto",
+        right: alignStart ? "auto" : right,
         bottom: "auto",
         zIndex: PANEL_Z_INDEX,
       });

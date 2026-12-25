@@ -13,6 +13,9 @@ interface AdminToolbarProps {
   onRefresh?: () => void;
   onAdd?: () => void;
   addLabel?: string;
+  countLabel?: string;
+  refreshLabel?: string;
+  searchPlaceholder?: string;
   children?: React.ReactNode;
 }
 
@@ -25,6 +28,9 @@ export function AdminToolbar({
   onRefresh,
   onAdd,
   addLabel = "Add New",
+  countLabel,
+  refreshLabel = "Refresh",
+  searchPlaceholder = "Search...",
   children,
 }: AdminToolbarProps) {
   return (
@@ -34,12 +40,14 @@ export function AdminToolbar({
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0B8A83]">Celeventic</p>
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{title}</h1>
           {subtitle && <p className="page-subtitle mt-1">{subtitle}</p>}
-          {count !== undefined && <p className="text-xs text-slate-500 mt-1">{count} total records</p>}
+          {count !== undefined && (
+            <p className="text-xs text-slate-500 mt-1">{countLabel ?? `${count} total records`}</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {onRefresh && (
             <Button variant="outline" size="sm" onClick={onRefresh}>
-              <RefreshCw className="h-4 w-4" /> Refresh
+              <RefreshCw className="h-4 w-4" /> {refreshLabel}
             </Button>
           )}
           {onAdd && (
@@ -55,7 +63,7 @@ export function AdminToolbar({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               className="pl-9"
-              placeholder="Search..."
+              placeholder={searchPlaceholder}
               value={search ?? ""}
               onChange={(e) => onSearchChange(e.target.value)}
             />

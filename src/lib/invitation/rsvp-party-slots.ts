@@ -161,3 +161,114 @@ export function localizeRsvpGuestFeedback(
     body: t("rsvp.thanks_maybe"),
   };
 }
+
+/** Solid cream confirmation card — never a ~9% accent wash with matching text. */
+export const RSVP_FEEDBACK_CREAM = "#FFFDF8";
+export const RSVP_FEEDBACK_INK = "#1C1917";
+const RSVP_FEEDBACK_BODY = "#292524";
+const RSVP_FEEDBACK_WHISPER = "#3F3A36";
+const RSVP_FEEDBACK_FALLBACK_ACCENT = "#0D9488";
+
+export type RsvpGuestFeedbackSurface = {
+  backgroundColor: string;
+  color: string;
+  borderColor: string;
+  thanksColor: string;
+  choiceColor: string;
+  whisperColor: string;
+  bodyColor: string;
+};
+
+function normalizeHexColor(input?: string | null): string | null {
+  if (!input) return null;
+  const raw = input.trim();
+  const hex = raw.startsWith("#") ? raw.slice(1) : raw;
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    return `#${hex
+      .split("")
+      .map((c) => `${c}${c}`)
+      .join("")}`.toUpperCase();
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(hex)) return `#${hex}`.toUpperCase();
+  const rgb = raw.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!rgb) return null;
+  return `#${[rgb[1], rgb[2], rgb[3]]
+    .map((n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, "0"))
+    .join("")}`.toUpperCase();
+}
+
+function hexChannel(hex: string, index: number): number {
+  return parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
+}
+
+function relativeLuminance(hex: string): number {
+  const channels = [0, 1, 2].map((index) => {
+    const value = hexChannel(hex, index) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+/** WCAG contrast ratio for two hex/rgb colours. Null when either token cannot be parsed. */
+export function rsvpContrastRatio(a: string, b: string): number | null {
+  const left = normalizeHexColor(a);
+  const right = normalizeHexColor(b);
+  if (!left || !right) return null;
+  const la = relativeLuminance(left);
+  const lb = relativeLuminance(right);
+  const lighter = Math.max(la, lb);
+  const darker = Math.min(la, lb);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function mixHexToward(hex: string, target: [number, number, number], amount: number): string {
+  const mixed = [0, 1, 2].map((index) => {
+    const start = hexChannel(hex, index);
+    return Math.round(start + (target[index] - start) * amount);
+  });
+  return `#${mixed.map((n) => n.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+function ensureReadableOn(color: string, background: string, required: number): string {
+  const start = normalizeHexColor(color) ?? RSVP_FEEDBACK_INK;
+  const bg = normalizeHexColor(background) ?? RSVP_FEEDBACK_CREAM;
+  const current = rsvpContrastRatio(start, bg);
+  if (current !== null && current >= required) return start;
+  const target: [number, number, number] = relativeLuminance(bg) > 0.5 ? [0, 0, 0] : [255, 255, 255];
+  for (let step = 1; step <= 20; step += 1) {
+    const candidate = mixHexToward(start, target, step / 20);
+    const ratio = rsvpContrastRatio(candidate, bg);
+    if (ratio !== null && ratio >= required) return candidate;
+  }
+  return relativeLuminance(bg) > 0.5 ? "#000000" : "#FFFFFF";
+}
+
+/**
+ * Authoritative confirmation colours for invitation RSVP themes.
+ * Solid ivory panel + dark ink; accent is kept for the border and choice label
+ * after it is darkened enough to read on cream. Light theme inks are honoured
+ * when they already clear contrast; pale/dark-theme inks fall back to near-black.
+ */
+export function rsvpGuestFeedbackSurface(options?: {
+  accentColor?: string;
+  variant?: "light" | "dark" | "fashion";
+  textColor?: string;
+}): RsvpGuestFeedbackSurface {
+  const cream = RSVP_FEEDBACK_CREAM;
+  const accent = normalizeHexColor(options?.accentColor) ?? RSVP_FEEDBACK_FALLBACK_ACCENT;
+  const requestedInk = normalizeHexColor(options?.textColor);
+  const ink =
+    requestedInk && (rsvpContrastRatio(requestedInk, cream) ?? 0) >= 7
+      ? requestedInk
+      : RSVP_FEEDBACK_INK;
+  const body = ensureReadableOn(RSVP_FEEDBACK_BODY, cream, 7);
+  return {
+    backgroundColor: cream,
+    color: ink,
+    borderColor: ensureReadableOn(accent, cream, 3),
+    thanksColor: ink,
+    choiceColor: ensureReadableOn(accent, cream, 7),
+    whisperColor: ensureReadableOn(RSVP_FEEDBACK_WHISPER, cream, 7),
+    bodyColor: body,
+  };
+}

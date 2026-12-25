@@ -47,7 +47,13 @@ export default async function PublicTemplatesPage({
   const overlay = await loadCatalogVisibilityOverlay();
   const browseTemplates = getVisibleBrowseCatalogTemplates(overlay);
 
-  const where = { approvalStatus: "APPROVED" as const, isActive: true };
+  const where = {
+    isActive: true,
+    OR: [
+      { approvalStatus: "APPROVED" as const },
+      { lifecycleStatus: "PUBLISHED" },
+    ],
+  };
 
   let designRows: Array<{
     id: string;

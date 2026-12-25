@@ -5,6 +5,14 @@ html.cookie-consent-open body {
   padding-bottom: var(--cookie-consent-pad, 7.5rem);
 }
 
+/*
+ * Unlayered so this wins over Tailwind utilities: hide the floating globe
+ * whenever header / dashboard / admin chrome already mounts PreferencesMenu.
+ */
+body:has([data-celeventic-prefs]) .celeventic-locale-dock {
+  display: none;
+}
+
 
 /*
  * Never scan agent worktrees / vendored binaries. Tailwind’s class detector
@@ -76,6 +84,8 @@ html.cookie-consent-open body {
 }
 
 :root {
+  --locale-dock-clearance-home: 0px;
+  --locale-dock-clearance-cookie: 0px;
   --shell-canvas: #faf8f4;
   --shell-canvas-image:
     radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
@@ -119,8 +129,29 @@ html.cookie-consent-open body {
     @apply border-slate-200/80;
   }
 
-  body:has([data-celeventic-prefs]) .celeventic-locale-dock {
-    display: none;
+  /* Floating globe: bottom-left, never top-right of public heroes.
+     Lift above the public guest dock and the cookie sheet when those are open. */
+  :root {
+    --locale-dock-clearance-home: 0px;
+    --locale-dock-clearance-cookie: 0px;
+  }
+
+  html[data-public-guest-dock] {
+    --locale-dock-clearance-home: max(5.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.75rem));
+  }
+
+  html.cookie-consent-open {
+    --locale-dock-clearance-cookie: calc(var(--cookie-consent-pad, 7.5rem) + 0.75rem);
+  }
+
+  .celeventic-locale-dock {
+    left: max(1rem, env(safe-area-inset-left, 0px));
+    bottom: max(
+      1rem,
+      env(safe-area-inset-bottom, 0px),
+      var(--locale-dock-clearance-home),
+      var(--locale-dock-clearance-cookie)
+    );
   }
 
   :root {

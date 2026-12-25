@@ -365,13 +365,32 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     sortOrder: 55,
     featureKey: "design-studio",
     synonyms: ["design studio", "inspiration"],
-    contextRoutes: ["/dashboard/design-studio", "/dashboard/inspiration"],
+    contextRoutes: ["/dashboard/design-studio", "/dashboard/inspiration", "/dashboard/design-studio/creators"],
     relatedSlugs: ["build-an-invitation"],
     posterUrl: "/guides/posters/build-invite.svg",
     steps: steps(
       ["Open Design Studio", "Start from templates or blank canvases."],
       ["Use Inspiration", "Upload mood references when helpful."],
       ["Publish to invitation", "Connect designs into Invitation Studio."]
+    ),
+  },
+  {
+    slug: "celeventic-creators",
+    title: "Celeventic Creators",
+    summary: "Register free, set your own template price, and earn after Celeventic’s default 15% marketplace commission. Live payouts are not enabled.",
+    role: "ORGANIZER",
+    category: "PLATFORM",
+    status: "PUBLISHED",
+    sortOrder: 55.5,
+    featureKey: "celeventic-creators",
+    synonyms: ["creator marketplace", "sell templates", "creator earnings", "seller earnings"],
+    contextRoutes: ["/dashboard/design-studio/creators", "/dashboard/design-studio/marketplace", "/dashboard/earnings", "/admin/creators"],
+    relatedSlugs: ["design-studio", "build-an-invitation"],
+    posterUrl: "/guides/posters/build-invite.svg",
+    steps: steps(
+      ["Join with your account", "Open Creators in Design Studio. Accept terms. Registration and publishing are free. No separate login and no compulsory subscription."],
+      ["Price, design, and submit", "You set the selling price (free or paid) and license (including exclusive and commercial). Review the commission calculator before submit: customer price, default 15% Celeventic commission, estimated net. Customers buy a license, not your IP. Validate, then submit for admin review."],
+      ["License and earnings", "After verified payment, Celeventic records the sale, default 15% commission (admin-configurable; snapshotted at purchase), disclosed fees/taxes, and your net on CeleWallet. Template licensing is separate from ticket proceeds. Withdrawals are not live."]
     ),
   },
   {
@@ -743,7 +762,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     slug: "admin-integrations",
     title: "Managing integrations (Admin)",
     summary: "Configure supported payment, email, SMS, WhatsApp, storage, AI, and Google sign-in providers from Admin.",
-    body: "Administrators open /admin/integrations to add, edit, enable, disable, and test supported providers. Secrets are encrypted and never shown again after save. Environment keys fill gaps only while a provider is enabled. Disable is authoritative. Test connection performs a real provider probe where an adapter exists. Custom URLs are connectivity probes only and do not create a new Celeventic adapter. Google sign-in still needs a controlled process restart after credentials change. Missing live credentials are reported as missing, not as a successful connection. Built-in providers cannot be deleted; turn them off instead.",
+    body: "Administrators open /admin/integrations to add, edit, enable, disable, and test supported providers. Secrets are encrypted and never shown again after save. Environment keys fill gaps only while a provider is enabled. Disable is authoritative for Paystack, Resend, SMS, WhatsApp, OpenAI, Stripe, AWS S3, Redis, and Google sign-in, including Redis cache, rate limits, and realtime. Test connection performs a real provider probe where an adapter exists, and a disabled provider is never reported as operational. Resend uses the saved from email or domain when sending invitation and receipt mail. Custom URLs are connectivity probes only and do not create a new Celeventic adapter. Google sign-in reads Admin credentials on the next OAuth request. Missing live credentials are reported as missing, not as a successful connection. Paystack test keys are not live money. Built-in providers cannot be deleted; turn them off instead.",
     role: "ADMIN",
     category: "PLATFORM",
     status: "PUBLISHED",
@@ -755,9 +774,10 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/welcome.svg",
     steps: steps(
       ["Open Integrations", "Use Admin → Integrations & API. /admin/api-settings redirects here."],
-      ["Save secrets", "Paste public and secret keys. Leave the secret blank to keep the stored value."],
-      ["Test before relying on a provider", "Test connection must succeed before treating the provider as verified. A failed test keeps the previous working configuration on quick-connect."],
-      ["Disable instead of deleting built-ins", "Built-in providers stay in the catalog. Custom APIs can be deleted when unused."]
+      ["Save secrets", "Paste public and secret keys. For AWS S3 also set region, bucket, and optional CDN URL. For Stripe store the webhook secret. For Resend store the from email or verified domain. Leave a secret blank to keep the stored value."],
+      ["Test before relying on a provider", "Test connection must succeed before treating the provider as verified. A failed test keeps the previous working configuration on quick-connect. A stored Paystack test key is not live money. A disabled provider stays disabled even if stored keys still respond."],
+      ["Redis and Google", "Disabling Redis stops admin-resolved cache, rate limits, and realtime. Google keys apply on the next OAuth request. A live Google callback is still required before treating sign-in as verified."],
+      ["Disable instead of deleting built-ins", "Built-in providers stay in the catalog. Disable stops runtime use even if leftover environment keys remain. Custom APIs can be deleted when unused."]
     ),
   },
 ];

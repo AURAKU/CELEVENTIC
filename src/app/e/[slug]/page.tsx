@@ -10,6 +10,8 @@ import { formatDate, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BrandMotto } from "@/components/brand/brand-motto";
+import { PreferencesMenu } from "@/components/layout/preferences-menu";
+import { PublicEventHeroFrame } from "@/components/events/public-event-hero-frame";
 import { BRAND_MOTTO, APP_NAME } from "@/lib/constants";
 import { resolveMediaUrl, shouldUnoptimizeNextImage } from "@/lib/uploads/media-url";
 import { resolveShareOgImage } from "@/lib/social/share-image";
@@ -80,25 +82,34 @@ export default async function EventMiniSitePage({ params }: { params: Promise<{ 
   return (
     <div className="min-h-app-viewport bg-[#FAF8F4]">
       <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
           <BrandMotto size="sm" />
-          <Badge variant="outline" className="capitalize">{site.eventType.toLowerCase().replace(/_/g, " ")}</Badge>
+          <Badge variant="outline" className="ml-auto max-w-[45%] truncate capitalize">
+            {site.eventType.toLowerCase().replace(/_/g, " ")}
+          </Badge>
+          <PreferencesMenu compact iconOnly chrome panelPlacement="below" />
         </div>
       </header>
 
       <section className="relative">
         {site.coverImageUrl ? (
-          <div className="relative h-64 sm:h-80 lg:h-[28rem]">
-            <Image src={site.coverImageUrl} alt={site.title} fill className="object-cover" priority />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/20 to-transparent" />
-          </div>
+          <PublicEventHeroFrame src={site.coverImageUrl} alt={site.title} />
         ) : (
           <div className="h-48 sm:h-64 bg-gradient-to-br from-brand-600 via-brand-500 to-gold-400" />
         )}
-        <div className="absolute bottom-0 inset-x-0 p-6 sm:p-10 text-white">
+        {/* Desktop/tablet: keep the cinematic overlay on the hero. Compact: park the
+            same copy under the frame so a contained portrait, seal, or poster stays
+            fully visible instead of sitting under the title. */}
+        <div className="absolute bottom-0 inset-x-0 hidden p-6 text-white sm:block sm:p-10">
           <div className="mx-auto max-w-5xl">
             <p className="text-sm font-medium text-white/80">{site.hostName} invites you</p>
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-2">{site.title}</h1>
+          </div>
+        </div>
+        <div className="px-4 py-5 sm:hidden">
+          <div className="mx-auto max-w-5xl">
+            <p className="text-sm font-medium text-slate-600">{site.hostName} invites you</p>
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900">{site.title}</h1>
           </div>
         </div>
       </section>

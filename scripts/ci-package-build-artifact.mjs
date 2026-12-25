@@ -33,6 +33,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative, resolve as pathResolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseCliArgs, resolveCandidateWorkspace, resolveOutDir } from "./ci-workspace.mjs";
+import { assertRuntimeArtifactCompleteness } from "./ci-artifact-required-files.mjs";
 
 const args = parseCliArgs();
 const root = resolveCandidateWorkspace(args.workspace);
@@ -192,16 +193,29 @@ if (existsSync(join(root, "src"))) {
 }
 
 mkdirSync(join(stageDir, "scripts"), { recursive: true });
+// scripts/ is copied by whitelist, not wholesale. That whitelist previously
+// omitted scripts/fixtures/, so packaged runtimes lacked
+// scripts/fixtures/edwin-lordina-design.json and live recovery/public paths
+// threw ENOENT even though the file is git-tracked.
 for (const name of [
   "video-jobs-worker.ts",
   "generate-prisma-clients.sh",
   "ci-relocate-runtime.mjs",
   "ci-workspace.mjs",
   "ci-provision-disposable-sqlite.mjs",
+  "ci-artifact-required-files.mjs",
 ]) {
   const from = join(root, "scripts", name);
   if (existsSync(from)) copyPath(from, join(stageDir, "scripts", name));
 }
+
+const fixturesDir = join(root, "scripts", "fixtures");
+if (existsSync(fixturesDir)) {
+  mkdirSync(join(stageDir, "scripts", "fixtures"), { recursive: true });
+  cpSync(fixturesDir, join(stageDir, "scripts", "fixtures"), { recursive: true });
+}
+
+assertRuntimeArtifactCompleteness(stageDir);
 
 if (existsSync(join(root, ".env.runtime.template"))) {
   copyPath(join(root, ".env.runtime.template"), join(stageDir, ".env.runtime.template"));

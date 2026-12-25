@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
@@ -7,6 +7,7 @@ import {
   edwinDesignIsCurrent,
   edwinMusicSelection,
   edwinPublishedContentIsCurrent,
+  edwinStoredPublishedDesignLooksComplete,
   isMissingEdwinInvitationError,
   loadEdwinPublishedDesign,
   mayCreateReplacementEdwinWedding,
@@ -47,13 +48,19 @@ describe("public invite alias", () => {
   });
 
   it("keeps Event Companion on the pretty live path", () => {
-    const source = readFileSync(
+    const serviceSource = readFileSync(
+      join(process.cwd(), "src/services/invitations/invitation.service.ts"),
+      "utf8"
+    );
+    const pageSource = readFileSync(
       join(process.cwd(), "src/app/invite/[link]/event-day/page.tsx"),
       "utf8"
     );
-    assert.match(source, /getInvitationByLink/);
-    assert.match(source, /guestFacingInviteLink/);
-    assert.match(source, /applyEdwinPublishedDesign/);
+    assert.match(serviceSource, /getInvitationByLink/);
+    assert.doesNotMatch(serviceSource, /applyEdwinPublishedDesign/);
+    assert.match(pageSource, /getInvitationByLink/);
+    assert.match(pageSource, /guestFacingInviteLink/);
+    assert.doesNotMatch(pageSource, /applyEdwinPublishedDesign/);
   });
 
   it("plays the same Biblical track localhost uses", () => {
@@ -120,5 +127,18 @@ describe("public invite alias", () => {
       false
     );
     assert.equal(edwinPublishedContentIsCurrent(loadEdwinPublishedDesign()), true);
+  });
+
+  it("serves the published Edwin board from stored designConfig when the recovery fixture is absent", () => {
+    const fixturePath = join(process.cwd(), "scripts/fixtures/edwin-lordina-design.json");
+    const stored = loadEdwinPublishedDesign();
+    assert.equal(edwinStoredPublishedDesignLooksComplete(stored), true);
+    const renamed = `${fixturePath}.portability-test-bak`;
+    renameSync(fixturePath, renamed);
+    try {
+      assert.equal(edwinPublishedContentIsCurrent(stored), true);
+    } finally {
+      renameSync(renamed, fixturePath);
+    }
   });
 });

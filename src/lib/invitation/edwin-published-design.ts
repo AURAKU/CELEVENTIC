@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -46,15 +46,45 @@ function sortJson(value: unknown): unknown {
 
 let publishedDesignJson: string | null = null;
 
-/** True when the stored board is the fixture guests see on localhost. */
+const EDWIN_FIXTURE_REL = "scripts/fixtures/edwin-lordina-design.json";
+
+export function edwinPublishedFixturePath(): string {
+  return path.join(process.cwd(), EDWIN_FIXTURE_REL);
+}
+
+function edwinPublishedFixtureAvailable(): boolean {
+  return existsSync(edwinPublishedFixturePath());
+}
+
+/** Stored board matches the published Edwin experience without reading recovery fixtures. */
+export function edwinStoredPublishedDesignLooksComplete(design: unknown): boolean {
+  if (!edwinDesignIsCurrent(design)) return false;
+  const json = JSON.stringify(design ?? {});
+  return (
+    json.includes("Edwin Ebow Blankson") &&
+    json.includes("Lordina Ewurafua Anderson") &&
+    json.includes("mapUrl") &&
+    json.includes("greetingBody") &&
+    json.includes("programmeItems")
+  );
+}
+
+/**
+ * True when the stored board is the fixture guests see on localhost.
+ * Production runtimes serve from `designConfig` when the fixture was omitted
+ * from the CI artifact; recovery still needs the file on disk.
+ */
 export function edwinPublishedContentIsCurrent(design: unknown): boolean {
   if (!edwinDesignIsCurrent(design)) return false;
+  if (!edwinPublishedFixtureAvailable()) {
+    return edwinStoredPublishedDesignLooksComplete(design);
+  }
   publishedDesignJson ??= canonicalJson(loadEdwinPublishedDesign());
   return canonicalJson(design) === publishedDesignJson;
 }
 
 export function loadEdwinPublishedDesign(): InvitationDesignConfig {
-  const designPath = path.join(process.cwd(), "scripts/fixtures/edwin-lordina-design.json");
+  const designPath = edwinPublishedFixturePath();
   const design = JSON.parse(readFileSync(designPath, "utf8")) as InvitationDesignConfig;
   const leaked = [/jeffery/i, /chelsy/i, /francisca/i, /forever afaris/i].find((pattern) =>
     pattern.test(JSON.stringify(design))

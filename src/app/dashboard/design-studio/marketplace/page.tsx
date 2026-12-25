@@ -7,10 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TemplateCanvas } from "@/components/template-engine/template-canvas";
 import type { TemplateBlock, TemplateCanvas as CanvasType } from "@/types/template-engine";
-import { Store, Heart, ArrowLeft, Check } from "lucide-react";
+import { Heart, ArrowLeft, Check } from "lucide-react";
+import { MarketplaceIcon } from "@/components/icons/shell-icon";
 import { PaginationBar } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
+import { useLocale } from "@/components/i18n/locale-provider";
+import styles from "@/components/creators/discovery.module.css";
+import { licenseI18nKey, resolveLicenseType } from "@/lib/creators/licenses";
 
 interface MarketplaceTemplate {
   id: string;
@@ -19,6 +23,7 @@ interface MarketplaceTemplate {
   style: string;
   isPremium: boolean;
   price: number;
+  licenseType?: string;
   isFeatured: boolean;
   canvas: CanvasType;
   blocks: TemplateBlock[];
@@ -26,6 +31,7 @@ interface MarketplaceTemplate {
 }
 
 export default function MarketplacePage() {
+  const { t } = useLocale();
   const { page, setPage, appendToParams } = usePagination(PUBLIC_GRID_LIMIT);
   const [templates, setTemplates] = useState<MarketplaceTemplate[]>([]);
   const [total, setTotal] = useState(0);
@@ -67,11 +73,10 @@ export default function MarketplacePage() {
     const d = await res.json();
     if (res.ok) {
       setPurchased((prev) => new Set([...prev, id]));
-      alert("Template unlocked.");
-    } else if (res.status === 402) {
-      alert("Paid templates need a verified checkout. Direct unlock is not available yet.");
+    } else if (res.status === 402 || d.requiresCheckout) {
+      window.alert(d.error || t("creators.payouts_unavailable"));
     } else {
-      alert(d.error || "Could not unlock this template.");
+      window.alert(d.error || t("common.loading"));
     }
   }
 
@@ -100,44 +105,47 @@ export default function MarketplacePage() {
         </Button>
         <div>
           <h1 className="page-heading flex items-center gap-2">
-            <Store className="h-6 w-6 text-brand-600" /> Template Marketplace
+            <MarketplaceIcon className="h-6 w-6 text-brand-600" /> {t("creators.market_title")}
           </h1>
-          <p className="page-subtitle">Free & premium templates from Celeventic designers</p>
+          <p className="page-subtitle">{t("creators.discover_lede")}</p>
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {templates.map((t) => {
-          const owned = purchased.has(t.id) || !t.isPremium;
-          const isFav = favorites.has(t.id);
+      <div className={styles.masonry}>
+        {templates.map((item) => {
+          const owned = purchased.has(item.id) || !item.isPremium;
+          const isFav = favorites.has(item.id);
           return (
-            <Card key={t.id} className="card-glow">
+            <Card key={item.id} className={`card-glow ${styles.tile}`}>
               <div className="bg-mesh p-3 flex justify-center">
-                <TemplateCanvas canvas={t.canvas} blocks={t.blocks} scale={0.16} />
+                <TemplateCanvas canvas={item.canvas} blocks={item.blocks} scale={0.16} />
               </div>
               <CardContent className="p-4 space-y-2">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="font-semibold">{t.name}</h3>
-                    <p className="text-xs text-slate-500">{t.category} · {t.style}</p>
+                    <h3 className="font-semibold">{item.name}</h3>
+                    <p className="text-xs text-slate-500">{item.category} · {item.style}</p>
                   </div>
-                  {t.isPremium ? <Badge variant="secondary">GHS {t.price}</Badge> : <Badge variant="outline">Free</Badge>}
+                  <div className="flex flex-col items-end gap-1">
+                    {item.isPremium ? <Badge variant="secondary">GHS {item.price}</Badge> : <Badge variant="outline">{t("creators.license_free")}</Badge>}
+                    <Badge variant="outline">{t(licenseI18nKey(resolveLicenseType({ licenseType: item.licenseType, isPremium: item.isPremium, price: item.price })))}</Badge>
+                  </div>
                 </div>
-                {t.isFeatured && <Badge className="text-xs">Featured</Badge>}
-                <p className="text-xs text-slate-500">{t._count.purchases} purchases · {t._count.favorites} favorites</p>
+                {item.isFeatured && <Badge className="text-xs">{t("landing.home_featured")}</Badge>}
+                <p className="text-xs text-slate-500">{item._count.purchases} · {item._count.favorites}</p>
                 <div className="flex gap-2 pt-2">
-                  <Button size="sm" className="flex-1" onClick={() => purchase(t.id, t.isPremium)} disabled={owned}>
-                    {owned ? <><Check className="h-3 w-3" /> Owned</> : t.isPremium ? "Buy" : "Use Free"}
+                  <Button size="sm" className="flex-1" onClick={() => purchase(item.id, item.isPremium)} disabled={owned}>
+                    {owned ? <><Check className="h-3 w-3" /> {t("creators.use_template")}</> : item.isPremium ? t("creators.buy_license") : t("creators.use_template")}
                   </Button>
                   <Button
                     size="sm"
                     variant={isFav ? "default" : "outline"}
-                    onClick={() => favorite(t.id)}
+                    onClick={() => favorite(item.id)}
                   >
                     <Heart className={`h-4 w-4 ${isFav ? "fill-current" : ""}`} />
                   </Button>
                   <Button size="sm" variant="outline" asChild>
-                    <Link href={`/dashboard/design-studio/builder/${t.id}`}>Edit</Link>
+                    <Link href={`/dashboard/design-studio/builder/${item.id}`}>{t("common.edit")}</Link>
                   </Button>
                 </div>
               </CardContent>

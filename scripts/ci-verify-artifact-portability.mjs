@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { parseCliArgs, resolveCandidateWorkspace, resolveOutDir } from "./ci-workspace.mjs";
+import { assertRuntimeArtifactCompleteness } from "./ci-artifact-required-files.mjs";
 
 const args = parseCliArgs();
 const root = resolveCandidateWorkspace(args.workspace);
@@ -79,6 +80,11 @@ const stageName = manifest.artifact.stageDirectory;
 const runtimeDir = join(extractRoot, stageName);
 if (!existsSync(join(runtimeDir, "start-runtime.sh"))) {
   fail("extracted runtime is missing start-runtime.sh", { runtimeDir });
+}
+try {
+  assertRuntimeArtifactCompleteness(runtimeDir);
+} catch (error) {
+  fail(error instanceof Error ? error.message : String(error), { runtimeDir });
 }
 if (runtimeDir.startsWith(root)) {
   fail("extract directory is inside the original workspace", { runtimeDir, root });

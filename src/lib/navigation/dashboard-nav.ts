@@ -117,6 +117,7 @@ export const ORGANIZER_NAV: NavSection[] = [
       { href: "/dashboard/design-studio/assets", labelKey: "dashboard.nav_asset_library", icon: LayersIcon },
       { href: "/dashboard/inspiration", labelKey: "dashboard.nav_inspiration", icon: InspirationIcon },
       { href: "/dashboard/design-studio/templates", labelKey: "dashboard.nav_my_templates", icon: LayersIcon },
+      { href: "/dashboard/design-studio/creators", labelKey: "dashboard.nav_creators", icon: StarIcon },
     ],
   },
   {
@@ -148,6 +149,7 @@ export const ORGANIZER_NAV: NavSection[] = [
     labelKey: "dashboard.nav_section_finance",
     items: [
       { href: "/dashboard/wallet?view=overview", labelKey: "dashboard.nav_wallet", icon: WalletIcon },
+      { href: "/dashboard/earnings", labelKey: "dashboard.nav_seller_earnings", icon: AnalyticsIcon },
       { href: "/dashboard/gifts", labelKey: "dashboard.nav_gifts", icon: GiftIcon },
       { href: "/dashboard/contributions", labelKey: "dashboard.nav_contributions", icon: CardIcon },
       { href: "/dashboard/invitations?tab=store", labelKey: "dashboard.nav_orders", icon: PackageIcon },

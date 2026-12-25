@@ -31,6 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/auth/login",
     "/auth/register",
     "/vendor/onboarding",
+    "/dashboard/design-studio/marketplace",
   ];
   return paths.map((path) => ({
     url: `${base}${path}`,

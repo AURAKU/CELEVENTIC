@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, BadgeCheck, ShieldCheck, Star, Store, Users } from "lucide-react";
+import { ArrowLeftRight, BadgeCheck, ShieldCheck, Star, Users } from "lucide-react";
+import { VendorsIcon } from "@/components/icons/shell-icon";
 
 export type MarketplaceTrustKind = "verified" | "reviews" | "safety";
 
@@ -91,7 +92,7 @@ export function MarketplaceMatchBoard({
           <article className="rounded-[1.25rem] border border-white/12 bg-white/5 p-4 sm:p-5">
             <div className="flex items-center gap-3">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-gold-400 to-accent-500 ring-2 ring-white/20">
-                <Store className="h-5 w-5 text-slate-950" strokeWidth={1.8} />
+                <VendorsIcon className="h-5 w-5 text-slate-950" strokeWidth={1.8} />
               </span>
               <p className="font-display text-lg font-bold">{vendorTitle}</p>
             </div>

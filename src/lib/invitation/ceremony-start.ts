@@ -21,6 +21,11 @@ export function publishedCeremonyStart(
   return wallTime(civil.year, civil.month, civil.day, clock.hour, clock.minute);
 }
 
+/** True when the host entered a readable ceremony clock on the invitation. */
+export function hasCeremonyClock(eventTime: string | null | undefined): boolean {
+  return parseCeremonyClock(eventTime) != null;
+}
+
 /** ISO form for studio and preview, which receive the order date as a string. */
 export function publishedCeremonyStartIso(
   eventDate: Date | string | null | undefined,

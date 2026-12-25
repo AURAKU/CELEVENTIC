@@ -6,26 +6,32 @@ import { ArrowRight, Calendar, MapPin, Ticket } from "lucide-react";
 import { EVENT_TYPES } from "@/lib/constants";
 import {
   discoverDateParts,
-  discoverEventCta,
   discoverEventHref,
+  discoverOfferLabel,
   discoverPlaceLabel,
-  discoverPriceLabel,
+  discoverTicketCta,
   type PublicDiscoverEvent,
 } from "@/lib/discovery/public-event";
 import { resolvePublicMediaUrl } from "@/lib/uploads/media-url";
 import { EventPosterArt } from "@/components/discover/event-poster-art";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 const TYPE_LABELS = Object.fromEntries(EVENT_TYPES.map((item) => [item.value, item.label]));
 
 export function PublicEventCard({ event, priority = false }: { event: PublicDiscoverEvent; priority?: boolean }) {
+  const { locale, t } = useLocale();
   const [coverFailed, setCoverFailed] = useState(false);
   const cover = event.coverImageUrl ? resolvePublicMediaUrl(event.coverImageUrl) : "";
   const showCover = Boolean(cover) && !coverFailed;
-  const date = discoverDateParts(event.startDate, event.endDate);
+  const date = discoverDateParts(event.startDate, event.endDate, {
+    locale,
+    hasClock: event.startHasClock,
+    timeZone: event.timeZone,
+  });
   const place = discoverPlaceLabel(event);
   const href = discoverEventHref(event);
-  const cta = discoverEventCta(event);
-  const price = discoverPriceLabel(event);
+  const cta = discoverTicketCta(event, t);
+  const price = discoverOfferLabel(event, t);
   const typeLabel = TYPE_LABELS[event.eventType] ?? event.eventType.replace(/_/g, " ");
   const live = event.status === "LIVE";
 

@@ -2026,6 +2026,17 @@ button.heroDate {
   margin-top: 1.6rem;
 }
 
+.rsvpPanel :global([data-testid="rsvp-guest-feedback"]) {
+  background-color: #fffdf8 !important;
+  color: #1c1917 !important;
+  border: 1px solid color-mix(in srgb, var(--wedding-gold) 58%, #1c1917);
+}
+
+.rsvpPanel :global([data-testid="rsvp-guest-feedback"] p) {
+  color: #1c1917 !important;
+  opacity: 1 !important;
+}
+
 .rsvpPanel :global(input) {
   height: auto !important;
   min-height: 3rem;

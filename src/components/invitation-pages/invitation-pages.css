@@ -562,7 +562,12 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
   flex-direction: column;
   align-items: center;
   gap: 0.55rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
+  padding-inline: 0.1rem;
   text-align: center;
   text-wrap: pretty;
   line-height: 1.12;
@@ -570,25 +575,25 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
 
 .inv-paged-root[data-inv-category="funeral"] .inv-cover-honouree-primary {
   display: block;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 100%;
-  font-size: clamp(1.15rem, 0.72em + 1.4vw, 0.92em);
+  min-width: 0;
+  font-size: clamp(1.12rem, 0.68em + 1.15vw, 0.9em);
   font-weight: 700;
-  letter-spacing: 0.07em;
-  line-height: 1.18;
+  letter-spacing: 0.045em;
+  line-height: 1.2;
   text-transform: uppercase;
-  white-space: nowrap;
-  color: color-mix(in srgb, var(--inv-color-ink) 96%, #fff);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--inv-color-ink) 10%, #fffaf2);
+  -webkit-text-fill-color: color-mix(in srgb, var(--inv-color-ink) 10%, #fffaf2);
   text-shadow:
-    0 1px 0 color-mix(in srgb, var(--inv-color-accent) 28%, transparent),
-    0 0 28px color-mix(in srgb, var(--inv-color-accent) 18%, transparent);
-}
-
-@media (max-width: 380px) {
-  .inv-paged-root[data-inv-category="funeral"] .inv-cover-honouree-primary {
-    white-space: normal;
-    text-wrap: balance;
-    letter-spacing: 0.05em;
-  }
+    0 1px 1px color-mix(in srgb, #000 78%, transparent),
+    0 2px 16px color-mix(in srgb, #000 52%, transparent);
 }
 
 .inv-paged-root[data-inv-category="funeral"] .inv-cover-honouree-aka {
@@ -597,12 +602,13 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
   align-items: baseline;
   justify-content: center;
   gap: 0.4rem;
+  box-sizing: border-box;
   max-width: 100%;
-  padding: 0.28rem 0.85rem 0.38rem;
+  padding: 0.32rem 0.95rem 0.4rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--inv-color-accent) 16%, transparent);
+  background: color-mix(in srgb, #0a0908 78%, var(--inv-color-accent));
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--inv-color-accent) 42%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--inv-color-accent) 62%, #fffaf2),
     0 8px 22px -16px rgba(0, 0, 0, 0.65);
 }
 
@@ -611,19 +617,21 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
   font-size: 0.42em;
   font-weight: 600;
   letter-spacing: 0.22em;
-  color: color-mix(in srgb, var(--inv-color-accent) 88%, #fff);
-  opacity: 0.95;
+  color: color-mix(in srgb, var(--inv-color-accent) 28%, #fffaf2);
+  -webkit-text-fill-color: color-mix(in srgb, var(--inv-color-accent) 28%, #fffaf2);
+  opacity: 1;
 }
 
 .inv-paged-root[data-inv-category="funeral"] .inv-cover-honouree-aka-name {
   font-family: var(--inv-font-display);
   font-size: 0.58em;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   line-height: 1.2;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--inv-color-ink) 94%, #fff);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--inv-color-accent) 22%, transparent);
+  color: color-mix(in srgb, var(--inv-color-ink) 8%, #fffaf2);
+  -webkit-text-fill-color: color-mix(in srgb, var(--inv-color-ink) 8%, #fffaf2);
+  text-shadow: 0 1px 1px color-mix(in srgb, #000 70%, transparent);
 }
 
 .inv-paged-root[data-inv-category="funeral"] .inv-memorial-title {
@@ -1055,8 +1063,8 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
 .inv-paged-root[data-inv-category="funeral"] .inv-rsvp-confirmed {
   padding: 1.15rem 1rem;
   border-radius: 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--inv-color-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--inv-color-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--inv-color-ink) 28%, var(--inv-color-accent));
+  background: color-mix(in srgb, var(--inv-color-accent) 10%, var(--inv-color-surface));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--inv-color-ink) 8%, transparent);
 }
 
@@ -1067,14 +1075,14 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--inv-color-accent);
+  color: var(--inv-color-ink);
 }
 
 .inv-paged-root[data-inv-category="funeral"] .inv-rsvp-confirmed-detail {
   margin: 0.45rem 0 0;
   font-family: var(--inv-font-body);
   font-size: 0.98rem;
-  color: color-mix(in srgb, var(--inv-color-ink) 88%, transparent);
+  color: var(--inv-color-ink);
 }
 
 .inv-paged-root[data-inv-category="funeral"] .inv-rsvp-capacity,
@@ -1902,6 +1910,46 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
   text-shadow: none;
 }
 
+/*
+ * Funeral cover honouree sits on a dark glass panel. Hero foil clip plus
+ * inherited transparent fill made the name a faint metal wash, and nowrap
+ * pushed long titles past the panel. Keep cream/ivory type with a dark
+ * halo, scoped to funeral covers so other invitation foils stay intact.
+ */
+.inv-paged-root[data-inv-category="funeral"] .inv-page[data-has-media="true"] .inv-cover-hero-panel .inv-foil-text,
+.inv-paged-root[data-inv-category="funeral"] .inv-page[data-has-media="true"] .inv-cover-hero-panel .inv-cover-honouree,
+.inv-paged-root[data-inv-category="funeral"] .inv-page[data-has-media="true"] .inv-cover-hero-panel .inv-cover-honouree-primary,
+.inv-paged-root[data-inv-category="funeral"] .inv-page[data-has-media="true"] .inv-cover-hero-panel .inv-cover-honouree-aka-name {
+  background: none;
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: color-mix(in srgb, var(--inv-color-ink) 10%, #fffaf2);
+  -webkit-text-fill-color: color-mix(in srgb, var(--inv-color-ink) 10%, #fffaf2);
+  text-shadow:
+    0 1px 1px color-mix(in srgb, #000 78%, transparent),
+    0 2px 16px color-mix(in srgb, #000 52%, transparent);
+}
+
+.inv-paged-root[data-inv-category="funeral"] .inv-page[data-has-media="true"] .inv-cover-hero-panel .inv-cover-honouree-aka-label {
+  background: none;
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: color-mix(in srgb, var(--inv-color-accent) 28%, #fffaf2);
+  -webkit-text-fill-color: color-mix(in srgb, var(--inv-color-accent) 28%, #fffaf2);
+  text-shadow: 0 1px 1px color-mix(in srgb, #000 65%, transparent);
+}
+
+.inv-paged-root[data-inv-category="funeral"] .inv-page[data-has-media="true"] .inv-cover-hero-panel h1.inv-display {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
 /* Glass memorial / hero panel — lifts copy off any background photo */
 .inv-cover-hero-panel {
   width: 100%;
@@ -2371,6 +2419,9 @@ body:has([data-cookie-consent]) .cinematic-spotlight-stage {
   margin-bottom: 0.1rem;
   flex: 0 0 auto;
   gap: calc(var(--inv-space-block-gap) * 0.65);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: calc(var(--inv-space-block-gap) * 0.8) calc(var(--inv-space-block-gap) * 1);
   background:
     linear-gradient(
