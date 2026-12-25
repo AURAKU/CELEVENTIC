@@ -373,6 +373,7 @@ describe("guest RSVP and help i18n", () => {
       "invite.album_shared",
       "invite.album_lede_lens",
       ...seatingI18nKeys(),
+      "invite.seraphine_hour_come",
       "invite.seraphine_glass_promise",
       "invite.seraphine_aria",
       "invite.passport_kicker",
@@ -394,6 +395,8 @@ describe("guest RSVP and help i18n", () => {
       localizeSeatingHoldMessage("awaiting_rsvp", tFr),
       "Vos informations de placement seront disponibles après votre réponse à l'invitation."
     );
+    assert.equal(resolveTranslation("invite.seraphine_hour_come", "fr", dicts.fr), "L'heure est venue");
+    assert.equal(resolveTranslation("invite.seraphine_hour_come", "zh", dicts.zh), "时刻已到");
     assert.equal(resolveTranslation("invite.seraphine_glass_promise", "fr", dicts.fr), "Le verre garde notre promesse");
     assert.equal(resolveTranslation("invite.event_day_today", "fr", dicts.fr), "C'est le grand jour");
     assert.equal(

@@ -141,8 +141,18 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     label: "Getting started",
   },
   {
+    routePrefix: "/dashboard/design-studio/creators",
+    guideSlugs: ["celeventic-creators", "design-studio"],
+    label: "Celeventic Creators help",
+  },
+  {
+    routePrefix: "/dashboard/earnings",
+    guideSlugs: ["celeventic-creators"],
+    label: "Seller earnings help",
+  },
+  {
     routePrefix: "/dashboard/design-studio",
-    guideSlugs: ["design-studio", "build-an-invitation"],
+    guideSlugs: ["design-studio", "build-an-invitation", "celeventic-creators"],
     label: "Design Studio help",
   },
   {
@@ -176,6 +186,11 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     routePrefix: "/guide",
     guideSlugs: ["how-celeventic-works", "welcome-to-celeventic"],
     label: "Learn Celeventic",
+  },
+  {
+    routePrefix: "/discover",
+    guideSlugs: ["find-public-events", "how-celeventic-works"],
+    label: "Public events help",
   },
   {
     routePrefix: "/shop",

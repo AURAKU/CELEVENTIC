@@ -866,7 +866,7 @@
 .rsvpWrap :global(.ff-rsvp-confirmed-detail) {
   margin: 0.45rem 0 0;
   font-size: 0.92rem;
-  color: var(--ff-gold-deep, #9a7a48);
+  color: var(--ff-espresso, #2c211c);
 }
 
 @media (hover: hover) and (pointer: fine) {

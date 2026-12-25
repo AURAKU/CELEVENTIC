@@ -141,6 +141,13 @@ model User {
   designTemplates            DesignTemplate[]         @relation("TemplateCreator")
   designedTemplates          DesignTemplate[]         @relation("TemplateDesigner")
   designerProfile            DesignerProfile?
+  creatorEarningsWallet      Wallet?                  @relation("CreatorEarningsWallet")
+  templateSalesBought        TemplateSale[]           @relation("TemplateSaleBuyer")
+  templateSalesCreated       TemplateSale[]           @relation("TemplateSaleCreator")
+  creatorEarnings            CreatorEarning[]
+  copyrightComplaints        CreatorCopyrightComplaint[]
+  commissionAgreementsAuthored CreatorCommissionAgreement[] @relation("CommissionAgreementAdmin")
+  sellerBusinessRoles        SellerBusinessRole[]
   templateFavorites          TemplateFavorite[]
   templatePurchases          TemplatePurchase[]
   designExports              DesignExport[]
@@ -1024,6 +1031,7 @@ enum PaymentPurpose {
   INVITATION_ORDER
   INVITATION_REVISION
   EVENT_GIFT
+  TEMPLATE_LICENSE
 }
 
 model Payment {
@@ -2329,6 +2337,9 @@ enum ContributionPurpose {
 model Wallet {
   id        String   @id @default(cuid())
   eventId   String?  @unique
+  /// Celeventic Creators earnings wallet. Extends the existing wallet table — not a second ledger.
+  ownerUserId String? @unique
+  kind      String   @default("EVENT")
   balance   Decimal  @default(0)
   revenue   Decimal  @default(0)
   expenses  Decimal  @default(0)
@@ -2337,6 +2348,7 @@ model Wallet {
   updatedAt DateTime @updatedAt
 
   event         Event?              @relation(fields: [eventId], references: [id])
+  owner         User?               @relation("CreatorEarningsWallet", fields: [ownerUserId], references: [id])
   transactions  WalletTransaction[]
   eventExpenses EventExpense[]
 
@@ -4165,6 +4177,14 @@ model DesignTemplate {
   popularity              Int                    @default(0)
   conversionRate          Float                  @default(0)
   approvalStatus          TemplateApprovalStatus @default(APPROVED)
+  lifecycleStatus         String                 @default("DRAFT")
+  licenseType             String                 @default("FREE")
+  originOfficial          Boolean                @default(false)
+  rightsConfirmedAt       DateTime?
+  reviewNotes             String?
+  currentVersion          Int                    @default(1)
+  publishedVersionId      String?
+  currency                String                 @default("GHS")
   isFeatured              Boolean                @default(false)
   isActive                Boolean                @default(true)
   designerId              String?
@@ -4178,6 +4198,9 @@ model DesignTemplate {
   purchases        TemplatePurchase[]
   exports          DesignExport[]
   generatedDesigns GeneratedDesign[]
+  versions         DesignTemplateVersion[]
+  sales            TemplateSale[]
+  commissionExceptions CreatorCommissionAgreement[]
 
   @@index([category])
   @@index([productType])
@@ -4200,35 +4223,185 @@ model TemplateFavorite {
 }
 
 model TemplatePurchase {
-  id         String   @id @default(cuid())
-  userId     String
-  templateId String
-  amount     Float
-  currency   String   @default("GHS")
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  userId      String
+  templateId  String
+  amount      Float
+  currency    String   @default("GHS")
+  versionId   String?
+  licenseType String   @default("FREE")
+  paymentId   String?
+  createdAt   DateTime @default(now())
 
   user     User           @relation(fields: [userId], references: [id])
   template DesignTemplate @relation(fields: [templateId], references: [id])
 
   @@index([userId])
+  @@index([paymentId])
   @@map("template_purchases")
 }
 
 model DesignerProfile {
-  id             String   @id @default(cuid())
-  userId         String   @unique
-  displayName    String
-  bio            String?
-  portfolioUrl   String?
-  commissionRate Float    @default(15)
-  isVerified     Boolean  @default(false)
-  totalSales     Int      @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  displayName        String
+  bio                String?
+  portfolioUrl       String?
+  username           String?   @unique
+  countryCode        String?
+  termsAcceptedAt    DateTime?
+  termsVersion       String?
+  celeYouUsername    String?
+  payoutEligibility  String    @default("INELIGIBLE")
+  isPublic           Boolean   @default(true)
+  /// Legacy field. Live commission uses CreatorCommissionAgreement snapshots.
+  commissionRate     Float     @default(15)
+  isVerified         Boolean   @default(false)
+  totalSales         Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("designer_profiles")
+}
+
+model DesignTemplateVersion {
+  id          String   @id @default(cuid())
+  templateId  String
+  version     Int
+  canvas      Json
+  blocks      Json
+  immutable   Boolean  @default(true)
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  template DesignTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, version])
+  @@index([templateId])
+  @@map("design_template_versions")
+}
+
+model CreatorCommissionAgreement {
+  id                         String    @id @default(cuid())
+  name                       String
+  creatorShareBps            Int
+  platformShareBps           Int
+  holdDays                   Int       @default(7)
+  isActive                   Boolean   @default(false)
+  proposedForFounderReview   Boolean   @default(true)
+  effectiveFrom              DateTime  @default(now())
+  effectiveTo                DateTime?
+  templateId                 String?
+  productType                String?
+  /// CREATOR_TEMPLATE | VENDOR_SERVICE | MERCHANT_PRODUCT | WHOLESALE | SERVICE_BOOKING | EVENT_TICKET
+  businessCategory           String?
+  notes                      String?
+  createdById                String?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  template  DesignTemplate? @relation(fields: [templateId], references: [id])
+  createdBy User?           @relation("CommissionAgreementAdmin", fields: [createdById], references: [id])
+  sales     TemplateSale[]
+
+  @@index([isActive, effectiveFrom])
+  @@index([businessCategory, isActive])
+  @@map("creator_commission_agreements")
+}
+
+/// Lightweight role index on the same Celeventic account. Points at existing
+/// DesignerProfile / Vendor / CommerceMerchant / User records — not a second storefront.
+model SellerBusinessRole {
+  id         String   @id @default(cuid())
+  userId     String
+  /// CREATOR | VENDOR | MERCHANT | WHOLESALER | SERVICE_PROVIDER | EVENT_ORGANIZER
+  category   String
+  /// ACTIVE | PENDING | SUSPENDED | INELIGIBLE
+  status     String   @default("ACTIVE")
+  fraudFlag  Boolean  @default(false)
+  sourceType String
+  sourceId   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@index([category, status])
+  @@map("seller_business_roles")
+}
+
+model TemplateSale {
+  id                 String   @id @default(cuid())
+  idempotencyKey     String   @unique
+  paymentId          String?  @unique
+  purchaseId         String
+  templateId         String
+  versionId          String?
+  buyerUserId        String
+  creatorUserId      String
+  licenseType        String
+  currency           String   @default("GHS")
+  grossMinor         Int
+  netMinor           Int
+  processorFeeMinor  Int      @default(0)
+  taxMinor           Int      @default(0)
+  creatorMinor       Int
+  platformMinor      Int
+  creatorShareBps    Int
+  platformShareBps   Int
+  agreementId        String
+  status             String   @default("SUCCESSFUL")
+  createdAt          DateTime @default(now())
+
+  template  DesignTemplate             @relation(fields: [templateId], references: [id])
+  buyer     User                       @relation("TemplateSaleBuyer", fields: [buyerUserId], references: [id])
+  creator   User                       @relation("TemplateSaleCreator", fields: [creatorUserId], references: [id])
+  agreement CreatorCommissionAgreement @relation(fields: [agreementId], references: [id])
+  earning   CreatorEarning?
+
+  @@index([creatorUserId, createdAt])
+  @@index([templateId])
+  @@map("template_sales")
+}
+
+model CreatorEarning {
+  id                   String    @id @default(cuid())
+  saleId               String    @unique
+  creatorUserId        String
+  amountMinor          Int
+  currency             String    @default("GHS")
+  status               String    @default("PENDING")
+  availableAt          DateTime
+  reserved             Boolean   @default(false)
+  reversedAt           DateTime?
+  walletTransactionId  String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  sale    TemplateSale @relation(fields: [saleId], references: [id])
+  creator User         @relation(fields: [creatorUserId], references: [id])
+
+  @@index([creatorUserId, status])
+  @@map("creator_earnings")
+}
+
+model CreatorCopyrightComplaint {
+  id          String   @id @default(cuid())
+  reporterId  String
+  templateId  String?
+  creatorId   String?
+  summary     String
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reporter User @relation(fields: [reporterId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("creator_copyright_complaints")
 }
 
 model TemplateAsset {

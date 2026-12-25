@@ -1,5 +1,6 @@
 import type { SVGProps } from "react";
 import { cn } from "@/lib/utils";
+import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
 import {
   CELEVENTIC_ICONS,
   type CeleventicIconId,
@@ -44,6 +45,16 @@ export function CeleventicIcon({
 }: CeleventicIconProps) {
   const icon = CELEVENTIC_ICONS[id];
   const labeled = Boolean(title);
+
+  // Official CeleYou orb. Brand lock forbids recoloring or substituting a generic card.
+  if (id === "contact-card") {
+    return (
+      <CeleYouMarkIcon
+        className={cn("shrink-0", className)}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
 
   return (
     <svg

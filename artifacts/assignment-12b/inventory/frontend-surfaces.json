@@ -3,8 +3,8 @@
   "head": "197101c3",
   "note": "Page census only. This is not a button-level connectivity matrix. Control pairing remains PARTIAL.",
   "counts": {
-    "pages": 235,
-    "adminPages": 56
+    "pages": 240,
+    "adminPages": 57
   },
   "pages": [
     {
@@ -265,6 +265,15 @@
       "surface": "administrative",
       "authExpectation": "admin",
       "source": "src/app/admin/contact/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/creators",
+      "path": "/admin/creators",
+      "surface": "administrative",
+      "authExpectation": "admin",
+      "source": "src/app/admin/creators/page.tsx",
       "dynamic": false,
       "acceptance": "not_verified"
     },
@@ -638,6 +647,15 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/creators/[username]",
+      "path": "/creators/[username]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/creators/[username]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/dashboard",
       "path": "/dashboard",
       "surface": "authenticated-dashboard",
@@ -872,6 +890,24 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/dashboard/design-studio/creators",
+      "path": "/dashboard/design-studio/creators",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/creators/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/design-studio/creators/earnings",
+      "path": "/dashboard/design-studio/creators/earnings",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/design-studio/creators/earnings/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/dashboard/design-studio/generated",
       "path": "/dashboard/design-studio/generated",
       "surface": "authenticated-dashboard",
@@ -913,6 +949,15 @@
       "surface": "authenticated-dashboard",
       "authExpectation": "authenticated",
       "source": "src/app/dashboard/discovery/page.tsx",
+      "dynamic": false,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/earnings",
+      "path": "/dashboard/earnings",
+      "surface": "authenticated-dashboard",
+      "authExpectation": "authenticated",
+      "source": "src/app/dashboard/earnings/page.tsx",
       "dynamic": false,
       "acceptance": "not_verified"
     },

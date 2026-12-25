@@ -321,9 +321,9 @@ export function TraditionalMarriageRespond({
             <div
               className="tm-section-rise text-center px-4 py-5 rounded-sm border"
               style={{
-                borderColor: `${PALETTE.mustard}66`,
-                backgroundColor: `${PALETTE.peach}CC`,
-                color: PALETTE.bronzeDeep,
+                borderColor: PALETTE.bronzeDeep,
+                backgroundColor: PALETTE.peach,
+                color: PALETTE.dress,
               }}
               role="status"
               aria-live="polite"
@@ -336,8 +336,8 @@ export function TraditionalMarriageRespond({
                 {feedback.headline}
               </p>
               <p
-                className="mt-1 font-[family-name:var(--font-great-vibes)] text-[1.15rem] leading-none opacity-90"
-                style={{ color: PALETTE.bronze }}
+                className="mt-1 font-[family-name:var(--font-great-vibes)] text-[1.15rem] leading-none"
+                style={{ color: PALETTE.dress }}
               >
                 {feedback.whisper}
               </p>

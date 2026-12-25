@@ -95,6 +95,7 @@ const adminSections: NavSection[] = [
     items: [
       { href: "/admin/invitation-templates", label: "Templates", icon: StudioIcon },
       { href: "/admin/templates", label: "Event templates", icon: LayersIcon },
+      { href: "/admin/creators", label: "Creators", icon: StarIcon },
       { href: "/admin/pages", label: "CMS pages", icon: FlyerIcon },
       { href: "/admin/translations", label: "Languages", icon: DiscoverIcon },
       { href: "/admin/legal", label: "Legal centre", icon: HelpIcon },

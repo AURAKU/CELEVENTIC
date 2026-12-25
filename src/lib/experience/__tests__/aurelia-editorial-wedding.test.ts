@@ -677,6 +677,10 @@ test("Seraphine is an isolated Aurelia-family duplicate for Kojo and Fafa", () =
   );
   assert.match(
     readFileSync("src/components/invitation/templates/seraphine-hourglass.tsx", "utf8"),
+    /invite\.seraphine_hour_come/
+  );
+  assert.match(
+    readFileSync("src/components/invitation/templates/seraphine-hourglass.tsx", "utf8"),
     /invite\.seraphine_glass_promise/
   );
   assert.equal(existsSync("src/components/invitation/templates/seraphine-hourglass.module.css"), true);
@@ -1013,6 +1017,8 @@ test("Seraphine invitation chrome is Sage and White, not Aurelia brown", () => {
   assert.doesNotMatch(css, /\.metaPrimary \{\n  font-family: var\(--aurelia-serif\);/);
   assert.match(css, /\[data-testid="rsvp-party-label"\]/);
   assert.match(css, /\.seraphine \.rsvpPanel :global\(\[data-testid="rsvp-party-label"\]\) \{\n  color: #fafaf5/i);
+  assert.match(css, /\[data-testid="rsvp-guest-feedback"\]/);
+  assert.match(css, /background-color: #fffdf8 !important;/);
 });
 
 test("Aurelia guest copy has no pause dashes between clauses", () => {

@@ -43,5 +43,14 @@ export async function getDefaultCommissionPercent(): Promise<number> {
     where: { key: "global", isActive: true },
   });
   if (rule) return Number(rule.commissionPercent);
+  try {
+    const { creatorServices } = await import("@/services/creators");
+    const { selectCommissionAgreement } = await import("@/lib/creators/commission");
+    const agreements = await creatorServices.store.listAgreements();
+    const chosen = selectCommissionAgreement(agreements, new Date(), null, null, "VENDOR_SERVICE");
+    if (chosen) return chosen.platformShareBps / 100;
+  } catch {
+    // Seller policy table may be absent on this database.
+  }
   return flags.defaultCommissionPercent;
 }

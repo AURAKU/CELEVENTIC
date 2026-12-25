@@ -78,9 +78,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
           </Button>
         </Link>
 
-        <span className="hidden sm:inline-flex">
-          <PreferencesMenu compact iconOnly />
-        </span>
+        <PreferencesMenu compact iconOnly chrome panelPlacement="below" />
         <HelpLink compact />
         <span data-tour="nav-notifications" className="inline-flex">
           <NotificationBell />

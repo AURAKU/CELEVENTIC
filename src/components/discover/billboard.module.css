@@ -37,11 +37,243 @@
 }
 
 .rise {
-  animation: billboard-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: billboard-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .liveDot {
   animation: billboard-dot 2.4s ease-in-out infinite;
+}
+
+.announcement {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(11, 138, 131, 0.16);
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 246, 0.96) 0%, #ffffff 46%);
+  box-shadow:
+    0 0 0 1px rgba(232, 194, 122, 0.28),
+    0 12px 32px rgba(15, 23, 42, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.announcement:hover {
+  border-color: rgba(11, 138, 131, 0.4);
+  box-shadow:
+    0 0 0 1px rgba(11, 138, 131, 0.2),
+    0 18px 40px rgba(11, 138, 131, 0.14);
+  transform: translateY(-2px);
+}
+
+.announcementMedia {
+  position: relative;
+  aspect-ratio: 2.35 / 1;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.announcementMedia::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 194, 122, 0.72), transparent);
+}
+
+.announcementMediaShade {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(2, 6, 23, 0.2), transparent 38%),
+    linear-gradient(0deg, rgba(2, 6, 23, 0.52), transparent 48%);
+}
+
+.announcementFeatured {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  border-radius: 999px;
+  background: #e8c27a;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.announcementDate {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 0.7rem;
+  min-width: 4.35rem;
+  padding: 0.42rem 0.55rem 0.48rem;
+  border: 1px solid rgba(232, 194, 122, 0.42);
+  border-radius: 1rem;
+  background: linear-gradient(165deg, rgba(2, 6, 23, 0.9), rgba(7, 90, 84, 0.84));
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.28);
+  color: #fff;
+  text-align: center;
+}
+
+.announcementMonth {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e8c27a;
+}
+
+.announcementDay {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.announcementWeekday {
+  margin-top: 0.12rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.announcementBody {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 0.95rem 1rem 1.05rem;
+}
+
+.announcementType {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0b8a83;
+}
+
+.announcementTitle {
+  display: -webkit-box;
+  margin-top: 0.22rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.announcement:hover .announcementTitle {
+  color: #075a54;
+}
+
+.announcementMeta {
+  margin-top: 0.42rem;
+  font-size: 0.9375rem;
+  color: #475569;
+}
+
+.announcementMetaLabel {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.announcementDot {
+  margin: 0 0.4rem;
+  color: #cbd5e1;
+}
+
+.announcementDetail {
+  display: -webkit-box;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.announcementActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.95rem;
+}
+
+.announcementGuest,
+.announcementTickets {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border-radius: 0.75rem;
+  padding: 0 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.announcementGuest {
+  border: 1px solid rgba(11, 138, 131, 0.32);
+  background: #fff;
+  color: #075a54;
+}
+
+.announcementGuest:hover {
+  border-color: rgba(11, 138, 131, 0.55);
+  background: rgba(11, 138, 131, 0.08);
+}
+
+.announcementPrimary {
+  border: none;
+  background: #0b8a83;
+  color: #fff;
+}
+
+.announcementPrimary:hover {
+  background: #097068;
+}
+
+.announcementTickets {
+  background: #0b8a83;
+  color: #fff;
+}
+
+.announcementTickets:hover {
+  background: #097068;
+}
+
+.announcementPrice {
+  margin: 0.35rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.announcementGuest:focus-visible,
+.announcementTickets:focus-visible {
+  outline: 2px solid #0b8a83;
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .announcementBody {
+    padding: 1.1rem 1.2rem 1.2rem;
+  }
+
+  .announcementTitle {
+    font-size: 1.28rem;
+  }
 }
 
 @keyframes billboard-crawl {
@@ -74,5 +306,11 @@
 
   .track {
     transform: none;
+  }
+
+  .announcement,
+  .announcement:hover {
+    transform: none;
+    transition: none;
   }
 }

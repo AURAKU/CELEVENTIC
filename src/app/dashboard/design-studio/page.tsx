@@ -70,6 +70,7 @@ export default function DesignStudioPage() {
             <Button asChild size="sm" variant="outline"><Link href="/dashboard/inspiration">{t("dashboard.dst_engine")}</Link></Button>
             <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/assets">{t("dashboard.dst_assets")}</Link></Button>
             <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/generated">{t("dashboard.dst_generated")}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href="/dashboard/design-studio/creators">{t("creators.nav")}</Link></Button>
           </CardContent>
         </Card>
       </div>

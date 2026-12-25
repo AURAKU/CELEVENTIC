@@ -77,6 +77,7 @@ const CONTEXT_LABEL_KEYS: Record<string, string> = {
   "FuneralOS help": "guide.ctx_funeral",
   "Getting started": "guide.ctx_getting_started",
   "Design Studio help": "guide.ctx_design_studio",
+  "Celeventic Creators help": "guide.ctx_creators",
   "CeleYou help": "guide.ctx_celeyou",
   "Admission pass help": "guide.ctx_admission_pass",
   "Learn Celeventic": "guide.ctx_learn",

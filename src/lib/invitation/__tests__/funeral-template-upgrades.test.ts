@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { CATALOG_TEMPLATES } from "@/lib/invitation-mvp/catalogue";
 import {
@@ -88,5 +89,21 @@ describe("funeral invitation template upgrades", () => {
     const features = getLayoutSignatureFeatures("memorial-candle-tribute") ?? [];
     assert.ok(features.some((f) => /candle/i.test(f)));
     assert.ok(features.some((f) => /solemn/i.test(f)));
+  });
+
+  it("keeps funeral cover honouree type readable and wrapping", () => {
+    const css = readFileSync("src/components/invitation-pages/invitation-pages.css", "utf8");
+    const primary = css.match(
+      /\.inv-paged-root\[data-inv-category="funeral"\] \.inv-cover-honouree-primary \{[^}]+\}/
+    )?.[0];
+    assert.ok(primary);
+    assert.match(primary, /white-space:\s*normal/);
+    assert.doesNotMatch(primary, /white-space:\s*nowrap/);
+    assert.match(primary, /-webkit-text-fill-color:/);
+    assert.match(
+      css,
+      /\.inv-paged-root\[data-inv-category="funeral"\] \.inv-page\[data-has-media="true"\] \.inv-cover-hero-panel \.inv-foil-text/
+    );
+    assert.match(css, /-webkit-text-fill-color:\s*color-mix\(in srgb, var\(--inv-color-ink\) 10%, #fffaf2\)/);
   });
 });

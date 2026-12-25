@@ -5,12 +5,7 @@ import { authOptions } from "@/lib/auth";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invitationService } from "@/services/invitations/invitation.service";
-import { applyEdwinPublishedDesign } from "@/lib/invitation/edwin-published-design";
-import {
-  EDWIN_PUBLIC_INVITE_PATH,
-  EDWIN_PUBLISHED_INVITE_LINK,
-  guestFacingInviteLink,
-} from "@/lib/invitation/public-invite-alias";
+import { guestFacingInviteLink } from "@/lib/invitation/public-invite-alias";
 import { getInvitationAdmission } from "@/services/admission/admission.service";
 import { resolveInvitationFeatures } from "@/services/invitation-features/feature-resolver";
 import {
@@ -121,30 +116,12 @@ export default async function EventDayPortal({
 
   // Same alias + repair path as the ceremony page so pretty live URLs never 404.
   const loaded = await invitationService.getInvitationByLink(link);
-  let invitation = loaded
+  const invitation = loaded
     ? await prisma.invitation.findUnique({
         where: { id: loaded.id },
         select: inviteSelect,
       })
     : null;
-
-  if (!invitation) notFound();
-
-  const publishedEdwin =
-    invitation.uniqueLink === EDWIN_PUBLISHED_INVITE_LINK ||
-    invitation.uniqueLink === EDWIN_PUBLIC_INVITE_PATH;
-  if (publishedEdwin) {
-    try {
-      await applyEdwinPublishedDesign(invitation.uniqueLink);
-      invitation = await prisma.invitation.findUnique({
-        where: { id: invitation.id },
-        select: inviteSelect,
-      });
-      if (!invitation) notFound();
-    } catch (error) {
-      console.error("[edwin-design] could not enable Event Companion on the published invitation", error);
-    }
-  }
 
   if (!invitation) notFound();
 

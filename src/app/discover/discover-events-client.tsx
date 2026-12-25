@@ -6,11 +6,15 @@ import { EVENT_TYPES } from "@/lib/constants";
 import { PaginationBar } from "@/components/ui/pagination";
 import { Input } from "@/components/ui/input";
 import { AnnouncementCard } from "@/components/discover/announcement-card";
+import { discoverFilterChipClass, PublicEventTypeFilter } from "@/components/discover/public-event-type-filter";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeEventTypeLabel } from "@/lib/guest-search/guest-ops-i18n";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import {
   discoverDateParts,
+  discoverOfferLabel,
   discoverPlaceLabel,
+  discoverTicketCta,
   guestPageHref,
   ticketPageHref,
   type PublicDiscoverEvent,
@@ -24,7 +28,6 @@ type Filters = {
   type: string;
   when: WhenMode;
   date: string;
-  city: string;
   page: number;
 };
 
@@ -34,7 +37,6 @@ type Listing = {
   pages: number;
   announced: number;
   spotlight: PublicDiscoverEvent[];
-  cities: string[];
 };
 
 const TYPE_LABELS = Object.fromEntries(EVENT_TYPES.map((item) => [item.value, item.label]));
@@ -57,7 +59,6 @@ function readFilters(): Filters {
     type: params.get("type") ?? "",
     when,
     date: params.get("date") ?? "",
-    city: params.get("city") ?? "",
     page: Math.max(1, Number(params.get("page") || "1") || 1),
   };
 }
@@ -79,7 +80,6 @@ export function DiscoverEventsClient() {
   const reduced = useReducedMotion();
   const [filters, setFilters] = useState<Filters | null>(null);
   const [qInput, setQInput] = useState("");
-  const [cityInput, setCityInput] = useState("");
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -90,19 +90,18 @@ export function DiscoverEventsClient() {
     const initial = readFilters();
     setFilters(initial);
     setQInput(initial.q);
-    setCityInput(initial.city);
   }, []);
 
   useEffect(() => {
     if (!filters) return;
     const handle = window.setTimeout(() => {
       setFilters((current) => {
-        if (!current || (current.q === qInput && current.city === cityInput)) return current;
-        return { ...current, q: qInput, city: cityInput, page: 1 };
+        if (!current || current.q === qInput) return current;
+        return { ...current, q: qInput, page: 1 };
       });
     }, 280);
     return () => window.clearTimeout(handle);
-  }, [qInput, cityInput, filters]);
+  }, [qInput, filters]);
 
   useEffect(() => {
     if (!filters) return;
@@ -111,7 +110,6 @@ export function DiscoverEventsClient() {
     if (filters.type) params.set("type", filters.type);
     if (filters.when !== "upcoming") params.set("when", filters.when);
     if (filters.when === "date" && filters.date) params.set("date", filters.date);
-    if (filters.city) params.set("city", filters.city);
     if (filters.page > 1) params.set("page", String(filters.page));
     const next = params.toString();
     const current = window.location.search.replace(/^\?/, "");
@@ -131,7 +129,6 @@ export function DiscoverEventsClient() {
     });
     if (filters.q) params.set("q", filters.q);
     if (filters.type) params.set("type", filters.type);
-    if (filters.city) params.set("city", filters.city);
     if (filters.when === "date" && filters.date) params.set("date", filters.date);
 
     setLoading(true);
@@ -146,7 +143,6 @@ export function DiscoverEventsClient() {
           pages: data.data.pages ?? 1,
           announced: data.data.announced ?? data.data.total ?? 0,
           spotlight: data.data.spotlight ?? [],
-          cities: data.data.cities ?? [],
         });
         setLoading(false);
       })
@@ -191,12 +187,9 @@ export function DiscoverEventsClient() {
   const featureId = slides[0]?.id;
   const boardEvents = (listing?.events ?? []).filter((event) => event.id !== featureId);
   const filtersActive = Boolean(
-    filters && (filters.q || filters.type || filters.city || filters.when !== "upcoming")
+    filters && (filters.q || filters.type || filters.when !== "upcoming")
   );
-  const chip = (active: boolean) =>
-    `shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-      active ? "bg-[#0B8A83] text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-[#0B8A83]/40"
-    }`;
+  const chip = discoverFilterChipClass;
 
   return (
     <div className="mx-auto max-w-7xl space-y-10 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pb-16 lg:pt-6">
@@ -269,37 +262,17 @@ export function DiscoverEventsClient() {
               </p>
             ) : null}
           </div>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,12rem)]">
-            <div>
-              <label htmlFor="billboard-search" className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                {t("discover.search_label")}
-              </label>
-              <Input
-                id="billboard-search"
-                value={qInput}
-                onChange={(event) => setQInput(event.target.value)}
-                placeholder={t("discover.search_placeholder")}
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label htmlFor="billboard-city" className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                {t("discover.city_label")}
-              </label>
-              <Input
-                id="billboard-city"
-                value={cityInput}
-                onChange={(event) => setCityInput(event.target.value)}
-                placeholder={t("discover.city_placeholder")}
-                list="billboard-cities"
-                autoComplete="off"
-              />
-              <datalist id="billboard-cities">
-                {(listing?.cities ?? []).map((city) => (
-                  <option key={city} value={city} />
-                ))}
-              </datalist>
-            </div>
+          <div className="w-full max-w-md">
+            <label htmlFor="billboard-search" className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+              {t("discover.search_label")}
+            </label>
+            <Input
+              id="billboard-search"
+              value={qInput}
+              onChange={(event) => setQInput(event.target.value)}
+              placeholder={t("discover.search_placeholder")}
+              autoComplete="off"
+            />
           </div>
         </div>
 
@@ -328,21 +301,26 @@ export function DiscoverEventsClient() {
           ) : null}
         </div>
 
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-1" role="toolbar" aria-label={t("discover.all_events")}>
-          <button type="button" className={chip(!filters?.type)} onClick={() => patch({ type: "" })}>
-            {t("discover.all_events")}
-          </button>
-          {EVENT_TYPES.map((type) => (
-            <button key={type.value} type="button" className={chip(filters?.type === type.value)} onClick={() => patch({ type: type.value })}>
-              {type.label}
-            </button>
-          ))}
-        </div>
+        <PublicEventTypeFilter value={filters?.type ?? ""} onChange={(type) => patch({ type })} />
 
         {loading && !listing ? (
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="h-40 animate-pulse rounded-3xl bg-white/80" />
-            <div className="h-40 animate-pulse rounded-3xl bg-white/80" />
+            <div className={`${styles.announcement} pointer-events-none`}>
+              <div className="aspect-[2.35/1] animate-pulse bg-slate-200" />
+              <div className="space-y-3 p-4">
+                <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
+                <div className="h-5 w-3/4 animate-pulse rounded bg-slate-200" />
+                <div className="h-4 w-1/2 animate-pulse rounded bg-slate-100" />
+              </div>
+            </div>
+            <div className={`${styles.announcement} pointer-events-none`}>
+              <div className="aspect-[2.35/1] animate-pulse bg-slate-200" />
+              <div className="space-y-3 p-4">
+                <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
+                <div className="h-5 w-3/4 animate-pulse rounded bg-slate-200" />
+                <div className="h-4 w-1/2 animate-pulse rounded bg-slate-100" />
+              </div>
+            </div>
           </div>
         ) : listing && boardEvents.length > 0 ? (
           <>
@@ -371,14 +349,28 @@ export function DiscoverEventsClient() {
 }
 
 function HeroSlide({ event }: { event: PublicDiscoverEvent }) {
-  const { t } = useLocale();
-  const date = discoverDateParts(event.startDate, event.endDate);
+  const { t, locale } = useLocale();
+  const date = discoverDateParts(event.startDate, event.endDate, {
+    locale,
+    hasClock: event.startHasClock,
+    timeZone: event.timeZone,
+  });
   const place = discoverPlaceLabel(event);
-  const typeLabel = TYPE_LABELS[event.eventType] ?? event.eventType.replace(/_/g, " ");
+  const typeLabel = localizeEventTypeLabel(
+    event.eventType,
+    TYPE_LABELS[event.eventType] ?? event.eventType.replace(/_/g, " "),
+    t
+  );
   const detail = event.description || t("discover.detail_fallback");
+  const offer = discoverOfferLabel(event, t);
+  const ticketCta = discoverTicketCta(event, t);
+  const selling = event.ticketsSelling;
 
   return (
-    <div className={`${styles.fade} grid gap-8 px-6 py-8 sm:px-10 sm:py-12 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-center`}>
+    <div
+      data-tickets-selling={selling ? "true" : "false"}
+      className={`${styles.fade} grid gap-8 px-6 py-8 sm:px-10 sm:py-12 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-center`}
+    >
       <div className="text-white">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E8C27A]">{date.month}</p>
         <p className="font-display text-6xl font-bold leading-none">{date.day}</p>
@@ -407,23 +399,28 @@ function HeroSlide({ event }: { event: PublicDiscoverEvent }) {
           {place || t("discover.location_tbd")}
         </p>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80">{detail}</p>
+        {offer ? <p className="mt-3 text-base font-semibold text-[#E8C27A]">{offer}</p> : null}
         <div className="mt-6 flex flex-wrap gap-3">
+          {selling ? (
+            <Link
+              href={ticketPageHref(event)}
+              aria-label={`${ticketCta} — ${event.title}`}
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#E8C27A] px-4 text-sm font-semibold text-[#0f172a] transition hover:bg-[#f0d08a]"
+            >
+              {ticketCta}
+            </Link>
+          ) : null}
           <Link
             href={guestPageHref(event)}
             aria-label={`${t("discover.guest_page")} — ${event.title}`}
-            className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#0f172a] transition hover:bg-[#f6efe2]"
+            className={
+              selling
+                ? "inline-flex min-h-11 items-center rounded-xl border border-white/40 px-4 text-sm font-semibold text-white transition hover:bg-white/10"
+                : "inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#0f172a] transition hover:bg-[#f6efe2]"
+            }
           >
             {t("discover.guest_page")}
           </Link>
-          {event.ticketsSelling ? (
-            <Link
-              href={ticketPageHref(event)}
-              aria-label={`${t("discover.get_tickets")} — ${event.title}`}
-              className="inline-flex min-h-11 items-center rounded-xl border border-white/40 px-4 text-sm font-semibold text-white transition hover:bg-white/10"
-            >
-              {t("discover.get_tickets")}
-            </Link>
-          ) : null}
         </div>
       </div>
     </div>
