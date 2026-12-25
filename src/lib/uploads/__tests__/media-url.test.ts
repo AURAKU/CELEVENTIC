@@ -148,4 +148,20 @@ describe("never leaks non-public hosts into a guest payload", () => {
       "/uploads/e1/a.jpg"
     );
   });
+
+  it("keeps CeleYou avatar and logo keys on the canonical /uploads path", () => {
+    assert.equal(
+      resolvePublicMediaUrl(
+        "/uploads/celecard-avatars/cmrhu1d9g0000lan2wpp6n6cp/1794407645053-6nj267.webp"
+      ),
+      "/uploads/celecard-avatars/cmrhu1d9g0000lan2wpp6n6cp/1794407645053-6nj267.webp"
+    );
+    assert.equal(
+      resolvePublicMediaUrl(
+        "/uploads/celecard-logos/cmrhu1d9g0000lan2wpp6n6cp/logo-1794516580691-w92vgt.webp"
+      ),
+      "/uploads/celecard-logos/cmrhu1d9g0000lan2wpp6n6cp/logo-1794516580691-w92vgt.webp"
+    );
+  });
 });
+

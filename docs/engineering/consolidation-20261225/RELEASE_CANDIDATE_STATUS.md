@@ -55,3 +55,18 @@ Provenance: `/home/celeadmin/ops/celeventic-infra/PRODUCTION_SOURCE_PROVENANCE.m
 | i18n EN/FR/zh | **PARTIAL** | extra-translations **MERGED** |
 
 **Honesty:** This candidate consolidates **live MT04** plus verified integration deltas without breaking payment hotfix. It does **not** automatically include shelved worktrees or unmerged porcelain outside the ledger.
+
+## P0 media (2026-12-25)
+
+Live CeleYou `/uploads/celecard-avatars/...` returned Next HTML 404 while originals existed in `UPLOAD_DIR` and `/api/uploads/...` returned `image/webp`. Overlay `public/uploads` is an empty extract placeholder.
+
+This candidate:
+
+- Serves canonical `/uploads/...` from `UPLOAD_DIR` (`src/app/uploads/[...path]/route.ts`).
+- Stops `/api/uploads` 307-redirecting to empty overlay `public/uploads`.
+- Binds `UPLOAD_DIR` in packaged `start-runtime.sh`.
+- Documents Hetzner nginx proxy (www-data cannot alias mode-700 files).
+
+Immediate live repair (no Node rebuild): `sudo /home/celeadmin/ops/celeventic-infra/apply-nginx-uploads-proxy.sh`
+
+**Excluded (not production-ready):** intelligence worktree CeleYou hardware commerce and file-backed CeleMarket; hardware/certification/regulatory CelePalm/CeleFind claims stay gated.
