@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { rateLimit, rateLimitBackend } from "@/lib/rate-limit";
 
 describe("CeleYou rate-limit backend", () => {
-  it("reports whether limits are process-local or Redis-shared", () => {
-    const backend = rateLimitBackend();
+  it("reports whether limits are process-local or Redis-shared", async () => {
+    const backend = await rateLimitBackend();
     assert.ok(backend === "redis" || backend === "memory");
     if (!process.env.REDIS_URL) {
       assert.equal(backend, "memory");

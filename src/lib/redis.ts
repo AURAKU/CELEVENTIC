@@ -1,34 +1,135 @@
 import Redis from "ioredis";
+import { redisUrlFromCredentials } from "@/lib/integrations/redis-runtime";
 
-const globalForRedis = globalThis as unknown as { redis: Redis | null };
+const globalForRedis = globalThis as unknown as {
+  redis: Redis | null;
+  redisRuntime?: {
+    client: Redis | null;
+    url: string | null;
+    resolvedAt: number;
+  };
+};
 
-function createRedisClient(): Redis | null {
-  const url = process.env.REDIS_URL;
-  if (!url) return null;
+const RESOLVE_TTL_MS = 5_000;
+
+function attachErrorHandler(client: Redis) {
+  client.on("error", () => {
+    // Redis is optional locally. Avoid crashing the Node process on connection failures.
+  });
+}
+
+function createRedisClient(url: string): Redis | null {
   try {
     const client = new Redis(url, {
       maxRetriesPerRequest: 3,
       lazyConnect: true,
       enableOfflineQueue: false,
     });
-    client.on("error", () => {
-      // Redis is optional locally. Avoid crashing the Node process on connection failures.
-    });
+    attachErrorHandler(client);
     return client;
   } catch {
     return null;
   }
 }
 
-export const redis = globalForRedis.redis ?? createRedisClient();
+function createEnvRedisClient(): Redis | null {
+  const url = process.env.REDIS_URL?.trim();
+  if (!url) return null;
+  return createRedisClient(url);
+}
+
+/**
+ * Compatibility export for tests and older call sites that imported the
+ * import-time env client. Runtime paths must use getRedisClient() so Admin
+ * REDIS enable/disable and stored URLs stay authoritative.
+ */
+export const redis = globalForRedis.redis ?? createEnvRedisClient();
 if (process.env.NODE_ENV !== "production" && redis) {
   globalForRedis.redis = redis;
 }
 
-export async function cacheGet<T>(key: string): Promise<T | null> {
-  if (!redis) return null;
+function runtimeState() {
+  if (!globalForRedis.redisRuntime) {
+    globalForRedis.redisRuntime = { client: null, url: null, resolvedAt: 0 };
+  }
+  return globalForRedis.redisRuntime;
+}
+
+function disconnectClient(client: Redis | null | undefined) {
+  if (!client) return;
   try {
-    const data = await redis.get(key);
+    client.disconnect();
+  } catch {
+    // ignore
+  }
+}
+
+export function invalidateRedisRuntimeCache(): void {
+  const state = runtimeState();
+  if (state.client && state.client !== redis) {
+    disconnectClient(state.client);
+  }
+  state.client = null;
+  state.url = null;
+  state.resolvedAt = 0;
+}
+
+export async function resolveAdminRedisUrl(): Promise<string | null> {
+  try {
+    const { getProviderCredentials } = await import("@/lib/integrations/integration-runtime");
+    const creds = await getProviderCredentials("REDIS");
+    return redisUrlFromCredentials(creds);
+  } catch {
+    // Disable cannot be confirmed if the catalog/database is unavailable.
+    return null;
+  }
+}
+
+/**
+ * Lazy Redis client that honors Admin → Integrations.
+ * Disable is authoritative. Stored URL wins. Env fills gaps only while enabled.
+ */
+export async function getRedisClient(): Promise<Redis | null> {
+  const state = runtimeState();
+  const now = Date.now();
+  if (state.resolvedAt && now - state.resolvedAt < RESOLVE_TTL_MS) {
+    return state.client;
+  }
+
+  const url = await resolveAdminRedisUrl();
+  state.resolvedAt = now;
+
+  if (!url) {
+    if (state.client && state.client !== redis) disconnectClient(state.client);
+    state.client = null;
+    state.url = null;
+    return null;
+  }
+
+  if (state.client && state.url === url) {
+    return state.client;
+  }
+
+  if (state.client && state.client !== redis) disconnectClient(state.client);
+
+  if (url === process.env.REDIS_URL?.trim() && redis) {
+    state.client = redis;
+    state.url = url;
+    return redis;
+  }
+
+  const client = createRedisClient(url);
+  state.client = client;
+  state.url = url;
+  return client;
+}
+
+export async function cacheGet<T>(key: string): Promise<T | null> {
+  const client = await getRedisClient();
+  if (!client) return null;
+  try {
+    if (client.status === "wait") await client.connect();
+    const data = await client.get(key);
     return data ? (JSON.parse(data) as T) : null;
   } catch {
     return null;
@@ -36,18 +137,22 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
 }
 
 export async function cacheSet(key: string, value: unknown, ttlSeconds = 300): Promise<void> {
-  if (!redis) return;
+  const client = await getRedisClient();
+  if (!client) return;
   try {
-    await redis.setex(key, ttlSeconds, JSON.stringify(value));
+    if (client.status === "wait") await client.connect();
+    await client.setex(key, ttlSeconds, JSON.stringify(value));
   } catch {
     // Redis unavailable. Graceful degradation
   }
 }
 
 export async function cacheDel(key: string): Promise<void> {
-  if (!redis) return;
+  const client = await getRedisClient();
+  if (!client) return;
   try {
-    await redis.del(key);
+    if (client.status === "wait") await client.connect();
+    await client.del(key);
   } catch {
     // ignore
   }

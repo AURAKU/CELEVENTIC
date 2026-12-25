@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminSession } from "@/lib/require-admin";
+import { requireIntegrationAdminSession } from "@/lib/require-admin";
 import { createAuditLog } from "@/lib/audit";
 import { integrationService } from "@/services/admin/integration.service";
 
@@ -13,13 +13,14 @@ const schema = z.object({
   publicKey: z.string().max(500).optional(),
   secret: z.string().max(2000).optional(),
   webhookUrl: z.string().url().optional().or(z.literal("")),
+  webhookSecret: z.string().max(2000).optional(),
   isEnabled: z.boolean().optional(),
   config: z.record(z.unknown()).optional(),
   test: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
-  const session = await requireAdminSession();
+  const session = await requireIntegrationAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
       publicKey: body.publicKey,
       secret: body.secret,
       webhookUrl: body.webhookUrl || undefined,
+      webhookSecret: body.webhookSecret,
       isEnabled: body.isEnabled,
       config: body.config,
     });
@@ -51,7 +53,6 @@ export async function POST(req: Request) {
     let test: { ok: boolean; message: string; restoreOnFailure?: boolean } | null = null;
     if (body.test !== false) {
       test = await integrationService.testConnection(integration.id);
-      await integrationService.recordConnectionTest(integration.id, test);
       if (!test.ok && test.restoreOnFailure !== false) {
         await integrationService.restoreSnapshot(snapshot, snapshot ? undefined : integration.id);
         const restored = snapshot

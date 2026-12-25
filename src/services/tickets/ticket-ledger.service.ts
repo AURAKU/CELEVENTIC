@@ -55,6 +55,15 @@ export async function readTicketCommissionPercent(): Promise<number> {
   if (typeof pct === "number" && Number.isFinite(pct) && pct >= 0 && pct <= 100) {
     return pct;
   }
+  try {
+    const { creatorServices } = await import("@/services/creators");
+    const { selectCommissionAgreement } = await import("@/lib/creators/commission");
+    const agreements = await creatorServices.store.listAgreements();
+    const chosen = selectCommissionAgreement(agreements, new Date(), null, null, "EVENT_TICKET");
+    if (chosen) return chosen.platformShareBps / 100;
+  } catch {
+    // Seller policy table may be absent on this database.
+  }
   return DEFAULT_TICKET_COMMISSION_PERCENT;
 }
 

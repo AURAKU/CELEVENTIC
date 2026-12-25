@@ -69,8 +69,7 @@ export class CommunicationProviderError extends Error {
 }
 
 /**
- * Communication Hub. Sends via admin-configured providers.
- * A file capture exists only when CELEVENTIC_EMAIL_CAPTURE=1 and is not a provider.
+ * Communication Hub. Sends via admin-configured providers (no mock success paths).
  */
 export class CommunicationService {
   calculateCost(channel: CampaignChannel, recipientCount: number): number {
@@ -267,10 +266,12 @@ export class CommunicationService {
     }
 
     if (provider === "RESEND" || provider.startsWith("CUSTOM_")) {
-      const from =
-        (typeof creds.config.fromEmail === "string" && creds.config.fromEmail) ||
-        process.env.EMAIL_FROM ||
-        "Celeventic <noreply@celeventic.com>";
+      const { resolveResendFromAddress } = await import("@/lib/integrations/resend-from");
+      const from = resolveResendFromAddress({
+        publicKey: creds.publicKey,
+        configFrom: creds.config.fromEmail,
+        envFrom: process.env.EMAIL_FROM,
+      });
 
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -350,6 +351,9 @@ export class CommunicationService {
         'SMS endpoint missing. Set config.endpoint (e.g. your SMS gateway URL) in Admin → Integrations → SMS.'
       );
     }
+
+    const { assertSafeOutboundUrl } = await import("@/lib/integrations/endpoint-safety");
+    await assertSafeOutboundUrl(endpoint);
 
     const authHeader =
       typeof creds.config.authHeader === "string"

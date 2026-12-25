@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { canAccessAdminPanel, hasPermission } from "@/lib/rbac";
+import { canAccessAdminPanel, hasPermission, isPlatformAdmin } from "@/lib/rbac";
 import type { Permission } from "@/lib/rbac/types";
 import { hasProductionPermission } from "@/lib/celeyou-production/permissions";
 import { prisma } from "@/lib/prisma";
@@ -28,6 +28,17 @@ export async function requireAdminSession() {
 export async function requireSuperAdminSession() {
   const session = await requireAdminSession();
   if (!session || session.user.role !== "SUPER_ADMIN") return null;
+  return session;
+}
+
+/**
+ * Integration secrets are limited to platform ADMIN / SUPER_ADMIN.
+ * No dedicated MANAGE_INTEGRATIONS permission exists; this matches existing
+ * secret-management roles without inventing a second admin platform.
+ */
+export async function requireIntegrationAdminSession() {
+  const session = await requireAdminSession();
+  if (!session || !isPlatformAdmin(session.user.role)) return null;
   return session;
 }
 

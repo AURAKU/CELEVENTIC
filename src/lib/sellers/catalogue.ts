@@ -49,6 +49,7 @@ export function designTemplateCatalogueWhere(productType?: string) {
     ...(productType ? { productType } : {}),
     OR: [
       { approvalStatus: "APPROVED" as const },
+      { approvalStatus: "PUBLISHED" as const },
       { lifecycleStatus: "PUBLISHED" },
     ],
   };

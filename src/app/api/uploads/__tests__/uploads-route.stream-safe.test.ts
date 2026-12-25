@@ -83,15 +83,41 @@ describe("api/uploads/[...path]. Stream-safe media responses", () => {
     assert.equal(buf[0], 0xff);
   });
 
-  it("source contract: nodejs runtime, redirect to /uploads, no stream conversions", async () => {
+  it("source contract: nodejs runtime, serve UPLOAD_DIR, no /uploads redirect, no stream conversions", async () => {
     const fs = await import("node:fs/promises");
     const routePath = path.join(process.cwd(), "src/app/api/uploads/[...path]/route.ts");
     const src = await fs.readFile(routePath, "utf8");
     assert.match(src, /export const runtime = "nodejs"/);
-    assert.match(src, /NextResponse\.redirect/);
-    assert.match(src, /MEDIA_FORCE_API_PROXY/);
-    assert.match(src, /Uint8Array/);
+    assert.match(src, /serveLocalUpload/);
+    assert.doesNotMatch(src, /NextResponse\.redirect/);
+    assert.doesNotMatch(src, /MEDIA_FORCE_API_PROXY/);
     assert.doesNotMatch(src, /Readable\.toWeb|Readable\.fromWeb|new TransformStream|createReadStream\(/);
+    const publicRoute = await fs.readFile(
+      path.join(process.cwd(), "src/app/uploads/[...path]/route.ts"),
+      "utf8"
+    );
+    assert.match(publicRoute, /serveLocalUpload/);
+    assert.doesNotMatch(publicRoute, /NextResponse\.redirect/);
+  });
+
+  it("canonical /uploads path serves the same original bytes as /api/uploads", async () => {
+    const publicMod = await import("../../../uploads/[...path]/route");
+    const req = new Request("http://localhost/uploads/invitations/u1/photo.jpg");
+    const res = await publicMod.GET(req, {
+      params: Promise.resolve({ path: ["invitations", "u1", "photo.jpg"] }),
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Content-Type"), "image/jpeg");
+    const buf = new Uint8Array(await res.arrayBuffer());
+    assert.equal(buf[0], 0xff);
+  });
+
+  it("does not 307 /api/uploads to /uploads (overlay public/ is empty)", async () => {
+    const { GET } = await loadRoute();
+    const req = new Request("http://localhost/api/uploads/invitations/u1/photo.jpg");
+    const res = await GET(req, { params: Promise.resolve({ path: ["invitations", "u1", "photo.jpg"] }) });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Location"), null);
   });
 
   it("Thank You / Memory Vault media URLs resolve away from /api/uploads proxy", async () => {

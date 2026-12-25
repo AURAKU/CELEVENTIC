@@ -83,6 +83,9 @@ export default withAuth(
       if (!role || !canAccessAdminPanel(role)) {
         return NextResponse.redirect(redirectUrl(req, "/dashboard?error=admin_forbidden"));
       }
+      // Organizer “user view” cookie blocks /admin until return-to-admin clears it.
+      // Do not also gate on token.isAdminView here, that JWT flag is optional and
+      // was stranding live-domain admins when only the cookie had been cleared.
       if (adminViewMode === "user") {
         return NextResponse.redirect(redirectUrl(req, "/dashboard"));
       }

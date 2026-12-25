@@ -266,6 +266,25 @@ if [[ -d prisma-generated/.prisma && ! -d node_modules/.prisma ]]; then
   mkdir -p node_modules
   cp -a prisma-generated/.prisma node_modules/.prisma
 fi
+# Persistent customer media is outside the overlay extract. Bind UPLOAD_DIR so
+# canonical /uploads/... URLs keep original files. Never copy or replace media.
+if [[ -n "\${UPLOAD_DIR:-}" && -d "\$UPLOAD_DIR" ]]; then
+  dest="\$ROOT/public/uploads"
+  target="\$(readlink -f "\$UPLOAD_DIR")"
+  if [[ -L "\$dest" ]]; then
+    current="\$(readlink -f "\$dest" || true)"
+    if [[ "\$current" != "\$target" ]]; then
+      rm -f "\$dest"
+      ln -s "\$UPLOAD_DIR" "\$dest"
+    fi
+  elif [[ ! -e "\$dest" ]]; then
+    mkdir -p "\$(dirname "\$dest")"
+    ln -s "\$UPLOAD_DIR" "\$dest"
+  elif [[ -d "\$dest" && -z "\$(find "\$dest" -type f -print -quit 2>/dev/null)" ]]; then
+    rmdir "\$dest" 2>/dev/null || rm -rf "\$dest"
+    ln -s "\$UPLOAD_DIR" "\$dest"
+  fi
+fi
 node scripts/ci-relocate-runtime.mjs --workspace "$ROOT" --dist "$NEXT_DIST_DIR"
 exec ./node_modules/.bin/next start -H "\${HOST:-127.0.0.1}" -p "$PORT"
 `,

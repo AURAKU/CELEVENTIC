@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminSession } from "@/lib/require-admin";
+import { requireAdminSession, requireIntegrationAdminSession } from "@/lib/require-admin";
 import { createAuditLog } from "@/lib/audit";
 import { integrationService } from "@/services/admin/integration.service";
 
@@ -21,6 +21,7 @@ const updateSchema = z.object({
   secret: z.string().optional(),
   publicKey: z.string().optional(),
   webhookUrl: z.string().url().optional().or(z.literal("")),
+  webhookSecret: z.string().max(2000).optional(),
   config: z.record(z.unknown()).optional(),
   isEnabled: z.boolean().optional(),
   clearSecret: z.boolean().optional(),
@@ -38,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession();
+  const session = await requireIntegrationAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await params;
@@ -84,7 +85,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession();
+  const session = await requireIntegrationAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await params;

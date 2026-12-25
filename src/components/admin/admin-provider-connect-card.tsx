@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { customerShareOrigin } from "@/lib/app-url";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { mergeResendFromConfig } from "@/lib/integrations/resend-from";
 
 export interface ProviderConnectState {
   id: string;
@@ -21,28 +23,6 @@ export interface ProviderConnectState {
   publicKey: string | null;
   webhookPath?: string | null;
   docsUrl?: string | null;
-  checkout?: {
-    credentialsSaved: boolean;
-    enabled: boolean;
-    connectionVerified: boolean;
-    liveTransactionsAuthorized: boolean;
-    availableForCheckout: boolean;
-  };
-  paystack?: {
-    primary: string;
-    label: string;
-    webhookVerified: boolean;
-    liveCheckoutRefusal: string | null;
-    webhook: {
-      stored: string | null;
-      canonical: string;
-      alias: string;
-      matchesCanonical: boolean;
-      issue: string | null;
-    };
-    customerCallbackNote: string;
-    connectivityProbeNote: string;
-  };
 }
 
 interface AdminProviderConnectCardProps {
@@ -55,6 +35,7 @@ interface AdminProviderConnectCardProps {
   secretPlaceholder?: string;
   requirePublicKey?: boolean;
   docsHint?: string;
+  onConnected?: () => void;
 }
 
 /**
@@ -64,13 +45,15 @@ export function AdminProviderConnectCard({
   provider,
   title,
   description,
-  publicKeyLabel = "Public Key",
-  secretLabel = "Secret Key",
+  publicKeyLabel,
+  secretLabel,
   publicKeyPlaceholder,
   secretPlaceholder,
   requirePublicKey = false,
   docsHint,
+  onConnected,
 }: AdminProviderConnectCardProps) {
+  const { t } = useLocale();
   const [row, setRow] = useState<ProviderConnectState | null>(null);
   const [publicKey, setPublicKey] = useState("");
   const [secret, setSecret] = useState("");
@@ -84,10 +67,10 @@ export function AdminProviderConnectCard({
   async function load() {
     setLoading(true);
     const res = await fetch("/api/admin/integrations");
-    const d = await res.json();
+    const d = await res.json().catch(() => ({}));
     setLoading(false);
-    if (!d.success) {
-      setError(d.error || "Unable to load integrations");
+    if (!res.ok || !d.success) {
+      setError(d.error || t("admin.integrations_load_failed"));
       return;
     }
     const match = (d.data.integrations as ProviderConnectState[]).find(
@@ -110,6 +93,10 @@ export function AdminProviderConnectCard({
     setSaving(true);
     setError(null);
     setMessage(null);
+    const config =
+      provider === "RESEND"
+        ? mergeResendFromConfig("RESEND", publicKey.trim() || null, {})
+        : undefined;
     const res = await fetch("/api/admin/integrations/connect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -118,13 +105,18 @@ export function AdminProviderConnectCard({
         publicKey: publicKey.trim() || undefined,
         secret: secret.trim() || undefined,
         isEnabled: enabled,
+        config,
         test: true,
       }),
     });
-    const d = await res.json();
+    const d = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!d.success) {
-      setError(d.error || "Connect failed");
+    if (!res.ok || !d.success) {
+      setError(d.error || t("admin.integrations_connect_failed"));
+      if (d.data?.integration) {
+        setRow(d.data.integration);
+        setPublicKey(d.data.integration.publicKey ?? publicKey);
+      }
       return;
     }
     setSecret("");
@@ -134,18 +126,17 @@ export function AdminProviderConnectCard({
     const testOk = d.data.test?.ok as boolean | undefined;
     setMessage(
       testOk === false
-        ? `Saved, but test failed: ${testMsg}`
-        : testMsg || "Saved. Run Test connection to verify the provider."
+        ? t("admin.integrations_saved_test_failed", { message: testMsg || t("admin.integrations_test_failed") })
+        : testMsg || t("admin.integrations_saved_run_test")
     );
-    if (testOk === false) setError(testMsg || "Connection test failed");
+    if (testOk === false) setError(testMsg || t("admin.integrations_test_failed"));
     else setError(null);
+    onConnected?.();
   }
 
-  const credentialsReady =
+  const ready =
     Boolean(row?.isEnabled && (row.hasSecret || row.hasEnvFallback)) &&
     (!requirePublicKey || Boolean(row?.publicKey || publicKey.trim()));
-  const liveReady = row?.checkout?.availableForCheckout === true;
-  const ready = credentialsReady;
 
   return (
     <Card className="border-teal-200/80 bg-gradient-to-br from-teal-50/50 to-white dark:from-teal-950/20 dark:to-slate-950 dark:text-slate-100">
@@ -153,38 +144,27 @@ export function AdminProviderConnectCard({
         <CardTitle className="text-base flex flex-wrap items-center gap-2 dark:text-slate-100">
           <KeyRound className="h-4 w-4 text-[#0B8A83]" />
           {title}
-          {row?.paystack ? (
-            <Badge
-              variant={
-                row.paystack.primary === "checkout_operational" || row.paystack.primary === "test_mode_operational"
-                  ? "success"
-                  : row.paystack.primary === "degraded"
-                    ? "warning"
-                    : "secondary"
-              }
-            >
-              {row.paystack.label}
-            </Badge>
-          ) : liveReady ? (
-            <Badge variant="success">Live checkout ready</Badge>
-          ) : ready ? (
-            <Badge variant="secondary">Credentials configured</Badge>
+          {ready ? (
+            <Badge variant="success">{t("admin.integrations_connect_configured")}</Badge>
           ) : (
-            <Badge variant="outline">Not configured</Badge>
+            <Badge variant="outline">{t("admin.integrations_connect_not_ready")}</Badge>
           )}
-          {row?.paystack?.webhookVerified ? <Badge variant="success">Webhook verified</Badge> : null}
-          {row?.hasEnvFallback ? <Badge variant="secondary">Env fallback</Badge> : null}
+          {row?.hasEnvFallback ? (
+            <Badge variant="secondary">{t("admin.integrations_env_fallback")}</Badge>
+          ) : null}
         </CardTitle>
         <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>
       </CardHeader>
       <CardContent className="space-y-3">
         {loading ? (
-          <p className="text-sm text-slate-700 dark:text-slate-300">Loading…</p>
+          <p className="text-sm text-slate-700 dark:text-slate-300">{t("admin.integrations_loading")}</p>
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor={`${provider}-pk`}>{publicKeyLabel}</Label>
+                <Label htmlFor={`${provider}-pk`}>
+                  {publicKeyLabel || t("admin.integrations_public_key")}
+                </Label>
                 <Input
                   id={`${provider}-pk`}
                   value={publicKey}
@@ -195,7 +175,9 @@ export function AdminProviderConnectCard({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={`${provider}-sk`}>{secretLabel}</Label>
+                <Label htmlFor={`${provider}-sk`}>
+                  {secretLabel || t("admin.integrations_secret_key")}
+                </Label>
                 <Input
                   id={`${provider}-sk`}
                   type="password"
@@ -203,7 +185,7 @@ export function AdminProviderConnectCard({
                   onChange={(e) => setSecret(e.target.value)}
                   placeholder={
                     row?.hasSecret || row?.hasEnvFallback
-                      ? "Leave blank to keep existing secret"
+                      ? t("admin.integrations_connect_keep")
                       : secretPlaceholder
                   }
                   className="min-h-[44px] font-mono text-xs"
@@ -211,56 +193,28 @@ export function AdminProviderConnectCard({
                 />
               </div>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <div className="flex min-h-11 items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
                 <Switch checked={enabled} onCheckedChange={setEnabled} id={`${provider}-on`} />
-                <Label htmlFor={`${provider}-on`}>Enable for checkouts / runtime</Label>
+                <Label htmlFor={`${provider}-on`}>{t("admin.integrations_connect_enable")}</Label>
               </div>
-              <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={saving} onClick={() => void connect()}>
+              <Button type="button" className="min-h-[44px]" disabled={saving} onClick={() => void connect()}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />}
-                {saving ? "Connecting…" : "Save & authenticate secret"}
+                {saving ? t("admin.integrations_connect_saving") : t("admin.integrations_connect_save")}
               </Button>
-              <Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" asChild>
-                <Link href="/admin/integrations">All integrations</Link>
+              <Button type="button" variant="outline" className="min-h-[44px]" asChild>
+                <Link href="/admin/integrations">{t("admin.integrations_all_link")}</Link>
               </Button>
             </div>
-            {row?.paystack ? (
-              <div className="space-y-2 rounded-lg border border-slate-200 p-3 text-xs text-slate-700 dark:text-slate-300">
-                <p className="flex items-start gap-1.5 min-w-0">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
-                  <span className="min-w-0 break-all">
-                    Inbound Paystack webhook: {row.paystack.webhook.canonical}
-                  </span>
-                </p>
-                <p className="break-all">Compatibility alias: {row.paystack.webhook.alias}</p>
-                <p className="break-words">{row.paystack.customerCallbackNote}</p>
-                <p className="break-words">{row.paystack.connectivityProbeNote}</p>
-                {row.paystack.webhook.issue ? (
-                  <p className="break-words text-amber-800">{row.paystack.webhook.issue}</p>
-                ) : null}
-                {row.paystack.liveCheckoutRefusal ? (
-                  <p className="break-words text-amber-800">{row.paystack.liveCheckoutRefusal}</p>
-                ) : null}
-              </div>
-            ) : row?.webhookPath ? (
+            {row?.webhookPath ? (
               <p className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-1.5">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
-                Webhook path: <code className="text-[11px] break-all">{row.webhookPath}</code>
+                {t("admin.integrations_webhook_path")}: <code className="text-[11px]">{row.webhookPath}</code>
                 {origin ? ` → ${origin}${row.webhookPath}` : ""}
               </p>
             ) : null}
             {docsHint ? <p className="text-xs text-slate-700 dark:text-slate-300">{docsHint}</p> : null}
-            {message ? (
-              <p
-                className={
-                  row?.paystack?.liveCheckoutRefusal
-                    ? "text-sm text-amber-800 dark:text-amber-300"
-                    : "text-sm text-teal-800 dark:text-teal-300"
-                }
-              >
-                {message}
-              </p>
-            ) : null}
+            {message ? <p className="text-sm text-teal-800 dark:text-teal-300">{message}</p> : null}
             {error ? <p className="text-sm text-red-700">{error}</p> : null}
           </>
         )}
