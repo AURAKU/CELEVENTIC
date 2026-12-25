@@ -903,6 +903,8 @@ export const ZH_MESSAGES: Record<string, string> = {
   "admin.integrations_secret_policy": "密钥使用 AES-256 加密。仅在该服务商启用时，环境变量才会补齐缺失项。停用优先。自定义 URL 仅用于连通性探测。",
   "admin.integrations_builtin_keep": "内置服务商不能删除，请改为停用。",
   "admin.integrations_status_operational": "已配置",
+  "admin.integrations_status_live_checkout_ready": "实时结账已就绪",
+  "admin.integrations_status_configured_live_blocked": "已配置 — 此主机已阻止实时结账",
   "admin.integrations_status_configured_via_env": "已通过环境变量配置",
   "admin.integrations_status_configured_disabled": "已保存凭据（已停用）",
   "admin.integrations_status_enabled_missing_credentials": "已启用 — 缺少凭据",

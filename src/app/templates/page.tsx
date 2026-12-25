@@ -51,7 +51,6 @@ export default async function PublicTemplatesPage({
     isActive: true,
     OR: [
       { approvalStatus: "APPROVED" as const },
-      { approvalStatus: "PUBLISHED" as const },
       { lifecycleStatus: "PUBLISHED" },
     ],
   };

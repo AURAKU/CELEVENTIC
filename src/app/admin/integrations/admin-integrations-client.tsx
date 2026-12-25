@@ -236,7 +236,7 @@ export function AdminIntegrationsClient() {
     if (!selectedId || !selected) return;
     setSaving(true);
     setError("");
-    const nextConfig = {
+    const nextConfig: Record<string, unknown> = {
       ...(selected.config ?? {}),
       ...(editForm.endpoint.trim() ? { endpoint: editForm.endpoint.trim() } : {}),
     };

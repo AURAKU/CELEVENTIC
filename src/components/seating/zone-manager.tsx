@@ -260,6 +260,7 @@ function ColorSwatches({
   disabled?: boolean;
   onChange: (color: string) => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="space-y-1.5">
       <Label className="text-[11px] text-slate-500">{t("dashboard.zone_colour")}</Label>

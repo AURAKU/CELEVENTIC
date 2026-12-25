@@ -948,6 +948,8 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "admin", key: "integrations_secret_policy", enValue: "Secrets are AES-256 encrypted. Environment keys fill gaps only while this provider is enabled. Disable is authoritative. Custom URLs are connectivity probes only.", frValue: "Les secrets sont chiffrés en AES-256. Les clés d'environnement comblent les manques uniquement tant que le fournisseur est activé. La désactivation est prioritaire. Les URL personnalisées sont uniquement des sondes de connectivité." },
   { namespace: "admin", key: "integrations_builtin_keep", enValue: "Built-in providers cannot be deleted; disable them instead.", frValue: "Les fournisseurs intégrés ne peuvent pas être supprimés ; désactivez-les." },
   { namespace: "admin", key: "integrations_status_operational", enValue: "Configured", frValue: "Configuré" },
+  { namespace: "admin", key: "integrations_status_live_checkout_ready", enValue: "Live checkout ready", frValue: "Paiement en direct prêt" },
+  { namespace: "admin", key: "integrations_status_configured_live_blocked", enValue: "Configured — live checkout blocked on this host", frValue: "Configuré — paiement en direct bloqué sur cet hôte" },
   { namespace: "admin", key: "integrations_status_configured_via_env", enValue: "Configured via environment", frValue: "Configuré via l'environnement" },
   { namespace: "admin", key: "integrations_status_configured_disabled", enValue: "Credentials stored (disabled)", frValue: "Identifiants enregistrés (désactivé)" },
   { namespace: "admin", key: "integrations_status_enabled_missing_credentials", enValue: "Enabled — missing credentials", frValue: "Activé — identifiants manquants" },
