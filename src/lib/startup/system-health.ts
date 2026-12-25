@@ -1,4 +1,6 @@
-import { getAwsStorageHealth, isAwsS3Configured } from "@/lib/uploads/aws-s3";
+import { isAwsS3Ready, resolveAwsS3Config } from "@/lib/uploads/aws-s3";
+import { getProviderCredentials, getProviderHealth } from "@/lib/integrations/integration-runtime";
+import { getRedisClient } from "@/lib/redis";
 import { getVideoWorkerHealth } from "@/lib/video/worker-health";
 import { getMediaPipelineHealth } from "@/lib/media/media-health";
 import { checkDatabaseHealth, type HealthStatus } from "./db-health";
@@ -31,22 +33,6 @@ function worstStatus(statuses: HealthStatus[]): HealthStatus {
   return "healthy";
 }
 
-/** All listed keys must be present (e.g. Google client ID + secret). */
-function envAllPresent(keys: string[], envChecks: ReturnType<typeof validateEnvironment>): HealthStatus {
-  const group = envChecks.filter((c) => keys.includes(c.key));
-  if (group.some((c) => c.severity === "critical")) return "critical";
-  if (group.length === 0) return "warning";
-  if (group.every((c) => c.present)) return "healthy";
-  return "warning";
-}
-
-/** At least one listed key present (e.g. Paystack OR Flutterwave). */
-function envAnyPresent(keys: string[], envChecks: ReturnType<typeof validateEnvironment>): HealthStatus {
-  const group = envChecks.filter((c) => keys.includes(c.key));
-  if (group.some((c) => c.present)) return "healthy";
-  return "warning";
-}
-
 export async function getSystemHealthReport(): Promise<SystemHealthReport> {
   const envChecks = validateEnvironment();
   const envSummary = getEnvironmentHealthSummary(envChecks);
@@ -61,24 +47,60 @@ export async function getSystemHealthReport(): Promise<SystemHealthReport> {
     envChecks.find((c) => c.key === "NEXT_PUBLIC_APP_URL")?.present;
   const authStatus: HealthStatus = !authSecret ? "critical" : !authUrl ? "warning" : "healthy";
 
-  const emailStatus = envAllPresent(["RESEND_API_KEY"], envChecks);
-  const paymentStatus = envAnyPresent(["PAYSTACK_SECRET_KEY", "FLUTTERWAVE_SECRET_KEY"], envChecks);
+  const [emailHealth, paymentHealth, redisHealth, googleHealth, googleCreds, s3Cfg, s3Ready] =
+    await Promise.all([
+      getProviderHealth("RESEND"),
+      getProviderHealth("PAYSTACK"),
+      getProviderHealth("REDIS"),
+      getProviderHealth("GOOGLE_OAUTH"),
+      getProviderCredentials("GOOGLE_OAUTH"),
+      resolveAwsS3Config(),
+      isAwsS3Ready(),
+    ]);
 
-  const awsStorage = getAwsStorageHealth();
-  // Incomplete keys = degraded (app still runs on local fallback); full S3+CDN = healthy.
-  const storageStatus: HealthStatus =
-    storageSummary.mode === "aws-s3"
-      ? "healthy"
-      : storageSummary.mode === "aws-s3-no-cdn"
-        ? "warning"
-        : "warning";
+  const emailStatus: HealthStatus =
+    emailHealth.state === "healthy" ? "healthy" : emailHealth.state === "disabled" ? "warning" : "warning";
+  const paymentStatus: HealthStatus = paymentHealth.state === "healthy" ? "healthy" : "warning";
 
-  const redisStatus = envAllPresent(["REDIS_URL"], envChecks);
+  const storageStatus: HealthStatus = s3Ready && s3Cfg?.publicBaseUrl ? "healthy" : "warning";
+
+  let redisStatus: HealthStatus = "warning";
+  let redisMessage = "Redis optional, not configured";
+  if (redisHealth.state === "disabled") {
+    redisMessage = "Redis is disabled in Admin → Integrations";
+  } else if (redisHealth.state === "missing_credentials") {
+    redisMessage = "Redis is enabled but missing a connection URL";
+  } else if (redisHealth.state === "healthy") {
+    try {
+      const client = await getRedisClient();
+      if (client) {
+        if (client.status === "wait") await client.connect();
+        const pong = await client.ping();
+        redisStatus = pong === "PONG" ? "healthy" : "warning";
+        redisMessage = pong === "PONG" ? "Redis configured and reachable" : "Redis configured but PING failed";
+      }
+    } catch {
+      redisStatus = "warning";
+      redisMessage = "Redis credentials resolve, but the server did not respond";
+    }
+  }
+
   const pusherPresent = ["PUSHER_APP_ID", "PUSHER_KEY", "PUSHER_SECRET"].every(
     (k) => !!process.env[k]?.trim()
   );
   const pusherStatus: HealthStatus = pusherPresent ? "healthy" : "warning";
-  const googleStatus = envAllPresent(["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], envChecks);
+
+  let googleStatus: HealthStatus = "warning";
+  let googleMessage = "Google sign-in disabled";
+  if (!googleCreds.enabled) {
+    googleMessage = "Google OAuth is disabled in Admin → Integrations";
+  } else if (googleHealth.state === "missing_credentials") {
+    googleMessage = "Google OAuth is enabled but Client ID or secret is missing";
+  } else if (googleCreds.publicKey && googleCreds.secret) {
+    googleStatus = "healthy";
+    googleMessage =
+      "Google Client ID and secret resolve from Admin → Integrations. A live callback is still required before treating sign-in as verified.";
+  }
 
   const services: ServiceHealth[] = [
     { id: "database", label: "Database", status: db.status, message: db.message },
@@ -97,34 +119,33 @@ export async function getSystemHealthReport(): Promise<SystemHealthReport> {
       id: "email",
       label: "Email",
       status: emailStatus,
-      message: emailStatus === "healthy" ? "Resend configured" : "Email provider not configured",
+      message: emailHealth.message,
       href: "/admin/integrations",
     },
     {
       id: "payments",
       label: "Payments",
       status: paymentStatus,
-      message:
-        paymentStatus === "healthy"
-          ? "Payment provider configured"
-          : "No payment keys configured. Set Paystack (or Flutterwave) in env or Integrations",
+      message: paymentHealth.message,
       href: "/admin/integrations",
     },
     {
       id: "storage",
       label: "Storage (AWS S3)",
       status: storageStatus,
-      message: awsStorage.message,
+      message: s3Ready
+        ? s3Cfg?.publicBaseUrl
+          ? "AWS S3 + CDN configured. Media uploads use cloud storage"
+          : "AWS S3 configured. Add CloudFront URL for fastest CDN delivery"
+        : "AWS S3 not ready. Uploads fall back to local disk until Admin credentials resolve",
       href: "/admin/integrations",
       details: [
-        `Mode: ${storageSummary.mode}`,
+        `Mode: ${s3Ready ? (s3Cfg?.publicBaseUrl ? "aws-s3" : "aws-s3-no-cdn") : storageSummary.mode}`,
+        s3Ready ? "Admin/runtime S3 credentials resolved" : "Admin/runtime S3 credentials incomplete or disabled",
         storageSummary.presentKeys.length
-          ? `Present: ${storageSummary.presentKeys.join(", ")}`
-          : "No AWS S3 keys set",
-        ...(storageSummary.missingRequiredKeys.length && storageSummary.mode !== "aws-s3"
-          ? [`Missing: ${storageSummary.missingRequiredKeys.join(", ")}`]
-          : []),
-        isAwsS3Configured()
+          ? `Env keys present: ${storageSummary.presentKeys.join(", ")}`
+          : "No AWS S3 env keys set",
+        s3Ready
           ? "Uploads route to S3 when credentials resolve"
           : "Uploads fall back to local disk /uploads (Nginx) or /api/uploads",
       ],
@@ -156,7 +177,8 @@ export async function getSystemHealthReport(): Promise<SystemHealthReport> {
       id: "redis",
       label: "Redis",
       status: redisStatus,
-      message: redisStatus === "healthy" ? "Redis configured" : "Redis optional, not configured",
+      message: redisMessage,
+      href: "/admin/integrations",
     },
     {
       id: "pusher",
@@ -168,7 +190,7 @@ export async function getSystemHealthReport(): Promise<SystemHealthReport> {
       id: "google_oauth",
       label: "Google OAuth",
       status: googleStatus,
-      message: googleStatus === "healthy" ? "Google OAuth configured" : "Google sign-in disabled",
+      message: googleMessage,
       href: "/admin/integrations",
     },
     {

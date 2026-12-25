@@ -71,8 +71,6 @@ export interface AIPlannerResponse {
 
 export interface PaymentInitRequest {
   amount: number;
-  /** Integer minor units. Prefer this over converting `amount` through a float. */
-  amountMinor?: number;
   currency?: string;
   email: string;
   purpose: string;

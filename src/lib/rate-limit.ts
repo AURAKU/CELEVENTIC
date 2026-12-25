@@ -1,4 +1,4 @@
-import { redis } from "@/lib/redis";
+import { getRedisClient } from "@/lib/redis";
 
 const memoryStore = new Map<string, { count: number; resetAt: number }>();
 
@@ -24,8 +24,8 @@ export interface RateLimitResult {
   reason?: string;
 }
 
-export function rateLimitBackend(): "redis" | "memory" {
-  return redis ? "redis" : "memory";
+export async function rateLimitBackend(): Promise<"redis" | "memory"> {
+  return (await getRedisClient()) ? "redis" : "memory";
 }
 
 function shouldFailClosed(options?: RateLimitOptions): boolean {
@@ -38,9 +38,11 @@ function shouldFailClosed(options?: RateLimitOptions): boolean {
  * Distributed rate limiter backed by Redis with explicit fail-closed policy
  * for high-risk endpoints in production.
  *
- * Standard endpoints retain local in-memory fallback for development and
- * non-critical public reads; high-risk endpoints fail closed when Redis is
- * unreachable in production to prevent cluster-wide brute-force bypass.
+ * Redis credentials come from Admin → Integrations (stored URL wins; env fills
+ * gaps only while REDIS is enabled). Standard endpoints retain local in-memory
+ * fallback for development and non-critical public reads; high-risk endpoints
+ * fail closed when Redis is unreachable in production to prevent cluster-wide
+ * brute-force bypass.
  */
 export async function rateLimit(
   key: string,
@@ -50,6 +52,7 @@ export async function rateLimit(
 ): Promise<RateLimitResult> {
   const now = Date.now();
   const failClosed = shouldFailClosed(options);
+  const redis = await getRedisClient();
 
   if (redis) {
     try {

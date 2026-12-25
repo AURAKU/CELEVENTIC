@@ -34,7 +34,7 @@ export const PUBLIC_EVENT_SELECT = {
   tickets: {
     where: {
       guestId: null,
-      status: "PAID" as const,
+      status: "PAID",
     },
     select: {
       price: true,

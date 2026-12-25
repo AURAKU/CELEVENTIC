@@ -96,7 +96,7 @@ export class CreatorProfileService {
     const next: CreatorProfileRecord = {
       ...existing,
       displayName: patch.displayName?.trim() || existing.displayName,
-      bio: patch.bio !== undefined && patch.bio !== null ? patch.bio.trim() || null : existing.bio,
+      bio: patch.bio !== undefined ? patch.bio.trim() || null : existing.bio,
       countryCode: patch.countryCode ? patch.countryCode.trim().toUpperCase() : existing.countryCode,
       isPublic: patch.isPublic ?? existing.isPublic,
       payoutEligibility: publicPayoutEligibility(patch.countryCode || existing.countryCode),

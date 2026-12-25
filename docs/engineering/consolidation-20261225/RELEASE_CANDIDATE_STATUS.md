@@ -1,0 +1,57 @@
+# Consolidation release candidate — MT04 baseline
+
+**Branch:** `consolidation/mt04-release-candidate`  
+**Baseline commit:** `26e166bbc5d2b29124184ec891f3b15fdc193f7f` (recovered from GitHub; matches live MT04 artifact `src/`)  
+**Production (untouched):** www on `MT04Onri4USEUSIRUw1ot` / migrations 63  
+**Worktree:** `/home/celeadmin/apps/celeventic-consolidation-candidate`
+
+## Merge ledger execution
+
+| Action | Count |
+|--------|------:|
+| MERGE (integration workspace → candidate) | 39 |
+| KEEP_PRODUCTION (live payment/auth bytes) | 13 |
+| Artifact-only payment/webhook paths preserved | 8 |
+
+Machine ledger: `/home/celeadmin/ops/celeventic-infra/var/MERGE_LEDGER_EXECUTED_20261225.json`  
+Provenance: `/home/celeadmin/ops/celeventic-infra/PRODUCTION_SOURCE_PROVENANCE.md`
+
+## Worktree disposition (not merged into this candidate)
+
+| Clone | Branch | Disposition |
+|-------|--------|-------------|
+| `celeventic-integration` | `assignment-18e/gate-b-safety-v2` + porcelain | Source for MERGE rows; preserved |
+| `celeventic-integration-rc-post135` | `integrate/post-135-rc` | **SUPERSEDED** by `26e166` merge on GitHub |
+| `celeventic-integration-ecosystem` | `feature/ecosystem-super-app` | **SHELVE** — parallel; review before next RC |
+| `celeventic-integration-intelligence` | `feature/intelligent-super-app` | **SHELVE** — corporate identity / SEO not in `26e166` tree |
+| `celeventic-integration-payments` | — | **SHELVE** — experimental |
+| `celeventic-integration-experience` | — | **SHELVE** |
+| `celeventic-integration-responsive` | — | **SHELVE** |
+
+## Acceptance (this session)
+
+| Suite | Result |
+|-------|--------|
+| `test:app-url` + payment unit tests (40 cases) | **PASS** |
+| `eslint` | **PASS** (warnings only) |
+| `assignment-12b-gates` (unit) | Run in CI / see completion report |
+| `next build` (host) | **BLOCKED** — memory gate swap > 2048 MiB |
+| Assignment 14 browser matrix | **NOT RUN** on candidate — requires isolated preview/CI |
+
+## Product coverage vs founder scope
+
+| Area | In `26e166` + ledger | Gap |
+|------|---------------------|-----|
+| Invitations, EventOS, RSVP, seating, QR, gifts | **IN** | — |
+| Ticketing studio / advanced ticketing | **IN** | Full category acceptance pending |
+| Creators + 15/85 + unified seller economy | **IN** (schema + services) | Browser/commerce acceptance pending |
+| CeleMarket / business workspace | **PARTIAL** | Commerce deltas merged where ledger listed |
+| CeleYou / CeleID / hardware storefront | **PARTIAL** | Checkout paths KEEP_PRODUCTION |
+| CelePay / CeleWallet | **IN** with live hotfix preservation | — |
+| CeleMe, CelePocket, CeleFind, CelePalm | **IN** routes; hardware/live claims **BLOCKED** | Per service registry |
+| Memory Vault | **IN** | — |
+| Corporate identity & SEO growth | **NOT IN** `26e166` | **UNFINISHED** — intelligence worktree |
+| Admin + infra intelligence | **PARTIAL** | Admin integrations **MERGED** |
+| i18n EN/FR/zh | **PARTIAL** | extra-translations **MERGED** |
+
+**Honesty:** This candidate consolidates **live MT04** plus verified integration deltas without breaking payment hotfix. It does **not** automatically include shelved worktrees or unmerged porcelain outside the ledger.

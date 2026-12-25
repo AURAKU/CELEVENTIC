@@ -107,9 +107,7 @@ function mapDiscoverEvents<T extends { id: string }>(
   rows: T[],
   schedules: Map<string, InvitationScheduleHint>
 ): PublicDiscoverEvent[] {
-  return rows.map((row) =>
-    toPublicDiscoverEvent(row as unknown as Parameters<typeof toPublicDiscoverEvent>[0], schedules.get(row.id))
-  );
+  return rows.map((row) => toPublicDiscoverEvent(row as Parameters<typeof toPublicDiscoverEvent>[0], schedules.get(row.id)));
 }
 
 export class DiscoveryService {

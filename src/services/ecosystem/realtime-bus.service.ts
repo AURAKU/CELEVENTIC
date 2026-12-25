@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import Redis from "ioredis";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { redis } from "@/lib/redis";
+import { getRedisClient, resolveAdminRedisUrl } from "@/lib/redis";
 import type { ServiceDomain } from "@/lib/ecosystem/identity-contracts";
 
 export type OutboxDeliveryStatus = "PENDING" | "PUBLISHED" | "FAILED" | "DEAD_LETTER";
@@ -196,8 +196,10 @@ export async function publishOutboxEventToTransport(
   const serialized = JSON.stringify(event);
   let publishedVia: "redis" | "local" = "local";
 
+  const redis = await getRedisClient();
   if (redis) {
     try {
+      if (redis.status === "wait") await redis.connect();
       await redis.publish(`${REDIS_CHANNEL_PREFIX}${event.channel}`, serialized);
       publishedVia = "redis";
     } catch {
@@ -326,10 +328,10 @@ export async function subscribeToRealtimeChannel(
   transport: "redis" | "local";
   unsubscribe: () => Promise<void>;
 }> {
-  const redisUrl = process.env.REDIS_URL;
-  if (redisUrl) {
+  const resolvedRedisUrl = await resolveAdminRedisUrl();
+  if (resolvedRedisUrl) {
     try {
-      const sub = new Redis(redisUrl, {
+      const sub = new Redis(resolvedRedisUrl, {
         maxRetriesPerRequest: 2,
         enableOfflineQueue: false,
       });

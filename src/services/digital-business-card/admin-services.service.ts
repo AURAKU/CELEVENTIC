@@ -115,9 +115,9 @@ export async function getCeleYouAdminServicesSnapshot() {
   ]);
 
   const shareOriginIsLive = !isLocalHost(shareOrigin);
-  const paystackPublicReady = Boolean(
-    process.env.PAYSTACK_PUBLIC_KEY || process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
-  );
+  const { getProviderCredentials } = await import("@/lib/integrations/integration-runtime");
+  const paystackCreds = await getProviderCredentials("PAYSTACK");
+  const paystackPublicReady = Boolean(paystackCreds.enabled && paystackCreds.publicKey);
   const nfcCoverage = cardsTotal === 0 ? 1 : distinctNfcCards / cardsTotal;
   const health = {
     paystackReady,

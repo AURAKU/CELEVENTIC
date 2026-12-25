@@ -1034,7 +1034,7 @@ export const ZH_MESSAGES: Record<string, string> = {
   "landing.svc_start_card": "我的 CeleYou 名片",
   "landing.celeyou_kicker": "CeleYou",
   "landing.celeyou_hook": "您的数字名片。一触即达。",
-  "landing.celeyou_body": "CeleYou 是您的专业数字身份：一张鲜活的页面，承载您的姓名、照片、WhatsApp 与链接。通过 Smart QR、NFC 卡或链接分享——即开即用，无需安装应用。更新一次，所有二维码、卡片和链接都保持最新。",
+  "landing.celeyou_body": "CeleYou 是您鲜活的数字身份：姓名、照片、WhatsApp 与链接集于同一页面。通过 Smart QR、NFC 卡或链接分享——即开即用，无需安装。更新一次，每次分享都保持最新。",
   "landing.celeyou_chip_qr": "Smart QR",
   "landing.celeyou_chip_nfc": "NFC 卡",
   "landing.celeyou_chip_nearby": "Nearby Share",

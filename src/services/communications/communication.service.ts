@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { GUEST_TIERS } from "@/lib/constants";
 import { paginatedResult, parsePaginationInput } from "@/lib/pagination";
@@ -27,40 +25,6 @@ export interface SendCampaignParams {
   guestTier?: number;
 }
 
-/**
- * Test-only mailbox. Production leaves both variables unset, so delivery
- * still requires a configured provider. The file must stay under /tmp.
- */
-function captureTransactionalEmail(params: {
-  to: string;
-  subject: string;
-  body: string;
-  templateType?: string;
-}): { success: true; id: string; provider: "capture" } | null {
-  if (process.env.CELEVENTIC_EMAIL_CAPTURE !== "1") return null;
-  const target = process.env.CELEVENTIC_EMAIL_CAPTURE_PATH?.trim();
-  if (!target) {
-    throw new CommunicationProviderError("Email capture requires CELEVENTIC_EMAIL_CAPTURE_PATH");
-  }
-  const resolved = path.resolve(target);
-  if (!resolved.startsWith("/tmp/")) {
-    throw new CommunicationProviderError("Email capture path must stay under /tmp");
-  }
-  fs.mkdirSync(path.dirname(resolved), { recursive: true });
-  fs.appendFileSync(
-    resolved,
-    `${JSON.stringify({
-      to: params.to,
-      subject: params.subject,
-      templateType: params.templateType ?? null,
-      body: params.body,
-    })}\n`,
-    { mode: 0o600 }
-  );
-  fs.chmodSync(resolved, 0o600);
-  return { success: true, id: "captured", provider: "capture" };
-}
-
 export class CommunicationProviderError extends Error {
   constructor(message: string) {
     super(message);
@@ -69,8 +33,7 @@ export class CommunicationProviderError extends Error {
 }
 
 /**
- * Communication Hub. Sends via admin-configured providers.
- * A file capture exists only when CELEVENTIC_EMAIL_CAPTURE=1 and is not a provider.
+ * Communication Hub. Sends via admin-configured providers (no mock success paths).
  */
 export class CommunicationService {
   calculateCost(channel: CampaignChannel, recipientCount: number): number {
@@ -247,9 +210,6 @@ export class CommunicationService {
     templateType?: string;
     html?: string;
   }) {
-    const captured = captureTransactionalEmail(params);
-    if (captured) return captured;
-
     const defaults = await getPlatformDefaultProviders();
     const provider = defaults.email || "RESEND";
 
@@ -267,10 +227,12 @@ export class CommunicationService {
     }
 
     if (provider === "RESEND" || provider.startsWith("CUSTOM_")) {
-      const from =
-        (typeof creds.config.fromEmail === "string" && creds.config.fromEmail) ||
-        process.env.EMAIL_FROM ||
-        "Celeventic <noreply@celeventic.com>";
+      const { resolveResendFromAddress } = await import("@/lib/integrations/resend-from");
+      const from = resolveResendFromAddress({
+        publicKey: creds.publicKey,
+        configFrom: creds.config.fromEmail,
+        envFrom: process.env.EMAIL_FROM,
+      });
 
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -350,6 +312,9 @@ export class CommunicationService {
         'SMS endpoint missing. Set config.endpoint (e.g. your SMS gateway URL) in Admin → Integrations → SMS.'
       );
     }
+
+    const { assertSafeOutboundUrl } = await import("@/lib/integrations/endpoint-safety");
+    await assertSafeOutboundUrl(endpoint);
 
     const authHeader =
       typeof creds.config.authHeader === "string"

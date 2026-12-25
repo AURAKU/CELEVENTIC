@@ -55,7 +55,6 @@ export const INTEGRATION_CATALOG: IntegrationCatalogEntry[] = [
     secretFieldLabel: "Secret Key",
     publicKeyLabel: "Public Key",
     webhookPath: "/api/payments/webhook",
-    // Historic dashboards used /api/webhooks/paystack. That path is an alias, not a redirect.
     docsUrl: "https://paystack.com/docs",
   },
   {
@@ -76,6 +75,7 @@ export const INTEGRATION_CATALOG: IntegrationCatalogEntry[] = [
     description: "Transactional email for invitations, receipts, and reminders.",
     envKeys: ["RESEND_API_KEY"],
     secretFieldLabel: "API Key",
+    publicKeyLabel: "From email or domain",
     docsUrl: "https://resend.com/docs",
   },
   {
@@ -110,7 +110,7 @@ export const INTEGRATION_CATALOG: IntegrationCatalogEntry[] = [
     label: "AWS S3 + CloudFront",
     category: "storage",
     description:
-      "Primary media storage. Store Access Key ID as public key, Secret Access Key as secret; set region/bucket/CloudFront in config JSON.",
+      "Primary media storage. Store Access Key ID as the public key, Secret Access Key as the secret, and set region, bucket, and optional CloudFront URL on this form.",
     envKeys: [
       "AWS_REGION",
       "AWS_ACCESS_KEY_ID",

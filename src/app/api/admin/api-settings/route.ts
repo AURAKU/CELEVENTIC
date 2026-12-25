@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminSession } from "@/lib/require-admin";
+import { requireAdminSession, requireIntegrationAdminSession } from "@/lib/require-admin";
 import { createAuditLog } from "@/lib/audit";
 import { integrationService } from "@/services/admin/integration.service";
 
@@ -25,7 +25,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const session = await requireAdminSession();
+  const session = await requireIntegrationAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {

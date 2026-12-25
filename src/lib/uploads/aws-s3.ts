@@ -84,7 +84,7 @@ export async function resolveAwsS3Config(): Promise<AwsS3Config | null> {
     const accessKeyId = creds.publicKey || trimEnv("AWS_ACCESS_KEY_ID");
     const secretAccessKey = creds.secret || trimEnv("AWS_SECRET_ACCESS_KEY");
     if (!region || !bucket || !accessKeyId || !secretAccessKey) {
-      return creds.enabled ? envCfg : null;
+      return envCfg;
     }
 
     const publicFromCfg =
@@ -107,6 +107,7 @@ export async function resolveAwsS3Config(): Promise<AwsS3Config | null> {
         (trimEnv("AWS_S3_PUBLIC_READ_ACL") ?? "false").toLowerCase() === "true",
     };
   } catch {
+    // Disable cannot be confirmed if the catalog/database is unavailable.
     return null;
   }
 }

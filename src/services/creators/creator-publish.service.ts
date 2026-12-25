@@ -237,7 +237,8 @@ export class CreatorPublishService {
     template.approvalStatus = toLegacyApprovalStatus(to);
     if (to === "PUBLISHED") template.isActive = true;
     if (to === "SUSPENDED" || to === "UNPUBLISHED" || to === "ARCHIVED" || to === "REJECTED") {
-      template.isActive = false;
+      template.isActive = to === "UNPUBLISHED" ? false : template.isActive && to === "PUBLISHED";
+      if (to !== "PUBLISHED") template.isActive = false;
     }
     if (actor === "creator") template.designerId = actorId;
     const saved = await this.store.saveTemplate(template);

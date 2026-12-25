@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminSession } from "@/lib/require-admin";
+import { requireAdminSession, requireIntegrationAdminSession } from "@/lib/require-admin";
 import { createAuditLog } from "@/lib/audit";
 import { integrationService } from "@/services/admin/integration.service";
 import { INTEGRATION_CATALOG } from "@/lib/integrations/integration-catalog";
@@ -35,6 +35,7 @@ const createSchema = z
     secret: z.string().optional(),
     publicKey: z.string().optional(),
     webhookUrl: z.string().url().optional().or(z.literal("")),
+    webhookSecret: z.string().max(2000).optional(),
     config: z.record(z.unknown()).optional(),
     isEnabled: z.boolean().optional(),
     fromCatalog: z.string().optional(),
@@ -46,7 +47,7 @@ const createSchema = z
   });
 
 export async function POST(req: Request) {
-  const session = await requireAdminSession();
+  const session = await requireIntegrationAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
       secret: body.secret,
       publicKey: body.publicKey,
       webhookUrl: body.webhookUrl || undefined,
+      webhookSecret: body.webhookSecret,
       config: body.config,
       isEnabled: body.isEnabled,
       fromCatalog: body.fromCatalog,

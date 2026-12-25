@@ -9,23 +9,15 @@ import {
   type IntegrationCategory,
 } from "@/lib/integrations/integration-catalog";
 import { assertSafeOutboundUrl } from "@/lib/integrations/endpoint-safety";
-import { paymentProviderReadiness, type PaymentProviderReadiness } from "@/lib/payments/provider-readiness";
+import { mergeResendFromConfig } from "@/lib/integrations/resend-from";
+import { assertPaystackKeyShapes, describePaystackMode } from "@/lib/integrations/paystack-keys";
+import { finalizeProviderTestResult } from "@/lib/integrations/test-connection-policy";
+import { getProviderCredentials } from "@/lib/integrations/integration-runtime";
+import { invalidateRedisRuntimeCache } from "@/lib/redis";
 import {
-  authenticatePaystackSecret,
-  paystackAuthenticationMessage,
-  paystackKeyPairIssue,
-  paystackSecretMode,
-} from "@/lib/payments/paystack-connectivity";
-import {
-  livePaymentNetworkRefusal,
-  sanitizeLiveChargeRefusal,
-} from "@/lib/payments/live-charge-guard";
-import { canonicalPaystackWebhookUrl, describePaystackWebhookUrl } from "@/lib/payments/paystack-webhooks";
-import {
-  derivePaystackOperationalState,
-  paystackOperationalLabel,
-  type PaystackOperationalState,
-} from "@/lib/payments/paystack-operational-state";
+  redactIntegrationConfig,
+  writeWebhookSecretToConfig,
+} from "@/lib/integrations/config-secrets";
 
 export interface IntegrationListItem {
   id: string;
@@ -36,6 +28,7 @@ export interface IntegrationListItem {
   isEnabled: boolean;
   hasSecret: boolean;
   hasEnvFallback: boolean;
+  hasWebhookSecret: boolean;
   publicKey: string | null;
   webhookUrl: string | null;
   config: Record<string, unknown>;
@@ -44,16 +37,6 @@ export interface IntegrationListItem {
   isCustom: boolean;
   docsUrl: string | null;
   webhookPath: string | null;
-  checkout?: PaymentProviderReadiness;
-  paystack?: {
-    primary: PaystackOperationalState;
-    label: string;
-    webhookVerified: boolean;
-    liveCheckoutRefusal: string | null;
-    webhook: ReturnType<typeof describePaystackWebhookUrl>;
-    customerCallbackNote: string;
-    connectivityProbeNote: string;
-  };
 }
 
 export interface CreateIntegrationInput {
@@ -64,6 +47,7 @@ export interface CreateIntegrationInput {
   secret?: string;
   publicKey?: string;
   webhookUrl?: string;
+  webhookSecret?: string;
   config?: Record<string, unknown>;
   isEnabled?: boolean;
   fromCatalog?: string;
@@ -76,6 +60,7 @@ export interface UpdateIntegrationInput {
   secret?: string;
   publicKey?: string;
   webhookUrl?: string;
+  webhookSecret?: string;
   config?: Record<string, unknown>;
   isEnabled?: boolean;
 }
@@ -101,6 +86,7 @@ function toListItem(row: {
   updatedAt: Date;
 }): IntegrationListItem {
   const catalog = getCatalogEntry(row.provider);
+  const redacted = redactIntegrationConfig((row.config as Record<string, unknown>) ?? {});
   return {
     id: row.id,
     provider: row.provider,
@@ -110,69 +96,16 @@ function toListItem(row: {
     isEnabled: row.isEnabled,
     hasSecret: !!row.encryptedKey,
     hasEnvFallback: envConfiguredForProvider(row.provider),
+    hasWebhookSecret: redacted.hasWebhookSecret,
     publicKey: row.publicKey,
     webhookUrl: row.webhookUrl,
-    config: (row.config as Record<string, unknown>) ?? {},
+    config: redacted.config,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     isCustom: row.provider.startsWith("CUSTOM_"),
     docsUrl: catalog?.docsUrl ?? null,
     webhookPath: catalog?.webhookPath ?? null,
-    checkout: checkoutReadinessFor(row.provider, row.isEnabled, !!row.encryptedKey || envConfiguredForProvider(row.provider), (row.config as Record<string, unknown>) ?? {}),
-    paystack: paystackDiagnostics(row),
   };
-}
-
-function paystackDiagnostics(row: {
-  provider: string;
-  isEnabled: boolean;
-  encryptedKey: string | null;
-  publicKey: string | null;
-  webhookUrl: string | null;
-  config: unknown;
-}): IntegrationListItem["paystack"] {
-  if (row.provider !== "PAYSTACK") return undefined;
-  const config = (row.config as Record<string, unknown>) ?? {};
-  const credentialsSaved = !!row.encryptedKey || envConfiguredForProvider("PAYSTACK");
-  const webhook = describePaystackWebhookUrl(row.webhookUrl);
-  const lastTestStatus = typeof config.lastTestStatus === "string" ? config.lastTestStatus : null;
-  const lastTestMode =
-    config.lastTestMode === "live" || config.lastTestMode === "test" ? config.lastTestMode : null;
-  const decryptFailed = config.lastDecryptOk === false;
-  const derived = derivePaystackOperationalState({
-    enabled: row.isEnabled,
-    credentialsSaved,
-    decryptOk: decryptFailed ? false : true,
-    authenticationVerified: lastTestStatus === "ok",
-    keyMode: lastTestMode,
-    webhookMatchesCanonical: webhook.matchesCanonical,
-  });
-  return {
-    primary: derived.primary,
-    label: paystackOperationalLabel(derived.primary),
-    webhookVerified: derived.webhookVerified,
-    liveCheckoutRefusal: derived.liveCheckoutRefusal,
-    webhook,
-    customerCallbackNote:
-      "Checkout return URLs are per payment (gift status, tickets, billing). They are not the webhook URL.",
-    connectivityProbeNote:
-      "Test connection authenticates the stored secret against Paystack /balance. It does not open a charge and does not prove checkout.",
-  };
-}
-
-function checkoutReadinessFor(
-  provider: string,
-  isEnabled: boolean,
-  credentialsSaved: boolean,
-  config: Record<string, unknown>
-): PaymentProviderReadiness | undefined {
-  if (provider !== "PAYSTACK") return undefined;
-  const lastTestStatus = typeof config.lastTestStatus === "string" ? config.lastTestStatus : null;
-  return paymentProviderReadiness({
-    enabled: isEnabled,
-    credentialsSaved,
-    lastTestStatus,
-  });
 }
 
 export class IntegrationService {
@@ -212,9 +145,7 @@ export class IntegrationService {
           isEnabled: envConfiguredForProvider(entry.provider),
         },
         update: {
-          label: entry.label,
           category: entry.category,
-          description: entry.description,
         },
       });
     }
@@ -251,8 +182,16 @@ export class IntegrationService {
     if (existing) throw new Error("Integration already exists for this provider");
 
     const catalog = provider ? getCatalogEntry(provider) : undefined;
-    const config = { ...(input.config ?? {}) } as Record<string, unknown>;
+    const config = writeWebhookSecretToConfig(
+      (mergeResendFromConfig(provider!, input.publicKey, { ...(input.config ?? {}) }) ??
+        {}) as Record<string, unknown>,
+      input.webhookSecret
+    );
     await this.assertSafeConfigUrls(input.webhookUrl, config);
+
+    if (provider === "PAYSTACK") {
+      assertPaystackKeyShapes(input.publicKey, input.secret);
+    }
 
     const row = await prisma.apiSetting.create({
       data: {
@@ -261,13 +200,14 @@ export class IntegrationService {
         category: input.category ?? catalog?.category ?? "custom",
         description: input.description ?? catalog?.description,
         publicKey: input.publicKey,
-        webhookUrl: provider === "PAYSTACK" ? canonicalPaystackWebhookUrl() : input.webhookUrl,
+        webhookUrl: input.webhookUrl,
         config: config as Prisma.InputJsonValue,
         isEnabled: input.isEnabled ?? false,
         encryptedKey: input.secret ? encrypt(input.secret) : undefined,
       },
     });
 
+    if (provider === "REDIS") invalidateRedisRuntimeCache();
     return toListItem(row);
   }
 
@@ -281,22 +221,38 @@ export class IntegrationService {
     if (input.category !== undefined) data.category = input.category;
     if (input.description !== undefined) data.description = input.description;
     if (input.publicKey !== undefined) data.publicKey = input.publicKey || null;
-    if (input.webhookUrl !== undefined) {
-      data.webhookUrl =
-        existing.provider === "PAYSTACK" ? canonicalPaystackWebhookUrl() : input.webhookUrl || null;
-    }
+    if (input.webhookUrl !== undefined) data.webhookUrl = input.webhookUrl || null;
     if (input.isEnabled !== undefined) data.isEnabled = input.isEnabled;
-    if (input.config !== undefined) data.config = input.config as Prisma.InputJsonValue;
+    const nextPublicKey = input.publicKey !== undefined ? input.publicKey : existing.publicKey;
+    const baseConfig = {
+      ...((existing.config as Record<string, unknown>) ?? {}),
+      ...(input.config ?? {}),
+    };
+    const mergedConfig = mergeResendFromConfig(existing.provider, nextPublicKey, baseConfig) ?? baseConfig;
+    if (
+      input.config !== undefined ||
+      input.webhookSecret !== undefined ||
+      (existing.provider === "RESEND" && input.publicKey !== undefined)
+    ) {
+      data.config = writeWebhookSecretToConfig(mergedConfig, input.webhookSecret) as Prisma.InputJsonValue;
+    }
     if (input.secret && input.secret.trim()) {
       data.encryptedKey = encrypt(input.secret.trim());
     }
 
+    if (existing.provider === "PAYSTACK") {
+      assertPaystackKeyShapes(nextPublicKey, input.secret?.trim() || undefined);
+    }
+
     await this.assertSafeConfigUrls(
       input.webhookUrl !== undefined ? input.webhookUrl : existing.webhookUrl,
-      (input.config ?? (existing.config as Record<string, unknown>) ?? {}) as Record<string, unknown>
+      ((data.config as Record<string, unknown> | undefined) ??
+        (existing.config as Record<string, unknown>) ??
+        {}) as Record<string, unknown>
     );
 
     const row = await prisma.apiSetting.update({ where: { id }, data });
+    if (existing.provider === "REDIS") invalidateRedisRuntimeCache();
     return toListItem(row);
   }
 
@@ -309,6 +265,7 @@ export class IntegrationService {
     publicKey?: string;
     secret?: string;
     webhookUrl?: string;
+    webhookSecret?: string;
     isEnabled?: boolean;
     config?: Record<string, unknown>;
   }) {
@@ -329,12 +286,7 @@ export class IntegrationService {
     await this.assertSafeConfigUrls(input.webhookUrl, input.config ?? {});
 
     if (provider === "PAYSTACK") {
-      if (publicKey && !/^pk_(test|live)_/i.test(publicKey)) {
-        throw new Error("Paystack public key should start with pk_test_ or pk_live_");
-      }
-      if (secret && !/^sk_(test|live)_/i.test(secret)) {
-        throw new Error("Paystack secret key should start with sk_test_ or sk_live_");
-      }
+      assertPaystackKeyShapes(publicKey, secret);
       if (!existing?.encryptedKey && !secret && !envConfiguredForProvider("PAYSTACK")) {
         throw new Error("Paste your Paystack Secret Key (sk_…) to connect");
       }
@@ -350,12 +302,15 @@ export class IntegrationService {
       isEnabled: input.isEnabled ?? true,
     };
     if (publicKey !== undefined) data.publicKey = publicKey || null;
-    if (provider === "PAYSTACK") {
-      data.webhookUrl = canonicalPaystackWebhookUrl();
-    } else if (input.webhookUrl !== undefined) {
-      data.webhookUrl = input.webhookUrl || null;
+    if (input.webhookUrl !== undefined) data.webhookUrl = input.webhookUrl || null;
+    const mergedConfig = mergeResendFromConfig(
+      provider,
+      publicKey !== undefined ? publicKey : existing?.publicKey,
+      (input.config ?? ((existing?.config as Record<string, unknown>) ?? {})) as Record<string, unknown>
+    );
+    if (mergedConfig !== undefined) {
+      data.config = writeWebhookSecretToConfig(mergedConfig, input.webhookSecret) as Prisma.InputJsonValue;
     }
-    if (input.config !== undefined) data.config = input.config as Prisma.InputJsonValue;
     if (secret) data.encryptedKey = encrypt(secret);
 
     const row = existing
@@ -367,13 +322,18 @@ export class IntegrationService {
             category: catalog.category,
             description: catalog.description,
             publicKey: publicKey || null,
-            webhookUrl: provider === "PAYSTACK" ? canonicalPaystackWebhookUrl() : input.webhookUrl || null,
-            config: (input.config ?? {}) as Prisma.InputJsonValue,
+            webhookUrl: input.webhookUrl || null,
+            config: writeWebhookSecretToConfig(
+              (mergeResendFromConfig(provider, publicKey, (input.config ?? {}) as Record<string, unknown>) ??
+                {}) as Record<string, unknown>,
+              input.webhookSecret
+            ) as Prisma.InputJsonValue,
             isEnabled: input.isEnabled ?? true,
             encryptedKey: secret ? encrypt(secret) : undefined,
           },
         });
 
+    if (provider === "REDIS") invalidateRedisRuntimeCache();
     return toListItem(row);
   }
 
@@ -384,6 +344,7 @@ export class IntegrationService {
       throw new Error("Built-in integrations cannot be deleted. Disable them instead");
     }
     await prisma.apiSetting.delete({ where: { id } });
+    if (existing.provider === "REDIS") invalidateRedisRuntimeCache();
     return { provider: existing.provider };
   }
 
@@ -392,6 +353,7 @@ export class IntegrationService {
       where: { id },
       data: { encryptedKey: null },
     });
+    if (row.provider === "REDIS") invalidateRedisRuntimeCache();
     return toListItem(row);
   }
 
@@ -429,6 +391,7 @@ export class IntegrationService {
         config: snapshot.config as Prisma.InputJsonValue,
       },
     });
+    invalidateRedisRuntimeCache();
   }
 
   private async assertSafeConfigUrls(
@@ -444,150 +407,139 @@ export class IntegrationService {
     }
   }
 
-  async recordConnectionTest(
-    id: string,
-    result: { ok: boolean; message: string; mode?: string; decryptOk?: boolean }
-  ) {
-    const existing = await prisma.apiSetting.findUnique({ where: { id } });
-    if (!existing) return;
-    const prevConfig = (existing.config as Record<string, unknown>) ?? {};
-    await prisma.apiSetting.update({
-      where: { id },
-      data: {
-        config: {
-          ...prevConfig,
-          lastTestedAt: new Date().toISOString(),
-          lastTestStatus: result.ok ? "ok" : "failed",
-          lastTestMessage: result.message,
-          ...(result.mode ? { lastTestMode: result.mode } : {}),
-          ...(result.decryptOk === undefined ? {} : { lastDecryptOk: result.decryptOk }),
-        },
-      },
-    });
-  }
-
-  async testConnection(id: string): Promise<{
-    ok: boolean;
-    message: string;
-    restoreOnFailure?: boolean;
-    mode?: string;
-    decryptOk?: boolean;
-    liveCheckoutRefusal?: string | null;
-  }> {
+  async testConnection(id: string): Promise<{ ok: boolean; message: string; restoreOnFailure?: boolean }> {
     const row = await prisma.apiSetting.findUnique({ where: { id } });
     if (!row) return { ok: false, message: "Integration not found" };
 
-    let decryptedSecret: string | null = null;
+    const runtime = await getProviderCredentials(row.provider);
+    let storedSecret: string | null = null;
     if (row.encryptedKey) {
       try {
-        decryptedSecret = (await import("@/lib/encryption")).decrypt(row.encryptedKey);
+        storedSecret = (await import("@/lib/encryption")).decrypt(row.encryptedKey);
       } catch {
-        if (row.provider === "PAYSTACK") {
-          return {
-            ok: false,
-            decryptOk: false,
-            message: "Stored Paystack secret cannot be decrypted on this host.",
-          };
-        }
+        storedSecret = null;
       }
     }
-    const creds = { secret: decryptedSecret, publicKey: row.publicKey };
+
+    // Enabled providers use runtime precedence (stored secret wins, env fills gaps).
+    // Disabled providers may still be probed with the stored secret only.
+    const creds = {
+      secret: runtime.enabled ? runtime.secret : storedSecret,
+      publicKey: runtime.enabled ? runtime.publicKey ?? row.publicKey : row.publicKey,
+      config: ((row.config as Record<string, unknown>) ?? {}) as Record<string, unknown>,
+    };
 
     const catalog = getCatalogEntry(row.provider);
+
+    const finish = (probe: { ok: boolean; message: string; restoreOnFailure?: boolean }) =>
+      finalizeProviderTestResult(row.isEnabled, row.provider, probe);
 
     try {
       switch (row.provider) {
         case "PAYSTACK": {
-          let decryptOk = true;
-          let key: string | null = null;
-          if (row.encryptedKey) {
-            try {
-              key = (await import("@/lib/encryption")).decrypt(row.encryptedKey);
-            } catch {
-              decryptOk = false;
-            }
-          }
-          if (!key) key = process.env.PAYSTACK_SECRET_KEY?.trim() || null;
-          if (!decryptOk && !key) {
-            return {
+          const key = creds.secret;
+          if (!key) return finish({ ok: false, message: "No secret key configured" });
+          const pk = creds.publicKey;
+          if (!pk) {
+            return finish({
               ok: false,
-              decryptOk: false,
-              message: "Stored Paystack secret cannot be decrypted on this host.",
-            };
+              message: "Secret accepted path ready, but Public Key (pk_…) is still missing",
+            });
           }
-          if (!key) return { ok: false, decryptOk, message: "No secret key configured" };
-          const pk =
-            creds.publicKey ??
-            process.env.PAYSTACK_PUBLIC_KEY ??
-            process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ??
-            null;
-          const pairIssue = paystackKeyPairIssue(key, pk);
-          if (pairIssue) return { ok: false, decryptOk, mode: paystackSecretMode(key), message: pairIssue };
-          const auth = await authenticatePaystackSecret(key);
-          const mode = paystackSecretMode(key);
-          const liveCheckoutRefusal =
-            mode === "live" ? sanitizeLiveChargeRefusal(livePaymentNetworkRefusal() ?? "") || null : null;
-          const refusal = liveCheckoutRefusal || null;
-          return {
-            ok: auth.ok,
-            decryptOk,
-            mode,
-            liveCheckoutRefusal: refusal,
-            message: paystackAuthenticationMessage({
-              ok: auth.ok,
-              httpStatus: auth.httpStatus,
-              mode,
-              decryptOk,
-              liveCheckoutRefusal: refusal,
-            }),
-          };
+          try {
+            assertPaystackKeyShapes(pk, key);
+          } catch (e) {
+            return finish({
+              ok: false,
+              message: e instanceof Error ? e.message : "Paystack key shape is invalid",
+            });
+          }
+          const res = await fetch("https://api.paystack.co/bank?perPage=1", {
+            headers: { Authorization: `Bearer ${key}` },
+          });
+          const mode = describePaystackMode(pk, key);
+          return finish(
+            res.ok
+              ? {
+                  ok: true,
+                  message: `Paystack connection verified (${mode} keys). ${
+                    mode === "live"
+                      ? "Live keys are stored; checkout still requires the provider to accept live charges."
+                      : "Test keys are stored; this is not live money."
+                  }`,
+                }
+              : { ok: false, message: `Paystack returned ${res.status} — check the secret key` }
+          );
+        }
+        case "STRIPE": {
+          const key = creds.secret;
+          if (!key) return finish({ ok: false, message: "No Stripe secret key configured" });
+          const res = await fetch("https://api.stripe.com/v1/account", {
+            headers: { Authorization: `Bearer ${key}` },
+          });
+          return finish(
+            res.ok
+              ? { ok: true, message: "Stripe connection verified" }
+              : { ok: false, message: `Stripe returned ${res.status}` }
+          );
         }
         case "OPENAI": {
-          const key = creds.secret ?? process.env.OPENAI_API_KEY;
-          if (!key) return { ok: false, message: "No API key configured" };
+          const key = creds.secret;
+          if (!key) return finish({ ok: false, message: "No API key configured" });
           const res = await fetch("https://api.openai.com/v1/models", {
             headers: { Authorization: `Bearer ${key}` },
           });
-          return res.ok
-            ? { ok: true, message: "OpenAI connection verified" }
-            : { ok: false, message: `OpenAI returned ${res.status}` };
+          return finish(
+            res.ok
+              ? { ok: true, message: "OpenAI connection verified" }
+              : { ok: false, message: `OpenAI returned ${res.status}` }
+          );
         }
         case "RESEND": {
-          const key = creds.secret ?? process.env.RESEND_API_KEY;
-          if (!key) return { ok: false, message: "No API key configured" };
+          const key = creds.secret;
+          if (!key) return finish({ ok: false, message: "No API key configured" });
           const res = await fetch("https://api.resend.com/domains", {
             headers: { Authorization: `Bearer ${key}` },
           });
-          return res.ok || res.status === 403
-            ? { ok: true, message: "Resend API key accepted" }
-            : { ok: false, message: `Resend returned ${res.status}` };
+          const { resolveResendFromAddress } = await import("@/lib/integrations/resend-from");
+          const from = resolveResendFromAddress({
+            publicKey: creds.publicKey,
+            configFrom: creds.config.fromEmail,
+            envFrom: process.env.EMAIL_FROM,
+          });
+          return finish(
+            res.ok || res.status === 403
+              ? { ok: true, message: `Resend API key accepted. From address in use: ${from}` }
+              : { ok: false, message: `Resend returned ${res.status}` }
+          );
         }
         case "WHATSAPP": {
-          const token = creds.secret ?? process.env.WHATSAPP_BUSINESS_TOKEN;
-          const phoneId =
-            creds.publicKey ?? process.env.WHATSAPP_PHONE_NUMBER_ID ?? null;
-          if (!token) return { ok: false, message: "No WhatsApp access token" };
+          const token = creds.secret;
+          const phoneId = creds.publicKey;
+          if (!token) return finish({ ok: false, message: "No WhatsApp access token" });
           if (!phoneId) {
-            return { ok: false, message: "Phone Number ID required (Public Key field)" };
+            return finish({ ok: false, message: "Phone Number ID required (Public Key field)" });
           }
           const res = await fetch(`https://graph.facebook.com/v19.0/${phoneId}`, {
             headers: { Authorization: `Bearer ${token}` },
           });
-          return res.ok
-            ? { ok: true, message: "WhatsApp Business connection verified" }
-            : { ok: false, message: `WhatsApp Graph API returned ${res.status}` };
+          return finish(
+            res.ok
+              ? { ok: true, message: "WhatsApp Business connection verified" }
+              : { ok: false, message: `WhatsApp Graph API returned ${res.status}` }
+          );
         }
         case "SMS": {
-          const config = (row.config as Record<string, unknown>) ?? {};
+          const config = creds.config;
           const endpoint = typeof config.endpoint === "string" ? config.endpoint.trim() : "";
-          if (!(creds.secret || envConfiguredForProvider("SMS"))) {
-            return { ok: false, message: "No SMS API key configured" };
+          if (!creds.secret) {
+            return finish({ ok: false, message: "No SMS API key configured" });
           }
           if (!endpoint) {
-            return {
+            return finish({
               ok: false,
               message: "SMS credentials stored. Set config.endpoint to run a live gateway probe.",
-            };
+            });
           }
           await assertSafeOutboundUrl(endpoint);
           const res = await fetch(endpoint, {
@@ -595,36 +547,45 @@ export class IntegrationService {
             headers: { Accept: "application/json" },
             signal: AbortSignal.timeout(8000),
           });
-          return res.ok || res.status === 401 || res.status === 403 || res.status === 405
-            ? { ok: true, message: `SMS gateway reached (HTTP ${res.status}). Sending a message is a separate authorized test.` }
-            : { ok: false, message: `SMS gateway returned HTTP ${res.status}` };
+          return finish(
+            res.ok || res.status === 401 || res.status === 403 || res.status === 405
+              ? { ok: true, message: `SMS gateway reached (HTTP ${res.status}). Sending a message is a separate authorized test.` }
+              : { ok: false, message: `SMS gateway returned HTTP ${res.status}` }
+          );
         }
         case "AWS_S3": {
+          if (!row.isEnabled) {
+            return finish({
+              ok: false,
+              message:
+                "AWS S3 is disabled. Enable it after Access Key ID, Secret Access Key, region, and bucket are stored.",
+            });
+          }
           const { resolveAwsS3Config, getConfiguredS3Client } = await import("@/lib/uploads/aws-s3");
           const cfg = await resolveAwsS3Config();
           if (!cfg) {
-            return {
+            return finish({
               ok: false,
               message:
                 "AWS S3 incomplete. Need Access Key ID, Secret Access Key, plus region + bucket (env or config JSON).",
-            };
+            });
           }
           const ready = await getConfiguredS3Client();
           if (!ready) {
-            return { ok: false, message: "AWS S3 client could not be created from the current configuration" };
+            return finish({ ok: false, message: "AWS S3 client could not be created from the current configuration" });
           }
           const { HeadBucketCommand } = await import("@aws-sdk/client-s3");
           await ready.client.send(new HeadBucketCommand({ Bucket: cfg.bucket }));
-          return {
+          return finish({
             ok: true,
             message: cfg.publicBaseUrl
               ? `S3 bucket reachable (${cfg.bucket} / ${cfg.region}) with CDN`
               : `S3 bucket reachable (${cfg.bucket} / ${cfg.region}). Add CloudFront URL for CDN`,
-          };
+          });
         }
         case "REDIS": {
-          const url = creds.secret ?? process.env.REDIS_URL;
-          if (!url) return { ok: false, message: "No Redis URL configured" };
+          const url = creds.secret;
+          if (!url) return finish({ ok: false, message: "No Redis URL configured" });
           const Redis = (await import("ioredis")).default;
           const client = new Redis(url, {
             maxRetriesPerRequest: 1,
@@ -635,28 +596,30 @@ export class IntegrationService {
           try {
             await client.connect();
             const pong = await client.ping();
-            return pong === "PONG"
-              ? { ok: true, message: "Redis PING succeeded" }
-              : { ok: false, message: `Redis PING returned ${String(pong)}` };
+            return finish(
+              pong === "PONG"
+                ? { ok: true, message: "Redis PING succeeded" }
+                : { ok: false, message: `Redis PING returned ${String(pong)}` }
+            );
           } finally {
             client.disconnect();
           }
         }
         case "GOOGLE_OAUTH": {
-          const secret = creds.secret ?? process.env.GOOGLE_CLIENT_SECRET;
-          const clientId = creds.publicKey ?? process.env.GOOGLE_CLIENT_ID;
+          const secret = creds.secret;
+          const clientId = creds.publicKey;
           if (!secret || !clientId) {
-            return { ok: false, message: "Google Client ID and Client Secret required" };
+            return finish({ ok: false, message: "Google Client ID and Client Secret required" });
           }
-          return {
+          return finish({
             ok: false,
             restoreOnFailure: false,
             message:
-              "Google Client ID and secret are stored. NextAuth reads Google credentials at process start, so a controlled restart is required. A live OAuth callback is still required before this provider is Connected.",
-          };
+              "Google Client ID and secret are stored. Sign-in reads Admin credentials on the next OAuth request. A live Google callback is still required before this provider is treated as verified.",
+          });
         }
         default: {
-          const config = (row.config as Record<string, unknown>) ?? {};
+          const config = creds.config;
           const endpoint = typeof config.endpoint === "string" ? config.endpoint.trim() : "";
           if (endpoint) {
             try {
@@ -668,33 +631,35 @@ export class IntegrationService {
                 headers,
                 signal: AbortSignal.timeout(8000),
               });
-              return res.ok || res.status === 401 || res.status === 403
-                ? {
-                    ok: true,
-                    message: `Reached ${endpoint} (HTTP ${res.status}). This is a connectivity probe only; Celeventic does not treat an arbitrary URL as a supported adapter.`,
-                  }
-                : { ok: false, message: `Endpoint returned HTTP ${res.status}` };
+              return finish(
+                res.ok || res.status === 401 || res.status === 403
+                  ? {
+                      ok: true,
+                      message: `Reached ${endpoint} (HTTP ${res.status}). This is a connectivity probe only; Celeventic does not treat an arbitrary URL as a supported adapter.`,
+                    }
+                  : { ok: false, message: `Endpoint returned HTTP ${res.status}` }
+              );
             } catch (e) {
-              return {
+              return finish({
                 ok: false,
                 message: e instanceof Error ? e.message : "Could not reach custom endpoint",
-              };
+              });
             }
           }
           if (creds.secret || creds.publicKey || envConfiguredForProvider(row.provider)) {
-            return {
+            return finish({
               ok: false,
               message: `${row.label ?? row.provider} credentials stored. Add config.endpoint to run a live connectivity test. An arbitrary URL does not make an unknown provider compatible.`,
-            };
+            });
           }
-          return {
+          return finish({
             ok: false,
             message: `Configure a secret key or set env vars: ${catalog?.envKeys?.join(", ") ?? "N/A"}`,
-          };
+          });
         }
       }
     } catch (e) {
-      return { ok: false, message: e instanceof Error ? e.message : "Connection test failed" };
+      return finish({ ok: false, message: e instanceof Error ? e.message : "Connection test failed" });
     }
   }
 }
