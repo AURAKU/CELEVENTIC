@@ -1,6 +1,6 @@
 # Edwin invitation fixture — production recovery and CI packaging
 
-**Status:** IMPLEMENTED — VERIFICATION PENDING (RC `integrate/post-135-rc`)
+**Status:** Live file **VERIFIED**. RC packaging + guest-path **VERIFIED** in GitHub integrity (`6ecaf3e1`). Live code path remains 37c83149 until RC deploy.
 
 ## Incident (2026-12-24)
 

@@ -8,7 +8,7 @@
 | Campaign | ACTIVE `WEDDING_GIFT` GHS, min **500** pesewas, custom amounts allowed |
 | Checkout | https://www.celeventic.com/gift/gft_ovHr27bEyhh69cTog3mD5t2qkmoF |
 | Amount | **GH₵ 20.00** = **2000** integer pesewas (custom; chips are 50/100/200/500) |
-| Baseline 2026-12-24T23:20Z | 16 rows (15 FAILED @ 334000 pesewas total, 1 PROCESSING GHS 50), **0 SUCCESS**, wallet ledger **0** |
+| Baseline 2026-12-25T00:23Z | 16 rows (15 FAILED @ 334000 pesewas, 1 PROCESSING GHS 50), **0 SUCCESS**, event wallet ledger **0** for `cmwas558e0001lane3izi3id7`. Gift page HTTP 200. No charge started. |
 | Paystack | Admin `api_settings.PAYSTACK` isEnabled=1, publicKey set, encryptedKey set, webhook `https://www.celeventic.com/api/payments/webhook`. Production process `CELEVENTIC_PAYMENT_ENV=production`. Secrets are not recorded here. |
 | Gift page | HTTP 200 on 2026-12-24 (read-only curl). No live charge was started. |
 
