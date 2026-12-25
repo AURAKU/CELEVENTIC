@@ -2,13 +2,13 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 861,
+    "total": 862,
     "pages": 240,
-    "handlers": 621,
-    "dynamic": 288,
+    "handlers": 622,
+    "dynamic": 289,
     "verified": 0,
     "bySurface": {
-      "public": 97,
+      "public": 98,
       "administrative": 176,
       "api": 482,
       "vendor": 21,
@@ -7549,7 +7549,8 @@
       "surface": "api",
       "dynamic": true,
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
       "source": "src/app/api/uploads/[...path]/route.ts",
       "authExpectation": "authenticated",
@@ -11381,6 +11382,20 @@
         "GET"
       ],
       "source": "src/app/u/[username]/wallet/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/uploads/[...path]",
+      "path": "/uploads/[...path]",
+      "kind": "handler",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "source": "src/app/uploads/[...path]/route.ts",
       "authExpectation": "public",
       "acceptance": "not_verified"
     },
