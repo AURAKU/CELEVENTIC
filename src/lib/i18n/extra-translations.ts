@@ -2622,6 +2622,94 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "guest_article", key: "shop_step3_body", enValue: "On a published product, save one unit as an unpaid order. You will see that payment was not taken.", frValue: "Sur un produit publié, enregistrez une unité comme commande non payée. Vous verrez que le paiement n’a pas été pris." },
   { namespace: "guest_article", key: "shop_step4_title", enValue: "Review orders", frValue: "Consulter les commandes" },
   { namespace: "guest_article", key: "shop_step4_body", enValue: "Shop orders lists those rows and states that stock was not reserved.", frValue: "Les commandes boutique listent ces lignes et indiquent que le stock n’a pas été réservé." },
+  { namespace: "guest_article", key: "celemarket_title", enValue: "CeleMarket", frValue: "CeleMarket" },
+  {
+    namespace: "guest_article",
+    key: "celemarket_summary",
+    enValue: "Shop, book, hire, and run a business in one place without creating an event.",
+    frValue: "Achetez, réservez, recrutez et gérez une activité au même endroit, sans créer d’événement.",
+  },
+  {
+    namespace: "guest_article",
+    key: "celemarket_body",
+    enValue:
+      "CeleMarket is the customer commerce surface. Event vendors stay on /marketplace and keep their public links. Official CeleYou hardware stays on /celeyou/shop. Retail checkout currently saves unpaid orders. Live money, escrow, live streaming, courier GPS, and unrestricted payouts are not claimed.",
+    frValue:
+      "CeleMarket est la surface commerce côté client. Les prestataires événementiels restent sur /marketplace avec leurs liens publics. Le matériel officiel CeleYou reste sur /celeyou/shop. Le paiement boutique enregistre pour l’instant des commandes non payées. L’argent réel, le séquestre, le direct, le GPS livreur et les retraits libres ne sont pas revendiqués.",
+  },
+  { namespace: "guest_article", key: "celemarket_step1_title", enValue: "Open CeleMarket", frValue: "Ouvrir CeleMarket" },
+  {
+    namespace: "guest_article",
+    key: "celemarket_step1_body",
+    enValue: "Use /celemarket. /marketplace remains the event vendor feed.",
+    frValue: "Utilisez /celemarket. /marketplace reste le fil des prestataires événementiels.",
+  },
+  { namespace: "guest_article", key: "celemarket_step2_title", enValue: "Shop or book", frValue: "Acheter ou réserver" },
+  {
+    namespace: "guest_article",
+    key: "celemarket_step2_body",
+    enValue:
+      "Discovery reuses published retail, vendor, venue, and CeleYou hardware catalogues. Empty sources stay empty.",
+    frValue:
+      "La découverte réutilise les catalogues vente, prestataires, lieux et matériel CeleYou publiés. Les sources vides restent vides.",
+  },
+  { namespace: "guest_article", key: "celemarket_step3_title", enValue: "Open Business Workspace", frValue: "Ouvrir l’espace entreprise" },
+  {
+    namespace: "guest_article",
+    key: "celemarket_step3_body",
+    enValue: "Merchants switch to /dashboard/celemarket without creating an event.",
+    frValue: "Les marchands passent à /dashboard/celemarket sans créer d’événement.",
+  },
+  { namespace: "guest_article", key: "celemarket_step4_title", enValue: "Hardware checkout", frValue: "Paiement matériel" },
+  {
+    namespace: "guest_article",
+    key: "celemarket_step4_body",
+    enValue: "Personalized CeleYou hardware finishes on the official store at /celeyou/shop.",
+    frValue: "Le matériel CeleYou personnalisé se finalise sur la boutique officielle /celeyou/shop.",
+  },
+  { namespace: "guest_article", key: "celeyou_shop_title", enValue: "CeleYou hardware store", frValue: "Boutique matériel CeleYou" },
+  {
+    namespace: "guest_article",
+    key: "celeyou_shop_summary",
+    enValue: "Official CeleYou devices, personalization, NFC programming, and after-sales.",
+    frValue: "Appareils officiels CeleYou, personnalisation, programmation NFC et après-vente.",
+  },
+  {
+    namespace: "guest_article",
+    key: "celeyou_shop_body",
+    enValue:
+      "The official store lists recorded inventory only. Personalized cards cannot be added by slug alone. Payment confirmation is required before production. Apple Find My and Google Find Hub are not advertised until certified. Live courier GPS is not claimed.",
+    frValue:
+      "La boutique officielle n’affiche que l’inventaire enregistré. Les cartes personnalisées ne s’ajoutent pas par slug seul. La confirmation de paiement est requise avant production. Apple Find My et Google Find Hub ne sont pas annoncés tant qu’ils ne sont pas certifiés. Le GPS livreur en direct n’est pas revendiqué.",
+  },
+  { namespace: "guest_article", key: "celeyou_shop_step1_title", enValue: "Open the official store", frValue: "Ouvrir la boutique officielle" },
+  {
+    namespace: "guest_article",
+    key: "celeyou_shop_step1_body",
+    enValue: "Use /celeyou/shop. CeleMarket sends hardware buyers here.",
+    frValue: "Utilisez /celeyou/shop. CeleMarket envoie ici les acheteurs de matériel.",
+  },
+  { namespace: "guest_article", key: "celeyou_shop_step2_title", enValue: "Personalize before checkout", frValue: "Personnaliser avant le paiement" },
+  {
+    namespace: "guest_article",
+    key: "celeyou_shop_step2_body",
+    enValue: "A personalized product cannot be added by slug alone.",
+    frValue: "Un produit personnalisé ne s’ajoute pas par slug seul.",
+  },
+  { namespace: "guest_article", key: "celeyou_shop_step3_title", enValue: "Track and approve artwork", frValue: "Suivre et valider le visuel" },
+  {
+    namespace: "guest_article",
+    key: "celeyou_shop_step3_body",
+    enValue: "Production waits for payment confirmation and customer artwork approval.",
+    frValue: "La production attend la confirmation de paiement et la validation du visuel par le client.",
+  },
+  { namespace: "guest_article", key: "celeyou_shop_step4_title", enValue: "After-sales", frValue: "Après-vente" },
+  {
+    namespace: "guest_article",
+    key: "celeyou_shop_step4_body",
+    enValue: "Returns open from tracking after delivery. Unpaid or undelivered orders cannot open a return.",
+    frValue: "Les retours s’ouvrent depuis le suivi après livraison. Les commandes non payées ou non livrées ne peuvent pas ouvrir de retour.",
+  },
   { namespace: "guest_article", key: "celeme_title", enValue: "CeleMe", frValue: "CeleMe" },
   { namespace: "guest_article", key: "celeme_summary", enValue: "Profiles, messages, and voice notes.", frValue: "Profils, messages et notes vocales." },
   { namespace: "guest_article", key: "celeme_body", enValue: "CeleMe is the profile and inbox. Signed-in people can open conversations they belong to. You can record a voice message, preview it, and send it as a persisted conversation message. End-to-end encryption is not claimed. Administrators can review safety reports without opening private message bodies.", frValue: "CeleMe est le profil et la boîte de réception. Les personnes connectées peuvent ouvrir les conversations auxquelles elles appartiennent. Vous pouvez enregistrer un message vocal, l’écouter, puis l’envoyer comme message conservé. Le chiffrement de bout en bout n’est pas revendiqué. Les administrateurs peuvent examiner les signalements de sécurité sans ouvrir le contenu des messages privés." },
