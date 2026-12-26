@@ -1,6 +1,8 @@
 import type { TranslationSeed } from "./default-translations";
 import { iconTranslationRows } from "@/lib/icons/registry";
 import { ICON_SHELL_TRANSLATIONS } from "@/lib/icons/shell-copy";
+import { CELEYOU_HARDWARE_TRANSLATIONS } from "@/lib/celeyou-hardware/translations";
+import { CELEMARKET_TRANSLATIONS } from "@/lib/celemarket/translations";
 
 /** Extended EN/FR copy for landing, dashboard shell, marketplace, privacy, and legal UI */
 export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
@@ -469,6 +471,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "nav_communications", enValue: "Communications", frValue: "Communications" },
   { namespace: "dashboard", key: "nav_discovery", enValue: "Discovery", frValue: "Découverte" },
   { namespace: "dashboard", key: "nav_marketplace", enValue: "Vendor Marketplace", frValue: "Marketplace prestataires" },
+  { namespace: "dashboard", key: "nav_celemarket", enValue: "CeleMarket", frValue: "CeleMarket" },
+  { namespace: "dashboard", key: "nav_business_workspace", enValue: "Business Workspace", frValue: "Espace entreprise" },
   { namespace: "dashboard", key: "nav_find_vendors", enValue: "Find Vendors", frValue: "Trouver des prestataires" },
   { namespace: "dashboard", key: "nav_my_collection", enValue: "My Collection", frValue: "Ma collection" },
   { namespace: "dashboard", key: "nav_vendor_portal", enValue: "Vendor Portal", frValue: "Portail prestataire" },
@@ -6952,4 +6956,6 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "nav_seller_earnings", enValue: "Seller earnings", frValue: "Revenus vendeur" },
   ...iconTranslationRows(),
   ...ICON_SHELL_TRANSLATIONS,
+  ...CELEYOU_HARDWARE_TRANSLATIONS,
+  ...CELEMARKET_TRANSLATIONS,
 ];

@@ -1,9 +1,13 @@
 import { iconZhMessages } from "@/lib/icons/registry";
 import { ICON_SHELL_ZH } from "@/lib/icons/shell-copy";
+import { CELEMARKET_ZH } from "@/lib/celemarket/translations";
+import { CELEYOU_HARDWARE_ZH } from "@/lib/celeyou-hardware/translations";
 
 export const ZH_MESSAGES: Record<string, string> = {
   ...iconZhMessages(),
   ...ICON_SHELL_ZH,
+  ...CELEMARKET_ZH,
+  ...CELEYOU_HARDWARE_ZH,
   "common.save": "保存",
   "common.cancel": "取消",
   "common.continue": "继续",
@@ -1424,6 +1428,8 @@ export const ZH_MESSAGES: Record<string, string> = {
   "dashboard.nav_communications": "沟通",
   "dashboard.nav_discovery": "发现",
   "dashboard.nav_marketplace": "服务商市场",
+  "dashboard.nav_celemarket": "CeleMarket",
+  "dashboard.nav_business_workspace": "商家工作台",
   "dashboard.nav_find_vendors": "查找服务商",
   "dashboard.nav_my_collection": "我的收藏",
   "dashboard.nav_vendor_portal": "服务商门户",

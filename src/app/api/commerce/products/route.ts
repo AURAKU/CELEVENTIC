@@ -37,13 +37,21 @@ export async function GET(req: Request) {
     const data = await commerceRetailCatalogService.listMerchantProducts(session.user.id, page);
     return NextResponse.json({ success: true, data });
   }
-  const data = await commerceRetailCatalogService.searchPublic({
-    q: url.searchParams.get("q") || undefined,
-    category: url.searchParams.get("category") || undefined,
-    page: Number(url.searchParams.get("page") || "1"),
-    pageSize: Number(url.searchParams.get("pageSize") || "24"),
-  });
-  return NextResponse.json({ success: true, data });
+  try {
+    const data = await commerceRetailCatalogService.searchPublic({
+      q: url.searchParams.get("q") || undefined,
+      category: url.searchParams.get("category") || undefined,
+      page: Number(url.searchParams.get("page") || "1"),
+      pageSize: Number(url.searchParams.get("pageSize") || "24"),
+    });
+    return NextResponse.json({ success: true, data });
+  } catch {
+    return NextResponse.json({
+      success: true,
+      data: { items: [], total: 0, page: 1, pageSize: 24 },
+      honesty: { fabricatedStock: false, catalogueUnavailable: true },
+    });
+  }
 }
 
 export async function POST(req: Request) {
