@@ -9,7 +9,8 @@
 | `scripts/systemd-dropin-precedence.py` | Lexical merge, archive superseded `zz-*` runtime drop-ins, install `zzz-active-release*.conf`, snapshot/restore/simulate |
 | `scripts/__tests__/systemd-dropin-precedence.test.py` | Proves `zz-rc-post135` overrode `zz-rc-c8a75184`; canonical `zzz-` wins; rollback restores previous WD |
 | `deploy/systemd/canonical/*.template` | Web and worker drop-in templates (`__RELEASE_RUNTIME_WD__`) |
-| `npm run test:auth` (existing CI job) | Runs P0 Redis regression tests and `systemd-dropin-precedence.test.py`. Workflow YAML was not changed in this PR (`workflow` token scope missing). |
+| `npm run test:auth` (existing CI job) | Runs P0 Redis regression tests and `systemd-dropin-precedence.test.py`. |
+| Live systemd mutation | `apply`/`restore` require `--allow-live`; **CI always refuses**. `apply` writes `archive/pre-apply` first. Exclusive flock. `network.conf` is never archived. Merge of this PR does **not** deploy or restart production. |
 
 ## Canonical live drop-ins (host, not mutated by this PR)
 

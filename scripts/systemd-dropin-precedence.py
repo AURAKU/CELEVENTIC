@@ -8,10 +8,14 @@ Canonical active-release files:
   zzz-active-release.conf
   zzz-active-release-worker.conf
 
-zzz- sorts after every zz-* name, so even a leftover zz-rc-* cannot win.
+zzz- sorts after every zz-* name, so even a leftover zz-* cannot win.
 
 Files that set WorkingDirectory/ExecStart are archived out of the live
 drop-in directory. Files that only adjust network/security (no WD) stay.
+
+Live /etc/systemd/system/celeventic*.service.d paths require --allow-live.
+CI (GITHUB_ACTIONS/CI) always refuses live mutation. apply() snapshots
+into archive/pre-apply before changing anything and takes an exclusive lock.
 """
 from __future__ import annotations
 
@@ -25,6 +29,10 @@ from pathlib import Path
 CANONICAL_WEB = "zzz-active-release.conf"
 CANONICAL_WORKER = "zzz-active-release-worker.conf"
 KEEP_WITHOUT_WD = frozenset({"network.conf"})
+LIVE_DROPIN_PREFIXES = (
+    "/etc/systemd/system/celeventic.service.d",
+    "/etc/systemd/system/celeventic-worker.service.d",
+)
 
 
 def parse_dropin(text: str) -> dict:
@@ -56,6 +64,51 @@ def parse_dropin(text: str) -> dict:
         "Environment": env_kv,
         "sets_runtime": bool(wd or exec_start),
     }
+
+
+def resolve_existing_path(raw: str | Path) -> Path:
+    path = Path(raw).expanduser()
+    if ".." in path.parts:
+        raise SystemExit(f"refusing path with '..': {raw}")
+    return path.resolve()
+
+
+def is_live_systemd_path(path: Path) -> bool:
+    resolved = str(path.resolve())
+    for prefix in LIVE_DROPIN_PREFIXES:
+        if resolved == prefix or resolved.startswith(prefix + "/"):
+            return True
+    return resolved.startswith("/etc/systemd/system/celeventic")
+
+
+def ci_forbids_live() -> bool:
+    return os.environ.get("GITHUB_ACTIONS") == "true" or os.environ.get("CI") == "true"
+
+
+def assert_paths_allowed(paths: list[Path], allow_live: bool) -> None:
+    live = [p for p in paths if is_live_systemd_path(p)]
+    if ci_forbids_live() and (allow_live or live):
+        raise SystemExit("CI must not mutate production systemd drop-ins")
+    if live and not allow_live:
+        raise SystemExit(
+            "refusing live systemd drop-in path without --allow-live: "
+            + ", ".join(str(p) for p in live)
+        )
+
+
+def acquire_lock(lock_path: Path):
+    import fcntl
+
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(lock_path, "w", encoding="utf-8")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        raise SystemExit(f"another drop-in operation holds {lock_path}")
+    handle.write(str(os.getpid()))
+    handle.flush()
+    return handle
 
 
 def list_dropins(directory: Path) -> list[Path]:
@@ -129,7 +182,7 @@ def restore_dirs(web_dir: Path, worker_dir: Path, snapshot: Path) -> None:
         for existing in list_dropins(live):
             existing.unlink()
         for item in src.iterdir():
-            if item.is_file():
+            if item.is_file() and item.suffix == ".conf":
                 shutil.copy2(item, live / item.name)
 
 
@@ -163,6 +216,7 @@ def apply_release(
 ) -> dict:
     keep = set(keep or KEEP_WITHOUT_WD)
     archive_root.mkdir(parents=True, exist_ok=True)
+    snapshot_dirs(web_dir, worker_dir, archive_root / "pre-apply")
     moved_web = archive_runtime_dropins(web_dir, archive_root / "web", keep)
     moved_worker = archive_runtime_dropins(worker_dir, archive_root / "worker", keep)
     install_canonical(web_dir, web_src, CANONICAL_WEB)
@@ -176,6 +230,7 @@ def apply_release(
         "worker": worker,
         "canonical_web": CANONICAL_WEB,
         "canonical_worker": CANONICAL_WORKER,
+        "pre_apply_snapshot": str(archive_root / "pre-apply"),
     }
     (archive_root / "APPLY.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
@@ -220,6 +275,11 @@ def assert_effective(merged: dict, expect_wd: str, expect_exec_substr: str, labe
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Systemd drop-in precedence helper")
+    p.add_argument(
+        "--allow-live",
+        action="store_true",
+        help="Permit /etc/systemd/system/celeventic*.service.d (never in CI)",
+    )
     sub = p.add_subparsers(dest="cmd", required=True)
 
     m = sub.add_parser("merge")
@@ -257,33 +317,62 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     if args.cmd == "merge":
-        print(json.dumps(merge_dir(Path(args.directory)), indent=2))
+        directory = resolve_existing_path(args.directory)
+        assert_paths_allowed([directory], args.allow_live)
+        print(json.dumps(merge_dir(directory), indent=2))
         return 0
     if args.cmd == "snapshot":
-        snapshot_dirs(Path(args.web_dir), Path(args.worker_dir), Path(args.out))
-        print(f"snapshot {args.out}")
+        web_dir = resolve_existing_path(args.web_dir)
+        worker_dir = resolve_existing_path(args.worker_dir)
+        out = Path(args.out).expanduser()
+        assert_paths_allowed([web_dir, worker_dir], args.allow_live)
+        snapshot_dirs(web_dir, worker_dir, out)
+        print(f"snapshot {out}")
         return 0
     if args.cmd == "restore":
-        restore_dirs(Path(args.web_dir), Path(args.worker_dir), Path(args.snapshot))
-        print(f"restored from {args.snapshot}")
+        web_dir = resolve_existing_path(args.web_dir)
+        worker_dir = resolve_existing_path(args.worker_dir)
+        snapshot = resolve_existing_path(args.snapshot)
+        assert_paths_allowed([web_dir, worker_dir], args.allow_live)
+        lock = acquire_lock(Path(args.web_dir).expanduser() / ".celeventic-dropin.lock")
+        try:
+            restore_dirs(web_dir, worker_dir, snapshot)
+        finally:
+            lock.close()
+        print(f"restored from {snapshot}")
         return 0
     if args.cmd == "apply":
-        result = apply_release(
-            Path(args.web_dir),
-            Path(args.worker_dir),
-            Path(args.web_src),
-            Path(args.worker_src),
-            Path(args.archive),
-            set(args.keep),
-        )
+        web_dir = resolve_existing_path(args.web_dir)
+        worker_dir = resolve_existing_path(args.worker_dir)
+        web_src = resolve_existing_path(args.web_src)
+        worker_src = resolve_existing_path(args.worker_src)
+        archive = Path(args.archive).expanduser()
+        assert_paths_allowed([web_dir, worker_dir], args.allow_live)
+        lock = acquire_lock(archive / ".celeventic-dropin.lock")
+        try:
+            result = apply_release(
+                web_dir,
+                worker_dir,
+                web_src,
+                worker_src,
+                archive,
+                set(args.keep),
+            )
+        finally:
+            lock.close()
         print(json.dumps(result, indent=2))
         return 0
     if args.cmd == "simulate":
+        web_dir = resolve_existing_path(args.web_dir)
+        worker_dir = resolve_existing_path(args.worker_dir)
+        web_src = resolve_existing_path(args.web_src)
+        worker_src = resolve_existing_path(args.worker_src)
+        assert_paths_allowed([web_dir, worker_dir], args.allow_live)
         result = simulate(
-            Path(args.web_dir),
-            Path(args.worker_dir),
-            Path(args.web_src),
-            Path(args.worker_src),
+            web_dir,
+            worker_dir,
+            web_src,
+            worker_src,
             set(args.keep),
         )
         if args.expect_web_wd:

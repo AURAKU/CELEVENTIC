@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 import sys
 import tempfile
@@ -155,6 +156,72 @@ class DropinPrecedenceTest(unittest.TestCase):
         self.assertEqual(result["web"]["WorkingDirectory"], STAGE)
         self.assertEqual(sorted(p.name for p in self.web.iterdir()), names_before)
         self.assertEqual(mod.merge_dir(self.web)["WorkingDirectory"], PREV)
+
+    def test_apply_writes_pre_apply_snapshot(self) -> None:
+        archive = self.tmp / "archive"
+        result = mod.apply_release(
+            self.web, self.worker, self.src_web, self.src_worker, archive
+        )
+        pre = archive / "pre-apply"
+        self.assertTrue((pre / "MANIFEST.json").is_file())
+        self.assertTrue((pre / "web" / "network.conf").is_file())
+        self.assertTrue((pre / "web" / "zz-rc-post135.conf").is_file())
+        self.assertIn("pre-apply", result["pre_apply_snapshot"])
+
+    def test_refuses_parent_directory_segments(self) -> None:
+        with self.assertRaises(SystemExit):
+            mod.resolve_existing_path("/tmp/safe/../etc/systemd")
+
+    def test_refuses_live_systemd_without_allow_live(self) -> None:
+        live = "/etc/systemd/system/celeventic.service.d"
+        self.assertTrue(mod.is_live_systemd_path(Path(live)))
+        with self.assertRaises(SystemExit) as ctx:
+            mod.main(
+                [
+                    "apply",
+                    "--web-dir",
+                    live,
+                    "--worker-dir",
+                    "/etc/systemd/system/celeventic-worker.service.d",
+                    "--web-src",
+                    str(self.src_web),
+                    "--worker-src",
+                    str(self.src_worker),
+                    "--archive",
+                    str(self.tmp / "should-not-write"),
+                ]
+            )
+        self.assertIn("allow-live", str(ctx.exception).lower())
+        self.assertFalse((self.tmp / "should-not-write").exists())
+
+    def test_ci_refuses_allow_live(self) -> None:
+        previous = os.environ.get("CI")
+        os.environ["CI"] = "true"
+        try:
+            with self.assertRaises(SystemExit) as ctx:
+                mod.main(
+                    [
+                        "--allow-live",
+                        "apply",
+                        "--web-dir",
+                        "/etc/systemd/system/celeventic.service.d",
+                        "--worker-dir",
+                        "/etc/systemd/system/celeventic-worker.service.d",
+                        "--web-src",
+                        str(self.src_web),
+                        "--worker-src",
+                        str(self.src_worker),
+                        "--archive",
+                        str(self.tmp / "ci-should-not-write"),
+                    ]
+                )
+            self.assertIn("CI must not mutate", str(ctx.exception))
+            self.assertFalse((self.tmp / "ci-should-not-write").exists())
+        finally:
+            if previous is None:
+                os.environ.pop("CI", None)
+            else:
+                os.environ["CI"] = previous
 
 
 if __name__ == "__main__":
