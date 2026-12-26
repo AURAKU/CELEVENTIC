@@ -24,18 +24,18 @@ export default async function CelePalmShareGuestPage({
   const preview = guestSharePreview(getCelePalmShareSessionStore(), token);
 
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center gap-6 px-4 py-10">
+    <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center gap-6 bg-[#061614] px-4 py-10 text-[#E7F6F4]">
       <div className="space-y-2 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0F766E]">CelePalm Share</p>
-        <h1 className="text-2xl font-bold text-slate-950 dark:text-white">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7EE0D6]">CelePalm Share</p>
+        <h1 className="font-[family-name:var(--font-card-display)] text-3xl font-semibold tracking-tight">
           {celepalmCopy("shareGuestTitle", locale)}
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300">{celepalmCopy("shareGuestLead", locale)}</p>
+        <p className="text-sm leading-relaxed text-white/70">{celepalmCopy("shareGuestLead", locale)}</p>
       </div>
       {!preview || preview.status !== "PENDING" ? (
-        <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+        <div className="rounded-3xl border border-[#7EE0D6]/30 bg-white/5 p-5 text-sm text-white/90">
           <p>{celepalmCopy("shareSessionEnded", locale)}</p>
-          <Link href="/palm" className="mt-3 inline-block font-semibold text-[#0F766E]">
+          <Link href="/palm" className="mt-3 inline-block font-semibold text-[#7EE0D6]">
             {celepalmCopy("guestScanner", locale)}
           </Link>
         </div>
@@ -45,11 +45,10 @@ export default async function CelePalmShareGuestPage({
           extraRecognizeBody={{ guestToken: token }}
         />
       )}
-      <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-        <li>{celepalmCopy("rgbNotVein", locale)}</li>
-        <li>{celepalmCopy("defaultCameraApps", locale)}</li>
-        <li>{celepalmCopy("qrHint", locale)}</li>
-        <li>{celepalmCopy("nfcHint", locale)}</li>
+      <ul className="flex flex-wrap justify-center gap-2 text-xs">
+        <li className="rounded-full border border-white/20 px-3 py-2 text-white/70">{celepalmCopy("rgbNotVein", locale)}</li>
+        <li className="rounded-full border border-[#7EE0D6]/50 px-3 py-2 text-[#7EE0D6]">{celepalmCopy("qrHint", locale)}</li>
+        <li className="rounded-full border border-[#7EE0D6]/50 px-3 py-2 text-[#7EE0D6]">{celepalmCopy("nfcHint", locale)}</li>
       </ul>
     </main>
   );

@@ -127,7 +127,7 @@ export function IntelligentHomeDock({
   return (
     <section
       aria-label="Intelligent Home Foundation"
-      className="space-y-5 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+      className="space-y-5 rounded-3xl border border-slate-200/80 bg-[color:var(--cele-surface,#fff)] p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900 sm:p-6"
     >
       {/* Greeting + Quick Customize */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

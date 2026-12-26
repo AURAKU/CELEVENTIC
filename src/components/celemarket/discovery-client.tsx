@@ -123,7 +123,7 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
             />
             <button
               type="button"
-              className="min-h-11 rounded-xl bg-amber-800 px-4 text-sm font-semibold text-white"
+              className="min-h-11 rounded-xl bg-[#0B8A83] px-4 text-sm font-semibold text-white"
               onClick={() => void load()}
             >
               {celemarketCopy("search", locale)}
@@ -135,7 +135,7 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
           <button
             type="button"
             onClick={() => setMode("ALL")}
-            className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${mode === "ALL" ? "bg-amber-800 text-white" : "bg-white dark:bg-slate-900"}`}
+            className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${mode === "ALL" ? "bg-[#0B8A83] text-white" : "bg-white dark:bg-slate-900"}`}
           >
             {celemarketCopy("all", locale)}
           </button>
@@ -144,7 +144,7 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
               key={entry}
               type="button"
               onClick={() => setMode(entry)}
-              className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${mode === entry ? "bg-amber-800 text-white" : "bg-white dark:bg-slate-900"}`}
+              className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${mode === entry ? "bg-[#0B8A83] text-white" : "bg-white dark:bg-slate-900"}`}
             >
               {celemarketCopy(MODE_COPY[entry], locale)}
             </button>
@@ -186,8 +186,15 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
 
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <li key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">{item.mode}</p>
+            <li key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900">
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- merchant media is an upload path, not a static import
+                <img src={item.imageUrl} alt="" className="h-40 w-full object-cover" />
+              ) : (
+                <div className="h-28 bg-gradient-to-br from-teal-50 to-[#faf8f4] dark:from-teal-950 dark:to-slate-900" aria-hidden />
+              )}
+              <div className="p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0B8A83]">{item.mode}</p>
               <Link href={item.href} className="mt-1 block text-base font-semibold">
                 {item.title}
               </Link>
@@ -220,6 +227,7 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
                 >
                   {celemarketCopy("compare", locale)}
                 </button>
+              </div>
               </div>
             </li>
           ))}
