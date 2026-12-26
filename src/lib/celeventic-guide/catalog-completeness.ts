@@ -789,7 +789,7 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
     sortOrder: 80,
     isNew: true,
     synonyms: ["celepalm", "palm", "biometric", "hand"],
-    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm", "/dashboard/scan", "/dashboard/celepay"],
+    contextRoutes: ["/dashboard/celeid/celepalm", "/scan/palm", "/palm", "/share/palm", "/dashboard/scan", "/dashboard/celepay"],
     relatedSlugs: ["celeyou", "celefind", "privacy-security", "celepay", "admin-integrations"],
     posterUrl: "/guides/posters/qr-pass.svg",
     steps: steps(

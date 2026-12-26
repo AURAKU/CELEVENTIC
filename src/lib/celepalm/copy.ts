@@ -379,6 +379,42 @@ const COPY = {
   statusNotEnrolled: { en: "Not enrolled", fr: "Non enrôlé", zh: "未登记" },
   statusBlocked: { en: "Blocked — matcher not configured", fr: "Bloqué — moteur non configuré", zh: "已阻止 — 匹配器未配置" },
   statusRevoked: { en: "Revoked", fr: "Révoqué", zh: "已撤销" },
+  shareTitle: {
+    en: "5. Temporary CelePalm Share",
+    fr: "5. Partage CelePalm temporaire",
+    zh: "5. 临时 CelePalm 共享",
+  },
+  shareHint: {
+    en: "Start a 15-minute guest scanner. Matching stays off until a validated engine exists. QR and NFC still open the same CeleYou URL.",
+    fr: "Lancez un scanner invité de 15 minutes. La reconnaissance reste désactivée tant qu’un moteur validé n’existe pas. Le QR et le NFC ouvrent toujours la même URL CeleYou.",
+    zh: "启动 15 分钟访客扫描。在通过验证的识别引擎上线前，匹配保持关闭。QR 与 NFC 仍打开同一 CeleYou 地址。",
+  },
+  shareStart: { en: "Start sharing session", fr: "Démarrer la session de partage", zh: "开始共享会话" },
+  shareRevoke: { en: "End sharing sessions", fr: "Terminer les sessions de partage", zh: "结束共享会话" },
+  shareGuestPath: { en: "Guest scanner", fr: "Scanner invité", zh: "访客扫描" },
+  shareNeedConsent: {
+    en: "Accept consent and turn on public profile sharing before starting a session.",
+    fr: "Acceptez le consentement et activez le partage de profil public avant de démarrer une session.",
+    zh: "开始会话前请先同意并开启公开资料共享。",
+  },
+  shareStarted: {
+    en: "Sharing session started. Guests scan this link. Palm match is not live.",
+    fr: "Session de partage démarrée. Les invités scannent ce lien. La correspondance de paume n’est pas active.",
+    zh: "共享会话已开始。访客扫描此链接。手掌匹配尚未上线。",
+  },
+  shareRevoked: { en: "Sharing sessions ended.", fr: "Sessions de partage terminées.", zh: "共享会话已结束。" },
+  shareGuestTitle: { en: "Show your registered palm", fr: "Montrez votre paume enregistrée", zh: "出示已登记的手掌" },
+  shareGuestLead: {
+    en: "This scanner is bound to a short owner-authorized session. A successful match will open their existing public CeleYou page — never a new profile.",
+    fr: "Ce scanner est lié à une session courte autorisée par le propriétaire. Une correspondance réussie ouvrira leur page CeleYou publique existante — jamais un nouveau profil.",
+    zh: "此扫描器绑定主人授权的短时会话。匹配成功后打开其现有公开 CeleYou 页——不会新建资料。",
+  },
+  shareSessionEnded: {
+    en: "This sharing session has ended, expired, or was revoked. Ask the owner to start a new one, or use Smart QR or NFC.",
+    fr: "Cette session de partage est terminée, expirée ou révoquée. Demandez au propriétaire d’en démarrer une nouvelle, ou utilisez le Smart QR ou le NFC.",
+    zh: "此共享会话已结束、过期或被撤销。请主人重新开启，或使用 Smart QR / NFC。",
+  },
+  adminShareSessions: { en: "Share sessions", fr: "Sessions de partage", zh: "共享会话" },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
 export type CelePalmCopyKey = keyof typeof COPY;
