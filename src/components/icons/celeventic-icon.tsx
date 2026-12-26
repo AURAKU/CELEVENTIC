@@ -45,6 +45,24 @@ export function CeleventicIcon({
   const icon = CELEVENTIC_ICONS[id];
   const labeled = Boolean(title);
 
+  if (icon.lockedAsset) {
+    void rest;
+    const px = typeof size === "number" ? size : 24;
+    return (
+      // Official founder-locked production mark. Never regenerate as SVG geometry.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={icon.lockedAsset}
+        width={px}
+        height={px}
+        alt={labeled ? title : ""}
+        className={cn("shrink-0 object-contain", className)}
+        role={labeled ? "img" : undefined}
+        aria-hidden={labeled ? undefined : true}
+      />
+    );
+  }
+
   return (
     <svg
       width={size}

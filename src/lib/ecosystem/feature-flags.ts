@@ -23,6 +23,7 @@ export type EcosystemFeatureKey =
   | "celeaiPreview"
   | "celepalmCameraPreview"
   | "celepalmEnrollmentUi"
+  | "celepalmCameraCredentials"
   | "liveWallet"
   | "liveInternalTransfers"
   | "liveExternalRails"
@@ -148,6 +149,14 @@ export const ECOSYSTEM_FEATURE_DEFINITIONS: Record<
     regulatedFinancialGate: false,
     description:
       "CelePalm enrollment/consent settings UI. Real biometric template persistence remains separately gated and OFF.",
+  },
+  celepalmCameraCredentials: {
+    key: "celepalmCameraCredentials",
+    envVar: "CELEPALM_CAMERA_CREDENTIALS_ENABLED",
+    defaultEnabled: false,
+    regulatedFinancialGate: false,
+    description:
+      "Encrypted visible-palm descriptor enrollment (file-backed). Low assurance only — not payment-grade; requires CELEPALM_CREDENTIAL_SECRET in production.",
   },
   liveWallet: {
     key: "liveWallet",

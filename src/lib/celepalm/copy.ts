@@ -378,7 +378,96 @@ const COPY = {
   adminRetention: { en: "Retention", fr: "Conservation", zh: "保留" },
   statusNotEnrolled: { en: "Not enrolled", fr: "Non enrôlé", zh: "未登记" },
   statusBlocked: { en: "Blocked — matcher not configured", fr: "Bloqué — moteur non configuré", zh: "已阻止 — 匹配器未配置" },
+  statusEnrolledCameraLow: {
+    en: "Enrolled (camera · low assurance)",
+    fr: "Enrôlé (caméra · faible assurance)",
+    zh: "已登记（摄像头 · 低保障）",
+  },
   statusRevoked: { en: "Revoked", fr: "Révoqué", zh: "已撤销" },
+  wizardIntroTitle: {
+    en: "CelePalm enrollment",
+    fr: "Enrôlement CelePalm",
+    zh: "CelePalm 登记",
+  },
+  wizardIntroBody: {
+    en: "We guide your camera for a quality check, store encrypted capture descriptors only (never raw photos), and label assurance honestly. This is not palm-vein and cannot authorize payments.",
+    fr: "Nous guidons la caméra pour un contrôle qualité, stockons uniquement des descripteurs chiffrés (jamais de photos brutes) et indiquons l’assurance clairement. Ce n’est pas de la veine de paume et cela n’autorise pas les paiements.",
+    zh: "我们会引导摄像头做质量检查，仅存储加密的采集描述符（从不保存原始照片），并如实标注保障级别。这不是掌静脉，不能授权付款。",
+  },
+  wizardStepConsent: { en: "Consent", fr: "Consentement", zh: "同意" },
+  wizardStepCapture: { en: "Capture", fr: "Capture", zh: "采集" },
+  wizardStepComplete: { en: "Complete", fr: "Terminé", zh: "完成" },
+  wizardStartCapture: { en: "Open guided capture", fr: "Ouvrir la capture guidée", zh: "打开引导采集" },
+  wizardAutoCaptureSoon: {
+    en: "Hold steady — auto-capture when quality is good.",
+    fr: "Restez immobile — capture auto quand la qualité est bonne.",
+    zh: "保持稳定——质量达标后自动采集。",
+  },
+  wizardSubmitEnroll: { en: "Save encrypted enrollment", fr: "Enregistrer l’enrôlement chiffré", zh: "保存加密登记" },
+  wizardSampleProgress: {
+    en: "Sample {current} of {total}",
+    fr: "Échantillon {current} sur {total}",
+    zh: "样本 {current} / {total}",
+  },
+  cameraEnrollDisabled: {
+    en: "Camera credential storage is disabled on this environment.",
+    fr: "Le stockage des identifiants caméra est désactivé sur cet environnement.",
+    zh: "此环境未启用摄像头凭证存储。",
+  },
+  cameraEnrollSuccess: {
+    en: "Enrollment saved with low-assurance camera descriptors.",
+    fr: "Enrôlement enregistré avec descripteurs caméra à faible assurance.",
+    zh: "已保存低保障摄像头描述符登记。",
+  },
+  cameraEnrollSuccessNote: {
+    en: "Visible-palm descriptors are encrypted and are not payment authority. Use PIN or passkey for CelePay step-up.",
+    fr: "Les descripteurs de paume visible sont chiffrés et ne constituent pas une autorité de paiement. Utilisez le PIN ou une clé d’accès pour l’étape CelePay.",
+    zh: "可见手掌描述符已加密，不是付款授权。CelePay 加强验证请用 PIN 或通行密钥。",
+  },
+  enrollImmersiveHint: {
+    en: "Premium guided capture uses your camera with real quality feedback. Assurance stays labeled low until hardware palm-vein is approved.",
+    fr: "La capture guidée premium utilise votre caméra avec un retour qualité réel. L’assurance reste « faible » tant qu’un lecteur veineux n’est pas approuvé.",
+    zh: "高级引导采集使用摄像头并提供真实质量反馈。在掌静脉硬件获批前，保障级别保持为低。",
+  },
+  manageTitle: { en: "Manage palms", fr: "Gérer les paumes", zh: "管理手掌" },
+  manageHint: {
+    en: "Primary and alternative palms, permissions, and security activity. NFC and QR stay separate from biometrics.",
+    fr: "Paume principale et alternative, permissions et activité de sécurité. NFC et QR restent séparés des biométries.",
+    zh: "主用与备用手掌、权限与安全活动。NFC 与 QR 与生物特征分开。",
+  },
+  primaryPalm: { en: "Primary palm", fr: "Paume principale", zh: "主用手掌" },
+  alternativePalm: { en: "Alternative palm", fr: "Paume alternative", zh: "备用手掌" },
+  permAccountVerify: {
+    en: "Allow account verification (not public profile)",
+    fr: "Autoriser la vérification du compte (pas le profil public)",
+    zh: "允许账户验证（非公开资料）",
+  },
+  permEventAdmission: {
+    en: "Allow event admission intent on registered terminals",
+    fr: "Autoriser l’admission événement sur terminaux enregistrés",
+    zh: "允许在已注册终端上进行活动入场意向",
+  },
+  securityActivity: { en: "Security activity", fr: "Activité de sécurité", zh: "安全活动" },
+  recoveryFallback: {
+    en: "Fallback: Smart QR, NFC, PIN, or passkey · recovery in Security Centre",
+    fr: "Repli : Smart QR, NFC, PIN ou clé d’accès · récupération dans le Centre de sécurité",
+    zh: "备用：Smart QR、NFC、PIN 或通行密钥 · 在安全中心恢复",
+  },
+  revokeSide: { en: "Revoke side", fr: "Révoquer ce côté", zh: "撤销该侧" },
+  disableSide: { en: "Disable side", fr: "Désactiver ce côté", zh: "禁用该侧" },
+  enableSide: { en: "Enable side", fr: "Réactiver ce côté", zh: "启用该侧" },
+  replacePalm: { en: "Replace (wizard)", fr: "Remplacer (assistant)", zh: "更换（向导）" },
+  revokeNeedsStepUp: {
+    en: "Revoke requires your password or CelePay PIN in the step-up field above.",
+    fr: "La révocation exige votre mot de passe ou PIN CelePay dans le champ ci-dessus.",
+    zh: "撤销需要在上方加强验证字段中输入密码或 CelePay PIN。",
+  },
+  adminTerminals: { en: "Terminals", fr: "Terminaux", zh: "终端" },
+  adminPaymentAuthFlag: {
+    en: "Payment-auth permission (server-enforced off)",
+    fr: "Permission paiement (refusée côté serveur)",
+    zh: "付款授权权限（服务端强制关闭）",
+  },
 } as const satisfies Record<string, Record<AppLocale, string>>;
 
 export type CelePalmCopyKey = keyof typeof COPY;

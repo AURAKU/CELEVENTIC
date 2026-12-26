@@ -22,6 +22,8 @@ const STUDIO_TOPIC_KEYS = [
   "wallet",
   "hold",
   "nfc",
+  "shop",
+  "devices",
 ] as const;
 
 const GUEST_TOPIC_KEYS = ["open", "hold", "share", "copy", "save", "connect", "code", "pay"] as const;

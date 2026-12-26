@@ -11,6 +11,13 @@ import { CelePocketCommandPanel } from "@/components/celepocket/celepocket-comma
 import { CelePocketMemoryPanel } from "@/components/celepocket/celepocket-memory-panel";
 import { CelePocketProductMark } from "@/components/celepocket/celepocket-product-mark";
 import { CelePocketTasksPanel } from "@/components/celepocket/celepocket-tasks-panel";
+import {
+  CELEPOCKET_ASSISTANCE_DEFAULT,
+  CELEPOCKET_ASSISTANCE_LABELS,
+  CELEPOCKET_ASSISTANCE_LEVELS,
+  parseAssistanceLevel,
+  type CelePocketAssistanceLevel,
+} from "@/lib/celepocket/assistance-levels";
 
 type Tab = "home" | "configure" | "trust" | "workspace" | "memory" | "tasks";
 
@@ -37,6 +44,7 @@ export function CelePocketOnboardingClient() {
   const [timezone, setTimezone] = useState("Africa/Accra");
   const [allowMemory, setAllowMemory] = useState(false);
   const [allowProactive, setAllowProactive] = useState(false);
+  const [assistanceLevel, setAssistanceLevel] = useState<CelePocketAssistanceLevel>(CELEPOCKET_ASSISTANCE_DEFAULT);
   const [shareWithCeleMe, setShareWithCeleMe] = useState(false);
   const [shareWithWallet, setShareWithWallet] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -62,6 +70,7 @@ export function CelePocketOnboardingClient() {
         setTimezone(d.data.timezone ?? "Africa/Accra");
         setAllowMemory(Boolean(d.data.privacyJson?.allowMemory));
         setAllowProactive(Boolean(d.data.permissionsJson?.allowProactive));
+        setAssistanceLevel(parseAssistanceLevel(d.data.permissionsJson?.assistanceLevel));
         setShareWithCeleMe(Boolean(d.data.trustJson?.shareContextWithCeleMe));
         setShareWithWallet(Boolean(d.data.trustJson?.shareContextWithWallet));
         if (d.data.onboardingCompletedAt) {
@@ -69,7 +78,7 @@ export function CelePocketOnboardingClient() {
           setTab("home");
           setStatus("Assistant profile loaded.");
         } else {
-          setTab("configure");
+          setTab("home");
         }
       })
       .catch(() => undefined);
@@ -94,10 +103,11 @@ export function CelePocketOnboardingClient() {
         timezone,
         privacyJson: { allowMemory },
         permissionsJson: {
-          allowProactive,
+          allowProactive: assistanceLevel === "proactive" || assistanceLevel === "approved_automation" || allowProactive,
           toolsRequireApproval: true,
           avatarId,
           communicationStyle,
+          assistanceLevel,
         },
         trustJson: {
           shareContextWithCeleMe: shareWithCeleMe,
@@ -173,11 +183,29 @@ export function CelePocketOnboardingClient() {
           {!onboarded ? (
             <>
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Finish identity and Trust Centre setup to activate your personal command centre. No fabricated
-                briefings or connected accounts are shown.
+                CelePocket is an automated personal companion. Choose how much help you want, then continue. You can
+                change this later. Payments and identity changes stay confirmation-gated.
               </p>
-              <Button type="button" className="min-h-[44px] w-full" onClick={() => setTab("configure")}>
-                Start personalization
+              <div className="space-y-1.5">
+                <Label htmlFor="assist-home">Assistance</Label>
+                <select
+                  id="assist-home"
+                  value={assistanceLevel}
+                  onChange={(e) => setAssistanceLevel(parseAssistanceLevel(e.target.value))}
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  {CELEPOCKET_ASSISTANCE_LEVELS.map((level) => (
+                    <option key={level} value={level}>
+                      {CELEPOCKET_ASSISTANCE_LABELS[level].en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button type="button" className="min-h-[44px] w-full" disabled={saving} onClick={() => void save(true)}>
+                Start with these defaults
+              </Button>
+              <Button type="button" variant="outline" className="min-h-[44px] w-full" onClick={() => setTab("configure")}>
+                Optional customization
               </Button>
             </>
           ) : (
@@ -409,6 +437,21 @@ export function CelePocketOnboardingClient() {
             <input type="checkbox" checked={allowMemory} onChange={(e) => setAllowMemory(e.target.checked)} />
             Allow personal memory (inspect / edit / export / delete under Memory)
           </label>
+          <div className="space-y-1.5">
+            <Label htmlFor="assist-level">Assistance level</Label>
+            <select
+              id="assist-level"
+              value={assistanceLevel}
+              onChange={(e) => setAssistanceLevel(parseAssistanceLevel(e.target.value))}
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+            >
+              {CELEPOCKET_ASSISTANCE_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {CELEPOCKET_ASSISTANCE_LABELS[level].en}
+                </option>
+              ))}
+            </select>
+          </div>
           <label className="flex min-h-[44px] items-center gap-2 text-sm">
             <input type="checkbox" checked={allowProactive} onChange={(e) => setAllowProactive(e.target.checked)} />
             Allow proactive suggestions (still requires approval)

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -19,14 +20,18 @@ type Item = {
 export function ShopClient({
   initial,
   initialQuery,
+  catalogueUnavailable = false,
 }: {
   initial: { items: Item[]; total: number; page: number; pageSize: number };
   initialQuery: string;
+  catalogueUnavailable?: boolean;
 }) {
+  const { t } = useLocale();
   const [q, setQ] = useState(initialQuery);
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [busy, setBusy] = useState(false);
+  const [unavailable, setUnavailable] = useState(catalogueUnavailable);
 
   async function search() {
     setBusy(true);
@@ -36,6 +41,7 @@ export function ShopClient({
     if (d.success) {
       setItems(d.data.items);
       setTotal(d.data.total);
+      setUnavailable(d.honesty?.catalogueUnavailable === true);
     }
   }
 
@@ -44,7 +50,7 @@ export function ShopClient({
       <div className="flex gap-2">
         <Input
           className="min-h-[44px]"
-          placeholder="Search products"
+          placeholder={t("celeyou.shop_retail_search")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -52,10 +58,12 @@ export function ShopClient({
           }}
         />
         <Button className="min-h-[44px]" disabled={busy} onClick={() => void search()}>
-          Search
+          {t("celeyou.shop_retail_search")}
         </Button>
       </div>
-      <p className="text-xs text-slate-500">{total} products · ratings only when real</p>
+      {unavailable ? null : (
+        <p className="text-xs text-slate-500">{t("celeyou.shop_retail_count", { count: total })}</p>
+      )}
       <div className="grid grid-cols-2 gap-3">
         {items.map((p) => (
           <Link
@@ -85,9 +93,14 @@ export function ShopClient({
         ))}
       </div>
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-          No published products yet. Merchants can add catalog items from the store workspace.
-        </p>
+        <div className="space-y-2 rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+          <p>{unavailable ? t("celeyou.shop_retail_unavailable") : t("celeyou.shop_retail_empty")}</p>
+          {unavailable ? (
+            <Link href="/celeyou/shop" className="font-semibold text-teal-700">
+              {t("celeyou.shop_title")}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

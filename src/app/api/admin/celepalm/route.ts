@@ -9,6 +9,8 @@ import { CELEPALM_TERMINAL_PAYMENT_POLICY } from "@/lib/celepalm/terminal-paymen
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { adminCelePalmEnrollmentStats } from "@/services/celepalm/channel-preference.service";
 import { prisma } from "@/lib/prisma";
+import { isCelePalmCameraCredentialStorageEnabled } from "@/lib/celepalm/camera-credentials";
+import { countActiveCameraCredentials, getCelePalmCameraCredentialStore } from "@/lib/celepalm/camera-credential-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +42,7 @@ export async function GET(req: Request) {
   }));
 
   const matcher = getCelePalmMatcher();
+  const templatesStored = countActiveCameraCredentials(getCelePalmCameraCredentialStore()) > 0;
   const stats = await adminCelePalmEnrollmentStats().catch(() => ({
     preferenceRows: 0,
     enrollmentRows: 0,
@@ -62,7 +65,8 @@ export async function GET(req: Request) {
     data: {
       matchingReady: matcher.recognizes,
       authorizesPayments: matcher.authorizesPayments,
-      templatesStored: false,
+      templatesStored,
+      cameraCredentialStorageEnabled: isCelePalmCameraCredentialStorageEnabled(),
       policyVersion: CELEPALM_CONSENT_POLICY_VERSION,
       page,
       limit,
@@ -74,6 +78,7 @@ export async function GET(req: Request) {
       flags: {
         cameraPreview: isEcosystemFeatureEnabled("celepalmCameraPreview"),
         enrollmentUi: isEcosystemFeatureEnabled("celepalmEnrollmentUi"),
+        cameraCredentials: isCelePalmCameraCredentialStorageEnabled(),
         publicOneToMany: false,
         biometricPaymentAuthorization: false,
       },
@@ -81,8 +86,9 @@ export async function GET(req: Request) {
       recentFailures,
       retention: {
         rawImagesRetained: false,
-        templatesStored: false,
-        consentMetadataOnly: true,
+        templatesStored,
+        encryptedDescriptorsOnly: templatesStored,
+        consentMetadataOnly: !templatesStored,
       },
     },
   });

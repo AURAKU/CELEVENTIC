@@ -32,11 +32,13 @@
     "**/*.ts",
     "**/*.tsx",
     ".next-candidate-2003682b/types/**/*.ts",
+    ".next-hardware-verify/types/**/*.ts",
     ".next-preview/types/**/*.ts",
+    ".next-responsive/types/**/*.ts",
     ".next-ticket-preview-a01/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-responsive/types/**/*.ts"
+    ".next-verify/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

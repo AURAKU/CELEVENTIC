@@ -1,40 +1,15 @@
 import type { MetadataRoute } from "next";
 import { getAppUrlFromEnv } from "@/lib/app-url";
+import { getPublicSitemapEntries } from "@/lib/seo/public-sitemap-paths";
 
 /** Static public URLs only. Event and invitation tokens are never listed. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getAppUrlFromEnv().replace(/\/$/, "");
-  const paths = [
-    "/",
-    "/discover",
-    "/marketplace",
-    "/templates",
-    "/pricing",
-    "/experience",
-    "/guide",
-    "/guide/how-celeventic-works",
-    "/invitations",
-    "/invitations/catalogue",
-    "/invitations/create/start",
-    "/digital-cards",
-    "/legal",
-    "/legal/about",
-    "/legal/contact",
-    "/legal/faq",
-    "/legal/privacy",
-    "/legal/terms",
-    "/legal/cookie",
-    "/legal/refund",
-    "/legal/revision-policy",
-    "/legal/intellectual-property",
-    "/legal/data-rights",
-    "/auth/login",
-    "/auth/register",
-    "/vendor/onboarding",
-  ];
-  return paths.map((path) => ({
-    url: `${base}${path}`,
-    changeFrequency: path === "/" || path === "/discover" ? "daily" : "weekly",
-    priority: path === "/" ? 1 : 0.6,
+  const now = new Date();
+  return getPublicSitemapEntries(now).map((entry) => ({
+    url: `${base}${entry.path}`,
+    lastModified: entry.lastModified ?? now,
+    changeFrequency: entry.changeFrequency,
+    priority: entry.priority,
   }));
 }

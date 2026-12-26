@@ -2,6 +2,14 @@ import { Suspense } from "react";
 import { HeaderShell } from "@/components/layout/header-shell";
 import { Footer } from "@/components/layout/footer";
 import { TicketCatalogueClient } from "@/components/ticketing-studio/ticket-catalogue-client";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = buildPublicPageMetadata({
+  title: "Ticket Design Templates & Ticketing Studio",
+  description:
+    "Browse premium ticket templates, design branded passes, and sell tickets with honest checkout states on Celeventic.",
+  canonicalPath: "/tickets/catalogue",
+});
 
 export const dynamic = "force-dynamic";
 

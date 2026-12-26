@@ -1,6 +1,8 @@
 import type { TranslationSeed } from "./default-translations";
 import { iconTranslationRows } from "@/lib/icons/registry";
 import { ICON_SHELL_TRANSLATIONS } from "@/lib/icons/shell-copy";
+import { CELEYOU_HARDWARE_TRANSLATIONS } from "@/lib/celeyou-hardware/translations";
+import { CELEMARKET_TRANSLATIONS } from "@/lib/celemarket/translations";
 
 /** Extended EN/FR copy for landing, dashboard shell, marketplace, privacy, and legal UI */
 export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
@@ -8,8 +10,27 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "landing", key: "hero_title_1", enValue: "The Intelligent", frValue: "Le système d'exploitation" },
   { namespace: "landing", key: "hero_title_event", enValue: "Event", frValue: "événementiel" },
   { namespace: "landing", key: "hero_title_2", enValue: "Operating System", frValue: "intelligent" },
+  {
+    namespace: "landing",
+    key: "hero_h1_before",
+    enValue: "Every Event. Every Celebration.",
+    frValue: "Chaque événement. Chaque célébration.",
+  },
+  {
+    namespace: "landing",
+    key: "hero_h1_highlight",
+    enValue: "One Intelligent Platform.",
+    frValue: "Une plateforme intelligente.",
+  },
   { namespace: "landing", key: "hero_subtitle", enValue: "Plan events, create stunning invitations, sell tickets, manage guests, scan QR codes, and preserve memories. all in one premium platform.", frValue: "Planifiez des événements, créez des invitations, vendez des billets, gérez les invités, scannez les QR et préservez les souvenirs. sur une plateforme premium." },
-  { namespace: "landing", key: "hero_platform", enValue: "Invitations, tickets, vendors, and CeleYou run from one operating system.", frValue: "Invitations, billets, prestataires et CeleYou fonctionnent dans un seul système d'exploitation." },
+  {
+    namespace: "landing",
+    key: "hero_platform",
+    enValue:
+      "Create digital invitations, sell tickets, manage RSVPs and seating, and run smart QR admission — with vendors, CeleYou, and Memory Vault on one platform.",
+    frValue:
+      "Créez des invitations numériques, vendez des billets, gérez RSVP et placements, et l'admission QR — avec prestataires, CeleYou et Memory Vault sur une seule plateforme.",
+  },
   { namespace: "landing", key: "hero_create_account", enValue: "Create a free account", frValue: "Créer un compte gratuit" },
   { namespace: "landing", key: "hero_explore", enValue: "Explore services", frValue: "Explorer les services" },
   { namespace: "landing", key: "hero_guest_lead", enValue: "Invited to an event?", frValue: "Invité à un événement ?" },
@@ -20,7 +41,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "landing", key: "hero_os_support", enValue: "Invitations, tickets, vendors, and CeleYou share guests, QR, and payments.", frValue: "Invitations, billets, prestataires et CeleYou partagent invités, QR et paiements." },
   { namespace: "landing", key: "pill_invitations", enValue: "Digital Invitations", frValue: "Invitations numériques" },
   { namespace: "landing", key: "pill_tickets", enValue: "Tickets", frValue: "Billets" },
-  { namespace: "landing", key: "pill_marketplace", enValue: "Marketplace", frValue: "Marketplace" },
+  { namespace: "landing", key: "pill_marketplace", enValue: "CeleMarket", frValue: "CeleMarket" },
   { namespace: "landing", key: "pill_cards", enValue: "CeleYou", frValue: "CeleYou" },
   { namespace: "landing", key: "pill_discover", enValue: "Discover", frValue: "Découvrir" },
   { namespace: "landing", key: "see_how", enValue: "See How It Works", frValue: "Voir comment ça marche" },
@@ -199,7 +220,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "landing", key: "eco_celepay", enValue: "CelePay", frValue: "CelePay" },
   { namespace: "landing", key: "eco_celepocket", enValue: "CelePocket", frValue: "CelePocket" },
   { namespace: "landing", key: "eco_celefind", enValue: "CeleFind", frValue: "CeleFind" },
-  { namespace: "landing", key: "eco_celebusiness", enValue: "CeleBusiness", frValue: "CeleBusiness" },
+  { namespace: "landing", key: "eco_celebusiness", enValue: "CeleMarket workspace", frValue: "Espace CeleMarket" },
   { namespace: "landing", key: "eco_celerewards", enValue: "CeleRewards", frValue: "CeleRewards" },
   { namespace: "landing", key: "eco_celepalm", enValue: "CelePalm", frValue: "CelePalm" },
   { namespace: "landing", key: "how_old_s1_title", enValue: "Create Your Event", frValue: "Créez votre événement" },
@@ -287,7 +308,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "nav_section_events", enValue: "Events", frValue: "Événements" },
   { namespace: "dashboard", key: "nav_section_studio", enValue: "Experience Studio", frValue: "Studio d'expérience" },
   { namespace: "dashboard", key: "nav_section_invitations", enValue: "Invitations", frValue: "Invitations" },
-  { namespace: "dashboard", key: "nav_section_marketplace", enValue: "Marketplace", frValue: "Marketplace" },
+  { namespace: "dashboard", key: "nav_section_marketplace", enValue: "CeleMarket", frValue: "CeleMarket" },
   { namespace: "dashboard", key: "nav_section_communications", enValue: "Communications", frValue: "Communications" },
   { namespace: "dashboard", key: "nav_section_memories", enValue: "Memories", frValue: "Souvenirs" },
   { namespace: "dashboard", key: "nav_section_funeralos", enValue: "FuneralOS", frValue: "FuneralOS" },
@@ -457,7 +478,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "nav_messages", enValue: "Messages", frValue: "Messages" },
   { namespace: "dashboard", key: "nav_communications", enValue: "Communications", frValue: "Communications" },
   { namespace: "dashboard", key: "nav_discovery", enValue: "Discovery", frValue: "Découverte" },
-  { namespace: "dashboard", key: "nav_marketplace", enValue: "Vendor Marketplace", frValue: "Marketplace prestataires" },
+  { namespace: "dashboard", key: "nav_marketplace", enValue: "CeleMarket", frValue: "CeleMarket" },
+  { namespace: "dashboard", key: "nav_vendor_feed", enValue: "Event vendors", frValue: "Prestataires d'événements" },
   { namespace: "dashboard", key: "nav_find_vendors", enValue: "Find Vendors", frValue: "Trouver des prestataires" },
   { namespace: "dashboard", key: "nav_my_collection", enValue: "My Collection", frValue: "Ma collection" },
   { namespace: "dashboard", key: "nav_vendor_portal", enValue: "Vendor Portal", frValue: "Portail prestataire" },
@@ -500,7 +522,7 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "nav_help", enValue: "Help & Guides", frValue: "Aide et guides" },
   { namespace: "dashboard", key: "mobile_nav_home", enValue: "Home", frValue: "Accueil" },
   { namespace: "dashboard", key: "mobile_nav_events", enValue: "Events", frValue: "Événements" },
-  { namespace: "dashboard", key: "mobile_nav_marketplace", enValue: "Marketplace", frValue: "Marketplace" },
+  { namespace: "dashboard", key: "mobile_nav_marketplace", enValue: "CeleMarket", frValue: "CeleMarket" },
   { namespace: "dashboard", key: "mobile_nav_messages", enValue: "Messages", frValue: "Messages" },
   { namespace: "dashboard", key: "mobile_nav_profile", enValue: "Profile", frValue: "Profil" },
 
@@ -691,6 +713,105 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
 
   // ── Footer extra ──
   { namespace: "footer", key: "funeral_os", enValue: "FuneralOS", frValue: "FuneralOS" },
+  {
+    namespace: "footer",
+    key: "independent_product",
+    enValue: "Celeventic is an independent product brand on celeventic.com — group ownership is not asserted without formal confirmation.",
+    frValue: "Celeventic est une marque produit indépendante sur celeventic.com — aucune affiliation groupe n'est affirmée sans confirmation formelle.",
+  },
+  {
+    namespace: "footer",
+    key: "parent_attribution_confirmed",
+    enValue: "Celeventic · a product of {parent} (confirmed corporate relationship).",
+    frValue: "Celeventic · un produit de {parent} (relation corporate confirmée).",
+  },
+
+  // ── Corporate identity (About, leadership, press) ──
+  { namespace: "corporate", key: "nav_label", enValue: "Company", frValue: "Entreprise" },
+  { namespace: "corporate", key: "nav_about", enValue: "About", frValue: "À propos" },
+  { namespace: "corporate", key: "nav_leadership", enValue: "Leadership", frValue: "Direction" },
+  { namespace: "corporate", key: "nav_press", enValue: "Press & media kit", frValue: "Presse et kit média" },
+  { namespace: "corporate", key: "nav_contact", enValue: "Contact", frValue: "Contact" },
+  { namespace: "corporate", key: "about_meta_title", enValue: "About Celeventic — Mission, Vision & Services", frValue: "À propos de Celeventic — Mission, vision et services" },
+  {
+    namespace: "corporate",
+    key: "about_meta_desc",
+    enValue: "Official Celeventic company background: mission, vision, services, and honest corporate structure notes.",
+    frValue: "Contexte officiel Celeventic : mission, vision, services et informations corporate transparentes.",
+  },
+  { namespace: "corporate", key: "about_eyebrow", enValue: "Company", frValue: "Entreprise" },
+  { namespace: "corporate", key: "about_page_title", enValue: "About Celeventic", frValue: "À propos de Celeventic" },
+  {
+    namespace: "corporate",
+    key: "about_page_lede",
+    enValue: "Digital invitations, ticketing, guest management, and event-day tools — described accurately, without inflated claims.",
+    frValue: "Invitations numériques, billetterie, gestion invités et outils le jour J — présentés honnêtement.",
+  },
+  { namespace: "corporate", key: "mission_title", enValue: "Mission", frValue: "Mission" },
+  { namespace: "corporate", key: "vision_title", enValue: "Vision", frValue: "Vision" },
+  { namespace: "corporate", key: "services_title", enValue: "Services", frValue: "Services" },
+  { namespace: "corporate", key: "background_title", enValue: "Corporate background", frValue: "Contexte corporate" },
+  {
+    namespace: "corporate",
+    key: "parent_unconfirmed_note",
+    enValue: "Parent-group relationships (for example Aura Group Innovative / AGI) are proposed only and are not stated as verified ownership on this site until administrators confirm formal legal records.",
+    frValue: "Les liens avec un groupe parent (par ex. Aura Group Innovative / AGI) sont proposés et ne sont pas présentés comme une propriété vérifiée tant que les administrateurs n'ont pas confirmé les preuves juridiques.",
+  },
+  {
+    namespace: "corporate",
+    key: "parent_confirmed_note",
+    enValue: "Corporate relationship with {parent} is marked confirmed in administrator records. Public copy still avoids unverified registrations or awards.",
+    frValue: "La relation avec {parent} est marquée confirmée dans les enregistrements administrateur. Les allégations non vérifiées restent exclues.",
+  },
+  { namespace: "corporate", key: "founder_teaser_title", enValue: "Founder recognition", frValue: "Reconnaissance du fondateur" },
+  { namespace: "corporate", key: "founder_teaser_cta", enValue: "View founder profile", frValue: "Voir le profil du fondateur" },
+  { namespace: "corporate", key: "leadership_meta_title", enValue: "Leadership · Celeventic", frValue: "Direction · Celeventic" },
+  {
+    namespace: "corporate",
+    key: "leadership_meta_desc",
+    enValue: "Leadership and founder profiles with administrator-approved biographies and verified professional links only.",
+    frValue: "Profils de direction et fondateur avec biographies approuvées et liens professionnels vérifiés uniquement.",
+  },
+  { namespace: "corporate", key: "leadership_eyebrow", enValue: "Leadership", frValue: "Direction" },
+  { namespace: "corporate", key: "leadership_page_title", enValue: "Leadership", frValue: "Direction" },
+  {
+    namespace: "corporate",
+    key: "leadership_page_lede",
+    enValue: "Biographies and titles follow administrator confirmation rules — no fabricated appointments or private contact data.",
+    frValue: "Biographies et titres selon les règles de confirmation administrateur — pas de nominations fictives ni de coordonnées privées.",
+  },
+  { namespace: "corporate", key: "profile_read_more", enValue: "Full profile", frValue: "Profil complet" },
+  {
+    namespace: "corporate",
+    key: "appointments_unconfirmed_note",
+    enValue: "Executive titles on this page are proposed designations until formal appointments are confirmed in admin.",
+    frValue: "Les titres affichés sont des désignations proposées tant que les nominations formelles ne sont pas confirmées.",
+  },
+  { namespace: "corporate", key: "back_to_leadership", enValue: "Back to leadership", frValue: "Retour à la direction" },
+  { namespace: "corporate", key: "portrait_pending", enValue: "Professional portrait pending upload", frValue: "Portrait professionnel en attente d'envoi" },
+  { namespace: "corporate", key: "verified_links_title", enValue: "Verified professional links", frValue: "Liens professionnels vérifiés" },
+  { namespace: "corporate", key: "press_meta_title", enValue: "Press & media kit · Celeventic", frValue: "Presse et kit média · Celeventic" },
+  {
+    namespace: "corporate",
+    key: "press_meta_desc",
+    enValue: "Approved Celeventic descriptions, logos, founder summary, and company media contact.",
+    frValue: "Descriptions approuvées, logos Celeventic, résumé fondateur et contact presse entreprise.",
+  },
+  { namespace: "corporate", key: "press_eyebrow", enValue: "Media", frValue: "Médias" },
+  { namespace: "corporate", key: "press_page_title", enValue: "Press & media kit", frValue: "Presse et kit média" },
+  {
+    namespace: "corporate",
+    key: "press_page_lede",
+    enValue: "Use these approved brand assets and copy for media coverage. Do not substitute unverified statistics or rankings.",
+    frValue: "Utilisez ces éléments de marque approuvés pour la presse. N'ajoutez pas de statistiques ou classements non vérifiés.",
+  },
+  { namespace: "corporate", key: "press_short_desc_title", enValue: "Short description", frValue: "Description courte" },
+  { namespace: "corporate", key: "press_logos_title", enValue: "Logos", frValue: "Logos" },
+  { namespace: "corporate", key: "press_logo_primary", enValue: "Primary wordmark", frValue: "Marque principale" },
+  { namespace: "corporate", key: "press_logo_icon", enValue: "Icon", frValue: "Icône" },
+  { namespace: "corporate", key: "press_founder_title", enValue: "Founder (summary)", frValue: "Fondateur (résumé)" },
+  { namespace: "corporate", key: "press_contact_title", enValue: "Official contact", frValue: "Contact officiel" },
+  { namespace: "corporate", key: "press_media_email", enValue: "Media inquiries", frValue: "Demandes presse" },
 
   // ── Commerce / currency ──
   { namespace: "commerce", key: "currency_label", enValue: "Display currency", frValue: "Devise d'affichage" },
@@ -5660,6 +5781,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "setf_admin_access", enValue: "Admin access", frValue: "Accès admin" },
   { namespace: "dashboard", key: "setf_active_plan", enValue: "Active plan", frValue: "Offre active" },
   { namespace: "dashboard", key: "setf_compare", enValue: "Compare & upgrade", frValue: "Comparer et passer à une offre supérieure" },
+  { namespace: "dashboard", key: "setf_celepay", enValue: "CelePay", frValue: "CelePay" },
+  { namespace: "dashboard", key: "setf_celepay_lede", enValue: "Scan & Pay, send, receive, add money, and balances", frValue: "Scanner et payer, envoyer, recevoir, recharger et soldes" },
   { namespace: "dashboard", key: "setf_wallets", enValue: "Event wallets", frValue: "Portefeuilles d’événement" },
   { namespace: "dashboard", key: "setf_celeyou_bill", enValue: "CeleYou billing", frValue: "Facturation CeleYou" },
   { namespace: "dashboard", key: "setf_contact_sales", enValue: "Contact sales", frValue: "Contacter les ventes" },
@@ -6801,6 +6924,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "ecosystem", key: "messages_upload_private_disabled", enValue: "Private media is not enabled", frValue: "Les médias privés ne sont pas activés" },
   { namespace: "ecosystem", key: "messages_upload_unsafe", enValue: "This file could not be accepted.", frValue: "Ce fichier n’a pas pu être accepté." },
   { namespace: "ecosystem", key: "messages_attachment_body", enValue: "Attachment", frValue: "Pièce jointe" },
+  ...CELEYOU_HARDWARE_TRANSLATIONS,
+  ...CELEMARKET_TRANSLATIONS,
   ...iconTranslationRows(),
   ...ICON_SHELL_TRANSLATIONS,
 ];

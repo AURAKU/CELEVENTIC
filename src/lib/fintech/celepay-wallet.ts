@@ -125,9 +125,9 @@ export const CELEPAY_COPY = {
     zh: "{product} 钱包",
   },
   dashboardIntro: {
-    en: "Balance, member transfers, and payment drafts — in one place.",
-    fr: "Solde, virements entre membres et brouillons de paiement — au même endroit.",
-    zh: "余额、成员转账与付款草稿，集中在一处。",
+    en: "Scan & Pay, send, receive, add money, balances, and drafts — in one CelePay place.",
+    fr: "Scanner et payer, envoyer, recevoir, recharger, soldes et brouillons — au même endroit CelePay.",
+    zh: "扫码支付、转账、收款、充值、余额与草稿，集中在 CelePay。",
   },
   sandboxQrStatus: {
     en: "Payment QR: {state}",
@@ -178,6 +178,11 @@ export const CELEPAY_COPY = {
     en: "Send",
     fr: "Envoyer",
     zh: "转账",
+  },
+  openAddMoney: {
+    en: "Add money",
+    fr: "Ajouter de l’argent",
+    zh: "充值",
   },
   serviceStatusLabel: {
     en: "{product} wallet status",

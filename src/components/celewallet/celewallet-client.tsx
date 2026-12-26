@@ -126,7 +126,7 @@ export function CeleWalletClient({
 }: {
   userId: string;
   userName: string;
-  /** Deep-link from /dashboard/celepay?action=send|receive */
+  /** Deep-link from /dashboard/celepay?action=send|receive|add */
   initialAction?: string | null;
   /** Receive QR payload from /pay/r/{token}. Never auto-debits. */
   initialRecipient?: string | null;
@@ -288,6 +288,12 @@ export function CeleWalletClient({
       openSendModal();
       const qr = (initialRecipient ?? "").trim();
       if (qr) setRecipientInput(qr);
+    }
+    if (action === "add") {
+      setActiveTab("overview");
+      requestAnimationFrame(() => {
+        document.getElementById("celepay-add-money")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     }
     // Deep-link once on mount from the CelePay dashboard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -786,7 +792,10 @@ export function CeleWalletClient({
         <div className="space-y-4">
           {/* Honestly Gated Rail Cards */}
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div
+              id="celepay-add-money"
+              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {celepayCopy("depositsGated", locale)}

@@ -34,7 +34,7 @@ const adminSections: NavSection[] = [
   {
     title: "Identity and Users",
     items: [
-      { href: "/admin/users", label: "CeleID / Users", icon: PeopleIcon },
+      { href: "/admin/users", label: "Users & accounts", icon: PeopleIcon },
       { href: "/admin/security", label: "Security", icon: ShieldIcon },
     ],
   },
@@ -51,7 +51,7 @@ const adminSections: NavSection[] = [
   {
     title: "Financial Services",
     items: [
-      { href: "/admin/celewallet", label: "CeleWallet", icon: WalletIcon },
+      { href: "/admin/celewallet", label: "CelePay ledger", icon: WalletIcon },
       { href: "/admin/payments", label: "CelePay / Payments", icon: PayIcon },
       { href: "/admin/invitation-orders", label: "Orders", icon: PackageIcon },
       { href: "/admin/commerce", label: "Packages & add-ons", icon: PackageIcon },
@@ -74,6 +74,7 @@ const adminSections: NavSection[] = [
       { href: "/admin/celefind", label: "CeleFind devices", icon: DiscoverIcon },
       { href: "/admin/ecosystem", label: "Ecosystem capabilities", icon: LayersIcon },
       { href: "/admin/celeyou/production", label: "CeleYou Production", icon: NfcIcon },
+      { href: "/admin/celeyou/commerce", label: "CeleYou hardware commerce", icon: NfcIcon },
       { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: InspirationIcon },
     ],
   },
@@ -86,6 +87,7 @@ const adminSections: NavSection[] = [
   {
     title: "Marketplace and Commerce",
     items: [
+      { href: "/admin/celemarket", label: "CeleMarket", icon: VendorsIcon },
       { href: "/admin/vendors", label: "Vendors", icon: VendorsIcon },
       { href: "/admin/music", label: "Music library", icon: MusicIcon },
       { href: "/admin/revisions", label: "Revisions", icon: RefreshIcon },

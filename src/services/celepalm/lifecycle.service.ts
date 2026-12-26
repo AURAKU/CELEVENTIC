@@ -8,6 +8,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { findActiveConsent, getCelePalmConsentStore } from "@/lib/celepalm/consent-store";
 import { getCelePalmProvider } from "@/lib/celepalm/provider";
+import {
+  getCelePalmCameraCredentialStore,
+  revokeAllCameraCredentialsForUser,
+} from "@/lib/celepalm/camera-credential-store";
 
 const CHALLENGE_TTL_MS = 2 * 60 * 1000;
 
@@ -221,6 +225,7 @@ export async function consumeCelePalmChallenge(input: {
 
 export async function withdrawCelePalmLifecycle(userId: string) {
   const now = new Date();
+  revokeAllCameraCredentialsForUser(getCelePalmCameraCredentialStore(), userId, now);
   await prisma.celePalmDevice.updateMany({
     where: { ownerUserId: userId, status: { not: "REVOKED" } },
     data: { status: "REVOKED", revokedAt: now },

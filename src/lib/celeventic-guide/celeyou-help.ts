@@ -60,6 +60,14 @@ export const CELEYOU_STUDIO_HELP_TOPICS: ContextHelpTopic[] = [
     title: "NFC",
     body: "A programmed NFC card opens this live CeleYou. Copy the NFC link to program a card, or share the Smart QR. Tap-to-Connect is optional nearby join for phones that support it.",
   },
+  {
+    title: "Shop devices",
+    body: "Open Shop devices to order a personalized NFC identity card or accessory. Save items to review later. Stock is shown only from recorded inventory. Tracking cards advertise CeleFind passive lost-and-found. Apple Find My and Google Find Hub stay unadvertised until certified. Production waits for payment confirmation and customer artwork approval on the tracking page.",
+  },
+  {
+    title: "My devices",
+    body: "Activate with the one-time code from the delivery pack. A serial number or profile QR alone is not proof of ownership. You can reassign a device to another CeleYou profile without replacing the hardware.",
+  },
 ];
 
 export const CELEYOU_GUEST_HELP_INTRO =

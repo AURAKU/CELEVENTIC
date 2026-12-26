@@ -18,7 +18,7 @@ const MORE = [
   { href: "/#service-seating", label: "dashboard.nav_seating" },
   { href: "/#service-admission", label: "dashboard.nav_qr" },
   { href: "/#service-memory", label: "dashboard.nav_memory" },
-  { href: "/marketplace", label: "landing.pill_marketplace" },
+  { href: "/celemarket", label: "landing.pill_marketplace" },
   { href: "/digital-cards", label: "landing.pill_cards" },
 ] as const;
 

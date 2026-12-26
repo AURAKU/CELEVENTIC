@@ -34,6 +34,8 @@ describe("CM-1–3 CeleMe capability surfaces", () => {
       "calls/route.ts",
       "search/route.ts",
       "media/route.ts",
+      "share-celeyou-card/route.ts",
+      "disappear/route.ts",
     ]) {
       assert.ok(fs.existsSync(path.join(root, rel)), `missing ${rel}`);
     }

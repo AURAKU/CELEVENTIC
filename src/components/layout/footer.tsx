@@ -4,8 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/logo";
 import { useLocale } from "@/components/i18n/locale-provider";
-import { LANDING_DIRECTORY } from "@/components/landing/service-catalog";
-import { catalogBrowseHref } from "@/lib/invitation/catalog-event-type";
+import {
+  FOOTER_COMPANY_LINKS,
+  FOOTER_PRODUCT_LINKS,
+  FOOTER_SOLUTION_LINKS,
+} from "@/lib/ecosystem/footer-catalog";
+import { FooterAttribution } from "@/components/layout/footer-attribution";
 
 type FooterLink = { label: string; href: string };
 
@@ -43,55 +47,21 @@ function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) 
   );
 }
 
+function mapCatalog(
+  entries: readonly { labelKey: string; href: string }[],
+  t: (key: string) => string
+): FooterLink[] {
+  return entries.map((entry) => ({ label: t(entry.labelKey), href: entry.href }));
+}
+
 export function Footer() {
   const pathname = usePathname();
   const { t } = useLocale();
   if (pathname !== "/") return null;
 
-  const seen = new Set<string>();
-  const product: FooterLink[] = [
-    { label: t("header.services"), href: "/#services" },
-    ...LANDING_DIRECTORY.filter((service) => service.home !== false && service.availability === "public" && service.exploreHref).flatMap(
-      (service) => {
-        const href = service.exploreHref as string;
-        if (seen.has(href)) return [];
-        seen.add(href);
-        return [{ label: t(service.nameKey), href }];
-      }
-    ),
-    { label: t("header.pricing"), href: "/#pricing" },
-  ];
-
-  const solutionTypes = [
-    "WEDDING",
-    "FUNERAL",
-    "BIRTHDAY",
-    "CONCERT",
-    "FESTIVAL",
-    "CONFERENCE",
-    "CORPORATE_EVENT",
-    "SCHOOL_EVENT",
-  ] as const;
-  const solutionKey: Record<(typeof solutionTypes)[number], string> = {
-    WEDDING: "events.type_wedding",
-    FUNERAL: "events.type_funeral",
-    BIRTHDAY: "events.type_birthday",
-    CONCERT: "events.type_concert",
-    FESTIVAL: "events.type_festival",
-    CONFERENCE: "events.type_conference",
-    CORPORATE_EVENT: "events.type_corporate",
-    SCHOOL_EVENT: "events.type_school",
-  };
-  const solutions: FooterLink[] = solutionTypes.map((type) => ({
-    label: t(solutionKey[type]),
-    href: catalogBrowseHref(type),
-  }));
-
-  const company: FooterLink[] = [
-    { label: t("footer.about"), href: "/legal/about" },
-    { label: t("footer.contact"), href: "/legal/contact" },
-    { label: t("footer.faq"), href: "/legal/faq" },
-  ];
+  const product = mapCatalog(FOOTER_PRODUCT_LINKS, t);
+  const solutions = mapCatalog(FOOTER_SOLUTION_LINKS, t);
+  const company = mapCatalog(FOOTER_COMPANY_LINKS, t);
 
   const legal: FooterLink[] = [
     { label: t("footer.legal_center"), href: "/legal" },
@@ -112,9 +82,11 @@ export function Footer() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
           <div className="max-w-sm shrink-0">
             <Logo variant="light" size="md" />
-            <p className="mt-3 text-sm leading-relaxed text-slate-200">
-              {t("footer.tagline")}
-            </p>
+            <div className="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-200">
+              <p className="font-medium text-white">{t("footer.tagline_lead")}</p>
+              <p className="text-xs italic tracking-wide text-brand-200/90">{t("footer.tagline_motto")}</p>
+              <p>{t("footer.tagline")}</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 items-start gap-x-6 gap-y-8 sm:grid-cols-3 sm:gap-x-10 lg:flex-1">
@@ -126,9 +98,9 @@ export function Footer() {
 
         <nav
           aria-label={t("footer.legal")}
-          className="mt-10 pt-6 border-t border-slate-800/60"
+          className="mt-10 border-t border-slate-800/60 pt-6"
         >
-          <p className="text-xs font-semibold uppercase tracking-wider text-white mb-3">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
             {t("footer.legal")}
           </p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
@@ -145,14 +117,10 @@ export function Footer() {
           </ul>
         </nav>
 
-        <p className="mt-8 pt-6 border-t border-slate-800/60 text-sm text-white text-center">
+        <p className="mt-8 border-t border-slate-800/60 pt-6 text-center text-sm text-white">
           © {new Date().getFullYear()} Celeventic. {t("footer.rights")}
         </p>
-        <p className="mt-4 flex justify-center">
-          <span className="inline-flex items-center rounded-full bg-brand-500/25 px-3 py-1 text-xs font-bold tracking-wide text-brand-200 ring-1 ring-brand-300/60 shadow-[0_0_20px_rgba(11,138,131,0.35)]">
-            {t("footer.powered_by")}
-          </span>
-        </p>
+        <FooterAttribution />
       </div>
     </footer>
   );

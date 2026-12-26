@@ -15,6 +15,7 @@ import { resolveMediaUrl, shouldUnoptimizeNextImage } from "@/lib/uploads/media-
 import { resolveShareOgImage } from "@/lib/social/share-image";
 import { buildShareDescription } from "@/lib/social/share-description";
 import { getServerAppUrl } from "@/lib/app-url";
+import { JsonLd, eventJsonLd } from "@/lib/seo/json-ld";
 
 /**
  * This is a dynamic-param route with no `generateStaticParams`, so without an
@@ -52,6 +53,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: { canonical: `/e/${slug}` },
     openGraph: {
       title,
       description,
@@ -77,8 +79,21 @@ export default async function EventMiniSitePage({ params }: { params: Promise<{ 
     ? `/invite/${site.primaryInvitation.uniqueLink}`
     : null;
 
+  const appUrl = await getServerAppUrl();
+  const eventSchema = eventJsonLd({
+    name: site.title,
+    description: site.description,
+    startDate: new Date(site.startDate).toISOString(),
+    endDate: site.endDate ? new Date(site.endDate).toISOString() : null,
+    url: `${appUrl}/e/${slug}`,
+    locationName: site.venueName,
+    city: site.city,
+    image: site.coverImageUrl ? resolveMediaUrl(site.coverImageUrl) : null,
+  });
+
   return (
     <div className="min-h-app-viewport bg-[#FAF8F4]">
+      <JsonLd data={eventSchema} />
       <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <BrandMotto size="sm" />

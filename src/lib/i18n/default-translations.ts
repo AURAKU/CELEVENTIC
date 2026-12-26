@@ -38,7 +38,7 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "header", key: "home", enValue: "Home", frValue: "Accueil" },
   { namespace: "header", key: "services", enValue: "Services", frValue: "Services" },
   { namespace: "header", key: "events", enValue: "Events", frValue: "Événements" },
-  { namespace: "header", key: "marketplace", enValue: "Marketplace", frValue: "Marketplace" },
+  { namespace: "header", key: "marketplace", enValue: "CeleMarket", frValue: "CeleMarket" },
   { namespace: "header", key: "invitations", enValue: "Invitations", frValue: "Invitations" },
   { namespace: "header", key: "templates", enValue: "Templates", frValue: "Modèles" },
   { namespace: "header", key: "pricing", enValue: "Pricing", frValue: "Tarifs" },
@@ -48,7 +48,31 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "header", key: "preferences", enValue: "Language and currency", frValue: "Langue et devise" },
 
   // ── Footer ──
-  { namespace: "footer", key: "tagline", enValue: "The Intelligent Event Operating System. Plan, invite, sell tickets, and manage guests. all in one premium platform.", frValue: "Le système d'exploitation événementiel intelligent. Planifiez, invitez, vendez des billets et gérez vos invités. sur une plateforme premium." },
+  {
+    namespace: "footer",
+    key: "tagline_lead",
+    enValue: "CELE — Connecting Everyday Life & Experiences",
+    frValue: "CELE — Relier la vie quotidienne et les expériences",
+  },
+  {
+    namespace: "footer",
+    key: "tagline_motto",
+    enValue: "Life. Connected.",
+    frValue: "La vie. Connectée.",
+  },
+  {
+    namespace: "footer",
+    key: "tagline",
+    enValue:
+      "One premium ecosystem for CeleYou identity, CeleMarket commerce, CelePay, CeleMe, CelePocket, and honest previews of CelePalm, CeleFind, and CeleRewards — with EventOS when you plan, invite, ticket, and host.",
+    frValue:
+      "Un écosystème premium pour l’identité CeleYou, le commerce CeleMarket, CelePay, CeleMe, CelePocket et des aperçus transparents de CelePalm, CeleFind et CeleRewards — plus EventOS pour planifier, inviter, billetter et animer.",
+  },
+  { namespace: "footer", key: "link_eventos", enValue: "EventOS", frValue: "EventOS" },
+  { namespace: "footer", key: "solution_organizers", enValue: "For organizers", frValue: "Pour les organisateurs" },
+  { namespace: "footer", key: "solution_guests", enValue: "For guests", frValue: "Pour les invités" },
+  { namespace: "footer", key: "solution_merchants", enValue: "For merchants", frValue: "Pour les commerçants" },
+  { namespace: "footer", key: "solution_venues", enValue: "For venues", frValue: "Pour les lieux" },
   { namespace: "footer", key: "product", enValue: "Product", frValue: "Produit" },
   { namespace: "footer", key: "solutions", enValue: "Solutions", frValue: "Solutions" },
   { namespace: "footer", key: "company", enValue: "Company", frValue: "Entreprise" },

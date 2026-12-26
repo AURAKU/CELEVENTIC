@@ -3,6 +3,9 @@ import { getSession } from "@/lib/auth";
 import { canAccessAdminPanel } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { PRIVATE_WORKSPACE_METADATA } from "@/lib/seo/metadata";
+
+export const metadata = PRIVATE_WORKSPACE_METADATA;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();

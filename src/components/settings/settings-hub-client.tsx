@@ -20,6 +20,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Banknote,
 } from "lucide-react";
 import { SettingsTabs, type SettingsTab } from "@/components/settings/settings-tabs";
 import { TwoFactorSettings } from "@/components/settings/two-factor-settings";
@@ -1213,6 +1214,11 @@ function BillingSection({ upgradeHighlight }: { upgradeHighlight?: string | null
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href="/dashboard/celepay">
+              <Banknote className="h-4 w-4" /> {t("dashboard.setf_celepay")}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
             <Link href="/dashboard/wallet">
               <Wallet className="h-4 w-4" /> {t("dashboard.setf_wallets")}
             </Link>
@@ -1256,7 +1262,13 @@ function BillingSection({ upgradeHighlight }: { upgradeHighlight?: string | null
       </section>
 
       {/* Linked product billing */}
-      <section className="grid sm:grid-cols-3 gap-3">
+      <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <QuickLink
+          href="/dashboard/celepay"
+          title={t("dashboard.setf_celepay")}
+          description={t("dashboard.setf_celepay_lede")}
+          icon={Banknote}
+        />
         <QuickLink
           href="/dashboard/wallet"
           title={t("dashboard.setf_wallets")}

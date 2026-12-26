@@ -15,6 +15,7 @@ import { createPrismaCeleFindDeviceRepository } from "@/services/celefind/device
 import { listCeleFindDevices } from "@/services/celefind/devices.service";
 import { createPrismaCeleFindRecoveryRepository } from "@/services/celefind/recovery.repository";
 import { listCeleFindRecovery } from "@/services/celefind/recovery.service";
+import { CelePocketContextDock } from "@/components/celepocket/celepocket-context-dock";
 
 export const dynamic = "force-dynamic";
 
@@ -207,6 +208,8 @@ export default async function CeleFindPage({
           }}
         />
       </section>
+
+      <CelePocketContextDock product="celefind" contextLabel="CeleFind" />
     </div>
   );
 }

@@ -12,6 +12,8 @@ import { CELEPALM_ADDON, CELEPALM_CHANNEL_COMPARE } from "@/lib/celepalm/addon";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { celepalmCopy } from "@/lib/celepalm/copy";
+import { CelePalmEnrollmentWizard } from "@/components/celepalm/celepalm-enrollment-wizard";
+import { CelePalmManagePanel } from "@/components/celepalm/celepalm-manage-panel";
 
 type CardStatus = {
   cardId: string;
@@ -37,6 +39,8 @@ type StatusPayload = {
   matchingReady: boolean;
   honestNote: string;
   enrollmentUiEnabled: boolean;
+  cameraCredentialStorageEnabled?: boolean;
+  cameraPreviewEnabled?: boolean;
   consentActive: boolean;
   cards: CardStatus[];
   channel?: ChannelStatus | null;
@@ -68,6 +72,8 @@ export function CelePalmEnrollmentClient() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stepUpPassword, setStepUpPassword] = useState("");
+  const [wizardSide, setWizardSide] = useState<"LEFT" | "RIGHT" | null>(null);
+  const [wizardReplace, setWizardReplace] = useState(false);
 
   async function refresh() {
     const res = await fetch("/api/v2/celepalm/status");
@@ -223,7 +229,7 @@ export function CelePalmEnrollmentClient() {
     }
   }
 
-  async function savePreference(patch: Record<string, boolean>) {
+  async function savePreference(patch: Record<string, boolean | string>) {
     setBusy(true);
     try {
       const result = await postJson("/api/v2/celepalm/preferences", patch);
@@ -238,6 +244,7 @@ export function CelePalmEnrollmentClient() {
   }
 
   function palmStatusLabel(status: string | undefined) {
+    if (status === "ENROLLED_CAMERA_LOW") return celepalmCopy("statusEnrolledCameraLow", locale);
     if (status === "BLOCKED_MATCHER") return celepalmCopy("statusBlocked", locale);
     if (status === "REVOKED") return celepalmCopy("statusRevoked", locale);
     return celepalmCopy("statusNotEnrolled", locale);
@@ -435,7 +442,13 @@ export function CelePalmEnrollmentClient() {
             className="min-h-11"
             variant="outline"
             disabled={busy}
-            onClick={() => void savePreference({ revoke: true })}
+            onClick={() => {
+              if (!stepUpPassword.trim()) {
+                setMessage(celepalmCopy("revokeNeedsStepUp", locale));
+                return;
+              }
+              void savePreference({ revoke: true, password: stepUpPassword });
+            }}
           >
             {celepalmCopy("revokePalm", locale)}
           </Button>
@@ -455,6 +468,7 @@ export function CelePalmEnrollmentClient() {
         <section className="space-y-2 rounded-3xl border border-slate-200 p-4 dark:border-slate-800">
           <h3 className="text-sm font-semibold">{celepalmCopy("enrollTitle", locale)}</h3>
           <p className="text-xs text-slate-500">{celepalmCopy("enrollHint", locale)}</p>
+          <p className="text-xs text-slate-500">{celepalmCopy("enrollImmersiveHint", locale)}</p>
           <p className="text-xs text-slate-500">{celepalmCopy("stepUpHint", locale)}</p>
           <label className="block text-xs font-medium text-slate-600" htmlFor="celepalm-step-up">
             {celepalmCopy("stepUpPassword", locale)}
@@ -471,26 +485,78 @@ export function CelePalmEnrollmentClient() {
             <Button
               className="min-h-11"
               variant="outline"
-              disabled={busy}
-              onClick={() => void attemptEnroll("LEFT")}
+              disabled={busy || !consent}
+              onClick={() => {
+                if (!stepUpPassword.trim()) {
+                  setMessage(celepalmCopy("stepUpHint", locale));
+                  return;
+                }
+                if (status?.cameraCredentialStorageEnabled) {
+                  setWizardSide("LEFT");
+                  return;
+                }
+                void attemptEnroll("LEFT");
+              }}
             >
               {celepalmCopy("enrollLeft", locale)}
             </Button>
             <Button
               className="min-h-11"
               variant="outline"
-              disabled={busy}
-              onClick={() => void attemptEnroll("RIGHT")}
+              disabled={busy || !consent}
+              onClick={() => {
+                if (!stepUpPassword.trim()) {
+                  setMessage(celepalmCopy("stepUpHint", locale));
+                  return;
+                }
+                if (status?.cameraCredentialStorageEnabled) {
+                  setWizardSide("RIGHT");
+                  return;
+                }
+                void attemptEnroll("RIGHT");
+              }}
             >
               {celepalmCopy("enrollRight", locale)}
             </Button>
           </div>
+          {wizardSide ? (
+            <CelePalmEnrollmentWizard
+              palmSide={wizardSide}
+              stepUpPassword={stepUpPassword}
+              replaceExisting={wizardReplace}
+              onCancel={() => {
+                setWizardSide(null);
+                setWizardReplace(false);
+              }}
+              onDone={(msg) => {
+                setWizardSide(null);
+                setWizardReplace(false);
+                setMessage(msg);
+                setStepUpPassword("");
+                void refresh();
+              }}
+            />
+          ) : null}
         </section>
       ) : (
         <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300">
           {celepalmCopy("enrollOff", locale)}
         </section>
       )}
+
+      {status?.enrollmentUiEnabled && status.consentActive ? (
+        <CelePalmManagePanel
+          stepUpPassword={stepUpPassword}
+          onReplace={(side) => {
+            if (!stepUpPassword.trim()) {
+              setMessage(celepalmCopy("stepUpHint", locale));
+              return;
+            }
+            setWizardReplace(true);
+            setWizardSide(side);
+          }}
+        />
+      ) : null}
 
       <section className="rounded-2xl border border-slate-200 px-4 py-3 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300">
         {celepalmCopy("guestFooter", locale)}{" "}

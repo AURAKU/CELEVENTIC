@@ -906,6 +906,19 @@ export class PaymentService {
     const latest = await prisma.payment.findUniqueOrThrow({ where: { reference } });
     if (latest.status === "SUCCESSFUL") {
       await this.fulfillCeleYouFromPayment(latest.id);
+      const meta = latest.metadata as Record<string, unknown> | null;
+      if (meta?.kind === "celeyou-hardware") {
+        const { markHardwarePaidFromVerifiedPayment } = await import(
+          "@/services/celeyou-hardware/checkout.service"
+        );
+        await markHardwarePaidFromVerifiedPayment({
+          id: latest.id,
+          reference: latest.reference,
+          amount: latest.amount,
+          currency: latest.currency,
+          metadata: latest.metadata,
+        });
+      }
     }
     return latest;
   }
@@ -1044,6 +1057,19 @@ export class PaymentService {
           amountGhs: Number(payment.amount),
         });
       }
+      return;
+    }
+    if (metaEarly?.kind === "celeyou-hardware") {
+      const { markHardwarePaidFromVerifiedPayment } = await import(
+        "@/services/celeyou-hardware/checkout.service"
+      );
+      await markHardwarePaidFromVerifiedPayment({
+        id: payment.id,
+        reference: payment.reference,
+        amount: payment.amount,
+        currency: payment.currency,
+        metadata: payment.metadata,
+      });
       return;
     }
     if (metaEarly?.kind === SMARTCARD_PAYMENT_KIND) {

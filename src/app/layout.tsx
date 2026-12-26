@@ -1,18 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import { cinzel, cormorant, playfair, poppins } from "@/lib/invitation-fonts";
 import { Providers } from "@/components/providers";
-import { APP_NAME, APP_TAGLINE, BRAND, BRAND_MOTTO } from "@/lib/constants";
-import { DEFAULT_PRODUCTION_URL } from "@/lib/app-url";
+import { APP_NAME, BRAND } from "@/lib/constants";
+import { rootLayoutMetadata } from "@/lib/seo/metadata";
 import { INSPECTOR_ATTR_GUARD_SCRIPT } from "@/lib/dev/inspector-attr-guard";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { htmlLang } from "@/lib/i18n/constants";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(DEFAULT_PRODUCTION_URL),
-  title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
-  description: `${BRAND_MOTTO}. ${APP_TAGLINE}`,
-  keywords: ["events", "tickets", "invitations", "QR", "event management", "global event platform"],
+  ...rootLayoutMetadata(),
+  keywords: [
+    "digital invitations",
+    "event tickets",
+    "RSVP",
+    "event management",
+    "QR admission",
+    "seating chart",
+    "Celeventic",
+  ],
   icons: {
     icon: [
       { url: "/brand/favicon.png", sizes: "48x48", type: "image/png" },

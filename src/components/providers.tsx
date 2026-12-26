@@ -5,6 +5,7 @@ import { CookieConsent } from "@/components/legal/cookie-consent";
 import { CurrencyProvider } from "@/components/commerce/currency-provider";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { LocaleDock } from "@/components/i18n/locale-dock";
+import { HomeDock } from "@/components/landing/home-dock";
 import { ResponsiveEnhancer } from "@/components/ui/responsive-enhancer";
 import type { AppLocale } from "@/lib/i18n/constants";
 import type { LocaleMessages } from "@/lib/i18n/static-messages";
@@ -23,6 +24,7 @@ export function Providers({ children, initialLocale, initialMessages }: Provider
           {children}
           <ResponsiveEnhancer />
           <LocaleDock />
+          <HomeDock />
           <CookieConsent />
         </CurrencyProvider>
       </LocaleProvider>

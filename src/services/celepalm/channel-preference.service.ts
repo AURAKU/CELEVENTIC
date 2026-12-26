@@ -6,6 +6,12 @@
 import { prisma } from "@/lib/prisma";
 import { findActiveConsent, getCelePalmConsentStore } from "@/lib/celepalm/consent-store";
 import { getCelePalmMatcher } from "@/lib/celepalm/matcher";
+import {
+  countActiveCameraCredentials,
+  getCelePalmCameraCredentialStore,
+  listActiveCameraCredentialsForUser,
+  revokeAllCameraCredentialsForUser,
+} from "@/lib/celepalm/camera-credential-store";
 
 export type CelePalmChannelPreferenceView = {
   userId: string;
@@ -17,7 +23,8 @@ export type CelePalmChannelPreferenceView = {
   suspendedAt: string | null;
   consentActive: boolean;
   matchingReady: boolean;
-  templatesStored: false;
+  templatesStored: boolean;
+  cameraCredentialAssurance: string | null;
 };
 
 function view(
@@ -30,6 +37,7 @@ function view(
     suspendedAt: Date | null;
   } | null
 ): CelePalmChannelPreferenceView {
+  const creds = listActiveCameraCredentialsForUser(getCelePalmCameraCredentialStore(), userId);
   return {
     userId,
     publicDiscoveryOptIn: row?.publicDiscoveryOptIn ?? false,
@@ -40,7 +48,8 @@ function view(
     suspendedAt: row?.suspendedAt?.toISOString() ?? null,
     consentActive: Boolean(findActiveConsent(getCelePalmConsentStore(), userId)),
     matchingReady: getCelePalmMatcher().recognizes,
-    templatesStored: false,
+    templatesStored: creds.length > 0,
+    cameraCredentialAssurance: creds[0]?.assuranceLevel ?? null,
   };
 }
 
@@ -92,6 +101,7 @@ export async function markCelePalmSideBlocked(userId: string, side: "LEFT" | "RI
 
 export async function revokeCelePalmChannel(userId: string) {
   const now = new Date();
+  revokeAllCameraCredentialsForUser(getCelePalmCameraCredentialStore(), userId, now);
   await prisma.celePalmChannelPreference.upsert({
     where: { userId },
     create: {
@@ -124,7 +134,8 @@ export async function adminCelePalmEnrollmentStats() {
     enrollmentRows: enrollments,
     blockedMatcherRows: blocked,
     activeCredentialRefs: credentials,
-    templatesStored: false as const,
+    templatesStored: countActiveCameraCredentials(getCelePalmCameraCredentialStore()) > 0,
+    cameraCredentialRows: countActiveCameraCredentials(getCelePalmCameraCredentialStore()),
     matchingReady: getCelePalmMatcher().recognizes,
   };
 }

@@ -4,10 +4,13 @@ import { Footer } from "@/components/layout/footer";
 import { Pricing } from "@/components/landing/pricing";
 import { PageLoaderClient } from "@/components/ui/page-loader-client";
 
-export const metadata = {
-  title: "Pricing",
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = buildPublicPageMetadata({
+  title: "Pricing — Invitations & Event Packages",
   description: "Celeventic invitation and event packages, transparent pricing in GHS, USD, and GBP.",
-};
+  canonicalPath: "/pricing",
+});
 
 export default function PricingPage() {
   return (

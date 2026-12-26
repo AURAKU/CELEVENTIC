@@ -18,7 +18,8 @@ describe("CeleBusiness vendor operations", () => {
 
   it("points the product at the existing vendor portal, not a second ledger", () => {
     const product = getEcosystemProduct("celebusiness");
-    assert.equal(product.primaryRoute, CELEBUSINESS_DASHBOARD_PATH);
+    assert.equal(product.primaryRoute, "/dashboard/celemarket");
+    assert.equal(CELEBUSINESS_DASHBOARD_PATH, "/dashboard/celebusiness");
     assert.equal(product.internalNamespace, "vendor-os");
     assert.equal(CELEBUSINESS_OPERATIONS_PATH, "/dashboard/vendor-portal");
     assert.equal(CELEBUSINESS_ONBOARDING_PATH, "/vendor/onboarding");
@@ -34,11 +35,12 @@ describe("CeleBusiness vendor operations", () => {
     assert.equal(celebusinessCopy("merchantOperation", "en").length > 0, true);
   });
 
-  it("opens the CeleBusiness page from the launcher when the preview is off", () => {
+  it("opens CeleMarket from the launcher and keeps the CeleBusiness alias off the standalone grid", () => {
     const items = buildAppLauncherItems({ NODE_ENV: "development" });
-    const business = items.find((item) => item.id === "celebusiness");
-    assert.equal(business?.navigable, true);
-    assert.equal(business?.href, CELEBUSINESS_DASHBOARD_PATH);
-    assert.equal(business?.label, "CeleBusiness");
+    assert.equal(items.find((item) => item.id === "celebusiness"), undefined);
+    const market = items.find((item) => item.id === "marketplace");
+    assert.equal(market?.navigable, true);
+    assert.equal(market?.href, "/celemarket");
+    assert.equal(market?.label, "CeleMarket");
   });
 });

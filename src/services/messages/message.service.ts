@@ -7,6 +7,7 @@ import {
   userChannel,
 } from "@/services/ecosystem/realtime-bus.service";
 import { queryInboxThreadPage } from "@/services/messages/inbox-query";
+import { eventIdForGroup } from "@/lib/celeme/thread-extras";
 
 /** Page window for a conversation media gallery. An empty thread stays on page 1. */
 export function messageListWindow(page: number, limit: number, total: number, max = 48) {
@@ -563,10 +564,15 @@ export class MessageService {
     const outboxSummary = summarizeOutboxAttempts(outboxAttempts);
     logOutboxFailures(`celeme.message.created:${message.id}`, outboxSummary);
 
+    const { getThreadDisappear, markMessageExpiry } = await import("@/lib/celeme/thread-extras");
+    const ttl = getThreadDisappear(threadId);
+    if (ttl) markMessageExpiry(message.id, ttl);
+
     return Object.assign(message, {
       outbox: outboxSummary,
       /** True only when durable fan-out rows were persisted for all recipients */
       realtimeDurable: outboxSummary.durableFanoutComplete,
+      disappearSeconds: ttl || undefined,
     });
   }
 
@@ -953,9 +959,17 @@ export class MessageService {
     }
   }
 
-  async createGroup(creatorId: string, name: string, memberIds: string[]) {
+  async createGroup(creatorId: string, name: string, memberIds: string[], eventId?: string) {
     const cleanName = name.trim().slice(0, 80);
     if (cleanName.length < 2) throw new Error("Group name required");
+    let linkedEventId: string | null = null;
+    if (eventId?.trim()) {
+      const { resolveEventAccess } = await import("@/lib/workspace/event-access");
+      const actor = await prisma.user.findUnique({ where: { id: creatorId }, select: { role: true } });
+      const ctx = await resolveEventAccess(eventId.trim(), creatorId, actor?.role ?? "GUEST");
+      if (!ctx) throw new Error("Event not found or you do not have access to it");
+      linkedEventId = eventId.trim();
+    }
     const uniqueMembers = Array.from(new Set([creatorId, ...memberIds])).slice(0, 50);
     const group = await prisma.celeMeGroup.create({
       data: {
@@ -969,7 +983,11 @@ export class MessageService {
         },
       },
     });
-    return group;
+    if (linkedEventId) {
+      const { linkGroupToEvent } = await import("@/lib/celeme/thread-extras");
+      linkGroupToEvent(group.id, linkedEventId);
+    }
+    return Object.assign(group, { eventId: linkedEventId });
   }
 
   async listGroupsForUser(userId: string, page = 1, limit = 50) {
@@ -992,6 +1010,7 @@ export class MessageService {
         name: m.group.name,
         role: m.role,
         threadId: `group:${m.group.id}`,
+        eventId: eventIdForGroup(m.group.id),
       })),
       page: safePage,
       limit: take,
@@ -1092,6 +1111,16 @@ export class MessageService {
         threadId,
         OR: [{ senderId: userId }, { recipientId: userId }],
       };
+    }
+
+    const { expiredMessageIds, clearMessageExpiry } = await import("@/lib/celeme/thread-extras");
+    const expired = expiredMessageIds();
+    if (expired.length > 0) {
+      await prisma.userMessage.updateMany({
+        where: { id: { in: expired }, deletedAt: null },
+        data: { deletedAt: new Date(), body: "", attachmentId: null },
+      });
+      for (const id of expired) clearMessageExpiry(id);
     }
 
     const [newestFirst, total] = await Promise.all([
@@ -1258,6 +1287,30 @@ export class MessageService {
       senderId: userId,
       recipientId,
       body: buildCelePayDraftShareBody(intent),
+      threadId,
+    });
+  }
+
+  async shareCeleYouCard(userId: string, threadId: string, cardId: string) {
+    await this.assertThreadAccess(userId, threadId);
+    const { buildCeleYouCardShareBody } = await import("@/lib/celeme/celeyou-card-share");
+    const { digitalCardPublicUrl } = await import("@/lib/digital-business-card/types");
+    const card = await prisma.digitalBusinessCard.findFirst({
+      where: { id: cardId, userId, deletedAt: null },
+      select: { id: true, slug: true, displayName: true, isPublished: true },
+    });
+    if (!card || !card.isPublished) throw new Error("CeleYou card not found");
+    const recipientId = threadId.startsWith("group:")
+      ? userId
+      : await this.resolveThreadRecipient(userId, threadId);
+    if (!recipientId) throw new Error("Choose a conversation you belong to.");
+    return this.send({
+      senderId: userId,
+      recipientId,
+      body: buildCeleYouCardShareBody({
+        displayName: card.displayName,
+        url: digitalCardPublicUrl(card.slug),
+      }),
       threadId,
     });
   }

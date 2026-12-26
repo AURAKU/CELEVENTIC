@@ -43,9 +43,9 @@ export const DISCOVER_CATALOG = [
   },
   {
     id: "marketplace",
-    title: "Marketplace",
-    description: "Vendors, services and bookings",
-    webPath: "/marketplace",
+    title: "CeleMarket",
+    description: "Shop, book, hire, wholesale, and Business Workspace",
+    webPath: "/celemarket",
   },
   {
     id: "venues",
@@ -77,7 +77,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou",
     title: "CeleYou",
-    description: "Digital identity, NFC, QR, CelePalm, and CeleFind",
+    description: "Digital cards, NFC, QR, CelePalm, and platform identification — not a government ID",
     webPath: "/dashboard/business-card",
   },
   {
@@ -89,7 +89,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celepay",
     title: "CelePay",
-    description: "Payments — practice money only until real payments are available",
+    description: "Pay, receive, add money, and balances — practice money only until real payments are available",
     webPath: "/dashboard/celepay",
   },
   {
@@ -107,7 +107,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeme",
     title: "CeleMe",
-    description: "Messages and connections",
+    description: "Messages, groups, voice notes, and gated calls",
     webPath: "/dashboard/messages",
   },
   {
@@ -119,7 +119,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "privacy",
     title: "Privacy & security",
-    description: "CeleID privacy centre",
+    description: "CeleYou privacy and account security",
     webPath: "/dashboard/privacy-center",
   },
   {

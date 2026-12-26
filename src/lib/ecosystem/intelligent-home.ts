@@ -98,9 +98,9 @@ export const INTELLIGENT_HOME_QUICK_ACTIONS: readonly HomeQuickActionItem[] = [
   },
   {
     id: "marketplace",
-    label: "Discover Vendors",
-    description: "Browse venues & event professionals",
-    href: "/marketplace",
+    label: "CeleMarket",
+    description: "Shop, book, hire, and open Business Workspace",
+    href: "/celemarket",
     category: "marketplace",
     defaultPinned: false,
   },

@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import type { UserRole } from "@prisma/client";
 import { isUnifiedConsumerShellEnabled } from "@/lib/ecosystem/feature-flags";
+import { PRIVATE_WORKSPACE_METADATA } from "@/lib/seo/metadata";
+
+export const metadata = PRIVATE_WORKSPACE_METADATA;
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();

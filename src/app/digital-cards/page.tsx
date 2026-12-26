@@ -3,11 +3,14 @@ import { Footer } from "@/components/layout/footer";
 import { DummyLiveTapCta } from "@/components/digital-business-card/dummy-live-tap-cta";
 import { PublicDigitalCardsShowcase } from "@/components/digital-business-card/public-digital-cards-showcase";
 
-export const metadata = {
-  title: "CeleYou templates | Celeventic",
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = buildPublicPageMetadata({
+  title: "CeleYou Digital Cards — QR, NFC & Wallet",
   description:
-    "Browse CeleYou themes and see how QR, NFC, and Wallet share one living identity. Original art for every celebration.",
-};
+    "Browse CeleYou themes and see how QR, NFC, and Wallet share one living identity. Original art for every celebration — not government ID.",
+  canonicalPath: "/digital-cards",
+});
 
 export default async function DigitalCardsPage() {
   const dummyLiveCta = await DummyLiveTapCta();

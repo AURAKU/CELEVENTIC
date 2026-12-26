@@ -18,6 +18,14 @@ import { PublicDigitalCardsShowcase } from "@/components/digital-business-card/p
 import { prisma } from "@/lib/prisma";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import type { TemplateBlock, TemplateCanvas } from "@/types/template-engine";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = buildPublicPageMetadata({
+  title: "Invitation & Design Templates",
+  description:
+    "Browse invitation templates, design studio collections, and CeleYou themes. Start creating with real packages and checkout on Celeventic.",
+  canonicalPath: "/templates",
+});
 
 export const revalidate = 300;
 

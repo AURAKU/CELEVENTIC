@@ -20,9 +20,10 @@ describe("CelePalm copy and admin honesty", () => {
     assert.equal(matcher.authorizesPayments, false);
   });
 
-  it("admin route never claims templates are stored", () => {
+  it("admin route never exposes template bytes and reports templatesStored honestly", () => {
     const src = readFileSync(path.join(process.cwd(), "src/app/api/admin/celepalm/route.ts"), "utf8");
-    assert.match(src, /templatesStored: false/);
+    assert.match(src, /templatesStored/);
+    assert.match(src, /countActiveCameraCredentials/);
     assert.equal(src.includes("templateBytes"), false);
     assert.equal(/embedding[A-Z]|embeddings:/.test(src), false);
   });

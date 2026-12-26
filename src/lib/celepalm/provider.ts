@@ -12,8 +12,8 @@ export type CelePalmLivenessResult = {
 };
 
 export type CelePalmProvider = {
-  id: "unconfigured";
-  recognizes: false;
+  id: "unconfigured" | "camera-visible-palm-low";
+  recognizes: boolean;
   livenessAvailable: false;
   authorizesPayments: false;
   match(subjectId: string): Promise<CelePalmMatchResult>;
@@ -23,15 +23,15 @@ export type CelePalmProvider = {
 export function getCelePalmProvider(): CelePalmProvider {
   const matcher = getCelePalmMatcher();
   return {
-    id: "unconfigured",
-    recognizes: false,
+    id: matcher.id,
+    recognizes: matcher.recognizes,
     livenessAvailable: false,
     authorizesPayments: false,
     match(subjectId: string) {
       return matcher.match({ subjectId });
     },
     async checkLiveness() {
-      return { live: false, reason: "SDK_REQUIRED" };
+      return { live: false, reason: matcher.recognizes ? "RGB_CAMERA_ONLY" : "SDK_REQUIRED" };
     },
   };
 }

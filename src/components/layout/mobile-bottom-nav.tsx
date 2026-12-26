@@ -10,7 +10,7 @@ import { useLocale } from "@/components/i18n/locale-provider";
 const LEGACY_NAV_ITEMS = [
   { href: "/dashboard", labelKey: "ecosystem.nav_home", fallback: "Home", iconId: "nav-home" as CeleventicIconId, exact: true, prominent: false },
   { href: "/dashboard/events", labelKey: "dashboard.mobile_nav_events", fallback: "Events", iconId: "events-calendar" as CeleventicIconId, exact: false, prominent: false },
-  { href: "/marketplace", labelKey: "dashboard.mobile_nav_marketplace", fallback: "Market", iconId: "marketplace-bag" as CeleventicIconId, exact: false, prominent: false },
+  { href: "/celemarket", labelKey: "dashboard.mobile_nav_marketplace", fallback: "CeleMarket", iconId: "marketplace-bag" as CeleventicIconId, exact: false, prominent: false },
   { href: "/dashboard/messages", labelKey: "ecosystem.nav_messages", fallback: "Messages", iconId: "celeme-bubble" as CeleventicIconId, exact: false, prominent: false },
   { href: "/dashboard/settings", labelKey: "dashboard.mobile_nav_profile", fallback: "Profile", iconId: "nav-you" as CeleventicIconId, exact: false, prominent: false },
 ] as const;

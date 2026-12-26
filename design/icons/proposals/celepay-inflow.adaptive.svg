@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Celeventic original icon proposal. Drawn for founder review. Not production until approved. Adaptive mobile variant. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" color="#0B8A83" role="img" aria-label="CelePay — incoming value">
+  <rect x="0" y="0" width="108" height="108" rx="24" fill="#F4F7F7"/>
+  <g transform="translate(22 22) scale(2.6666666666666665)"><rect x="3.6" y="9.4" width="16.8" height="11" rx="2.2" fill="#0B8A83" fill-opacity="0.34" stroke="currentColor"/><path d="M3.6 12.8h16.8" fill="none" stroke="currentColor"/><circle cx="12" cy="6.6" r="2.55" fill="#0B8A83" stroke="none"/><path d="M12 3.2v2.2" fill="none" stroke="currentColor"/><path d="M10.4 4.6 12 3.2 13.6 4.6" fill="none" stroke="currentColor"/></g>
+</svg>

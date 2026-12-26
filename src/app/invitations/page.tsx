@@ -8,6 +8,14 @@ import {
   loadCatalogVisibilityOverlay,
   getVisibleBrowseCatalogTemplates,
 } from "@/lib/invitation-mvp/catalog-visibility";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = buildPublicPageMetadata({
+  title: "Digital Invitations — Wedding, Birthday, Funeral & More",
+  description:
+    "Create cinematic digital invitations with RSVP, maps, seating links, and QR admission. Templates for weddings, birthdays, funerals, corporate events, and celebrations.",
+  canonicalPath: "/invitations",
+});
 
 export default async function InvitationsLandingPage() {
   const session = process.env.DATABASE_URL ? await getSession().catch(() => null) : null;

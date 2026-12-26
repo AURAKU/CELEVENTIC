@@ -38,9 +38,8 @@ export function Hero() {
         <motion.div className="min-w-0 max-w-2xl" {...copyMotion}>
           <BrandMotto size="xl" variant="hero" linked className="mb-4 sm:mb-6" />
           <h1 className="font-display max-w-full text-[clamp(1.85rem,5.4vw+0.55rem,4.15rem)] font-bold leading-[1.12] tracking-tight text-white text-balance">
-            {t("landing.hero_title_1")}{" "}
-            <span className="text-gradient-gold">{t("landing.hero_title_event")}</span>{" "}
-            {t("landing.hero_title_2")}
+            {t("landing.hero_h1_before")}{" "}
+            <span className="text-gradient-gold">{t("landing.hero_h1_highlight")}</span>
           </h1>
           <p className="mt-5 max-w-xl text-[clamp(1.05rem,1.4vw+0.7rem,1.35rem)] leading-relaxed text-white/90">
             {t("landing.hero_platform")}

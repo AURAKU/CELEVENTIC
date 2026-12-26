@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Celeventic original icon proposal. Drawn for founder review. Not production until approved. Adaptive mobile variant. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" color="#0EA5A4" role="img" aria-label="CeleMe — connected services">
+  <rect x="0" y="0" width="108" height="108" rx="24" fill="#F4F7F7"/>
+  <g transform="translate(22 22) scale(2.6666666666666665)"><circle cx="12" cy="7.5" r="2.2" fill="none" stroke="currentColor"/><path d="M7.1 17.7c.75-2.85 2.45-4.2 4.9-4.2s4.15 1.35 4.9 4.2" fill="none" stroke="currentColor"/><circle cx="4.7" cy="16.5" r="1.7" fill="#0EA5A4" fill-opacity="0.34" stroke="currentColor"/><circle cx="19.3" cy="16.5" r="1.7" fill="#0EA5A4" fill-opacity="0.34" stroke="currentColor"/><path d="M8.1 15.2 10.2 13.7" fill="none" stroke="currentColor"/><path d="M13.8 13.7 15.9 15.2" fill="none" stroke="currentColor"/></g>
+</svg>

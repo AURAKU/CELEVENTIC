@@ -62,11 +62,11 @@ const SEARCH_ALIASES: ReadonlyArray<{
     href: "/dashboard/tickets",
   },
   {
-    phrases: ["suppliers", "supplier"],
+    phrases: ["suppliers", "supplier", "celemarket", "marketplace", "shop"],
     id: "alias-marketplace",
-    title: "Marketplace",
-    subtitle: "Vendors and services",
-    href: "/marketplace",
+    title: "CeleMarket",
+    subtitle: "Shop, book, hire, and business workspace",
+    href: "/celemarket",
   },
   {
     phrases: ["vendors", "vendor"],

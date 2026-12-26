@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import {
   DEFAULT_PRODUCTION_SQLITE_PATH,
@@ -157,8 +159,6 @@ describe("live payment network guard", () => {
   });
 
   it("keeps initializePayment as the single live-charge gate for provider checkout", () => {
-    const fs = require("node:fs") as typeof import("node:fs");
-    const path = require("node:path") as typeof import("node:path");
     const source = fs.readFileSync(
       new URL("../../../services/payments/payment.service.ts", import.meta.url),
       "utf8"

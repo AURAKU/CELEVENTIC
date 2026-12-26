@@ -14,6 +14,7 @@ import { usePagination } from "@/hooks/use-pagination";
 import { PUBLIC_GRID_LIMIT } from "@/lib/pagination";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { localizeEventStatus, localizeEventTypeLabel } from "@/lib/guest-search/guest-ops-i18n";
+import { CelePocketContextDock } from "@/components/celepocket/celepocket-context-dock";
 
 interface EventRow {
   id: string;
@@ -107,6 +108,7 @@ export function EventsClient() {
           />
         </>
       )}
+      <CelePocketContextDock product="events" contextLabel="Events" />
     </div>
   );
 }

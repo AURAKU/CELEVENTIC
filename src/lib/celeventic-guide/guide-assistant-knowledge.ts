@@ -56,13 +56,15 @@ Key URLs:
 - /dashboard/memory. Memory Vault
 - /dashboard/wallet. Event Wallet / billing money flows
 - /dashboard/settings. Account, branding, billing
-- /marketplace. Vendor marketplace
+- /celemarket. CeleMarket discovery for shop, book, reserve, hire, wholesale, group buy, and rent.
+- /marketplace. Event vendor feed alias. Profiles, bookings, and public links stay in place.
+- /dashboard/celemarket. Business Workspace. Historical /dashboard/celebusiness redirects here.
 - /shop. Published products. An order can be saved unpaid. Payment is not taken.
 - /tickets/my. CelePass orders. A buyer can cancel an unpaid reservation.
 - /dashboard/celepay. CelePay. Live money stays off. CeleWallet is the ledger.
 - /dashboard/celepocket. CelePocket tasks and preferences. No remote model.
 - /dashboard/celefind. CeleFind devices. A passive card is not a live tracker.
-- /dashboard/celebusiness. CeleBusiness store. Paid checkout is not live.
+- /dashboard/celebusiness. Alias for CeleMarket Business Workspace. Paid checkout is not live.
 - /dashboard/celerewards. Non-cash points. No earning rule is approved.
 - /dashboard/messages. CeleMe inbox. Voice messages can be recorded, previewed, and sent. Messages can be replied to, forwarded, reacted to, starred, pinned, and downloaded when authorized.
 - /dashboard/celeid/celepalm. CelePalm. Camera preview may guide capture. Not debit authority. Live matching stays off.
@@ -106,7 +108,7 @@ const OFF_TOPIC_PATTERNS =
   /\b(weather|homework|recipe|crypto|bitcoin|stock|dating|politics|election|joke|poem|code this|write (me )?a (python|javascript|essay)|medical advice|diagnose|lottery)\b/i;
 
 const PLATFORM_HINT =
-  /\b(celeventic|invite|invitation|rsvp|guest|qr|scan|admission|event|organizer|vendor|seating|memory|vault|gift|ticket|marketplace|dashboard|guide|whatsapp|pass|check[- ]?in|template|design studio|onboarding|billing|wallet|host|door staff|celeyou|celecard|celepass|celepay|celepocket|celefind|celeme|celerewards|celebusiness|celepalm|shop|nfc|identity card|digital card)\b/i;
+  /\b(celeventic|invite|invitation|rsvp|guest|qr|scan|admission|event|organizer|vendor|seating|memory|vault|gift|ticket|marketplace|dashboard|guide|whatsapp|pass|check[- ]?in|template|design studio|onboarding|billing|wallet|host|door staff|celeyou|celecard|celepass|celepay|celepocket|celefind|celeme|celerewards|celebusiness|celemarket|celepalm|shop|nfc|identity card|digital card)\b/i;
 
 export function looksOffTopic(message: string): boolean {
   const q = message.trim();

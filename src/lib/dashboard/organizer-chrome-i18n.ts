@@ -1607,6 +1607,8 @@ export function organizerChromeI18nKeys(): string[] {
     "dashboard.setf_admin_access",
     "dashboard.setf_active_plan",
     "dashboard.setf_compare",
+    "dashboard.setf_celepay",
+    "dashboard.setf_celepay_lede",
     "dashboard.setf_wallets",
     "dashboard.setf_celeyou_bill",
     "dashboard.setf_contact_sales",

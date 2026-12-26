@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { PaginationBar } from "@/components/ui/pagination";
 import { DigitalCardFace } from "@/components/digital-business-card/digital-card-face";
 import { CeleYouBrandMark } from "@/components/digital-business-card/celeyou-brand-mark";
+import { CeleYouIdentityHub } from "@/components/digital-business-card/cele-you-identity-hub";
+import { CelePocketContextDock } from "@/components/celepocket/celepocket-context-dock";
 import { DigitalCardDesignDesk } from "@/components/digital-business-card/digital-card-design-desk";
 import { DIGITAL_CARD_THEMES, resolveDigitalCardTheme, type DigitalCardThemeId } from "@/lib/digital-business-card/themes";
 import { CELEYOU_ORIGINAL_THEME_ID } from "@/lib/digital-business-card/brand-lock";
@@ -997,6 +999,7 @@ export function DigitalCardStudioClient() {
           </div>
           <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-slate-600">
             Design the plate, fill Reach, then share. Guests open it in any browser. No app, no account.
+            CeleYou is platform identification — not a government identity credential.
           </p>
         </div>
         <div className="celecard-studio-toolbar">
@@ -1041,6 +1044,10 @@ export function DigitalCardStudioClient() {
           </Button>
         </div>
       </div>
+
+      <CeleYouIdentityHub />
+
+      <CelePocketContextDock product="celeyou" contextLabel="CeleYou" />
 
       {!classicStudio && desk !== "settings" && active?.subscriptionExpiresAt ? (
         <div className="celecard-studio-term-chip rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">

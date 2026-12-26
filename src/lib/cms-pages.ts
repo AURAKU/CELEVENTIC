@@ -17,7 +17,7 @@ const INFO_PAGE_DEFAULTS: Record<
 > = {
   about: {
     contentEn:
-      `Celeventic is a global Event Operating System: ${BRAND_MOTTO}. We help organizers create luxury digital invitations, manage guests, sell tickets, and preserve memories through InvitationOS, VendorOS, and Celeventic Intelligence.`,
+      `Celeventic is the intelligent event platform for digital invitations, ticketing, RSVPs, seating, QR admission, vendors, CeleYou identity, and Memory Vault. ${BRAND_MOTTO}. We help organizers celebrate every moment on https://www.celeventic.com.`,
     contentFr:
       `Celeventic est un Event Operating System mondial. Célébrations | Événements | Billets. Nous aidons les organisateurs à créer des invitations numériques de luxe, gérer les invités, vendre des billets et préserver les souvenirs via InvitationOS, VendorOS et Celeventic Intelligence.`,
     contentZh:

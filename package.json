@@ -74,6 +74,7 @@
     "test:currency": "tsx --test src/services/commerce/__tests__/*.test.ts",
     "test:social": "tsx --test src/lib/social/__tests__/*.test.ts",
     "test:app-url": "tsx --test src/lib/__tests__/app-url.test.ts",
+    "test:seo": "tsx --test src/lib/seo/__tests__/*.test.ts src/lib/corporate-identity/__tests__/*.test.ts",
     "test:invitation-sharing": "tsx --test src/services/invitation-os/__tests__/*.test.ts",
     "test:gifts": "tsx --test src/lib/gifts/__tests__/*.test.ts src/services/gifts/__tests__/*.test.ts",
     "test:qr-hub": "tsx --test src/lib/qr-hub/__tests__/*.test.ts src/lib/qr/__tests__/*.test.ts",

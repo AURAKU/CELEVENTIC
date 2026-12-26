@@ -39,6 +39,9 @@ import { VoiceAttachmentPlayer } from "@/components/messages/voice-attachment-pl
 import { CeleMeVoiceRecorder } from "@/components/messages/celeme-voice-recorder";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { isCelePayDraftShareBody } from "@/lib/celeme/celepay-draft-share";
+import { isCeleYouCardShareBody } from "@/lib/celeme/celeyou-card-share";
+import { CeleMePrivacyBanner } from "@/components/celeme/celeme-privacy-banner";
+import { CelePocketContextDock } from "@/components/celepocket/celepocket-context-dock";
 
 function localizeVoiceMessageBody(
   body: string,
@@ -156,10 +159,14 @@ export function MessagesClient() {
   const [shareDrafts, setShareDrafts] = useState<Array<{ id: string; namespace: string; amountMinor: number | null; currency: string; recipientUserId: string }>>([]);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
   const [realtimeLabel, setRealtimeLabel] = useState("");
-  const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string }>>([]);
+  const [groups, setGroups] = useState<Array<{ id: string; name: string; threadId: string; role: string; eventId?: string | null }>>([]);
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [groupAdminOpen, setGroupAdminOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupEventId, setNewGroupEventId] = useState("");
+  const [shareCardOpen, setShareCardOpen] = useState(false);
+  const [shareCards, setShareCards] = useState<Array<{ id: string; displayName: string; isPublished?: boolean }>>([]);
+  const [disappearSeconds, setDisappearSeconds] = useState(0);
   const [addMemberUserId, setAddMemberUserId] = useState("");
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [failedUpload, setFailedUpload] = useState<{
@@ -331,6 +338,25 @@ export function MessagesClient() {
   useEffect(() => {
     if (activeThread) void loadThread(activeThread, 1, false);
   }, [activeThread, loadThread]);
+
+  useEffect(() => {
+    if (!activeThread) {
+      setDisappearSeconds(0);
+      return;
+    }
+    let cancelled = false;
+    void fetch(`/api/messages/disappear?threadId=${encodeURIComponent(activeThread)}`)
+      .then((res) => res.json())
+      .then((d) => {
+        if (!cancelled) setDisappearSeconds(Number(d?.data?.seconds) || 0);
+      })
+      .catch(() => {
+        if (!cancelled) setDisappearSeconds(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeThread]);
 
   useEffect(() => {
     if (uploadXhrRef.current) {
@@ -817,6 +843,46 @@ export function MessagesClient() {
     setShareDrafts(intents);
   }
 
+  async function openShareCards() {
+    if (!activeThread) return;
+    setShareCardOpen(true);
+    const res = await fetch("/api/digital-business-cards");
+    const d = await res.json().catch(() => ({}));
+    const items = Array.isArray(d?.data) ? d.data : [];
+    setShareCards(items.filter((card: { isPublished?: boolean }) => card.isPublished));
+  }
+
+  async function shareCeleYouCard(cardId: string) {
+    if (!activeThread) return;
+    const res = await fetch("/api/messages/share-celeyou-card", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId: activeThread, cardId }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_share_card"));
+      return;
+    }
+    setShareCardOpen(false);
+    await loadThread(activeThread, 1, false);
+  }
+
+  async function setDisappear(seconds: 0 | 3600 | 86400 | 604800) {
+    if (!activeThread) return;
+    const res = await fetch("/api/messages/disappear", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId: activeThread, seconds }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setActionNotice(localizeSendError(res.status, d.error, "ecosystem.messages_disappear"));
+      return;
+    }
+    setDisappearSeconds(Number(d?.data?.seconds) || 0);
+  }
+
   async function shareCelePayDraft(intentId: string) {
     if (!activeThread) return;
     const res = await fetch("/api/messages/share-celepay-draft", {
@@ -871,7 +937,11 @@ export function MessagesClient() {
     const res = await fetch("/api/messages/groups", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newGroupName.trim(), memberIds: [] }),
+      body: JSON.stringify({
+        name: newGroupName.trim(),
+        memberIds: [],
+        ...(newGroupEventId.trim() ? { eventId: newGroupEventId.trim() } : {}),
+      }),
     });
     const d = await res.json().catch(() => ({}));
     setSending(false);
@@ -881,8 +951,15 @@ export function MessagesClient() {
     }
     setGroupSheetOpen(false);
     setNewGroupName("");
+    setNewGroupEventId("");
     setGroups((prev) => [
-      { id: d.data.id, name: d.data.name, threadId: d.data.threadId, role: "OWNER" },
+      {
+        id: d.data.id,
+        name: d.data.name,
+        threadId: d.data.threadId,
+        role: "OWNER",
+        eventId: d.data.eventId ?? null,
+      },
       ...prev,
     ]);
     setActiveThread(d.data.threadId);
@@ -1045,6 +1122,9 @@ export function MessagesClient() {
           <p className="page-subtitle text-slate-700 dark:text-slate-200">
             {t("ecosystem.messages_intro")}
           </p>
+          <div className="mt-2 max-w-2xl">
+            <CeleMePrivacyBanner />
+          </div>
           <p className="mt-1 text-[11px] font-medium text-slate-500">
             {t("ecosystem.messages_realtime", { status: realtimeLabel })}
             {typingLabel ? ` · ${typingLabel}` : ""}
@@ -1348,6 +1428,9 @@ export function MessagesClient() {
                       {isCelePayDraftShareBody(m.body) ? (
                         <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_share_draft_notice")}</p>
                       ) : null}
+                      {isCeleYouCardShareBody(m.body) ? (
+                        <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_share_card_empty")}</p>
+                      ) : null}
                       {m.replyToMessageId ? (
                         <p className="mt-1 text-[10px] text-slate-500">{t("ecosystem.messages_replying_to")}</p>
                       ) : null}
@@ -1600,6 +1683,14 @@ export function MessagesClient() {
                     </Button>
                     <Button
                       type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      onClick={() => void openShareCards()}
+                    >
+                      {t("ecosystem.messages_share_card")}
+                    </Button>
+                    <Button
+                      type="button"
                       onClick={() => void sendReply()}
                       disabled={sending || uploading || (!reply.trim() && !pendingAttachmentId && !pendingVoiceFile)}
                       className="shrink-0 min-h-[44px] w-full sm:w-auto"
@@ -1609,6 +1700,35 @@ export function MessagesClient() {
                     </Button>
                   </div>
                 </div>
+                {activeThread ? (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                    <span>{t("ecosystem.messages_disappear")}</span>
+                    {(
+                      [
+                        [0, "Off"],
+                        [3600, "1h"],
+                        [86400, "1d"],
+                        [604800, "7d"],
+                      ] as const
+                    ).map(([seconds, label]) => (
+                      <button
+                        key={seconds}
+                        type="button"
+                        className={`min-h-11 rounded-full border px-3 ${
+                          disappearSeconds === seconds
+                            ? "border-[#0B8A83] bg-teal-50 text-teal-900 dark:bg-teal-950 dark:text-teal-100"
+                            : "border-slate-200 dark:border-slate-700"
+                        }`}
+                        onClick={() => void setDisappear(seconds)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {activeThread ? (
+                  <CelePocketContextDock product="celeme" contextLabel="this conversation" />
+                ) : null}
                 {voiceEnabled ? (
                 <CeleMeVoiceRecorder
                   key={`${activeThread}:${composerEpoch}`}
@@ -1647,6 +1767,12 @@ export function MessagesClient() {
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
             placeholder={t("ecosystem.messages_group_name")}
+            className="min-h-[44px]"
+          />
+          <Input
+            value={newGroupEventId}
+            onChange={(e) => setNewGroupEventId(e.target.value)}
+            placeholder={t("ecosystem.messages_event_id")}
             className="min-h-[44px]"
           />
           <Button
@@ -1780,6 +1906,30 @@ export function MessagesClient() {
           </ul>
         )}
         <p className="mt-3 text-xs text-slate-500">{t("ecosystem.messages_share_draft_notice")}</p>
+      </EcosystemBottomSheet>
+
+      <EcosystemBottomSheet
+        open={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        title={t("ecosystem.messages_share_card")}
+      >
+        {shareCards.length === 0 ? (
+          <p className="text-sm text-slate-500">{t("ecosystem.messages_share_card_empty")}</p>
+        ) : (
+          <ul className="max-h-72 space-y-1 overflow-y-auto">
+            {shareCards.map((card) => (
+              <li key={card.id}>
+                <button
+                  type="button"
+                  className="flex min-h-[44px] w-full items-center rounded-xl px-3 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+                  onClick={() => void shareCeleYouCard(card.id)}
+                >
+                  {card.displayName}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </EcosystemBottomSheet>
 
       <EcosystemBottomSheet

@@ -35,6 +35,8 @@ export default async function AdminDashboardPage() {
     { href: "/admin/commercial-readiness", label: "Commercial readiness", icon: BarChart3, desc: "CeleMe, CelePay, and CelePalm evidence counts" },
     { href: "/admin/celecard", label: "CeleYou Command Center", icon: CeleYouMarkIcon, desc: "Cards, activations, invitations, entitlements" },
     { href: "/admin/integrations", label: "Integrations & API", icon: Key, desc: "Paystack, email, SMS, WhatsApp, AWS storage, and custom APIs" },
+    { href: "/admin/growth", label: "Growth intelligence", icon: TrendingUp, desc: "SEO metadata preview, GSC/GA connection status, metadata audit" },
+    { href: "/admin/corporate-identity", label: "Corporate identity", icon: FileText, desc: "Founder bio, press kit, honesty flags, JSON-LD source" },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3, desc: "Revenue, funnel, best sellers" },
     { href: "/admin/revisions", label: "Revisions", icon: RefreshCw, desc: "Track and approve revisions" },
     { href: "/admin/reviews", label: "Reviews", icon: Star, desc: "Moderate and feature reviews" },

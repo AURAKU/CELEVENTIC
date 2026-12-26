@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { CelePayDraftsPanel } from "@/components/celepay/celepay-drafts-panel";
 import { CelePayPayablePanel } from "@/components/celepay/celepay-payable-panel";
 import { CeleWalletClient } from "@/components/celewallet/celewallet-client";
+import { CelePocketContextDock } from "@/components/celepocket/celepocket-context-dock";
 import {
   CELEPAY_PRODUCT_NAME,
   celepayCopy,
@@ -99,6 +100,12 @@ export default async function CelePayPage({
           >
             {celepayCopy("openSend", locale)}
           </Link>
+          <Link
+            href="/dashboard/celepay?action=add#celepay-add-money"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            {celepayCopy("openAddMoney", locale)}
+          </Link>
         </div>
       </header>
 
@@ -179,6 +186,8 @@ export default async function CelePayPage({
           />
         )}
       </section>
+
+      <CelePocketContextDock product="celepay" contextLabel="CelePay" />
     </div>
   );
 }

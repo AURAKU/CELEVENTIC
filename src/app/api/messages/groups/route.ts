@@ -15,6 +15,7 @@ export async function GET(req: Request) {
 const createSchema = z.object({
   name: z.string().min(2).max(80),
   memberIds: z.array(z.string().min(1)).max(49).default([]),
+  eventId: z.string().min(1).max(80).optional(),
 });
 
 export async function POST(req: Request) {
@@ -22,10 +23,20 @@ export async function POST(req: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const body = createSchema.parse(await req.json());
-    const group = await messageService.createGroup(session.user.id, body.name, body.memberIds);
+    const group = await messageService.createGroup(
+      session.user.id,
+      body.name,
+      body.memberIds,
+      body.eventId
+    );
     return NextResponse.json({
       success: true,
-      data: { id: group.id, name: group.name, threadId: `group:${group.id}` },
+      data: {
+        id: group.id,
+        name: group.name,
+        threadId: `group:${group.id}`,
+        eventId: "eventId" in group ? group.eventId : null,
+      },
     });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Create failed" }, { status: 400 });

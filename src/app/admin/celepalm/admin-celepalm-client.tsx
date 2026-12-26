@@ -30,6 +30,14 @@ type Payload = {
     activeCredentialRefs: number;
   };
   retention?: { rawImagesRetained: boolean; templatesStored: boolean; consentMetadataOnly: boolean };
+  recentFailures?: Array<{ id: string; userId: string; kind: string; createdAt: string }>;
+  terminalPayment?: { biometricPaymentAuthorizationEnabled: boolean };
+  cameraCredentialStorageEnabled?: boolean;
+};
+
+type TerminalAdmin = {
+  terminals: { total: number; active: number; simulators: number; revoked: number; items: unknown[] };
+  enrollmentAvailability: { cameraCredentialRows: number; paymentAuthPermissionEnforced: boolean };
 };
 
 export function AdminCelePalmClient() {
@@ -43,6 +51,7 @@ export function AdminCelePalmClient() {
   } | null>(null);
   const [devicePage, setDevicePage] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [terminals, setTerminals] = useState<TerminalAdmin | null>(null);
 
   useEffect(() => {
     void fetch(`/api/admin/celepalm?page=${page}&limit=20`)
@@ -57,6 +66,18 @@ export function AdminCelePalmClient() {
       })
       .catch(() => setError(celepalmCopy("adminLoadFail", locale)));
   }, [page, locale]);
+
+  useEffect(() => {
+    void fetch("/api/admin/celepalm/terminals")
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          data?: TerminalAdmin;
+        } | null;
+        if (res.ok && json?.success && json.data) setTerminals(json.data);
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     void fetch(`/api/admin/celepalm/devices?page=${devicePage}&limit=20`)
@@ -125,6 +146,28 @@ export function AdminCelePalmClient() {
         <p className="text-xs text-slate-600">
           {celepalmCopy("adminRetention", locale)}: templates {data.retention.templatesStored ? "yes" : "no"}
         </p>
+      ) : null}
+      {data?.recentFailures?.length ? (
+        <section className="rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold">Recent incidents / failures</h2>
+          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-slate-600">
+            {data.recentFailures.map((row) => (
+              <li key={row.id}>
+                {row.createdAt} · {row.kind} · {row.userId.slice(0, 8)}…
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <p className="text-xs text-slate-600">{celepalmCopy("adminPaymentAuthFlag", locale)}</p>
+      {terminals ? (
+        <section className="rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold">{celepalmCopy("adminTerminals", locale)}</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            {terminals.terminals.active} active · {terminals.terminals.simulators} simulators ·{" "}
+            {terminals.enrollmentAvailability.cameraCredentialRows} encrypted credential rows
+          </p>
+        </section>
       ) : null}
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="min-w-full text-left text-sm">

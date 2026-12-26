@@ -63,9 +63,9 @@ export const DISCOVER_CATALOG = [
   },
   {
     id: "marketplace",
-    title: "Marketplace",
-    description: "Vendors, services and bookings",
-    webPath: "/marketplace",
+    title: "CeleMarket",
+    description: "Shop, book, hire, wholesale, and Business Workspace",
+    webPath: "/celemarket",
     screenId: "marketplace.home",
   },
   {
@@ -103,7 +103,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeyou",
     title: "CeleYou",
-    description: "Digital identity, NFC, QR, CelePalm, and CeleFind",
+    description: "Digital cards, NFC, QR, CelePalm, and platform identification — not a government ID",
     webPath: "/dashboard/business-card",
     screenId: "celeyou.home",
   },
@@ -117,7 +117,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celepay",
     title: "CelePay",
-    description: "Wallet and payments (gated)",
+    description: "Pay, receive, add money, and balances — practice money only until real payments are available",
     webPath: "/dashboard/celepay",
     screenId: "celepay.home",
   },
@@ -138,7 +138,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "celeme",
     title: "CeleMe",
-    description: "Messages and connections",
+    description: "Messages, groups, voice notes, and gated calls",
     webPath: "/dashboard/messages",
     screenId: "celeme.inbox",
   },
@@ -152,7 +152,7 @@ export const YOU_HUB_LINKS = [
   {
     id: "privacy",
     title: "Privacy & security",
-    description: "CeleID privacy centre",
+    description: "CeleYou privacy and account security",
     webPath: "/dashboard/privacy-center",
     screenId: "identity.privacy",
   },
@@ -175,6 +175,7 @@ export const PROVISIONAL_PRODUCT_IDS = {
 /** Existing web paths to reuse until branding approval (COM-0 / TIX-0). */
 export const LEGACY_COMMERCE_TICKETING_PATHS = {
   marketplace: "/marketplace",
+  celemarket: "/celemarket",
   vendorPortal: "/dashboard/vendor-portal",
   tickets: "/dashboard/tickets",
   seating: "/dashboard/seating",

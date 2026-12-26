@@ -19,6 +19,12 @@ export const CELEYOU_MARK_PATH = "/digital-cards/brands/celeyou-mark.png";
 export const CELEYOU_WORDMARK_PATH = "/digital-cards/brands/celeyou-wordmark.png";
 export const CELEYOU_LOCKUP_PATH = "/digital-cards/brands/celeyou-lockup.png";
 
+/**
+ * Founder-locked official CeleYou orb. Do not redesign, recolor, distort,
+ * regenerate, or substitute a registry silhouette for this file.
+ */
+export const CELEYOU_MARK_FOUNDER_LOCKED = true;
+
 /** Conceptual mockup inks. Never use these for the official CeleYou mark. */
 export const CELEYOU_FORBIDDEN_MARK_INKS = ["#7c3aed", "#6d28d9", "#8b5cf6", "#a855f7", "#4c1d95"];
 

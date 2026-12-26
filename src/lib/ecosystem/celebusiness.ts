@@ -19,11 +19,12 @@ export const CELEBUSINESS_MERCHANT_OPERATION = {
   merchantCollection: false,
 } as const;
 
-export const CELEBUSINESS_PRODUCT_NAME = "CeleBusiness";
+export const CELEBUSINESS_PRODUCT_NAME = "Business Workspace";
 export const CELEBUSINESS_DASHBOARD_PATH = "/dashboard/celebusiness";
+export const CELEBUSINESS_WORKSPACE_PATH = "/dashboard/celemarket";
 export const CELEBUSINESS_OPERATIONS_PATH = "/dashboard/vendor-portal";
 export const CELEBUSINESS_ONBOARDING_PATH = "/vendor/onboarding";
-export const CELEBUSINESS_MARKETPLACE_PATH = "/marketplace";
+export const CELEBUSINESS_MARKETPLACE_PATH = "/celemarket";
 
 const COPY = {
   en: {

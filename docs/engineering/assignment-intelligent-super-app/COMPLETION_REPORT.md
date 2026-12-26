@@ -32,6 +32,15 @@ CelePocket tasks, memory, calendar, autonomy refusals, local commands, CeleYou i
 
 Unit tests for action-registry safety, habits, and icon export variants.
 
+## CeleYou hardware + CeleMarket (same worktree)
+
+Parallel workstreams on this branch, without duplicate backends:
+
+- **CeleYou hardware commerce.** File-backed storefront, cart, checkout reuse, artwork approval, NFC queue, activation, My Devices, admin hub. Report: `CELEYOU_HARDWARE_COMMERCE.md`.
+- **CeleMarket.** Marketplace + CeleBusiness presented as CeleMarket. Official CeleYou Store stays `/celeyou/shop`. Report: `CELEMARKET_UNIFIED_COMMERCE.md`.
+
+Isolated verification on `:3025`. Targeted tests: 57 pass, 0 fail, 1 skip. Overall **IMPLEMENTED — VERIFICATION PENDING**. Not live commerce. Not production-ready.
+
 ## Release
 
 Isolated branch only. Do not merge or restart `:3001` without founder approval.

@@ -12,11 +12,15 @@ import {
 } from "@/lib/icons/registry";
 import {
   CELEPOCKET_VARIANT_IDS,
+  CELEMARKET_PROPOSAL_IDS,
+  CORRECTION_PROPOSAL_IDS,
   FOUNDATION_PROPOSAL_IDS,
   ICON_PROPOSALS,
+  PROPOSAL_PREVIEW_SIZES,
   getIconProposal,
   type IconProposalId,
 } from "@/lib/icons/proposals";
+import { CELEYOU_MARK_PATH } from "@/lib/digital-business-card/brand-lock";
 import { cn } from "@/lib/utils";
 
 const LAUNCHER_PREVIEW: Array<{
@@ -84,8 +88,8 @@ export function IconProposalReview() {
           Premium icon proposals
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-          Proposed silhouettes for MemoryBook, CeleFind, CelePalm, Universal Scanner, and CelePocket.
-          Production icons are unchanged until you approve. This page is not served in production builds.
+          CeleYou’s official orb is locked and is not a proposal. CelePay, CeleMe, and CelePocket each
+          have three new concepts for review. Production icons stay unchanged until you approve.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -106,6 +110,104 @@ export function IconProposalReview() {
           </button>
         </div>
       </header>
+
+      <Panel title="0. CeleYou official mark — locked">
+        <div className="flex flex-wrap items-center gap-6 rounded-2xl border border-[#0B8A83]/20 bg-white p-4 dark:border-teal-800 dark:bg-slate-900">
+          <CeleventicIcon id="contact-card" size={64} title="CeleYou" />
+          <CeleventicIcon id="contact-card" size={32} title="CeleYou" />
+          <CeleventicIcon id="contact-card" size={24} title="CeleYou" />
+          <CeleventicIcon id="contact-card" size={16} title="CeleYou" />
+          <p className="max-w-lg text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+            Official production asset at <code>{CELEYOU_MARK_PATH}</code>. Do not redesign, recolor,
+            distort, or regenerate. Other product icons should match this craftsmanship.
+          </p>
+        </div>
+      </Panel>
+
+      <Panel title="Founder corrections — CelePay, CeleMe, CelePocket">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Three distinct concepts each. Review-only. Not wired into production.
+        </p>
+        <ul className="grid gap-4 lg:grid-cols-3">
+          {CORRECTION_PROPOSAL_IDS.map((id) => {
+            const proposal = getIconProposal(id);
+            return (
+              <li
+                key={id}
+                className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/70"
+              >
+                <p className="text-sm font-semibold text-slate-950 dark:text-white">{proposal.en}</p>
+                <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300">
+                  {proposal.brief}
+                </p>
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  {PROPOSAL_PREVIEW_SIZES.map((size) => (
+                    <span key={size} className="grid justify-items-center gap-1">
+                      <ProposalIcon id={id} size={size} title={proposal.en} />
+                      {showLabels ? <span className="text-[10px] text-slate-500">{size}</span> : null}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center gap-4">
+                  <span className="grid justify-items-center gap-1 text-slate-800">
+                    <ProposalIcon id={id} size={32} tone="mono" title={`${proposal.en} mono`} />
+                    {showLabels ? <span className="text-[10px] text-slate-500">Mono</span> : null}
+                  </span>
+                  <span
+                    className="grid h-[72px] w-[72px] place-items-center rounded-[16px] bg-[#F4F7F7]"
+                    style={{ color: proposal.accent }}
+                  >
+                    <ProposalIcon id={id} size={40} title={`${proposal.en} adaptive`} />
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+
+      <Panel title="CeleMarket — review only">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Three original concepts for commerce, opportunity, and connectivity. Not exclusively a shopping bag.
+          Not wired into production.
+        </p>
+        <ul className="grid gap-4 lg:grid-cols-3">
+          {CELEMARKET_PROPOSAL_IDS.map((id) => {
+            const proposal = getIconProposal(id);
+            return (
+              <li
+                key={id}
+                className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/70"
+              >
+                <p className="text-sm font-semibold text-slate-950 dark:text-white">{proposal.en}</p>
+                <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300">
+                  {proposal.brief}
+                </p>
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  {PROPOSAL_PREVIEW_SIZES.map((size) => (
+                    <span key={size} className="grid justify-items-center gap-1">
+                      <ProposalIcon id={id} size={size} title={proposal.en} />
+                      {showLabels ? <span className="text-[10px] text-slate-500">{size}</span> : null}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center gap-4">
+                  <span className="grid justify-items-center gap-1 text-slate-800">
+                    <ProposalIcon id={id} size={32} tone="mono" title={`${proposal.en} mono`} />
+                    {showLabels ? <span className="text-[10px] text-slate-500">Mono</span> : null}
+                  </span>
+                  <span
+                    className="grid h-[72px] w-[72px] place-items-center rounded-[16px] bg-[#F4F7F7]"
+                    style={{ color: proposal.accent }}
+                  >
+                    <ProposalIcon id={id} size={40} title={`${proposal.en} adaptive`} />
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
 
       <Panel title="1. Before → after (five concepts)">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

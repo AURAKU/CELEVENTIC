@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   CELEYOU_FORBIDDEN_MARK_INKS,
   CELEYOU_LOCKUP_PATH,
+  CELEYOU_MARK_FOUNDER_LOCKED,
   CELEYOU_MARK_PATH,
   CELEYOU_ORIGINAL_ACCENT,
   CELEYOU_ORIGINAL_ATMOSPHERE,
@@ -57,6 +58,11 @@ describe("CeleYou brand and original plate lock", () => {
     assert.equal(CELEYOU_WORDMARK_SRC, CELEYOU_WORDMARK_PATH);
     assert.equal(CELEYOU_LOCKUP_SRC, CELEYOU_LOCKUP_PATH);
     assert.equal(CELEYOU_MARK_PATH, "/digital-cards/brands/celeyou-mark.png");
+    assert.equal(CELEYOU_MARK_FOUNDER_LOCKED, true);
+    const iconSource = source("src/components/icons/celeventic-icon.tsx");
+    assert.match(iconSource, /lockedAsset/);
+    assert.match(iconSource, /Official founder-locked production mark/);
+    assert.equal(source("src/lib/icons/registry.ts").includes('lockedAsset: "/digital-cards/brands/celeyou-mark.png"'), true);
     assert.equal(celeYouBrandStroke(true), CELEYOU_BRAND_TEAL);
     const mark = source("src/components/digital-business-card/celeyou-brand-mark.tsx");
     const house = source("src/components/digital-business-card/digital-card-house-avatar.tsx");

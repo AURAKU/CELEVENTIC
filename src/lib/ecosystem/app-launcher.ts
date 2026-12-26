@@ -15,6 +15,7 @@ import {
   type EcosystemFeatureKey,
 } from "@/lib/ecosystem/feature-flags";
 import { CELEPOCKET_COPY, CELEPOCKET_PRODUCT_NAME } from "@/lib/ecosystem/celepocket-identity";
+import { CELEPAY_CUSTOMER_PATH, isStandaloneLauncherExclusion } from "@/lib/ecosystem/product-boundaries";
 
 export type LauncherAvailabilityState =
   | "available"
@@ -228,7 +229,6 @@ function mapProduct(
   }
 
   if (product.id === "celewallet") {
-    // Always navigable to consumer wallet route — page itself must show infra/REG honesty
     navigable = true;
     if (!flags.sandboxWallet) {
       availability = "restricted";
@@ -251,10 +251,10 @@ function mapProduct(
     availabilityLabel = "Available";
   }
 
-  if (product.id === "celebusiness") {
+  if (product.id === "celebusiness" || product.id === "marketplace") {
     navigable = true;
     availability = "foundation";
-    availabilityLabel = "Early access";
+    availabilityLabel = product.id === "marketplace" ? "Available" : "Early access";
   }
 
   if (product.id === "celerewards") {
@@ -272,7 +272,7 @@ function mapProduct(
     id: product.id,
     label,
     purpose: product.id === "celeai" ? CELEPOCKET_COPY.slogan.en : product.tagline,
-    href: product.primaryRoute,
+    href: product.id === "celewallet" ? CELEPAY_CUSTOMER_PATH : product.primaryRoute,
     iconId: product.iconId,
     accentHex: product.tokens.accentHex,
     availability,
@@ -303,6 +303,7 @@ export function buildAppLauncherItems(
 
   const products = LAUNCHER_PRODUCT_ORDER.map((id) => byId.get(id))
     .filter((p): p is EcosystemProductDescriptor => Boolean(p))
+    .filter((p) => !isStandaloneLauncherExclusion(p.id))
     .map((p) => mapProduct(p, flags));
 
   const extras: AppLauncherItem[] = EVENTOS_LAUNCHER_EXTRAS.map((item) => ({
@@ -344,14 +345,14 @@ export function financialQuickActions(flags: Record<EcosystemFeatureKey, boolean
   return [
     {
       id: "scan",
-      label: "Scan",
-      href: "/dashboard/scan",
+      label: "Scan & Pay",
+      href: payOn ? "/dashboard/scan?mode=pay" : "/dashboard/celepay",
       enabled: true,
     },
     {
       id: "pay",
-      label: "Pay",
-      href: payOn ? "/dashboard/scan?mode=pay" : "/dashboard/celepay",
+      label: "Send",
+      href: payOn || walletOn ? "/dashboard/celepay?action=send" : "/dashboard/celepay",
       enabled: payOn || walletOn,
       reason: payOn || walletOn ? undefined : "Payments aren’t available on your account yet",
     },
@@ -364,8 +365,8 @@ export function financialQuickActions(flags: Record<EcosystemFeatureKey, boolean
     },
     {
       id: "wallet",
-      label: "Wallet",
-      href: "/dashboard/celepay",
+      label: "Add money",
+      href: "/dashboard/celepay?action=add",
       enabled: true, // always open — page shows readiness/restricted states
     },
   ];

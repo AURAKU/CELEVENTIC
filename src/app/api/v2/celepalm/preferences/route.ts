@@ -7,7 +7,8 @@ import {
   upsertCelePalmChannelPreference,
 } from "@/services/celepalm/channel-preference.service";
 import { withdrawCelePalmLifecycle } from "@/services/celepalm/lifecycle.service";
-import { notificationService } from "@/services/notifications/notification.service";
+import { verifyCelePalmEnrollmentStepUp } from "@/services/celepalm/enrollment-step-up.service";
+import { recordCelePalmSecurityActivity } from "@/services/celepalm/security-notify.service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ const patchSchema = z.object({
   paymentRecipientOptIn: z.boolean().optional(),
   suspend: z.boolean().optional(),
   revoke: z.boolean().optional(),
+  password: z.string().min(1).max(200).optional(),
+  pin: z.string().regex(/^\d{4,6}$/).optional(),
 });
 
 export async function GET() {
@@ -33,19 +36,25 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid preference update." }, { status: 400 });
   const userId = session.user.id;
   if (parsed.data.revoke) {
+    const stepUp = await verifyCelePalmEnrollmentStepUp({
+      userId,
+      password: parsed.data.password,
+      pin: parsed.data.pin,
+    });
+    if (!stepUp.ok) {
+      return NextResponse.json({ error: stepUp.reason }, { status: 400 });
+    }
     await withdrawCelePalmLifecycle(userId);
     await revokeCelePalmChannel(userId);
-    await notificationService
-      .notify(userId, {
-        title: "CelePalm revoked",
-        message: "CelePalm credentials and discovery preferences were revoked. QR and NFC still work.",
-        type: "CELEPALM",
-        link: "/dashboard/celeid/celepalm",
-      })
-      .catch(() => undefined);
+    await recordCelePalmSecurityActivity({
+      userId,
+      kind: "CONSENT_WITHDRAWN",
+      detail: "preferences-revoke",
+      notify: true,
+    });
     const data = await getCelePalmChannelPreference(userId);
-    return NextResponse.json({ success: true, data: { ...data, templatesStored: false } });
+    return NextResponse.json({ success: true, data });
   }
   const data = await upsertCelePalmChannelPreference(userId, parsed.data);
-  return NextResponse.json({ success: true, data: { ...data, templatesStored: false } });
+  return NextResponse.json({ success: true, data });
 }

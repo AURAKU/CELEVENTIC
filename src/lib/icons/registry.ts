@@ -43,6 +43,11 @@ export interface IconDefinition {
   category: IconCategory;
   marks: readonly IconMark[];
   motion?: "scan";
+  /**
+   * Founder-locked production asset. The renderer must show this file.
+   * Marks remain for registry uniqueness only and must never replace the asset.
+   */
+  lockedAsset?: string;
 }
 
 const P = (d: string, fill: IconFill = "none", extra?: Partial<IconMark>): IconMark => ({
@@ -100,6 +105,7 @@ export const CELEVENTIC_ICONS = {
     zh: "CeleYou",
     accent: A.emerald,
     category: "service",
+    lockedAsset: "/digital-cards/brands/celeyou-mark.png",
     marks: [
       R(3, 6.2, 18, 11.6, 2.2, "soft"),
       C(8, 10.3, 1.7),
