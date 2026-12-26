@@ -26,7 +26,7 @@ Provenance: `/home/celeadmin/ops/celeventic-infra/PRODUCTION_SOURCE_PROVENANCE.m
 | `celeventic-integration-intelligence` | `feature/intelligent-super-app` | **SHELVE** — corporate identity / SEO not in `26e166` tree |
 | `celeventic-integration-payments` | — | **SHELVE** — experimental |
 | `celeventic-integration-experience` | — | **SHELVE** |
-| `celeventic-integration-responsive` | — | **SHELVE** |
+| `celeventic-integration-responsive` | — | **MERGED** (mobile menu + readability → RC `8c9d3155`) |
 
 ## Acceptance (this session)
 
@@ -55,6 +55,26 @@ Provenance: `/home/celeadmin/ops/celeventic-infra/PRODUCTION_SOURCE_PROVENANCE.m
 | i18n EN/FR/zh | **PARTIAL** | extra-translations **MERGED** |
 
 **Honesty:** This candidate consolidates **live MT04** plus verified integration deltas without breaking payment hotfix. It does **not** automatically include shelved worktrees or unmerged porcelain outside the ledger.
+
+## Mobile menu + global readability (2026-12-25)
+
+**Commit:** `8c9d3155` on `consolidation/mt04-release-candidate`
+
+| Requirement | Status |
+|-------------|--------|
+| Overlay nav &lt; 1024px; desktop nav ≥ 1024px (`lg:`) | **IMPLEMENTED** |
+| Drawer z-[60], backdrop z-[55], bottom nav z-[70] | **IMPLEMENTED** |
+| Safe-area insets, scroll-lock release on resize/rotation | **IMPLEMENTED** |
+| Global search / dropdown / textarea / dark readability | **IMPLEMENTED** (`globals.css` + `responsive-system.css`) |
+| `data-canvas="preserve"` for invitations, Studio, CeleYou artwork | **PRESERVED** (selectors scoped `:not([data-canvas="preserve"])`) |
+| Desktop sidebar expand/collapse/hide + prefs | **PRESERVED** |
+| Admin `/admin/creators` | **PRESERVED** (responsive proxy omitted; RC kept sidebar) |
+| Unit: focus trap, Escape, labels, `lg:hidden` | **VERIFIED** (`registry.test.ts`, `mobile-accessibility-and-gates.test.ts`) |
+| `git apply --check` on exported patch vs `26e166` | **PASS** (`ops/.../celeventic-mobile-menu-readability-from-rc.patch`) |
+| Viewport matrix 320–1920, orientation, zoom, reduced motion | **NOT RUN** (CI / Playwright acceptance) |
+| WCAG 2.2 AA contrast sweep | **PARTIAL** (contrast floor unit tests only) |
+
+Founder file `celeventic-mobile-menu-readability.patch` was not on the Hetzner host; RC changes were reconciled from `celeventic-integration-responsive` and recorded in the exported patch above.
 
 ## P0 media (2026-12-25)
 
