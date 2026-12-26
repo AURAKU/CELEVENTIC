@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerAppUrl } from "@/lib/app-url";
-import { PASSWORD_RESET_PUBLIC_MESSAGE } from "@/lib/auth/password-reset";
+import {
+  PASSWORD_RESET_PUBLIC_MESSAGE,
+  PASSWORD_RESET_RATE_LIMIT_MESSAGE,
+  PASSWORD_RESET_UNAVAILABLE_MESSAGE,
+} from "@/lib/auth/password-reset";
 import { normalizeAuthEmail } from "@/lib/auth/phone-identity";
 import { requestClientIp } from "@/lib/http/client-ip";
 import { rateLimitHighRisk } from "@/lib/rate-limit";
@@ -32,12 +36,9 @@ export async function POST(req: Request) {
   const perIp = await rateLimitHighRisk(`password-reset-ip:${ip}`, 10, 3600);
   if (!perEmail.success || !perIp.success) {
     if (perEmail.failClosed || perIp.failClosed) {
-      return NextResponse.json(
-        { error: "Password recovery is temporarily unavailable. Please retry shortly." },
-        { status: 503 }
-      );
+      return NextResponse.json({ error: PASSWORD_RESET_UNAVAILABLE_MESSAGE }, { status: 503 });
     }
-    return NextResponse.json({ error: "Too many reset attempts. Try again later." }, { status: 429 });
+    return NextResponse.json({ error: PASSWORD_RESET_RATE_LIMIT_MESSAGE }, { status: 429 });
   }
 
   const origin = await getServerAppUrl();
