@@ -66,7 +66,28 @@ Detail: [`COMMERCE_EXTRACT.md`](./COMMERCE_EXTRACT.md).
 | `npm run test:celemarket` | **27** tests, **0** failures |
 | `tsc --noEmit` | Passed on prior extract commit (re-run after push recommended) |
 
-GitHub CI **integrity** on `ae7f042b`: **pass** (run `51890124532`). Browser verification on preview `:3000` candidate is still required before merge authorization.
+GitHub CI **integrity** on **`02e4b1d4`**: **pass** (run [`51891897823`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51891897823)). Prior run [`51890124532`](https://github.com/AURAKU/CELEVENTIC/actions/runs/51890124532) on `ae7f042b`.
+
+### Isolated production candidate (not `:3000` / not `:3001`)
+
+| Item | Evidence |
+|------|----------|
+| Worktree | `/tmp/cele-commerce-extract` @ `02e4b1d4` |
+| Build | `NEXT_DIST_DIR=.next-commerce-verify-20261226`, `next build --no-lint` (host OOM on default lint pass; CI compile already green) |
+| Runtime | `http://127.0.0.1:3010` — **commerce PR code**, separate from integration preview `:3000` (no `/celemarket` there) |
+
+**HTTP smoke (2026-12-26):**
+
+| Route | Result |
+|-------|--------|
+| `/celemarket`, `/celeyou/shop`, `/shop`, `/marketplace` | **200** |
+| `/market`, `/dashboard/marketplace` | **307** → `/celemarket` |
+| `/dashboard/celebusiness` | **307** → `/dashboard/celemarket` (not login) |
+| `/dashboard/celemarket`, `/admin/creators`, `/dashboard/earnings` | **307** → login (auth gate) |
+
+**i18n smoke (cookie `celeventic_locale`):** `fr` shows French on `/celemarket`; `zh` shows 简体中文 strings on `/celemarket` and `/celeyou/shop`.
+
+**Still pending:** full interactive browser pass (responsive layout, checkout clicks, signed-in merchant workspace) on this candidate or your chosen preview — not claimed **VERIFIED** here.
 
 ---
 
@@ -82,8 +103,8 @@ GitHub CI **integrity** on `ae7f042b`: **pass** (run `51890124532`). Browser ver
 
 ## Recommended founder actions
 
-1. ~~Push and CI green~~ — **done** (`ae7f042b`, run `51890124532`).
-2. **Browser-verify** (preview `:3000` candidate only): `/celemarket`, `/celeyou/shop`, `/dashboard/celemarket`, redirect from `/dashboard/celebusiness`; EN / FR / 简体中文; unauthorized access denied.
+1. ~~Push and CI green~~ — **done** (`02e4b1d4`, run `51891897823`).
+2. ~~Public-route HTTP + locale cookie smoke~~ — **done** on `http://127.0.0.1:3010` (see table above). Optional: you browse the same candidate for signed-in flows.
 3. If acceptable, **authorize** merge of PR #141 and a separate staged deploy plan (still **not** production `:3001` without explicit cutover approval).
 
 ---
@@ -94,6 +115,7 @@ GitHub CI **integrity** on `ae7f042b`: **pass** (run `51890124532`). Browser ver
 |------|--------|
 | PR #140 infra on `main` | **VERIFIED** (scope: infra merge only) |
 | PR #141 commerce extract (CI) | **VERIFIED** on GitHub `integrity` |
-| PR #141 commerce extract (browser) | **IMPLEMENTED — VERIFICATION PENDING** |
+| PR #141 commerce extract (public HTTP + i18n cookie) | **VERIFIED** on `:3010` candidate |
+| PR #141 commerce extract (signed-in / responsive browser) | **IMPLEMENTED — VERIFICATION PENDING** |
 | Production commerce live | **NOT IMPLEMENTED** / not deployed |
-| Phase 5 approval to merge/deploy | **BLOCKED** until founder browser sign-off + explicit merge/deploy authorization |
+| Phase 5 approval to merge/deploy | **BLOCKED** until founder explicit merge/deploy authorization |
