@@ -9,6 +9,7 @@ import { CELEPALM_TERMINAL_PAYMENT_POLICY } from "@/lib/celepalm/terminal-paymen
 import { isEcosystemFeatureEnabled } from "@/lib/ecosystem/feature-flags";
 import { adminCelePalmEnrollmentStats } from "@/services/celepalm/channel-preference.service";
 import { prisma } from "@/lib/prisma";
+import { getCelePalmShareSessionStore } from "@/lib/celepalm/share-session-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,6 +79,18 @@ export async function GET(req: Request) {
         biometricPaymentAuthorization: false,
       },
       stats,
+      shareSessions: (() => {
+        const rows = getCelePalmShareSessionStore().read();
+        return {
+          total: rows.length,
+          pending: rows.filter((row) => row.status === "PENDING").length,
+          revoked: rows.filter((row) => row.status === "REVOKED").length,
+          expired: rows.filter((row) => row.status === "EXPIRED").length,
+          completed: rows.filter((row) => row.status === "COMPLETED").length,
+          failed: rows.filter((row) => row.status === "FAILED").length,
+          biometricImages: 0,
+        };
+      })(),
       recentFailures,
       retention: {
         rawImagesRetained: false,

@@ -69,6 +69,7 @@ const SHARED_GLOBS = [
   "src/lib/events/__tests__/*.test.ts",
   "src/lib/security/__tests__/*.test.ts",
   "src/lib/celemarket/__tests__/*.test.ts",
+  "src/lib/celepalm/__tests__/celepalm-share.test.ts",
   "src/lib/celeyou-hardware/__tests__/*.test.ts",
   "src/lib/errors/__tests__/*.test.ts",
   "src/lib/uploads/__tests__/*.test.ts",

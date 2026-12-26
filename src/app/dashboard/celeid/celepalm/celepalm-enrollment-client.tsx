@@ -68,6 +68,7 @@ export function CelePalmEnrollmentClient() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stepUpPassword, setStepUpPassword] = useState("");
+  const [sharePath, setSharePath] = useState<string | null>(null);
 
   async function refresh() {
     const res = await fetch("/api/v2/celepalm/status");
@@ -448,6 +449,53 @@ export function CelePalmEnrollmentClient() {
               </li>
             ))}
           </ul>
+        ) : null}
+      </section>
+
+      <section className="space-y-2 rounded-3xl border border-slate-200 p-4 dark:border-slate-800">
+        <h3 className="text-sm font-semibold">{celepalmCopy("shareTitle", locale)}</h3>
+        <p className="text-xs text-slate-500">{celepalmCopy("shareHint", locale)}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            className="min-h-11"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const res = await postJson("/api/v2/celepalm/share/session", {});
+              setBusy(false);
+              if (!res.ok) {
+                setMessage(celepalmCopy("shareNeedConsent", locale));
+                return;
+              }
+              const payload = res.data?.data as { guestPath?: string } | undefined;
+              setSharePath(payload?.guestPath ?? null);
+              setMessage(celepalmCopy("shareStarted", locale));
+            }}
+          >
+            {celepalmCopy("shareStart", locale)}
+          </Button>
+          <Button
+            className="min-h-11"
+            variant="outline"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await fetch("/api/v2/celepalm/share/session", { method: "DELETE" });
+              setBusy(false);
+              setSharePath(null);
+              setMessage(celepalmCopy("shareRevoked", locale));
+            }}
+          >
+            {celepalmCopy("shareRevoke", locale)}
+          </Button>
+        </div>
+        {sharePath ? (
+          <p className="text-xs">
+            {celepalmCopy("shareGuestPath", locale)}:{" "}
+            <Link href={sharePath} className="font-semibold text-[#0F766E]">
+              {sharePath}
+            </Link>
+          </p>
         ) : null}
       </section>
 
