@@ -67,9 +67,6 @@ export async function POST(req: Request) {
     if (error instanceof PaymentProviderError) {
       return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 503 });
     }
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Checkout could not start." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: customerFacingPaymentMessage(error) }, { status: 400 });
   }
 }
