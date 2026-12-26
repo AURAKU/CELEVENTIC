@@ -13,6 +13,9 @@ export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 export const PASSWORD_RESET_MIN_LENGTH = 8;
 export const PASSWORD_RESET_PUBLIC_MESSAGE =
   "If an account exists for that email, a reset link is on the way.";
+export const PASSWORD_RESET_UNAVAILABLE_MESSAGE =
+  "Password recovery is temporarily unavailable. Please retry shortly.";
+export const PASSWORD_RESET_RATE_LIMIT_MESSAGE = "Too many reset attempts. Try again later.";
 
 const IDENTIFIER_PREFIX = "pwdreset:";
 

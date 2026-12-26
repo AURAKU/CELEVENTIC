@@ -10,7 +10,9 @@ const globalForRedis = globalThis as unknown as {
   };
 };
 
-const RESOLVE_TTL_MS = 5_000;
+/** Admin Redis URL cache. Production login limiter re-resolves at this interval. */
+export const REDIS_RESOLVE_TTL_MS = 5_000;
+const RESOLVE_TTL_MS = REDIS_RESOLVE_TTL_MS;
 
 function attachErrorHandler(client: Redis) {
   client.on("error", () => {
