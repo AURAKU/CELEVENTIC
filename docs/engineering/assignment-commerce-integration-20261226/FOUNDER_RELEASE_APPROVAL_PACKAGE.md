@@ -11,8 +11,8 @@
 |-------|--------|--------|
 | 1 | Systemd helper safety (PR #140), GitHub `main` ↔ production commit reconcile | **VERIFIED** — merged; **not** production deploy |
 | 2 | Intelligence checkpoint `checkpoint/intelligence-super-app-20261226` @ `66a9355b` | **VERIFIED** |
-| 3 | Dedicated commerce extract PR #141 on `integrate/commerce-20261226` | **IMPLEMENTED — VERIFICATION PENDING** (await GitHub CI after push) |
-| 4 | Isolated tests + GitHub CI | **PARTIAL** — local suites green; remote CI still on pre-fix commit until branch push |
+| 3 | Dedicated commerce extract PR #141 on `integrate/commerce-20261226` | **IMPLEMENTED — VERIFICATION PENDING** (browser + founder merge gate) |
+| 4 | Isolated tests + GitHub CI | **VERIFIED** — local suites green; GitHub **integrity** **pass** on `ae7f042b` |
 | 5 | This package | **IMPLEMENTED** |
 
 ---
@@ -29,11 +29,9 @@
 
 - **URL:** https://github.com/AURAKU/CELEVENTIC/pull/141  
 - **Branch:** `integrate/commerce-20261226`  
-- **Remote HEAD (at last check):** `ab8ff7cd` — **integrity** job **FAILED** on `test:admission` (missing `guest_article.celemarket_*` keys; CeleBusiness page test expected full UI vs redirect).  
-- **Local HEAD (worktree `/tmp/cele-commerce-extract`):** `48dd5712` with fixes:
-  - `eeff16e0` — EN/FR `guest_article.celemarket_*` / `celeyou_shop_*`, zh keys, CeleBusiness redirect test alignment.
-  - `48dd5712` — remove duplicate zh keys (object literal hygiene).
-- **Push:** Local commits **not yet on GitHub** (SSH `Permission denied` in agent environment). Founder or CI operator must `git push origin integrate/commerce-20261226` from the worktree, then re-run CI.
+- **Remote HEAD:** `ae7f042b2e57f0c798c50f25212cf7c0379826bf` (includes i18n/admission fixes `eeff16e0` / `48dd5712`, founder doc `5d33775d`, route inventory sync).
+- **GitHub CI:** [**integrity** pass](https://github.com/AURAKU/CELEVENTIC/actions/runs/51890124532) on commit `ae7f042b` (~16m, run `51890124532`, 2026-12-26).
+- **Earlier failure (resolved):** run `51888121434` @ `ab8ff7cd` — `test:admission` (Guide `guest_article.celemarket_*`; CeleBusiness redirect test).
 
 ---
 
@@ -68,7 +66,7 @@ Detail: [`COMMERCE_EXTRACT.md`](./COMMERCE_EXTRACT.md).
 | `npm run test:celemarket` | **27** tests, **0** failures |
 | `tsc --noEmit` | Passed on prior extract commit (re-run after push recommended) |
 
-GitHub CI **integrity** workflow remains the release gate — local green does not replace it.
+GitHub CI **integrity** on `ae7f042b`: **pass** (run `51890124532`). Browser verification on preview `:3000` candidate is still required before merge authorization.
 
 ---
 
@@ -84,9 +82,9 @@ GitHub CI **integrity** workflow remains the release gate — local green does n
 
 ## Recommended founder actions
 
-1. **Push** `integrate/commerce-20261226` (`48dd5712`) and confirm **CI green** on PR #141.
+1. ~~Push and CI green~~ — **done** (`ae7f042b`, run `51890124532`).
 2. **Browser-verify** (preview `:3000` candidate only): `/celemarket`, `/celeyou/shop`, `/dashboard/celemarket`, redirect from `/dashboard/celebusiness`; EN / FR / 简体中文; unauthorized access denied.
-3. If acceptable, **authorize** a separate cutover PR merge + staged deploy plan (outside this extract).
+3. If acceptable, **authorize** merge of PR #141 and a separate staged deploy plan (still **not** production `:3001` without explicit cutover approval).
 
 ---
 
@@ -95,6 +93,7 @@ GitHub CI **integrity** workflow remains the release gate — local green does n
 | Item | Label |
 |------|--------|
 | PR #140 infra on `main` | **VERIFIED** (scope: infra merge only) |
-| PR #141 commerce extract | **IMPLEMENTED — VERIFICATION PENDING** |
+| PR #141 commerce extract (CI) | **VERIFIED** on GitHub `integrity` |
+| PR #141 commerce extract (browser) | **IMPLEMENTED — VERIFICATION PENDING** |
 | Production commerce live | **NOT IMPLEMENTED** / not deployed |
-| Phase 5 approval to merge/deploy | **BLOCKED** until CI + founder sign-off |
+| Phase 5 approval to merge/deploy | **BLOCKED** until founder browser sign-off + explicit merge/deploy authorization |
