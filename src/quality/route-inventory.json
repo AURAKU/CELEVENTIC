@@ -2,17 +2,17 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 862,
-    "pages": 240,
-    "handlers": 622,
-    "dynamic": 289,
+    "total": 900,
+    "pages": 257,
+    "handlers": 643,
+    "dynamic": 294,
     "verified": 0,
     "bySurface": {
-      "public": 98,
-      "administrative": 176,
-      "api": 482,
+      "public": 109,
+      "administrative": 180,
+      "api": 501,
       "vendor": 21,
-      "authenticated-dashboard": 78,
+      "authenticated-dashboard": 82,
       "development": 7
     }
   },
@@ -135,6 +135,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/admin/celemarket",
+      "path": "/admin/celemarket",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/celemarket/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/admin/celeme",
       "path": "/admin/celeme",
       "kind": "page",
@@ -170,6 +183,19 @@
         "GET"
       ],
       "source": "src/app/admin/celewallet/page.tsx",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/admin/celeyou/commerce",
+      "path": "/admin/celeyou/commerce",
+      "kind": "page",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/admin/celeyou/commerce/page.tsx",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -1014,6 +1040,20 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/admin/celemarket",
+      "path": "/api/admin/celemarket",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/admin/celemarket/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/admin/celeme/reports",
       "path": "/api/admin/celeme/reports",
       "kind": "handler",
@@ -1078,6 +1118,20 @@
         "POST"
       ],
       "source": "src/app/api/admin/celewallet/route.ts",
+      "authExpectation": "admin",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/admin/celeyou/commerce",
+      "path": "/api/admin/celeyou/commerce",
+      "kind": "handler",
+      "surface": "administrative",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/admin/celeyou/commerce/route.ts",
       "authExpectation": "admin",
       "acceptance": "not_verified"
     },
@@ -2636,6 +2690,128 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/celemarket/cart",
+      "path": "/api/celemarket/cart",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "source": "src/app/api/celemarket/cart/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/discovery",
+      "path": "/api/celemarket/discovery",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/celemarket/discovery/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/enquire",
+      "path": "/api/celemarket/enquire",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/celemarket/enquire/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/group-buy",
+      "path": "/api/celemarket/group-buy",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/celemarket/group-buy/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/onboarding",
+      "path": "/api/celemarket/onboarding",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/celemarket/onboarding/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/pocket",
+      "path": "/api/celemarket/pocket",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/celemarket/pocket/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/reports",
+      "path": "/api/celemarket/reports",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/celemarket/reports/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/wholesale",
+      "path": "/api/celemarket/wholesale",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/celemarket/wholesale/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celemarket/workspace",
+      "path": "/api/celemarket/workspace",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "source": "src/app/api/celemarket/workspace/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/celeyou/connect-agent/commands/[id]/result",
       "path": "/api/celeyou/connect-agent/commands/[id]/result",
       "kind": "handler",
@@ -2684,6 +2860,140 @@
         "POST"
       ],
       "source": "src/app/api/celeyou/connect-agent/pair/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/after-sales",
+      "path": "/api/celeyou/hardware/after-sales",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/celeyou/hardware/after-sales/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/cart",
+      "path": "/api/celeyou/hardware/cart",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ],
+      "source": "src/app/api/celeyou/hardware/cart/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/catalogue",
+      "path": "/api/celeyou/hardware/catalogue",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/celeyou/hardware/catalogue/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/catalogue/[slug]",
+      "path": "/api/celeyou/hardware/catalogue/[slug]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/celeyou/hardware/catalogue/[slug]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/checkout",
+      "path": "/api/celeyou/hardware/checkout",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/celeyou/hardware/checkout/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/devices",
+      "path": "/api/celeyou/hardware/devices",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/celeyou/hardware/devices/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/orders",
+      "path": "/api/celeyou/hardware/orders",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/celeyou/hardware/orders/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/orders/[reference]",
+      "path": "/api/celeyou/hardware/orders/[reference]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/celeyou/hardware/orders/[reference]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/orders/[reference]/artwork",
+      "path": "/api/celeyou/hardware/orders/[reference]/artwork",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/celeyou/hardware/orders/[reference]/artwork/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/celeyou/hardware/saved",
+      "path": "/api/celeyou/hardware/saved",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "source": "src/app/api/celeyou/hardware/saved/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -9240,6 +9550,149 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/celemarket",
+      "path": "/celemarket",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celemarket/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celemarket/cart",
+      "path": "/celemarket/cart",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celemarket/cart/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celemarket/celeyou",
+      "path": "/celemarket/celeyou",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celemarket/celeyou/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celemarket/group-buy",
+      "path": "/celemarket/group-buy",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celemarket/group-buy/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celemarket/wholesale",
+      "path": "/celemarket/wholesale",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celemarket/wholesale/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celeyou/shop",
+      "path": "/celeyou/shop",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celeyou/shop/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celeyou/shop/[slug]",
+      "path": "/celeyou/shop/[slug]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celeyou/shop/[slug]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celeyou/shop/cart",
+      "path": "/celeyou/shop/cart",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celeyou/shop/cart/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celeyou/shop/checkout",
+      "path": "/celeyou/shop/checkout",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celeyou/shop/checkout/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celeyou/shop/orders/[reference]",
+      "path": "/celeyou/shop/orders/[reference]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celeyou/shop/orders/[reference]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/celeyou/shop/saved",
+      "path": "/celeyou/shop/saved",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/celeyou/shop/saved/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/creators/[username]",
       "path": "/creators/[username]",
       "kind": "page",
@@ -9331,6 +9784,19 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "page:/dashboard/business-card/devices",
+      "path": "/dashboard/business-card/devices",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/business-card/devices/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "page:/dashboard/business-card/nfc",
       "path": "/dashboard/business-card/nfc",
       "kind": "page",
@@ -9353,6 +9819,19 @@
         "GET"
       ],
       "source": "src/app/dashboard/business-card/services/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/business-card/shop",
+      "path": "/dashboard/business-card/shop",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/business-card/shop/page.tsx",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
@@ -9431,6 +9910,32 @@
         "GET"
       ],
       "source": "src/app/dashboard/celeid/celepalm/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celemarket",
+      "path": "/dashboard/celemarket",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/celemarket/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celemarket/onboarding",
+      "path": "/dashboard/celemarket/onboarding",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/celemarket/onboarding/page.tsx",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },

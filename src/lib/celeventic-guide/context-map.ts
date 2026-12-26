@@ -233,6 +233,31 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     label: "CeleFind help",
   },
   {
+    routePrefix: "/celemarket",
+    guideSlugs: ["celemarket", "shop", "celebusiness"],
+    label: "CeleMarket help",
+  },
+  {
+    routePrefix: "/celeyou/shop",
+    guideSlugs: ["celeyou-shop", "celeyou"],
+    label: "CeleYou store help",
+  },
+  {
+    routePrefix: "/dashboard/celemarket",
+    guideSlugs: ["celebusiness", "celemarket", "shop"],
+    label: "Business Workspace help",
+  },
+  {
+    routePrefix: "/admin/celemarket",
+    guideSlugs: ["celemarket", "admin-guide-manager"],
+    label: "CeleMarket admin help",
+  },
+  {
+    routePrefix: "/admin/celeyou/commerce",
+    guideSlugs: ["celeyou-shop", "celeyou"],
+    label: "CeleYou hardware commerce help",
+  },
+  {
     routePrefix: "/dashboard/celebusiness",
     guideSlugs: ["celebusiness", "shop"],
     label: "CeleBusiness help",

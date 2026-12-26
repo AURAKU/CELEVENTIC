@@ -56,13 +56,16 @@ Key URLs:
 - /dashboard/memory. Memory Vault
 - /dashboard/wallet. Event Wallet / billing money flows
 - /dashboard/settings. Account, branding, billing
-- /marketplace. Vendor marketplace
-- /shop. Published products. An order can be saved unpaid. Payment is not taken.
+- /marketplace. Event vendor feed. Existing vendor public links stay in place.
+- /celemarket. CeleMarket discovery for shop, book, reserve, hire, wholesale, group buy, and rent. Live money is not claimed.
+- /celeyou/shop. Official CeleYou hardware store. Cart, checkout, tracking, saved items.
+- /shop. Published retail products. An order can be saved unpaid. Payment is not taken.
 - /tickets/my. CelePass orders. A buyer can cancel an unpaid reservation.
 - /dashboard/celepay. CelePay. Live money stays off. CeleWallet is the ledger.
 - /dashboard/celepocket. CelePocket tasks and preferences. No remote model.
 - /dashboard/celefind. CeleFind devices. A passive card is not a live tracker.
-- /dashboard/celebusiness. CeleBusiness store. Paid checkout is not live.
+- /dashboard/celebusiness. Historical CeleBusiness URL. Redirects to Business Workspace at /dashboard/celemarket. Paid checkout is not live.
+- /dashboard/celemarket. CeleMarket Business Workspace. Merchants, vendors, catalogue, and inventory. Does not require an event.
 - /dashboard/celerewards. Non-cash points. No earning rule is approved.
 - /dashboard/messages. CeleMe inbox. Voice messages can be recorded, previewed, and sent. Messages can be replied to, forwarded, reacted to, starred, pinned, and downloaded when authorized.
 - /dashboard/celeid/celepalm. CelePalm. Camera preview may guide capture. Not debit authority. Live matching stays off.
