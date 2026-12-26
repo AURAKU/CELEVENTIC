@@ -175,24 +175,32 @@ class DropinPrecedenceTest(unittest.TestCase):
     def test_refuses_live_systemd_without_allow_live(self) -> None:
         live = "/etc/systemd/system/celeventic.service.d"
         self.assertTrue(mod.is_live_systemd_path(Path(live)))
-        with self.assertRaises(SystemExit) as ctx:
-            mod.main(
-                [
-                    "apply",
-                    "--web-dir",
-                    live,
-                    "--worker-dir",
-                    "/etc/systemd/system/celeventic-worker.service.d",
-                    "--web-src",
-                    str(self.src_web),
-                    "--worker-src",
-                    str(self.src_worker),
-                    "--archive",
-                    str(self.tmp / "should-not-write"),
-                ]
-            )
-        self.assertIn("allow-live", str(ctx.exception).lower())
-        self.assertFalse((self.tmp / "should-not-write").exists())
+        saved_ci = os.environ.pop("CI", None)
+        saved_gha = os.environ.pop("GITHUB_ACTIONS", None)
+        try:
+            with self.assertRaises(SystemExit) as ctx:
+                mod.main(
+                    [
+                        "apply",
+                        "--web-dir",
+                        live,
+                        "--worker-dir",
+                        "/etc/systemd/system/celeventic-worker.service.d",
+                        "--web-src",
+                        str(self.src_web),
+                        "--worker-src",
+                        str(self.src_worker),
+                        "--archive",
+                        str(self.tmp / "should-not-write"),
+                    ]
+                )
+            self.assertIn("allow-live", str(ctx.exception).lower())
+            self.assertFalse((self.tmp / "should-not-write").exists())
+        finally:
+            if saved_ci is not None:
+                os.environ["CI"] = saved_ci
+            if saved_gha is not None:
+                os.environ["GITHUB_ACTIONS"] = saved_gha
 
     def test_ci_refuses_allow_live(self) -> None:
         previous = os.environ.get("CI")
