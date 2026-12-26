@@ -15,11 +15,16 @@ drop-in directory. Files that only adjust network/security (no WD) stay.
 
 Live /etc/systemd/system/celeventic*.service.d paths require --allow-live.
 CI (GITHUB_ACTIONS/CI) always refuses live mutation. apply() snapshots
-into archive/pre-apply before changing anything and takes an exclusive lock.
+into archive/pre-apply before changing anything. restore() snapshots
+current drop-ins into <snapshot>.pre-restore first. apply and restore
+share an exclusive flock keyed on the web+worker directories (never
+inside the drop-in dir). Archive/out destinations cannot be under
+/etc/systemd, even with --allow-live.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -33,6 +38,7 @@ LIVE_DROPIN_PREFIXES = (
     "/etc/systemd/system/celeventic.service.d",
     "/etc/systemd/system/celeventic-worker.service.d",
 )
+SYSTEMD_ROOT = "/etc/systemd"
 
 
 def parse_dropin(text: str) -> dict:
@@ -81,6 +87,11 @@ def is_live_systemd_path(path: Path) -> bool:
     return resolved.startswith("/etc/systemd/system/celeventic")
 
 
+def is_under_systemd(path: Path) -> bool:
+    resolved = str(path.expanduser().resolve())
+    return resolved == SYSTEMD_ROOT or resolved.startswith(SYSTEMD_ROOT + "/")
+
+
 def ci_forbids_live() -> bool:
     return os.environ.get("GITHUB_ACTIONS") == "true" or os.environ.get("CI") == "true"
 
@@ -94,6 +105,25 @@ def assert_paths_allowed(paths: list[Path], allow_live: bool) -> None:
             "refusing live systemd drop-in path without --allow-live: "
             + ", ".join(str(p) for p in live)
         )
+
+
+def assert_destination_not_systemd(path: Path, label: str) -> Path:
+    """Archive, snapshot output, and lock files must never land in systemd."""
+    raw = Path(path).expanduser()
+    if ".." in raw.parts:
+        raise SystemExit(f"refusing path with '..': {path}")
+    resolved = raw.resolve()
+    if is_under_systemd(resolved):
+        raise SystemExit(f"refusing {label} inside systemd: {resolved}")
+    return resolved
+
+
+def lock_path_for(web_dir: Path, worker_dir: Path) -> Path:
+    digest = hashlib.sha256(
+        f"{web_dir.resolve()}\0{worker_dir.resolve()}".encode("utf-8")
+    ).hexdigest()
+    root = Path(os.environ.get("TMPDIR") or "/tmp") / "celeventic-dropin-locks"
+    return root / f"{digest}.lock"
 
 
 def acquire_lock(lock_path: Path):
@@ -143,6 +173,7 @@ def merge_dir(directory: Path) -> dict:
 
 
 def snapshot_dirs(web_dir: Path, worker_dir: Path, dest: Path) -> None:
+    dest = assert_destination_not_systemd(dest, "snapshot output")
     dest.mkdir(parents=True, exist_ok=True)
     web_dest = dest / "web"
     worker_dest = dest / "worker"
@@ -171,11 +202,19 @@ def snapshot_dirs(web_dir: Path, worker_dir: Path, dest: Path) -> None:
     )
 
 
-def restore_dirs(web_dir: Path, worker_dir: Path, snapshot: Path) -> None:
+def restore_dirs(
+    web_dir: Path,
+    worker_dir: Path,
+    snapshot: Path,
+    pre_restore: Path | None = None,
+) -> None:
     web_src = snapshot / "web"
     worker_src = snapshot / "worker"
     if not web_src.is_dir() or not worker_src.is_dir():
         raise SystemExit(f"incomplete drop-in snapshot {snapshot}")
+    if pre_restore is not None:
+        pre_restore = assert_destination_not_systemd(pre_restore, "pre-restore snapshot")
+        snapshot_dirs(web_dir, worker_dir, pre_restore)
     web_dir.mkdir(parents=True, exist_ok=True)
     worker_dir.mkdir(parents=True, exist_ok=True)
     for live, src in ((web_dir, web_src), (worker_dir, worker_src)):
@@ -215,6 +254,7 @@ def apply_release(
     keep: set[str] | None = None,
 ) -> dict:
     keep = set(keep or KEEP_WITHOUT_WD)
+    archive_root = assert_destination_not_systemd(archive_root, "archive")
     archive_root.mkdir(parents=True, exist_ok=True)
     snapshot_dirs(web_dir, worker_dir, archive_root / "pre-apply")
     moved_web = archive_runtime_dropins(web_dir, archive_root / "web", keep)
@@ -324,7 +364,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "snapshot":
         web_dir = resolve_existing_path(args.web_dir)
         worker_dir = resolve_existing_path(args.worker_dir)
-        out = Path(args.out).expanduser()
+        out = assert_destination_not_systemd(Path(args.out), "snapshot output")
         assert_paths_allowed([web_dir, worker_dir], args.allow_live)
         snapshot_dirs(web_dir, worker_dir, out)
         print(f"snapshot {out}")
@@ -334,9 +374,14 @@ def main(argv: list[str] | None = None) -> int:
         worker_dir = resolve_existing_path(args.worker_dir)
         snapshot = resolve_existing_path(args.snapshot)
         assert_paths_allowed([web_dir, worker_dir], args.allow_live)
-        lock = acquire_lock(Path(args.web_dir).expanduser() / ".celeventic-dropin.lock")
+        assert_destination_not_systemd(snapshot, "restore snapshot")
+        pre_restore = assert_destination_not_systemd(
+            snapshot.parent / f"{snapshot.name}.pre-restore",
+            "pre-restore snapshot",
+        )
+        lock = acquire_lock(lock_path_for(web_dir, worker_dir))
         try:
-            restore_dirs(web_dir, worker_dir, snapshot)
+            restore_dirs(web_dir, worker_dir, snapshot, pre_restore=pre_restore)
         finally:
             lock.close()
         print(f"restored from {snapshot}")
@@ -346,9 +391,9 @@ def main(argv: list[str] | None = None) -> int:
         worker_dir = resolve_existing_path(args.worker_dir)
         web_src = resolve_existing_path(args.web_src)
         worker_src = resolve_existing_path(args.worker_src)
-        archive = Path(args.archive).expanduser()
+        archive = assert_destination_not_systemd(Path(args.archive), "archive")
         assert_paths_allowed([web_dir, worker_dir], args.allow_live)
-        lock = acquire_lock(archive / ".celeventic-dropin.lock")
+        lock = acquire_lock(lock_path_for(web_dir, worker_dir))
         try:
             result = apply_release(
                 web_dir,

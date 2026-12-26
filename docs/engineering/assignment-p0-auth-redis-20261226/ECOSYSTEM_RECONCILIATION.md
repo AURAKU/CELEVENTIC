@@ -2,7 +2,7 @@
 
 **Production runtime:** `c8a751845cf9494b75f96b143a36c1a367ed4d62` / `ynOItd0kNsKGxdIM3g4j6` (240 `page.tsx` routes)  
 **GitHub `main` (authoritative API 2026-12-26):** `c8a751845cf9` — merge of [PR 139](https://github.com/AURAKU/CELEVENTIC/pull/139) (“Reject symlink escape from local and private media roots”). Parents: `8e19c5a19c92` (PR 138) + `f9efcd08`. **Host overlay identity matches GitHub main.** A stale local `origin/main` at `8e19c5a1` was a fetch lag, not a production/GitHub split.  
-**Intelligence worktree:** `/home/celeadmin/apps/celeventic-integration-intelligence` · `feature/intelligent-super-app` @ `802042a1` + **uncommitted** CeleYou shop / CeleMarket trees (270 pages on disk).  
+**Intelligence worktree:** `/home/celeadmin/apps/celeventic-integration-intelligence` · checkpoint branch `checkpoint/intelligence-super-app-20261226` @ `66a9355b` on GitHub (317 files: shop, CeleMarket, hardware storefront). Parent `feature/intelligent-super-app` @ `802042a1`. Remaining untracked on disk: `.next-*` verify builds and `data/celepalm-camera-credentials.json` (excluded; not source).  
 **P0 auth:** **LIVE AND VERIFIED** (founder, existing credentials) after Redis `isEnabled=1`.
 
 Classifications below are evidence-based against the **live overlay**, not the dirty integration workspace.

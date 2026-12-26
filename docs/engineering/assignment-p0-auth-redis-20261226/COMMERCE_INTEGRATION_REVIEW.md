@@ -8,12 +8,12 @@
 | Item | Evidence |
 |------|----------|
 | Worktree | `/home/celeadmin/apps/celeventic-integration-intelligence` |
-| Branch | `feature/intelligent-super-app` |
-| Commit | `802042a1b9b772fd0fdb679a788e6eb40c0b0981` |
-| Dirty | **Yes.** Hardware storefront and CeleMarket **are uncommitted** (`?? src/app/celeyou/`, `?? src/app/celemarket/`, admin commerce dirs, assignment docs) |
-| Committed vs `origin/main` | 148 files — Pocket/Palm/ecosystem, **not** `/celeyou/shop` |
+| Checkpoint branch | `checkpoint/intelligence-super-app-20261226` @ `66a9355b69188fe0ad95d3bdbafa4a0bc2923a0d` (GitHub) |
+| Parent | `feature/intelligent-super-app` @ `802042a1b9b772fd0fdb679a788e6eb40c0b0981` |
+| Dirty after checkpoint | `.next-*` verify trees and `data/celepalm-camera-credentials.json` only (excluded from git) |
+| Committed vs GitHub `main` (`c8a751845cf9`) | Checkpoint is **not** a merge to main. Extract shop/CeleMarket/hardware only; do not merge the whole intelligence branch. |
 
-A GitHub PR of the shop/CeleMarket trees requires a **new commit** of those untracked files on a branch cut from `origin/main` (or from `802042a1` with an explicit file list). Blind merge of the whole intelligence branch would pull Pocket autonomy and other unfinished surfaces.
+A GitHub commerce PR must be cut from **updated GitHub `main`** after this infrastructure PR merges, then take an explicit path list from `66a9355b`. Blind merge of the whole intelligence branch would pull Pocket autonomy and other unfinished surfaces.
 
 ## Completed on the intelligence worktree (subagent, isolated `:3025`)
 
@@ -27,8 +27,8 @@ Tests reported: **57 pass**, 0 fail, 1 skip. **Not live money.** Stock 0. Paysta
 
 | Path | Production `c8a751` | Intelligence disk |
 |------|---------------------|-------------------|
-| `/celeyou/shop` | **404** | Present (uncommitted) |
-| `/celemarket` | absent | Present (uncommitted) |
+| `/celeyou/shop` | **404** | Present on checkpoint `66a9355b` |
+| `/celemarket` | absent | Present on checkpoint `66a9355b` |
 | `/admin/creators`, `/dashboard/earnings` | **present** | **absent** on intelligence disk |
 | Auth / Redis limiter | Restored | Must not be reverted |
 

@@ -10,7 +10,7 @@
 | `scripts/__tests__/systemd-dropin-precedence.test.py` | Proves `zz-rc-post135` overrode `zz-rc-c8a75184`; canonical `zzz-` wins; rollback restores previous WD |
 | `deploy/systemd/canonical/*.template` | Web and worker drop-in templates (`__RELEASE_RUNTIME_WD__`) |
 | `npm run test:auth` (existing CI job) | Runs P0 Redis regression tests and `systemd-dropin-precedence.test.py`. |
-| Live systemd mutation | `apply`/`restore` require `--allow-live`; **CI always refuses**. `apply` writes `archive/pre-apply` first. Exclusive flock. `network.conf` is never archived. Merge of this PR does **not** deploy or restart production. |
+| Live systemd mutation | `apply`/`restore` require `--allow-live`; **CI always refuses**. `apply` writes `archive/pre-apply` first; `restore` writes `<snapshot>.pre-restore` first. Exclusive flock is keyed on the web+worker directories and is never created inside a drop-in dir. Archive/out paths under `/etc/systemd` are refused even with `--allow-live`. `network.conf` is never archived. Paths containing `..` are refused. Merge of this PR does **not** deploy or restart production. GitHub `CI` on `main` sets `deploy=false` and uses `permissions: contents: read` only. |
 
 ## Canonical live drop-ins (host, not mutated by this PR)
 

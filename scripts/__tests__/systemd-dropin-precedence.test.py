@@ -202,6 +202,55 @@ class DropinPrecedenceTest(unittest.TestCase):
             if saved_gha is not None:
                 os.environ["GITHUB_ACTIONS"] = saved_gha
 
+    def test_archive_refuses_systemd_destination(self) -> None:
+        with self.assertRaises(SystemExit) as ctx:
+            mod.apply_release(
+                self.web,
+                self.worker,
+                self.src_web,
+                self.src_worker,
+                Path("/etc/systemd/system/celeventic.service.d"),
+            )
+        self.assertIn("inside systemd", str(ctx.exception).lower())
+        self.assertTrue((self.web / "zz-rc-post135.conf").is_file())
+
+    def test_restore_writes_pre_restore_snapshot(self) -> None:
+        snap = self.tmp / "snap"
+        pre = self.tmp / "snap.pre-restore"
+        archive = self.tmp / "archive"
+        mod.snapshot_dirs(self.web, self.worker, snap)
+        mod.apply_release(self.web, self.worker, self.src_web, self.src_worker, archive)
+        self.assertEqual(mod.merge_dir(self.web)["WorkingDirectory"], STAGE)
+        mod.restore_dirs(self.web, self.worker, snap, pre_restore=pre)
+        self.assertTrue((pre / "MANIFEST.json").is_file())
+        self.assertTrue((pre / "web" / "zzz-active-release.conf").is_file())
+        self.assertEqual(mod.merge_dir(self.web)["WorkingDirectory"], PREV)
+        self.assertTrue((self.web / "network.conf").is_file())
+
+    def test_concurrent_apply_refused_while_locked(self) -> None:
+        lock = mod.acquire_lock(mod.lock_path_for(self.web, self.worker))
+        try:
+            with self.assertRaises(SystemExit) as ctx:
+                mod.main(
+                    [
+                        "apply",
+                        "--web-dir",
+                        str(self.web),
+                        "--worker-dir",
+                        str(self.worker),
+                        "--web-src",
+                        str(self.src_web),
+                        "--worker-src",
+                        str(self.src_worker),
+                        "--archive",
+                        str(self.tmp / "archive-locked"),
+                    ]
+                )
+            self.assertIn("another drop-in operation", str(ctx.exception))
+            self.assertFalse((self.tmp / "archive-locked").exists())
+        finally:
+            lock.close()
+
     def test_ci_refuses_allow_live(self) -> None:
         previous = os.environ.get("CI")
         os.environ["CI"] = "true"
