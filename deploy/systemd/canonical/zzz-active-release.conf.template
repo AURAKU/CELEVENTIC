@@ -1,0 +1,15 @@
+[Service]
+WorkingDirectory=__RELEASE_RUNTIME_WD__
+EnvironmentFile=/home/celeadmin/apps/celeventic-production/.env
+EnvironmentFile=/home/celeadmin/backups/gate-a-runtime.env
+EnvironmentFile=/home/celeadmin/backups/gate-b-runtime.env
+EnvironmentFile=/home/celeadmin/backups/payment-runtime.env
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=HOSTNAME=127.0.0.1
+Environment=HOST=127.0.0.1
+Environment=NEXT_DIST_DIR=.next-verify
+Environment=UPLOAD_DIR=/home/celeadmin/apps/celeventic-production/public/uploads
+Environment=VIDEO_WORKER_HEARTBEAT_DIR=/home/celeadmin/apps/celeventic-production/var/video-worker
+ExecStart=
+ExecStart=/usr/bin/env PORT=3001 HOST=127.0.0.1 HOSTNAME=127.0.0.1 /usr/bin/bash start-runtime.sh

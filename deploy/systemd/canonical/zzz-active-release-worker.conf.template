@@ -1,0 +1,12 @@
+[Service]
+WorkingDirectory=__RELEASE_RUNTIME_WD__
+EnvironmentFile=/home/celeadmin/apps/celeventic-production/.env
+EnvironmentFile=/home/celeadmin/backups/gate-b-runtime.env
+EnvironmentFile=/home/celeadmin/backups/payment-runtime.env
+Environment=NODE_ENV=production
+Environment=VIDEO_PROCESSOR=ffmpeg
+Environment=VIDEO_PROCESSOR_CONCURRENCY=1
+Environment=VIDEO_WORKER_HEARTBEAT_DIR=/home/celeadmin/apps/celeventic-production/var/video-worker
+Environment=UPLOAD_DIR=/home/celeadmin/apps/celeventic-production/public/uploads
+ExecStart=
+ExecStart=__RELEASE_RUNTIME_WD__/node_modules/.bin/tsx scripts/video-jobs-worker.ts

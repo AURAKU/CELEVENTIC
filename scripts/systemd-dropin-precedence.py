@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Systemd drop-in last-wins merge, archive, and restore.
+
+Permanent protection against release-specific drop-in filenames that sort
+after a newer overlay (the zz-rc-c8a75184 vs zz-rc-post135 failure).
+
+Canonical active-release files:
+  zzz-active-release.conf
+  zzz-active-release-worker.conf
+
+zzz- sorts after every zz-* name, so even a leftover zz-rc-* cannot win.
+
+Files that set WorkingDirectory/ExecStart are archived out of the live
+drop-in directory. Files that only adjust network/security (no WD) stay.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+CANONICAL_WEB = "zzz-active-release.conf"
+CANONICAL_WORKER = "zzz-active-release-worker.conf"
+KEEP_WITHOUT_WD = frozenset({"network.conf"})
+
+
+def parse_dropin(text: str) -> dict:
+    wd = None
+    exec_start = None
+    env_files: list[str] = []
+    env_kv: dict[str, str] = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or line.startswith("["):
+            continue
+        if line.startswith("WorkingDirectory="):
+            wd = line.split("=", 1)[1]
+        elif line == "ExecStart=":
+            exec_start = ""
+        elif line.startswith("ExecStart="):
+            exec_start = line.split("=", 1)[1]
+        elif line.startswith("EnvironmentFile="):
+            env_files.append(line.split("=", 1)[1])
+        elif line.startswith("Environment="):
+            val = line.split("=", 1)[1]
+            if "=" in val:
+                k, v = val.split("=", 1)
+                env_kv[k] = v
+    return {
+        "WorkingDirectory": wd,
+        "ExecStart": exec_start,
+        "EnvironmentFiles": env_files,
+        "Environment": env_kv,
+        "sets_runtime": bool(wd or exec_start),
+    }
+
+
+def list_dropins(directory: Path) -> list[Path]:
+    if not directory.is_dir():
+        return []
+    return sorted(p for p in directory.iterdir() if p.is_file() and p.suffix == ".conf")
+
+
+def merge_dir(directory: Path) -> dict:
+    """Lexical last-wins merge matching systemd drop-in processing."""
+    wd = None
+    exec_start = None
+    env_files: list[str] = []
+    env_kv: dict[str, str] = {}
+    names: list[str] = []
+    for path in list_dropins(directory):
+        names.append(path.name)
+        parsed = parse_dropin(path.read_text(encoding="utf-8", errors="replace"))
+        if parsed["WorkingDirectory"] is not None:
+            wd = parsed["WorkingDirectory"]
+        if parsed["ExecStart"] is not None:
+            exec_start = parsed["ExecStart"]
+        env_files.extend(parsed["EnvironmentFiles"])
+        env_kv.update(parsed["Environment"])
+    return {
+        "WorkingDirectory": wd or "",
+        "ExecStart": exec_start or "",
+        "EnvironmentFiles": env_files,
+        "Environment": env_kv,
+        "files": names,
+    }
+
+
+def snapshot_dirs(web_dir: Path, worker_dir: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    web_dest = dest / "web"
+    worker_dest = dest / "worker"
+    if web_dest.exists():
+        shutil.rmtree(web_dest)
+    if worker_dest.exists():
+        shutil.rmtree(worker_dest)
+    if web_dir.is_dir():
+        shutil.copytree(web_dir, web_dest)
+    else:
+        web_dest.mkdir()
+    if worker_dir.is_dir():
+        shutil.copytree(worker_dir, worker_dest)
+    else:
+        worker_dest.mkdir()
+    (dest / "MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "web": [p.name for p in list_dropins(web_dest)],
+                "worker": [p.name for p in list_dropins(worker_dest)],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def restore_dirs(web_dir: Path, worker_dir: Path, snapshot: Path) -> None:
+    web_src = snapshot / "web"
+    worker_src = snapshot / "worker"
+    if not web_src.is_dir() or not worker_src.is_dir():
+        raise SystemExit(f"incomplete drop-in snapshot {snapshot}")
+    web_dir.mkdir(parents=True, exist_ok=True)
+    worker_dir.mkdir(parents=True, exist_ok=True)
+    for live, src in ((web_dir, web_src), (worker_dir, worker_src)):
+        for existing in list_dropins(live):
+            existing.unlink()
+        for item in src.iterdir():
+            if item.is_file():
+                shutil.copy2(item, live / item.name)
+
+
+def archive_runtime_dropins(directory: Path, archive_dir: Path, keep: set[str]) -> list[str]:
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    moved: list[str] = []
+    for path in list_dropins(directory):
+        if path.name in keep:
+            continue
+        parsed = parse_dropin(path.read_text(encoding="utf-8", errors="replace"))
+        if parsed["sets_runtime"] or path.name not in KEEP_WITHOUT_WD:
+            shutil.copy2(path, archive_dir / path.name)
+            path.unlink()
+            moved.append(path.name)
+    return moved
+
+
+def install_canonical(directory: Path, source: Path, canonical_name: str) -> None:
+    dest = directory / canonical_name
+    shutil.copy2(source, dest)
+    dest.chmod(0o644)
+
+
+def apply_release(
+    web_dir: Path,
+    worker_dir: Path,
+    web_src: Path,
+    worker_src: Path,
+    archive_root: Path,
+    keep: set[str] | None = None,
+) -> dict:
+    keep = set(keep or KEEP_WITHOUT_WD)
+    archive_root.mkdir(parents=True, exist_ok=True)
+    moved_web = archive_runtime_dropins(web_dir, archive_root / "web", keep)
+    moved_worker = archive_runtime_dropins(worker_dir, archive_root / "worker", keep)
+    install_canonical(web_dir, web_src, CANONICAL_WEB)
+    install_canonical(worker_dir, worker_src, CANONICAL_WORKER)
+    web = merge_dir(web_dir)
+    worker = merge_dir(worker_dir)
+    result = {
+        "archived_web": moved_web,
+        "archived_worker": moved_worker,
+        "web": web,
+        "worker": worker,
+        "canonical_web": CANONICAL_WEB,
+        "canonical_worker": CANONICAL_WORKER,
+    }
+    (archive_root / "APPLY.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def simulate(
+    web_dir: Path,
+    worker_dir: Path,
+    web_src: Path,
+    worker_src: Path,
+    keep: set[str] | None = None,
+) -> dict:
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="dropin-sim-") as tmp:
+        tmp_path = Path(tmp)
+        sim_web = tmp_path / "web"
+        sim_worker = tmp_path / "worker"
+        shutil.copytree(web_dir, sim_web)
+        shutil.copytree(worker_dir, sim_worker)
+        return apply_release(
+            sim_web, sim_worker, web_src, worker_src, tmp_path / "archive", keep
+        )
+
+
+def assert_effective(merged: dict, expect_wd: str, expect_exec_substr: str, label: str) -> None:
+    wd = merged.get("WorkingDirectory") or ""
+    exe = merged.get("ExecStart") or ""
+    errs = []
+    if wd != expect_wd:
+        errs.append(f"{label} WorkingDirectory={wd!r} expected {expect_wd!r}")
+    if expect_exec_substr not in exe:
+        errs.append(f"{label} ExecStart={exe!r} missing {expect_exec_substr!r}")
+    files = merged.get("files") or []
+    if files:
+        last = files[-1]
+        if not last.startswith("zzz-"):
+            errs.append(f"{label} last drop-in {last} is not canonical zzz-*")
+    if errs:
+        raise SystemExit("effective config mismatch:\n  " + "\n  ".join(errs))
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Systemd drop-in precedence helper")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    m = sub.add_parser("merge")
+    m.add_argument("directory")
+
+    s = sub.add_parser("snapshot")
+    s.add_argument("--web-dir", required=True)
+    s.add_argument("--worker-dir", required=True)
+    s.add_argument("--out", required=True)
+
+    r = sub.add_parser("restore")
+    r.add_argument("--web-dir", required=True)
+    r.add_argument("--worker-dir", required=True)
+    r.add_argument("--snapshot", required=True)
+
+    a = sub.add_parser("apply")
+    a.add_argument("--web-dir", required=True)
+    a.add_argument("--worker-dir", required=True)
+    a.add_argument("--web-src", required=True)
+    a.add_argument("--worker-src", required=True)
+    a.add_argument("--archive", required=True)
+    a.add_argument("--keep", action="append", default=["network.conf"])
+
+    sim = sub.add_parser("simulate")
+    sim.add_argument("--web-dir", required=True)
+    sim.add_argument("--worker-dir", required=True)
+    sim.add_argument("--web-src", required=True)
+    sim.add_argument("--worker-src", required=True)
+    sim.add_argument("--expect-web-wd")
+    sim.add_argument("--expect-worker-wd")
+    sim.add_argument("--expect-web-exec")
+    sim.add_argument("--expect-worker-exec")
+    sim.add_argument("--keep", action="append", default=["network.conf"])
+
+    args = p.parse_args(argv)
+
+    if args.cmd == "merge":
+        print(json.dumps(merge_dir(Path(args.directory)), indent=2))
+        return 0
+    if args.cmd == "snapshot":
+        snapshot_dirs(Path(args.web_dir), Path(args.worker_dir), Path(args.out))
+        print(f"snapshot {args.out}")
+        return 0
+    if args.cmd == "restore":
+        restore_dirs(Path(args.web_dir), Path(args.worker_dir), Path(args.snapshot))
+        print(f"restored from {args.snapshot}")
+        return 0
+    if args.cmd == "apply":
+        result = apply_release(
+            Path(args.web_dir),
+            Path(args.worker_dir),
+            Path(args.web_src),
+            Path(args.worker_src),
+            Path(args.archive),
+            set(args.keep),
+        )
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.cmd == "simulate":
+        result = simulate(
+            Path(args.web_dir),
+            Path(args.worker_dir),
+            Path(args.web_src),
+            Path(args.worker_src),
+            set(args.keep),
+        )
+        if args.expect_web_wd:
+            assert_effective(result["web"], args.expect_web_wd, args.expect_web_exec or "", "web")
+        if args.expect_worker_wd:
+            assert_effective(
+                result["worker"], args.expect_worker_wd, args.expect_worker_exec or "", "worker"
+            )
+        print(json.dumps(result, indent=2))
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
