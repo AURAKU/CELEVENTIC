@@ -202,7 +202,7 @@ function InnerPageHeader({ session }: { session: Session | null | undefined }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl safe-area-pt">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-hidden px-3 py-2 sm:px-6">
+      <div className="mx-auto flex max-w-7xl min-w-0 items-center gap-2 px-3 py-2 sm:px-6">
         <button
           type="button"
           onClick={() => {

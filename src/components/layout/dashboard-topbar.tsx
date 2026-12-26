@@ -40,7 +40,7 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
         type="button"
         onClick={onMenuClick}
         id="dashboard-nav-toggle"
-        className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0 md:hidden"
+        className="shell-control inline-flex items-center justify-center h-11 w-11 rounded-xl transition-colors touch-manipulation shrink-0 lg:hidden"
         aria-label={menuOpen ? t("dashboard.close_menu") : t("dashboard.open_menu")}
         aria-expanded={menuOpen}
         aria-controls="dashboard-sidebar"
@@ -78,7 +78,9 @@ export function DashboardTopbar({ onMenuClick, menuOpen = false, className }: Da
           </Button>
         </Link>
 
-        <PreferencesMenu compact iconOnly chrome panelPlacement="below" />
+        <span className="hidden sm:inline-flex">
+          <PreferencesMenu compact iconOnly />
+        </span>
         <HelpLink compact />
         <span data-tour="nav-notifications" className="inline-flex">
           <NotificationBell />

@@ -150,7 +150,7 @@ test("mobile nav uses finished labels, a central scan, and does not cover deskto
   assert.equal(nav.includes("Nav Discover"), false);
   assert.ok(nav.includes('href: "/dashboard/scan"'));
   assert.ok(nav.includes("prominent: true"));
-  assert.ok(nav.includes("md:hidden"));
+  assert.ok(nav.includes("lg:hidden"));
   assert.ok(nav.includes("min-h-[48px]"));
   assert.equal(nav.includes("truncate"), false);
   assert.ok(nav.includes("whitespace-normal"));
@@ -162,8 +162,9 @@ test("mobile nav uses finished labels, a central scan, and does not cover deskto
     path.join(process.cwd(), "src/components/layout/dashboard-shell.tsx"),
     "utf8"
   );
-  assert.ok(shell.includes("md:pb-8"));
+  assert.ok(shell.includes("lg:pb-8"));
   assert.ok(shell.includes("safe-area-inset-bottom"));
+  assert.ok(shell.includes('matchMedia("(min-width: 1024px)")'));
 });
 
 test("shell colors meet contrast floors and touch targets stay at least 44px", () => {

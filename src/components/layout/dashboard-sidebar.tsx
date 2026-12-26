@@ -51,7 +51,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
   const isAdmin = session?.user?.role && isAdminRole(session.user.role as UserRole);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
+    const media = window.matchMedia("(min-width: 1024px)");
     const apply = () => setDesktopNav(media.matches);
     apply();
     media.addEventListener("change", apply);
@@ -132,7 +132,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
       className={cn(
         "dashboard-drawer fixed top-0 left-0 z-[60] flex h-[100dvh] max-h-[100dvh] w-[min(17.5rem,calc(100vw-2.75rem))] max-w-[17.5rem] flex-col",
         "sidebar-gradient border-r border-white/10 pb-[env(safe-area-inset-bottom)] text-slate-200",
-        "md:sticky md:z-30 md:w-72 md:max-w-none md:shrink-0"
+        "lg:sticky lg:z-30 lg:w-72 lg:max-w-none lg:shrink-0"
       )}
       aria-hidden={!desktopNav && !navOpen}
       data-tour="nav-browse-desktop"
@@ -145,7 +145,7 @@ export function DashboardSidebar({ mobileOpen, open, onClose }: DashboardSidebar
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 transition-colors touch-manipulation md:hidden"
+          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 transition-colors touch-manipulation lg:hidden"
           aria-label={t("dashboard.close_menu")}
         >
           <CloseIcon className="h-5 w-5" />

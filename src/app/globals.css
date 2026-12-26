@@ -1,16 +1,10 @@
 @import "tailwindcss";
+@import "./celeyou-adaptive.css";
+@import "./responsive-system.css";
 
 /* Fixed cookie sheet must not cover the homepage launcher icons. */
 html.cookie-consent-open body {
   padding-bottom: var(--cookie-consent-pad, 7.5rem);
-}
-
-/*
- * Unlayered so this wins over Tailwind utilities: hide the floating globe
- * whenever header / dashboard / admin chrome already mounts PreferencesMenu.
- */
-body:has([data-celeventic-prefs]) .celeventic-locale-dock {
-  display: none;
 }
 
 
@@ -84,8 +78,6 @@ body:has([data-celeventic-prefs]) .celeventic-locale-dock {
 }
 
 :root {
-  --locale-dock-clearance-home: 0px;
-  --locale-dock-clearance-cookie: 0px;
   --shell-canvas: #faf8f4;
   --shell-canvas-image:
     radial-gradient(at 0% 0%, rgba(11, 138, 131, 0.07) 0px, transparent 50%),
@@ -129,29 +121,8 @@ body:has([data-celeventic-prefs]) .celeventic-locale-dock {
     @apply border-slate-200/80;
   }
 
-  /* Floating globe: bottom-left, never top-right of public heroes.
-     Lift above the public guest dock and the cookie sheet when those are open. */
-  :root {
-    --locale-dock-clearance-home: 0px;
-    --locale-dock-clearance-cookie: 0px;
-  }
-
-  html[data-public-guest-dock] {
-    --locale-dock-clearance-home: max(5.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.75rem));
-  }
-
-  html.cookie-consent-open {
-    --locale-dock-clearance-cookie: calc(var(--cookie-consent-pad, 7.5rem) + 0.75rem);
-  }
-
-  .celeventic-locale-dock {
-    left: max(1rem, env(safe-area-inset-left, 0px));
-    bottom: max(
-      1rem,
-      env(safe-area-inset-bottom, 0px),
-      var(--locale-dock-clearance-home),
-      var(--locale-dock-clearance-cookie)
-    );
+  body:has([data-celeventic-prefs]) .celeventic-locale-dock {
+    display: none;
   }
 
   :root {
@@ -181,7 +152,7 @@ body:has([data-celeventic-prefs]) .celeventic-locale-dock {
     font-size: 18px;
     height: 100%;
     height: var(--app-viewport-height);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   @media (min-width: 768px) {
@@ -205,7 +176,7 @@ body:has([data-celeventic-prefs]) .celeventic-locale-dock {
     min-height: var(--app-viewport-min-height);
     width: 100%;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-image:
       radial-gradient(ellipse 80% 50% at 50% -20%, rgba(11, 138, 131, 0.08), transparent),
       radial-gradient(ellipse 60% 40% at 100% 0%, rgba(212, 166, 58, 0.05), transparent);
@@ -6291,7 +6262,7 @@ body[data-celecard-sheet="true"] .celecard-dock-bar,
   visibility: visible;
   pointer-events: auto;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .dashboard-drawer,
   .dashboard-drawer[data-state="open"] {
     translate: none;
