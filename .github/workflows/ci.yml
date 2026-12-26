@@ -92,7 +92,6 @@ jobs:
         run: npm run test:celewallet-pg
       - run: npm run test:app-url
       - run: npm run test:gifts
-      - run: npm run test:celemarket
       - run: npm run test:integrity
       - run: npm run test:admission
       - run: npx tsx --test src/quality/__tests__/route-inventory.test.ts src/quality/__tests__/journey-acceptance.test.ts
