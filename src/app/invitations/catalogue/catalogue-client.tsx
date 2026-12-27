@@ -17,17 +17,42 @@ import {
 } from "@/lib/invitation-mvp/catalogue";
 import { EVENT_TYPES } from "@/lib/constants";
 import { formatInvitationPriceGhs, getInvitationPackage } from "@/lib/invitation-mvp/packages";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeEventTypeLabel } from "@/lib/guest-search/guest-ops-i18n";
+
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  Wedding: "catalog.cat_wedding",
+  Engagement: "catalog.cat_engagement",
+  Birthday: "catalog.cat_birthday",
+  Funeral: "catalog.cat_funeral",
+  Church: "catalog.cat_church",
+  Corporate: "catalog.cat_corporate",
+  Lunch: "catalog.cat_lunch",
+  Conference: "catalog.cat_conference",
+  Concert: "catalog.cat_concert",
+  "Private Event": "catalog.cat_private",
+};
 
 const TIER_CHIPS = [
-  { value: "all", label: "All tiers" },
-  { value: "free", label: "Free" },
-  { value: "premium", label: "Premium" },
+  { value: "all", labelKey: "catalogue.tier_all" },
+  { value: "free", labelKey: "catalogue.tier_free" },
+  { value: "premium", labelKey: "catalogue.tier_premium" },
 ];
 
 /**
  * Gallery filters live in the URL (?eventType=&tier=&style=&q=&page=…).
  * The server counts the filtered catalogue and sends one page.
  */
+export function CataloguePageHeading() {
+  const { t } = useLocale();
+  return (
+    <div className="text-center mb-10">
+      <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0F172A]">{t("catalogue.page_title")}</h1>
+      <p className="mt-3 text-slate-600 max-w-2xl mx-auto">{t("catalogue.page_lede")}</p>
+    </div>
+  );
+}
+
 export function CatalogueClient({
   items,
   page,
@@ -50,6 +75,7 @@ export function CatalogueClient({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLocale();
   const browse = resolveCatalogueBrowse({
     eventType: searchParams.get("eventType"),
     category: searchParams.get("category"),
@@ -122,26 +148,25 @@ export function CatalogueClient({
     Boolean(urlSearch.trim());
 
   return (
-    <div>
+    <div className="pb-24 md:pb-8">
       <div className="mb-8 rounded-2xl border border-[#0B8A83]/20 bg-gradient-to-br from-[#0B8A83]/5 via-white to-[#D4A63A]/5 p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[#0B8A83] mb-2">
-              Complete invitation experiences
+              {t("catalogue.kicker")}
             </p>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
-              Handcrafted templates, free to create, switch anytime
+              {t("catalogue.title")}
             </h2>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Every design includes RSVP, calendar save, maps, countdown, guest wishes, music, gallery, and gift QR.
-              Change templates in the studio without losing your content.
+              {t("catalogue.lede")}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {[
-                { icon: Calendar, label: "Calendar" },
-                { icon: MapPin, label: "Maps" },
-                { icon: Heart, label: "Guest wishes" },
-                { icon: RefreshCw, label: "Switch anytime" },
+                { icon: Calendar, label: t("catalogue.chip_calendar") },
+                { icon: MapPin, label: t("catalogue.chip_maps") },
+                { icon: Heart, label: t("catalogue.chip_wishes") },
+                { icon: RefreshCw, label: t("catalogue.chip_switch") },
               ].map(({ icon: Icon, label }) => (
                 <span
                   key={label}
@@ -156,7 +181,7 @@ export function CatalogueClient({
           <Button asChild className="bg-[#0B8A83] hover:bg-[#097068] shrink-0">
             <Link href="/invitations/create/start">
               <Sparkles className="h-4 w-4 mr-2" />
-              Start free trial
+              {t("catalogue.start_trial")}
             </Link>
           </Button>
         </div>
@@ -165,7 +190,7 @@ export function CatalogueClient({
       {highlightTemplate && (
         <div className="mb-8 rounded-2xl border-2 border-[#D4A63A]/60 bg-gradient-to-br from-[#D4A63A]/10 to-white p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#D4A63A] mb-3">
-            The design you just experienced
+            {t("catalogue.highlight")}
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <TemplateCard template={highlightTemplate} packageSlug={packageSlug} />
@@ -177,13 +202,14 @@ export function CatalogueClient({
         <div className="mb-6 rounded-2xl border border-[#0B8A83]/30 bg-[#0B8A83]/8 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex-1">
             <p className="text-sm font-semibold text-[#0F172A]">
-              Building with {selectedPackage.name} · {formatInvitationPriceGhs(selectedPackage)}
+              {t("catalogue.package_building", {
+                name: selectedPackage.name,
+                price: formatInvitationPriceGhs(selectedPackage),
+              })}
             </p>
             <p className="text-sm text-slate-600 mt-0.5">
-              Choose a template. After Paystack confirms, this package unlocks Studio
-              {selectedPackage.teamChatAfterPay
-                ? " and a chat with the Celeventic team."
-                : "."}
+              {t("catalogue.package_choose")}
+              {selectedPackage.teamChatAfterPay ? t("catalogue.package_chat") : "."}
             </p>
           </div>
         </div>
@@ -198,11 +224,11 @@ export function CatalogueClient({
           }}
           className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
         >
-          <option value="WEDDING">Wedding</option>
-          <option value="ENGAGEMENT">Engagement</option>
+          <option value="WEDDING">{localizeEventTypeLabel("WEDDING", "Wedding", t)}</option>
+          <option value="ENGAGEMENT">{t("catalog.cat_engagement")}</option>
           {EVENT_TYPES.filter((et) => et.value !== "WEDDING").map((et) => (
             <option key={et.value} value={et.value}>
-              {et.label}
+              {localizeEventTypeLabel(et.value, et.label, t)}
             </option>
           ))}
         </select>
@@ -222,7 +248,7 @@ export function CatalogueClient({
                 : "bg-white text-slate-600 border-slate-200 hover:border-[#0B8A83]/50"
             }`}
           >
-            {chip.label}
+            {t(chip.labelKey)}
           </button>
         ))}
         <button
@@ -236,34 +262,34 @@ export function CatalogueClient({
           }`}
         >
           <Sparkles className="h-3 w-3" aria-hidden />
-          Has motion
+          {t("catalogue.has_motion")}
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-8">
+      <div className="mb-8 flex min-w-0 max-w-full flex-col gap-3 sm:grid sm:grid-cols-2 lg:flex lg:flex-row">
         <input
           type="search"
-          placeholder="Search templates..."
+          placeholder={t("catalogue.search")}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="flex-1 h-11 rounded-xl border border-slate-200 px-4 text-sm focus:outline-none focus:border-[#0B8A83] focus:ring-2 focus:ring-[#0B8A83]/15"
+          className="h-11 min-w-0 w-full flex-1 rounded-xl border border-slate-200 px-4 text-sm focus:outline-none focus:border-[#0B8A83] focus:ring-2 focus:ring-[#0B8A83]/15 lg:min-w-[12rem]"
         />
         <select
           value={category}
           onChange={(e) => setParams({ category: e.target.value })}
-          className="h-11 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-11 min-w-0 w-full max-w-full rounded-xl border border-slate-200 px-3 text-sm"
         >
-          <option value="all">All Categories</option>
+          <option value="all">{t("catalogue.all_categories")}</option>
           {INVITATION_CATEGORIES.map((c) => (
-            <option key={c} value={c}>{c}</option>
+            <option key={c} value={c}>{CATEGORY_LABEL_KEYS[c] ? t(CATEGORY_LABEL_KEYS[c]) : c}</option>
           ))}
         </select>
         <select
           value={style}
           onChange={(e) => setParams({ style: e.target.value })}
-          className="h-11 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-11 min-w-0 w-full max-w-full rounded-xl border border-slate-200 px-3 text-sm"
         >
-          <option value="all">All Styles</option>
+          <option value="all">{t("catalogue.all_styles")}</option>
           {INVITATION_STYLES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
@@ -271,9 +297,9 @@ export function CatalogueClient({
         <select
           value={mood}
           onChange={(e) => setParams({ mood: e.target.value })}
-          className="h-11 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-11 min-w-0 w-full max-w-full rounded-xl border border-slate-200 px-3 text-sm"
         >
-          <option value="all">All Moods</option>
+          <option value="all">{t("catalogue.all_moods")}</option>
           {INVITATION_MOODS.map((m) => (
             <option key={m} value={m}>{m}</option>
           ))}
@@ -281,39 +307,39 @@ export function CatalogueClient({
       </div>
 
       <p className="text-sm text-slate-500 mb-6">
-        {total === 1 ? "1 template" : `${total} templates`} · Preview live demos before you choose
+        {total === 1 ? t("catalogue.count_one") : t("catalogue.count_many", { count: total })} · {t("catalogue.preview_hint")}
       </p>
 
       {items.length === 0 ? (
         total > 0 ? (
-          <p className="text-sm text-slate-500">No templates on this page.</p>
+          <p className="text-sm text-slate-500">{t("catalogue.empty_page")}</p>
         ) : catalogueEmpty && !hasActiveFilters ? (
-          <p className="text-sm text-slate-500">No templates in this catalogue yet.</p>
+          <p className="text-sm text-slate-500">{t("catalogue.empty_catalogue")}</p>
         ) : (
           <div className="text-center py-20 text-slate-500">
-            <p>No templates match your filters.</p>
+            <p>{t("catalogue.empty_filters")}</p>
           </div>
         )
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((t) => (
-            <div key={t.slug} className="relative">
-              {isAdmin && hidden.has(t.slug) ? (
+          {items.map((template) => (
+            <div key={template.slug} className="relative">
+              {isAdmin && hidden.has(template.slug) ? (
                 <span className="absolute z-10 left-3 top-3 rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                  Hidden from public
+                  {t("catalogue.hidden")}
                 </span>
               ) : null}
-              <TemplateCard template={t} packageSlug={packageSlug} />
+              <TemplateCard template={template} packageSlug={packageSlug} />
             </div>
           ))}
         </div>
       )}
 
       {pages > 1 ? (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative z-20 mt-8 flex flex-wrap items-center justify-between gap-3 pb-4">
           <p className="text-sm text-slate-500">
-            Page {page} of {pages}
-            <span className="sr-only">{limit} per page</span>
+            {t("catalogue.page_of", { page, pages })}
+            <span className="sr-only">{t("catalogue.per_page", { limit })}</span>
           </p>
           <div className="flex gap-2">
             <Button
@@ -323,7 +349,7 @@ export function CatalogueClient({
               disabled={page <= 1}
               onClick={() => setParams({ page: page - 1 <= 1 ? null : String(page - 1) }, false)}
             >
-              Previous
+              {t("catalogue.previous")}
             </Button>
             <Button
               type="button"
@@ -332,7 +358,7 @@ export function CatalogueClient({
               disabled={page >= pages}
               onClick={() => setParams({ page: String(page + 1) }, false)}
             >
-              Next
+              {t("catalogue.next")}
             </Button>
           </div>
         </div>

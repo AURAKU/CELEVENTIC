@@ -103,10 +103,10 @@ export function TemplateCard({ template, showActions = true, packageSlug }: Temp
         {showActions && (
           <div className="mt-4 flex gap-2">
             <Button variant="outline" size="sm" className="flex-1" asChild>
-              <Link href={detailHref}>Preview</Link>
+              <Link href={detailHref}>{t("catalog.preview")}</Link>
             </Button>
             <Button size="sm" className="flex-1 bg-[#0B8A83] hover:bg-[#097068]" asChild>
-              <Link href={startHref}>Select</Link>
+              <Link href={startHref}>{t("catalog.select")}</Link>
             </Button>
           </div>
         )}
