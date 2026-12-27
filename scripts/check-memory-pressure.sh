@@ -88,9 +88,39 @@ if [[ "${1:-}" == "--self-test" ]]; then
   exit 0
 fi
 
+darwin_meminfo() {
+  local page_size free inactive speculative purgeable available_kib swap_total_kib swap_free_kib swap_line
+  page_size="$(pagesize)"
+  free="$(vm_stat | awk '/Pages free:/ { gsub("\\.", "", $3); print $3 }')"
+  inactive="$(vm_stat | awk '/Pages inactive:/ { gsub("\\.", "", $3); print $3 }')"
+  speculative="$(vm_stat | awk '/Pages speculative:/ { gsub("\\.", "", $3); print $3 }')"
+  purgeable="$(vm_stat | awk '/Pages purgeable:/ { gsub("\\.", "", $3); print $3 }')"
+  if [[ -z "$free" || -z "$inactive" || -z "$page_size" ]]; then
+    return 2
+  fi
+  available_kib=$(( (free + inactive + ${speculative:-0} + ${purgeable:-0}) * page_size / 1024 ))
+  swap_line="$(sysctl -n vm.swapusage)"
+  swap_total_kib="$(printf '%s\n' "$swap_line" | awk '{ for (i = 1; i <= NF; i++) if ($i == "total") { gsub("M", "", $(i+2)); print int($(i+2) * 1024) } }')"
+  swap_free_kib="$(printf '%s\n' "$swap_line" | awk '{ for (i = 1; i <= NF; i++) if ($i == "free") { gsub("M", "", $(i+2)); print int($(i+2) * 1024) } }')"
+  if [[ -z "$swap_total_kib" || -z "$swap_free_kib" ]]; then
+    return 2
+  fi
+  printf 'MemAvailable:    %s kB\nSwapTotal:       %s kB\nSwapFree:        %s kB\n' \
+    "$available_kib" "$swap_total_kib" "$swap_free_kib"
+}
+
 if [[ ! -r "$MEMINFO" ]]; then
-  printf '[memory-pressure] ERROR: cannot read %s\n' "$MEMINFO" >&2
-  exit 2
+  if [[ "$(uname -s)" == "Darwin" && -z "${CELEVENTIC_MEMINFO_FILE:-}" ]]; then
+    MEMINFO="$(mktemp)"
+    trap 'rm -f "$MEMINFO"' EXIT
+    if ! darwin_meminfo >"$MEMINFO"; then
+      printf '[memory-pressure] ERROR: cannot read Darwin memory statistics\n' >&2
+      exit 2
+    fi
+  else
+    printf '[memory-pressure] ERROR: cannot read %s\n' "$MEMINFO" >&2
+    exit 2
+  fi
 fi
 
 parsed="$(

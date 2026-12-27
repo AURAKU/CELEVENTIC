@@ -27,12 +27,34 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCK="${CELEVENTIC_BUILD_LOCK:-/tmp/celeventic-next-build.lock}"
 
+acquire_exclusive_lock() {
+  if command -v flock >/dev/null 2>&1; then
+    flock -n 9
+    return
+  fi
+  python3 -c 'import fcntl, sys
+try:
+    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.exit(1)
+'
+}
+
 dry_check() {
   local dir lock holder
   dir="$(mktemp -d)"
   lock="$dir/lock"
   : >"$lock"
-  flock -n "$lock" bash -c 'echo $$ > "'"$dir"'/holder"; sleep 30' &
+  if command -v flock >/dev/null 2>&1; then
+    flock -n "$lock" bash -c 'echo $$ > "'"$dir"'/holder"; sleep 30' &
+  else
+    python3 -c 'import fcntl, os, sys, time
+fd = os.open(sys.argv[1], os.O_RDWR)
+fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+open(sys.argv[2], "w").write(str(os.getpid()))
+time.sleep(30)
+' "$lock" "$dir/holder" &
+  fi
   holder=$!
   local i
   for i in $(seq 1 50); do
@@ -46,7 +68,21 @@ dry_check() {
     rm -rf "$dir"
     exit 1
   fi
-  if flock -n "$lock" -c 'true'; then
+  if command -v flock >/dev/null 2>&1; then
+    if flock -n "$lock" -c 'true'; then
+      printf '[next-build-lock] FAIL: second acquire succeeded\n' >&2
+      kill "$holder" 2>/dev/null || true
+      wait "$holder" 2>/dev/null || true
+      rm -rf "$dir"
+      exit 1
+    fi
+  elif python3 -c 'import fcntl, os, sys
+fd = os.open(sys.argv[1], os.O_RDWR)
+try:
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.exit(1)
+' "$lock"; then
     printf '[next-build-lock] FAIL: second acquire succeeded\n' >&2
     kill "$holder" 2>/dev/null || true
     wait "$holder" 2>/dev/null || true
@@ -75,7 +111,7 @@ fi
 
 mkdir -p "$(dirname "$LOCK")"
 exec 9>"$LOCK"
-if ! flock -n 9; then
+if ! acquire_exclusive_lock; then
   printf '[next-build-lock] REFUSE: another build holds %s\n' "$LOCK" >&2
   exit 75
 fi
