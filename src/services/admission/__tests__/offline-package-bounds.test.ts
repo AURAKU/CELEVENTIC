@@ -25,7 +25,9 @@ describe("offline gate package bounds", () => {
       "utf8"
     );
     assert.match(ui, /pkg\.truncated/);
-    assert.match(ui, /Pack may be incomplete/);
+    assert.match(ui, /qr_admission\.pack_incomplete/);
     assert.match(ui, /next\.truncated/);
+    const copy = readFileSync(new URL("../../../lib/i18n/extra-translations.ts", import.meta.url), "utf8");
+    assert.match(copy, /key: "pack_incomplete", enValue: "Pack may be incomplete"/);
   });
 });

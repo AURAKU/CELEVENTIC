@@ -71,8 +71,11 @@ describe("conflict review list", () => {
       "utf8"
     );
     const get = route.slice(route.indexOf("export async function GET"), route.indexOf("export async function POST"));
-    assert.match(client, /No scans waiting for review\./);
-    assert.match(client, /No scans on this page\./);
+    assert.match(client, /qr_admission\.review_empty/);
+    assert.match(client, /qr_admission\.review_empty_page/);
+    const copy = readFileSync(new URL("../../../lib/i18n/extra-translations.ts", import.meta.url), "utf8");
+    assert.match(copy, /key: "review_empty", enValue: "No scans waiting for review\."/);
+    assert.match(copy, /key: "review_empty_page", enValue: "No scans on this page\."/);
     assert.match(client, /page: String\(nextPage\)/);
     assert.match(client, /setPage\(returnedPage\)/);
     assert.match(client, /onPageChange=\{setPage\}/);

@@ -112,20 +112,22 @@ describe("videoAssetOwnerWrite invariants", () => {
 });
 
 describe("guestbook principal (A)", () => {
-  it("resolves GUEST_TOKEN with ownerId null and event-scoped quotaKey", async () => {
-    const { resolveUploadPrincipal } = await import("../principal");
-    const principal = await resolveUploadPrincipal({
-      category: "GUESTBOOK",
-      guestToken: uploadTokenPlain,
-      guestName: "Ama",
-    });
-    assert.equal(principal.ownerType, "GUEST_TOKEN");
-    assert.equal(principal.ownerId, null);
-    assert.equal(principal.eventId, testEventId);
-    assert.equal(principal.quotaKey, eventQuotaKey(testEventId));
-    assert.equal(principal.storageKey, eventQuotaKey(testEventId));
-    assert.equal(principal.context.uploadTokenId, uploadTokenId);
-    assert.equal(principal.context.guestToken, undefined);
+  it("refuses guest video ingest while the album is photos only", async () => {
+    const { resolveUploadPrincipal, UploadAuthError } = await import("../principal");
+    const { MEMORY_VAULT_VIDEO_UPLOADS_ENABLED } = await import("@/lib/memory/memory-vault-policy");
+    assert.equal(MEMORY_VAULT_VIDEO_UPLOADS_ENABLED, false);
+    await assert.rejects(
+      () =>
+        resolveUploadPrincipal({
+          category: "GUESTBOOK",
+          guestToken: uploadTokenPlain,
+          guestName: "Ama",
+        }),
+      (error: unknown) =>
+        error instanceof UploadAuthError &&
+        error.status === 403 &&
+        /photos only/i.test(error.message)
+    );
   });
 });
 

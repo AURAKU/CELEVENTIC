@@ -3,25 +3,18 @@ import { describe, it } from "node:test";
 import { prisma } from "@/lib/prisma";
 import { commerceMerchantService } from "@/services/commerce/merchant.service";
 import { commerceRetailCatalogService } from "@/services/commerce/retail-catalog.service";
+import { createCommerceTestUser } from "@/services/commerce/__tests__/synthetic-user";
 
 describe("COM-2 retail catalog + inventory", () => {
   it("creates product/variant/inventory, publishes, blocks oversell adjust, isolates merchants", async () => {
-    let userA: { id: string } | null = null;
-    let userB: { id: string } | null = null;
+    let userA: { id: string };
+    let userB: { id: string };
     try {
-      const users = await prisma.user.findMany({
-        orderBy: { createdAt: "asc" },
-        take: 2,
-        select: { id: true },
-      });
-      userA = users[0] ?? null;
-      userB = users[1] ?? users[0] ?? null;
+      await prisma.user.count();
+      userA = await createCommerceTestUser("com2-a");
+      userB = await createCommerceTestUser("com2-b");
     } catch {
       assert.ok(true, "skipped — no DB");
-      return;
-    }
-    if (!userA) {
-      assert.ok(true, "skipped — no users");
       return;
     }
 

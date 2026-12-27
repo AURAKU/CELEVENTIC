@@ -67,6 +67,10 @@ before(async () => {
     data: { name: `Import Test Organizer ${RUN}`, email: `import-test-${RUN}@example.test` },
   });
   organizerId = user.id;
+  const paidPackage = await db.eventPackage.findFirst({
+    where: { slug: "enterprise", isActive: true },
+    select: { id: true },
+  });
   const event = await db.event.create({
     data: {
       slug: `import-test-${RUN}`,
@@ -75,6 +79,7 @@ before(async () => {
       hostName: "Test Host",
       startDate: new Date(Date.now() + 60 * 60_000),
       organizerId,
+      packageId: paidPackage?.id,
     },
   });
   eventId = event.id;

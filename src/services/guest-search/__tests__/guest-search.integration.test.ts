@@ -48,7 +48,10 @@ async function quickCreate(input: {
   });
 }
 
-async function search(query: string, options: { includeArchived?: boolean } = {}) {
+async function search(
+  query: string,
+  options: { includeArchived?: boolean; includeGeneralPasses?: boolean } = {}
+) {
   const { searchGuests } = await import("../guest-search.service");
   return searchGuests({ eventId, query, ...options });
 }
@@ -59,6 +62,10 @@ before(async () => {
     data: { name: `Search Test Organizer ${RUN}`, email: `search-test-${RUN}@example.test` },
   });
   organizerId = user.id;
+  const paidPackage = await db.eventPackage.findFirst({
+    where: { slug: "enterprise", isActive: true },
+    select: { id: true },
+  });
   const event = await db.event.create({
     data: {
       slug: `search-test-${RUN}`,
@@ -67,6 +74,7 @@ before(async () => {
       hostName: "Test Host",
       startDate: new Date(Date.now() + 60 * 60_000),
       organizerId,
+      packageId: paidPackage?.id,
     },
   });
   eventId = event.id;
@@ -488,7 +496,7 @@ describe("search result cards", () => {
     assert.ok(card!.matchReason);
   });
 
-  it("excludes unnamed general-admission passes by default", async () => {
+  it("includes general-admission passes in organizer CRM by default and can hide them", async () => {
     const db = await loadPrisma();
     await db.invitation.create({
       data: {
@@ -500,11 +508,19 @@ describe("search result cards", () => {
       },
     });
 
-    const response = await search(`General Pass Holder ${RUN}`);
+    const visible = await search(`General Pass Holder ${RUN}`);
     assert.equal(
-      response.results.length,
+      visible.results.length,
+      1,
+      "organizer CRM lists general-pass invitations with the rest of the event"
+    );
+    assert.equal(visible.results[0]?.isGeneralPass, true);
+
+    const hidden = await search(`General Pass Holder ${RUN}`, { includeGeneralPasses: false });
+    assert.equal(
+      hidden.results.length,
       0,
-      "general passes belong in their own batch view, not the personalised list"
+      "callers can still hide general passes from the personalised list"
     );
   });
 });
