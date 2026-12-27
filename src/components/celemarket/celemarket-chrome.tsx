@@ -18,13 +18,13 @@ export function CeleMarketChrome({
 }) {
   const { locale } = useLocale();
   return (
-    <div className="sticky top-0 z-20 border-b border-amber-200/70 bg-[#fffaf3]/95 backdrop-blur dark:border-amber-900/50 dark:bg-slate-950/95">
+    <div className="sticky top-0 z-20 border-b border-[color:var(--cele-border,#e2e8f0)] bg-[color:var(--cele-canvas,#faf8f4)]/95 backdrop-blur dark:border-slate-800">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-800 dark:text-amber-300">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">
             {celemarketCopy("product", locale)}
           </p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">{celemarketCopy("tagline", locale)}</p>
+          <p className="text-sm text-[color:var(--cele-ink-muted,#475569)]">{celemarketCopy("tagline", locale)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {mode === "shopping" ? (
@@ -37,7 +37,7 @@ export function CeleMarketChrome({
               </Link>
               <Link
                 href={CELEMARKET_WORKSPACE_PATH}
-                className="inline-flex min-h-11 items-center rounded-xl bg-amber-800 px-3 text-sm font-semibold text-white"
+                className="inline-flex min-h-11 items-center rounded-xl bg-[#0B8A83] px-3 text-sm font-semibold text-white"
               >
                 {celemarketCopy("switchToWorkspace", locale)}
               </Link>
@@ -45,15 +45,15 @@ export function CeleMarketChrome({
           ) : (
             <Link
               href={CELEMARKET_CUSTOMER_PATH}
-              className="inline-flex min-h-11 items-center rounded-xl bg-amber-800 px-3 text-sm font-semibold text-white"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#0B8A83] px-3 text-sm font-semibold text-white"
             >
               {celemarketCopy("switchToShop", locale)}
             </Link>
           )}
-          <Link href={CELEMARKET_WHOLESALE_PATH} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+          <Link href={CELEMARKET_WHOLESALE_PATH} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#0B8A83]">
             {celemarketCopy("wholesale", locale)}
           </Link>
-          <Link href={CELEMARKET_GROUP_BUY_PATH} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+          <Link href={CELEMARKET_GROUP_BUY_PATH} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#0B8A83]">
             {celemarketCopy("groupBuy", locale)}
           </Link>
         </div>

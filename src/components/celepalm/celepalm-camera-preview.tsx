@@ -191,7 +191,7 @@ export function CelePalmCameraPreview({
         }`}
         aria-hidden
       >
-        <div className="h-56 w-40 rounded-[40%] border-2 border-teal-300/80 shadow-[0_0_40px_rgba(45,212,191,0.35)]" />
+        <div className="h-64 w-44 rounded-[46%] border-[1.5px] border-[#7EE0D6] shadow-[0_0_48px_rgba(126,224,214,0.35)]" />
       </div>
       <div className="relative z-10 mt-auto space-y-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pb-6">
         <p className="text-center text-sm font-medium" role="status">

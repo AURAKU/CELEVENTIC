@@ -1,0 +1,165 @@
+/*
+ * Celeventic product design system.
+ * Brand identity stays Celebration Teal / Gold / Ivory. Tokens enforce
+ * contrast, type, surfaces, and interaction states without a rebrand.
+ */
+
+:root {
+  --cele-space-1: 0.25rem;
+  --cele-space-2: 0.5rem;
+  --cele-space-3: 0.75rem;
+  --cele-space-4: 1rem;
+  --cele-space-5: 1.25rem;
+  --cele-space-6: 1.5rem;
+  --cele-space-8: 2rem;
+  --cele-radius-sm: 0.5rem;
+  --cele-radius: 0.75rem;
+  --cele-radius-lg: 1rem;
+  --cele-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --cele-ink: #0f172a;
+  --cele-ink-secondary: #334155;
+  --cele-ink-muted: #475569;
+  --cele-placeholder: #475569;
+  --cele-surface: #ffffff;
+  --cele-canvas: #faf8f4;
+  --cele-border: #e2e8f0;
+  --cele-focus: #0b8a83;
+  --cele-danger: #b91c1c;
+  --cele-success: #047857;
+  --nav-expanded: 18rem;
+  --nav-compact: 4.75rem;
+  --motion: 180ms;
+  --motion-enter: 220ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cele-ink: #f8fafc;
+    --cele-ink-secondary: #e2e8f0;
+    --cele-ink-muted: #cbd5e1;
+    --cele-placeholder: #cbd5e1;
+    --cele-surface: #111827;
+    --cele-canvas: #0b1220;
+    --cele-border: #334155;
+    --cele-focus: #5eead4;
+    --cele-danger: #fca5a5;
+    --cele-success: #6ee7b7;
+  }
+}
+
+@layer base {
+  input,
+  textarea,
+  select {
+    color: var(--cele-ink);
+    caret-color: var(--cele-ink);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--cele-placeholder);
+    opacity: 1;
+  }
+
+  input:disabled,
+  textarea:disabled,
+  select:disabled {
+    opacity: 1;
+    color: var(--cele-ink-muted);
+    background-color: color-mix(in srgb, var(--cele-surface) 82%, #94a3b8);
+  }
+
+  input:-webkit-autofill,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--cele-ink);
+    caret-color: var(--cele-ink);
+    box-shadow: 0 0 0 1000px var(--cele-surface) inset;
+    transition: background-color 99999s ease-out;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--cele-focus) 28%, transparent);
+    color: var(--cele-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cele-focus);
+    outline-offset: 2px;
+  }
+
+  [aria-invalid="true"] {
+    border-color: var(--cele-danger);
+  }
+}
+
+/* Desktop navigation density. Mobile overlay stays in responsive-system.css. */
+@media (min-width: 1024px) {
+  .app-shell[data-nav-mode="compact"] .dashboard-drawer {
+    width: var(--nav-compact);
+    max-width: var(--nav-compact);
+  }
+
+  .app-shell[data-nav-mode="compact"] .nav-copy,
+  .app-shell[data-nav-mode="compact"] .nav-section-label,
+  .app-shell[data-nav-mode="compact"] .nav-brand-name,
+  .app-shell[data-nav-mode="compact"] .nav-create-label,
+  .app-shell[data-nav-mode="compact"] .nav-extra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .app-shell[data-nav-mode="compact"] .dashboard-drawer a,
+  .app-shell[data-nav-mode="compact"] .dashboard-drawer button {
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+
+  .app-shell[data-nav-mode="hidden"] .dashboard-drawer {
+    position: fixed;
+    z-index: 60;
+    translate: calc(-100% - 1.25rem) 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .app-shell[data-nav-mode="hidden"] .dashboard-drawer[data-state="open"] {
+    translate: 0 0;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.nav-restore {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 4.75rem);
+  left: max(0.75rem, env(safe-area-inset-left));
+  z-index: 45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .dashboard-drawer,
+  .app-shell,
+  button,
+  a,
+  .shell-control {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+button[aria-busy="true"] {
+  pointer-events: none;
+  cursor: progress;
+}
