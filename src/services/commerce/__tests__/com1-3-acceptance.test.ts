@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { prisma } from "@/lib/prisma";
 import { commerceMerchantService } from "@/services/commerce/merchant.service";
 import { commerceRetailCatalogService } from "@/services/commerce/retail-catalog.service";
+import { createCommerceTestUser } from "@/services/commerce/__tests__/synthetic-user";
 
 /**
  * COM-1–3 lightweight acceptance (isolated synthetic users from existing DB).
@@ -10,23 +11,16 @@ import { commerceRetailCatalogService } from "@/services/commerce/retail-catalog
  */
 describe("COM-1–3 acceptance (local synthetic)", () => {
   it("merchant→storefront→catalog→publish→discover with isolation and retail≠hardware SKU", async () => {
-    let users: Array<{ id: string }> = [];
+    let merchantUser: { id: string };
+    let otherUser: { id: string };
     try {
-      users = await prisma.user.findMany({
-        orderBy: { createdAt: "asc" },
-        take: 3,
-        select: { id: true },
-      });
+      await prisma.user.count();
+      merchantUser = await createCommerceTestUser("acc-merchant");
+      otherUser = await createCommerceTestUser("acc-other");
     } catch {
       assert.ok(true, "skipped — no DB");
       return;
     }
-    if (users.length < 2) {
-      assert.ok(true, "skipped — need ≥2 users");
-      return;
-    }
-    const merchantUser = users[0]!;
-    const otherUser = users[1]!;
 
     async function wipe(userId: string) {
       const m = await prisma.commerceMerchant.findFirst({ where: { userId } });

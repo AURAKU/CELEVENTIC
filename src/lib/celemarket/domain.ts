@@ -211,6 +211,47 @@ export function canChargeGroupBuy(campaign: GroupBuyCampaign, now = new Date()):
   );
 }
 
+export function createGroupBuy(
+  data: CeleMarketStoreData,
+  input: {
+    merchantId?: string | null;
+    title: string;
+    productId?: string | null;
+    unitPriceMinor: number;
+    thresholdQty: number;
+    deadlineAt: string;
+    currency?: string;
+  }
+): GroupBuyCampaign {
+  const title = input.title.trim();
+  if (title.length < 2) throw new Error("Enter a group-buy title.");
+  const thresholdQty = Math.round(input.thresholdQty);
+  if (thresholdQty < 2) throw new Error("A group buy needs a threshold of at least 2.");
+  const unitPriceMinor = Math.round(input.unitPriceMinor);
+  if (unitPriceMinor < 0) throw new Error("Enter a unit price.");
+  const deadline = new Date(input.deadlineAt);
+  if (Number.isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) {
+    throw new Error("Choose a future deadline.");
+  }
+  const campaign: GroupBuyCampaign = {
+    id: randomUUID(),
+    merchantId: input.merchantId ?? null,
+    title,
+    productId: input.productId ?? null,
+    unitPriceMinor,
+    verifiedPrice: false,
+    currency: input.currency ?? "GHS",
+    thresholdQty,
+    deadlineAt: deadline.toISOString(),
+    committedQty: 0,
+    status: "OPEN",
+    paymentTaken: false,
+    createdAt: nowIso(),
+  };
+  data.campaigns.push(campaign);
+  return campaign;
+}
+
 export function pledgeGroupBuy(
   data: CeleMarketStoreData,
   campaignId: string,
