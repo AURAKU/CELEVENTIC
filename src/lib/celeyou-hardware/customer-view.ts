@@ -30,6 +30,7 @@ export function customerOrderView(order: HardwareOrder) {
       : null,
     items: order.items.map((item) => ({
       id: item.id,
+      productId: item.productId,
       name: item.name,
       sku: item.sku,
       quantity: item.quantity,

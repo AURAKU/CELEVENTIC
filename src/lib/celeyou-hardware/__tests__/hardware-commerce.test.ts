@@ -4,6 +4,17 @@ import { join } from "node:path";
 import { describe, it, beforeEach } from "node:test";
 import { advertisedCapabilities } from "@/lib/celeyou-hardware/capabilities";
 import { SEED_HARDWARE_PRODUCTS } from "@/lib/celeyou-hardware/catalogue-seed";
+import { HARDWARE_CATEGORIES } from "@/lib/celeyou-hardware/types";
+import {
+  CELEYOU_HARDWARE_TRANSLATIONS,
+  CELEYOU_HARDWARE_ZH,
+  hardwareCategoryLabel,
+} from "@/lib/celeyou-hardware/translations";
+import {
+  HARDWARE_PRODUCT_COPY,
+  hardwareProductCopyKey,
+  localizeHardwareProductField,
+} from "@/lib/celeyou-hardware/product-copy";
 import { resolveAvailability } from "@/lib/celeyou-hardware/availability";
 import { quoteHardwareCart } from "@/lib/celeyou-hardware/pricing";
 import { canTransitionFulfillment } from "@/lib/celeyou-hardware/state-machine";
@@ -57,6 +68,37 @@ const personalization = {
 describe("CeleYou hardware commerce", () => {
   beforeEach(() => {
     setHardwareStoreForTests(createMemoryHardwareStore());
+  });
+
+  it("localizes every hardware category in EN, FR, and zh", () => {
+    const catalog = new Map(CELEYOU_HARDWARE_TRANSLATIONS.map((row) => [`${row.namespace}.${row.key}`, row]));
+    for (const category of HARDWARE_CATEGORIES) {
+      const key = `celeyou.cat_${category}`;
+      const row = catalog.get(key);
+      assert.ok(row?.enValue?.trim(), `missing EN ${key}`);
+      assert.ok(row?.frValue?.trim(), `missing FR ${key}`);
+      assert.ok(CELEYOU_HARDWARE_ZH[key]?.trim(), `missing zh ${key}`);
+      assert.equal(hardwareCategoryLabel(category, (lookup) => CELEYOU_HARDWARE_ZH[lookup] ?? lookup), CELEYOU_HARDWARE_ZH[key]);
+    }
+  });
+
+  it("localizes every seeded hardware product name, summary, and description", () => {
+    const catalog = new Map(CELEYOU_HARDWARE_TRANSLATIONS.map((row) => [`${row.namespace}.${row.key}`, row]));
+    for (const product of SEED_HARDWARE_PRODUCTS) {
+      const copy = HARDWARE_PRODUCT_COPY[product.id];
+      assert.ok(copy, `missing copy ${product.id}`);
+      for (const field of ["name", "summary", "description"] as const) {
+        const key = hardwareProductCopyKey(product.id, field);
+        const row = catalog.get(key);
+        assert.equal(row?.enValue, product[field]);
+        assert.ok(row?.frValue?.trim(), `missing FR ${key}`);
+        assert.ok(CELEYOU_HARDWARE_ZH[key]?.trim(), `missing zh ${key}`);
+        assert.equal(
+          localizeHardwareProductField(product.id, field, product[field], (lookup) => CELEYOU_HARDWARE_ZH[lookup] ?? lookup),
+          copy[field].zh
+        );
+      }
+    }
   });
 
   it("keeps the founder-locked CeleYou mark path", () => {

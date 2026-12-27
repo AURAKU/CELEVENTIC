@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeHardwareProductField } from "@/lib/celeyou-hardware/product-copy";
 import { HardwareProductMark } from "./product-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,7 +153,10 @@ export function CeleYouHardwarePdpClient({ slug }: { slug: string }) {
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-2">
       <div>
-        <HardwareProductMark photoUrl={photoUrl || product.photoUrls[0]} name={product.name} />
+        <HardwareProductMark
+          photoUrl={photoUrl || product.photoUrls[0]}
+          name={localizeHardwareProductField(product.id, "name", product.name, t)}
+        />
         {product.photoUrls.length === 0 && !photoUrl ? (
           <p className="mt-2 text-xs text-slate-500">{t("celeyou.shop_photo_pending")}</p>
         ) : null}
@@ -166,7 +170,9 @@ export function CeleYouHardwarePdpClient({ slug }: { slug: string }) {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border p-3">
               <p className="text-xs font-semibold uppercase">{t("celeyou.studio_preview_front")}</p>
-              <p className="mt-2 font-semibold">{cardholderName || displayName || product.name}</p>
+              <p className="mt-2 font-semibold">
+                {cardholderName || displayName || localizeHardwareProductField(product.id, "name", product.name, t)}
+              </p>
               <p className="text-sm text-slate-600">{title}</p>
               <p className="text-sm text-slate-600">{company}</p>
             </div>
@@ -179,8 +185,12 @@ export function CeleYouHardwarePdpClient({ slug }: { slug: string }) {
         ) : null}
       </div>
       <div className="space-y-4">
-        <h1 className="font-display text-3xl font-bold">{product.name}</h1>
-        <p className="text-slate-600">{product.description}</p>
+        <h1 className="font-display text-3xl font-bold">
+          {localizeHardwareProductField(product.id, "name", product.name, t)}
+        </h1>
+        <p className="text-slate-600">
+          {localizeHardwareProductField(product.id, "description", product.description, t)}
+        </p>
         <p className="text-lg font-semibold text-[#0B8A83]">
           {t("celeyou.shop_from", { amount: (product.retailPriceMinor / 100).toFixed(2) })}
         </p>
@@ -323,7 +333,7 @@ export function CeleYouHardwarePdpClient({ slug }: { slug: string }) {
             {data.related.map((row) => (
               <li key={row.slug}>
                 <Link className="text-[#0B8A83]" href={`/celeyou/shop/${row.slug}`}>
-                  {row.name}
+                  {localizeHardwareProductField(row.slug, "name", row.name, t)}
                 </Link>
               </li>
             ))}

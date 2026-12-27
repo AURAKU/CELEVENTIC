@@ -154,6 +154,12 @@ const COPY = {
     groupBuyPledge: "Pledge",
     groupBuyEmpty: "No group buys are open yet.",
     groupBuyCreated: "Group buy opened. Payment stays closed until the threshold, deadline, and verified price are met.",
+    availInStock: "In stock",
+    availOutOfStock: "Out of stock",
+    availPreorder: "Preorder",
+    availDiscontinued: "Discontinued",
+    availListed: "Listed",
+    availPublished: "Published",
   },
   fr: {
     product: "CeleMarket",
@@ -226,6 +232,12 @@ const COPY = {
     groupBuyPledge: "S'engager",
     groupBuyEmpty: "Aucun achat groupé n'est encore ouvert.",
     groupBuyCreated: "Achat groupé ouvert. Le paiement reste fermé tant que le seuil, l'échéance et le prix vérifié ne sont pas réunis.",
+    availInStock: "En stock",
+    availOutOfStock: "Rupture de stock",
+    availPreorder: "Précommande",
+    availDiscontinued: "Arrêté",
+    availListed: "Publié",
+    availPublished: "Publié",
   },
   zh: {
     product: "CeleMarket",
@@ -295,6 +307,12 @@ const COPY = {
     groupBuyPledge: "参团",
     groupBuyEmpty: "目前还没有开放的团购。",
     groupBuyCreated: "团购已发起。须同时满足门槛、截止时间和已核实价格后才会开放付款。",
+    availInStock: "有货",
+    availOutOfStock: "缺货",
+    availPreorder: "预订",
+    availDiscontinued: "已停售",
+    availListed: "已上架",
+    availPublished: "已发布",
   },
 } as const;
 
@@ -303,6 +321,25 @@ export type CeleMarketCopyKey = keyof (typeof COPY)["en"];
 export function celemarketCopy(key: CeleMarketCopyKey, locale: AppLocale | string): string {
   const code = isAppLocale(locale) ? locale : "en";
   return COPY[code][key];
+}
+
+export function localizeCeleMarketAvailability(
+  value: string | null | undefined,
+  locale: AppLocale | string
+): string {
+  const raw = (value || "listed").trim();
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  const mapped: Record<string, CeleMarketCopyKey> = {
+    in_stock: "availInStock",
+    available: "availInStock",
+    out_of_stock: "availOutOfStock",
+    preorder: "availPreorder",
+    discontinued: "availDiscontinued",
+    listed: "availListed",
+    published: "availPublished",
+  };
+  const copyKey = mapped[key];
+  return copyKey ? celemarketCopy(copyKey, locale) : raw;
 }
 
 export function celemarketPlaceholdersMatch(): boolean {
