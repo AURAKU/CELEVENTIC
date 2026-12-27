@@ -16,7 +16,11 @@ import {
   type SeatingContinuity,
 } from "@/lib/admission/seating-continuity";
 import { resolveCompanionPlace } from "@/lib/admission/event-companion";
-import { EVENT_TIME_ZONE } from "@/lib/constants";
+import {
+  companionArrivalWhen,
+  isEditorialReceptionCompanion,
+  resolveCompanionWelcomeName,
+} from "@/lib/admission/companion-arrival";
 import type { ResolvedFeature } from "@/lib/invitation-features/registry";
 import { invitationFontVars } from "@/lib/invitation-fonts";
 import { parseWeddingMenuBody } from "@/lib/invitation/wedding-board";
@@ -52,49 +56,6 @@ export type EventCompanionExperienceProps = {
   menuBody?: string | null;
   menuUrl?: string | null;
 };
-
-/** Same timezone + clock as live invitations (Africa/Accra, 12-hour). */
-function dateLocaleTag(locale: string) {
-  if (locale === "zh") return "zh-CN";
-  if (locale === "fr") return "fr-FR";
-  return "en-GB";
-}
-
-function formatEventWhen(
-  startDate: Date | string,
-  locale: string,
-  atLabel: (date: string, time: string) => string
-): string {
-  const raw = typeof startDate === "string" ? startDate : startDate.toISOString();
-  const instant = new Date(raw);
-  if (Number.isNaN(instant.getTime())) return "";
-  try {
-    const tag = dateLocaleTag(locale);
-    const weekday = instant.toLocaleString(tag, { timeZone: EVENT_TIME_ZONE, weekday: "long" });
-    const day = instant.toLocaleString(tag, { timeZone: EVENT_TIME_ZONE, day: "numeric" });
-    const month = instant.toLocaleString(tag, { timeZone: EVENT_TIME_ZONE, month: "long" });
-    const clock = new Intl.DateTimeFormat("en-GB", {
-      timeZone: EVENT_TIME_ZONE,
-      hour: "numeric",
-      minute: "numeric",
-      hourCycle: "h23",
-    }).formatToParts(instant);
-    const hour = Number(clock.find((p) => p.type === "hour")?.value ?? "0");
-    const minute = Number(clock.find((p) => p.type === "minute")?.value ?? "0");
-    const dateLabel = `${weekday} ${day} ${month}`;
-    // Date-only events are stored at midnight; omit a misleading clock.
-    if (hour === 0 && minute === 0) return dateLabel;
-    const time = new Intl.DateTimeFormat(tag, {
-      timeZone: EVENT_TIME_ZONE,
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: locale !== "zh",
-    }).format(instant);
-    return atLabel(dateLabel, time);
-  } catch {
-    return "";
-  }
-}
 
 function SectionRule({ color }: { color: string }) {
   return (
@@ -148,15 +109,23 @@ export function EventCompanionExperience({
   const menuCopy = (menuBody ?? "").trim() || (theme.menuBody ?? "").trim();
   const menuSections = parseWeddingMenuBody(menuCopy);
   const showMenu = Boolean(menuCopy || menuUrl);
-  const whenLabel = formatEventWhen(event.startDate, locale, (date, time) =>
-    t("invite.companion_at", { date, time })
-  );
+  const arrival = companionArrivalWhen({
+    receptionItem: theme.receptionItem,
+    startDate: event.startDate,
+    locale,
+    atLabel: (date, time) => t("invite.companion_at", { date, time }),
+  });
+  const whenLabel = arrival.label;
+  const reception = theme.receptionItem ?? arrival.reception;
+  const editorialReception = isEditorialReceptionCompanion(theme.layout, reception);
   const localizedGiftHeadline = localizeGiftDefault(giftHeadline, t);
   const localizedGiftTitle = localizeGiftDefault(giftTitle, t);
   const localizedGiftTeaser = localizeGiftDefault(giftTeaser, t);
   const localizedGiftCta = localizeGiftDefault(giftCtaLabel, t);
   const localizedGiftNote = localizeGiftDefault(giftOptionalNote, t);
-  const firstName = guestName?.trim().split(/\s+/)[0] ?? null;
+  const welcomeName =
+    resolveCompanionWelcomeName(guestName, eventTitle) ||
+    resolveCompanionWelcomeName(theme.greetingFallbackName);
 
   const { place: displaySeat, allocatedSeats } = resolveCompanionPlace(
     seat,
@@ -228,33 +197,73 @@ export function EventCompanionExperience({
             className="mt-5 text-[2.85rem] leading-[1.05] sm:text-[3.5rem]"
             style={{ color: colors.primary, fontFamily: fonts.script, fontWeight: 400 }}
           >
-            {firstName ? t("invite.welcome", { name: firstName }) : t("invite.welcome_plain")}
+            {welcomeName ? t("invite.welcome", { name: welcomeName }) : t("invite.welcome_plain")}
           </h1>
           <SectionRule color={colors.secondary} />
-          <p
-            className="mt-6 text-2xl leading-snug sm:text-3xl"
-            style={{ color: colors.primary, fontFamily: fonts.heading, fontWeight: 600 }}
-          >
-            {eventTitle}
-          </p>
-          {whenLabel ? (
-            <p
-              className="mt-3 text-sm uppercase tracking-[0.18em] sm:text-base"
-              style={{
-                color: colors.text,
-                opacity: 0.78,
-                fontFamily: fonts.eyebrow,
-                fontWeight: 600,
-              }}
-            >
-              {whenLabel}
-            </p>
-          ) : null}
+          {editorialReception ? (
+            <div className="mt-7">
+              <p
+                className="text-[0.68rem] uppercase tracking-[0.34em] sm:text-xs"
+                style={{ color: colors.secondary, fontFamily: fonts.eyebrow, fontWeight: 600 }}
+              >
+                {t("invite.companion_reception")}
+              </p>
+              <p
+                className="mt-3 text-[1.55rem] uppercase leading-[1.15] tracking-[0.12em] sm:text-[1.85rem]"
+                style={{ color: colors.primary, fontFamily: fonts.heading, fontWeight: 600 }}
+              >
+                {eventTitle}
+              </p>
+              {whenLabel ? (
+                <p
+                  className="mt-3 text-sm uppercase tracking-[0.18em] sm:text-base"
+                  style={{
+                    color: colors.text,
+                    opacity: 0.78,
+                    fontFamily: fonts.eyebrow,
+                    fontWeight: 600,
+                  }}
+                >
+                  {whenLabel}
+                </p>
+              ) : null}
+              {reception?.description?.trim() ? (
+                <p
+                  className="mt-2 text-base italic leading-relaxed sm:text-lg"
+                  style={{ color: colors.primary, opacity: 0.86, fontWeight: 500 }}
+                >
+                  {reception.description.trim()}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <p
+                className="mt-6 text-2xl leading-snug sm:text-3xl"
+                style={{ color: colors.primary, fontFamily: fonts.heading, fontWeight: 600 }}
+              >
+                {eventTitle}
+              </p>
+              {whenLabel ? (
+                <p
+                  className="mt-3 text-sm uppercase tracking-[0.18em] sm:text-base"
+                  style={{
+                    color: colors.text,
+                    opacity: 0.78,
+                    fontFamily: fonts.eyebrow,
+                    fontWeight: 600,
+                  }}
+                >
+                  {whenLabel}
+                </p>
+              ) : null}
+            </>
+          )}
           <p
             className="mx-auto mt-6 max-w-md text-base leading-relaxed sm:text-lg"
             style={{ opacity: 0.92, fontWeight: 500 }}
           >
-            {t("invite.companion_lede")}
+            {editorialReception ? t("invite.companion_reception_lede") : t("invite.companion_lede")}
           </p>
         </header>
 
@@ -440,21 +449,27 @@ export function EventCompanionExperience({
               {t("invite.companion_take_part")}
             </h2>
             <SectionRule color={`${colors.secondary}99`} />
-            <div className="mt-7 flex flex-col gap-3.5">
+            <div className={cn("mt-7 flex flex-col gap-3.5", editorialReception && "items-stretch")}>
               {enabled("MEMORY_VAULT") && memoryUploadUrl ? (
                 <Link
                   href={memoryUploadUrl}
-                  className="flex min-h-[56px] items-center justify-between rounded-2xl px-5 py-3.5 transition-colors"
+                  className={cn(
+                    "flex min-h-[56px] items-center transition-transform active:scale-[0.98]",
+                    editorialReception
+                      ? "justify-center gap-2 rounded-full px-6 py-3.5"
+                      : "justify-between rounded-2xl px-5 py-3.5"
+                  )}
                   style={{
-                    background: theme.accentWash,
-                    border: `1px solid ${colors.secondary}35`,
+                    background: editorialReception ? colors.secondary : theme.accentWash,
+                    border: editorialReception ? "none" : `1px solid ${colors.secondary}35`,
+                    color: editorialReception ? colors.background : undefined,
                   }}
                 >
-                  <span>
+                  <span className={editorialReception ? "text-center" : undefined}>
                     <span
                       className="block text-xs uppercase tracking-[0.2em] sm:text-sm"
                       style={{
-                        color: colors.secondary,
+                        color: editorialReception ? colors.background : colors.secondary,
                         fontFamily: fonts.eyebrow,
                         fontWeight: 600,
                       }}
@@ -463,26 +478,36 @@ export function EventCompanionExperience({
                     </span>
                     <span
                       className="mt-1 block text-base sm:text-lg"
-                      style={{ color: colors.primary, fontWeight: 500 }}
+                      style={{
+                        color: editorialReception ? colors.background : colors.primary,
+                        fontWeight: 500,
+                      }}
                     >
                       {t("invite.companion_add_media")}
                     </span>
                   </span>
-                  <span style={{ color: colors.secondary }} aria-hidden>
-                    →
-                  </span>
+                  {editorialReception ? null : (
+                    <span style={{ color: colors.secondary }} aria-hidden>
+                      →
+                    </span>
+                  )}
                 </Link>
               ) : null}
               {enabled("MEMORY_VAULT") && memoryAlbumUrl ? (
                 <Link
                   href={memoryAlbumUrl}
-                  className="flex min-h-[56px] items-center justify-between rounded-2xl px-5 py-3.5"
+                  className={cn(
+                    "flex min-h-[56px] items-center",
+                    editorialReception
+                      ? "justify-center gap-2 rounded-full px-6 py-3.5"
+                      : "justify-between rounded-2xl px-5 py-3.5"
+                  )}
                   style={{
-                    background: `${colors.primary}08`,
-                    border: `1px solid ${colors.secondary}28`,
+                    background: editorialReception ? "transparent" : `${colors.primary}08`,
+                    border: `1px solid ${colors.secondary}${editorialReception ? "70" : "28"}`,
                   }}
                 >
-                  <span>
+                  <span className={editorialReception ? "text-center" : undefined}>
                     <span
                       className="block text-xs uppercase tracking-[0.2em] sm:text-sm"
                       style={{
@@ -500,9 +525,11 @@ export function EventCompanionExperience({
                       {t("invite.companion_view_memories")}
                     </span>
                   </span>
-                  <span style={{ color: colors.secondary }} aria-hidden>
-                    →
-                  </span>
+                  {editorialReception ? null : (
+                    <span style={{ color: colors.secondary }} aria-hidden>
+                      →
+                    </span>
+                  )}
                 </Link>
               ) : null}
               {enabled("GIFT_WALLET") && giftUrl ? (

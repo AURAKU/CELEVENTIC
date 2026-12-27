@@ -32,6 +32,7 @@ import type { ResolvedFeature } from "@/lib/invitation-features/registry";
 import { filterForeignPartyGuests } from "@/lib/invitation/party-isolation";
 import { loadSiblingInvitationLabels } from "@/lib/invitation/sibling-invitations";
 import { resolveCanonicalCompanionConfig } from "@/lib/admission/canonical-companion";
+import { pickCompanionWelcomeName } from "@/lib/admission/companion-arrival";
 
 // Admission is verified per request on the server, never cached, never trusted
 // from the client (spec §21, §27).
@@ -254,12 +255,16 @@ export default async function EventDayPortal({
     };
   }
 
-  const guestName =
-    guest?.name?.trim() ||
-    invitation.name?.trim() ||
-    partyGuests.find((g) => g.status === "CHECKED_IN")?.name?.trim() ||
-    partyGuests[0]?.name?.trim() ||
-    (isOrganizerPreview ? "Preview guest" : null);
+  const guestName = pickCompanionWelcomeName(
+    [
+      guest?.name,
+      invitation.name,
+      partyGuests.find((g) => g.status === "CHECKED_IN")?.name,
+      partyGuests[0]?.name,
+      isOrganizerPreview ? "Preview guest" : null,
+    ],
+    invitation.event.title
+  );
 
   let features = await resolveInvitationFeatures(invitation.id);
   if (canonical?.id) {

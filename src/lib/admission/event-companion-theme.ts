@@ -6,6 +6,7 @@ import {
 import { pageBackgroundFromDesign } from "@/lib/invitation/studio-media-utils";
 import {
   mergeWeddingBoard,
+  pickReceptionProgrammeItem,
   splitProgrammeForGuestSurfaces,
 } from "@/lib/invitation/wedding-board";
 import type { InvitationDesignConfig } from "@/types/invitation-design";
@@ -19,6 +20,10 @@ export type CompanionTheme = {
   programmeItems: WeddingBoardProgrammeItem[];
   /** Dining copy lifted from the wedding-board menu item, shown after admit. */
   menuBody: string;
+  /** Reception programme row when the host labeled one; used for the arrival clock. */
+  receptionItem: WeddingBoardProgrammeItem | null;
+  /** Host-authored fallback when a guest link has no display name. */
+  greetingFallbackName: string | null;
   accentWash: string;
   paperWash: string;
 };
@@ -168,20 +173,31 @@ export function resolveCompanionTheme(invitation: {
     | undefined;
   let programmeItems: WeddingBoardProgrammeItem[] = [];
   let menuBody = "";
+  let greetingFallbackName: string | null = null;
+  let storedReception: WeddingBoardProgrammeItem | null = null;
   try {
     // Wedding-board programme is the studio source of truth for Event Companion
     // (any layout that stores items there, not only Forever Afaris).
-    const fromBoard = mergeWeddingBoard(
+    const storedBoard = studio?.weddingBoard as
+      | { programmeItems?: WeddingBoardProgrammeItem[]; greetingFallbackName?: string }
+      | undefined;
+    storedReception = pickReceptionProgrammeItem(storedBoard?.programmeItems);
+    const board = mergeWeddingBoard(
       studio?.weddingBoard as Parameters<typeof mergeWeddingBoard>[0]
-    ).programmeItems;
+    );
+    const fromBoard = board.programmeItems;
     const source =
       fromBoard.length > 0 ? fromBoard : studio?.visionBoard?.programmeItems ?? [];
     const split = splitProgrammeForGuestSurfaces(source);
     programmeItems = split.scheduleItems;
     menuBody = split.menuBody;
+    const storedFallback = storedBoard?.greetingFallbackName?.trim() || "";
+    greetingFallbackName = storedFallback.length > 0 ? storedFallback : null;
   } catch {
     programmeItems = [];
     menuBody = "";
+    greetingFallbackName = null;
+    storedReception = null;
   }
 
   return {
@@ -196,6 +212,12 @@ export function resolveCompanionTheme(invitation: {
     backgroundImageUrl,
     programmeItems,
     menuBody,
+    receptionItem:
+      storedReception ??
+      (design.layout === "forever-afaris-wedding"
+        ? pickReceptionProgrammeItem(programmeItems)
+        : null),
+    greetingFallbackName,
     accentWash: withAlpha(colors.secondary, 0.14),
     paperWash: withAlpha(colors.background, 0.82),
   };

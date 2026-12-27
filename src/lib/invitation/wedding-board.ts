@@ -562,6 +562,19 @@ export function isMenuProgrammeItem(item: { id?: string; title?: string }): bool
   return /menu/i.test(`${item.id ?? ""} ${item.title ?? ""}`);
 }
 
+/** Reception occurrence, never a menu row named after the reception. */
+export function isReceptionProgrammeItem(item: { id?: string; title?: string }): boolean {
+  if (isMenuProgrammeItem(item)) return false;
+  return /\breception\b/i.test(`${item.id ?? ""} ${item.title ?? ""}`);
+}
+
+export function pickReceptionProgrammeItem(
+  items: WeddingBoardProgrammeItem[] | null | undefined
+): WeddingBoardProgrammeItem | null {
+  if (!items?.length) return null;
+  return items.find(isReceptionProgrammeItem) ?? null;
+}
+
 export function splitProgrammeForGuestSurfaces(
   items: WeddingBoardProgrammeItem[] | null | undefined
 ): { scheduleItems: WeddingBoardProgrammeItem[]; menuBody: string } {

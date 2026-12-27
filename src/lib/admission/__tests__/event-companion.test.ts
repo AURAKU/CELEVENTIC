@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   buildEventCompanionHref,
@@ -245,5 +247,19 @@ describe("shared-table seating remains party-specific", () => {
     const obuahOnly = filterPartyOwnedRows(table2, "inv-obuah");
     assert.equal(obuahOnly.length, 1);
     assert.equal(obuahOnly[0]?.guestName, "The OBUAH Family");
+  });
+});
+
+describe("event companion arrival chrome", () => {
+  it("welcomes the full guest name and derives reception time from the programme", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/components/admission/event-companion-experience.tsx"),
+      "utf8"
+    );
+    assert.match(source, /resolveCompanionWelcomeName/);
+    assert.match(source, /companionArrivalWhen/);
+    assert.match(source, /invite\.companion_reception/);
+    assert.doesNotMatch(source, /firstName \? t\("invite\.welcome"/);
+    assert.doesNotMatch(source, /split\(\/\\s\+\//);
   });
 });

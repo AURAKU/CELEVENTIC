@@ -16,7 +16,9 @@ import {
   distinctInvitationPhrase,
   invitationPhrasesMatch,
   isMenuProgrammeItem,
+  isReceptionProgrammeItem,
   mergeWeddingBoard,
+  pickReceptionProgrammeItem,
   normaliseSectionOrder,
   parseWeddingMenuBody,
   resolveAfarisCoupleNames,
@@ -276,6 +278,16 @@ describe("splitProgrammeForGuestSurfaces", () => {
     assert.equal(isMenuProgrammeItem({ id: "reception-menu", title: "Reception" }), true);
     assert.equal(isMenuProgrammeItem({ id: "food", title: "The Menu" }), true);
     assert.equal(isMenuProgrammeItem({ id: "reception", title: "Reception" }), false);
+  });
+
+  it("picks the reception occurrence and ignores ceremony and menu rows", () => {
+    assert.equal(isReceptionProgrammeItem({ id: "reception", title: "Reception" }), true);
+    assert.equal(isReceptionProgrammeItem({ id: "white", title: "White Wedding, Church Ceremony" }), false);
+    assert.equal(isReceptionProgrammeItem({ id: "traditional", title: "Traditional Ceremony" }), false);
+    assert.equal(isReceptionProgrammeItem({ id: "menu", title: "Wedding Menu" }), false);
+    const picked = pickReceptionProgrammeItem(items);
+    assert.equal(picked?.id, "reception");
+    assert.equal(picked?.time, "SAT 26 DEC · 3:00 PM");
   });
 
   it("keeps the schedule on the invitation and lifts dining copy for after admit", () => {

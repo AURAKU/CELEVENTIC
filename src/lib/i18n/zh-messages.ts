@@ -2179,6 +2179,8 @@ export const ZH_MESSAGES: Record<string, string> = {
   "invite.ix3_essentials_aria": "活动要点",
   "invite.companion_arrived": "您已抵达",
   "invite.companion_lede": "您已入场。这里是您的座位、今日流程，以及庆典进行期间所需的一切。",
+  "invite.companion_reception": "婚宴",
+  "invite.companion_reception_lede": "您已入场。这里是您的座位、婚宴详情，以及庆典进行期间所需的一切。",
   "invite.companion_place": "您的位置",
   "invite.companion_seat_n": "座位 {seat}",
   "invite.companion_arrived_seat": "已抵达",

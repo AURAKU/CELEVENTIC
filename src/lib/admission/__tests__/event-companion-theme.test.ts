@@ -121,6 +121,17 @@ describe("event companion theme", () => {
     assert.match(theme.menuBody, /STARTERS/);
     assert.match(theme.menuBody, /Beef spring rolls/);
     assert.ok(theme.programmeItems.some((item) => item.id === "reception"));
+    assert.equal(theme.receptionItem?.id, "reception");
+    assert.equal(theme.receptionItem?.time, "SAT 26 DEC · 3:00 PM");
+    assert.doesNotMatch(theme.receptionItem?.time ?? "", /THU 24|9:00 AM/);
+  });
+
+  it("does not advertise a default Forever Afaris reception on unrelated layouts", () => {
+    const theme = resolveCompanionTheme({
+      designConfig: { layout: "classic-gold" },
+      template: { slug: "classic-gold", config: null },
+    });
+    assert.equal(theme.receptionItem, null);
   });
 
   it("handles missing optional media URL without crashing", () => {

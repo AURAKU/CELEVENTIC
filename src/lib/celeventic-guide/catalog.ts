@@ -152,7 +152,7 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
   {
     slug: "event-guide-guest",
     title: "Event Guide",
-    summary: "Programme, seating, menu, and day-of essentials in one guest companion.",
+    summary: "Programme, seating, menu, and day-of essentials in one guest companion. After admission, Event Companion greets the named guest and uses the reception time when the host labeled one.",
     role: "GUEST",
     category: "EVENT_GUIDE",
     status: "PUBLISHED",

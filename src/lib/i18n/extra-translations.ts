@@ -1255,6 +1255,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "invite", key: "ix3_essentials_aria", enValue: "Event essentials", frValue: "Informations essentielles" },
   { namespace: "invite", key: "companion_arrived", enValue: "You've arrived", frValue: "Vous êtes arrivé" },
   { namespace: "invite", key: "companion_lede", enValue: "You're in. Here is your seat, today's programme, and everything you need while the celebration unfolds.", frValue: "Vous êtes entré. Voici votre place, le programme du jour et tout ce dont vous avez besoin pendant la célébration." },
+  { namespace: "invite", key: "companion_reception", enValue: "Reception", frValue: "Réception" },
+  { namespace: "invite", key: "companion_reception_lede", enValue: "You're in. Here is your seat, the reception details, and everything you need while the celebration unfolds.", frValue: "Vous êtes entré. Voici votre place, les détails de la réception et tout ce dont vous avez besoin pendant la célébration." },
   { namespace: "invite", key: "companion_place", enValue: "Your place", frValue: "Votre place" },
   { namespace: "invite", key: "companion_seat_n", enValue: "Seat {seat}", frValue: "Place {seat}" },
   { namespace: "invite", key: "companion_arrived_seat", enValue: "Arrived", frValue: "Arrivé" },
