@@ -4,26 +4,20 @@ import { prisma } from "@/lib/prisma";
 import { commerceMerchantService } from "@/services/commerce/merchant.service";
 import { commerceRetailCatalogService } from "@/services/commerce/retail-catalog.service";
 import { commerceWishlistService } from "@/services/commerce/wishlist.service";
+import { createCommerceTestUser } from "@/services/commerce/__tests__/synthetic-user";
 
 describe("COM-3 saved products / wishlist", () => {
   it("saves/removes with isolation and live pricing; supports media reorder", async () => {
-    let users: Array<{ id: string }> = [];
+    let merchantUser: { id: string };
+    let customer: { id: string };
     try {
-      users = await prisma.user.findMany({
-        orderBy: { createdAt: "asc" },
-        take: 2,
-        select: { id: true },
-      });
+      await prisma.user.count();
+      merchantUser = await createCommerceTestUser("wl-merchant");
+      customer = await createCommerceTestUser("wl-customer");
     } catch {
       assert.ok(true, "skipped — no DB");
       return;
     }
-    if (users.length < 2) {
-      assert.ok(true, "skipped — need 2 users");
-      return;
-    }
-    const merchantUser = users[0]!;
-    const customer = users[1]!;
 
     await commerceMerchantService.register(merchantUser.id, {
       displayName: `WL Merchant ${Date.now()}`,

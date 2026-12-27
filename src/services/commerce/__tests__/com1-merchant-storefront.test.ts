@@ -2,21 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { prisma } from "@/lib/prisma";
 import { commerceMerchantService } from "@/services/commerce/merchant.service";
+import { createCommerceTestUser } from "@/services/commerce/__tests__/synthetic-user";
 
 describe("COM-1 merchant + storefront", () => {
   it("registers merchant, publishes storefront, hides unverified badge correctly", async () => {
     let user: { id: string } | null = null;
     try {
-      user = await prisma.user.findFirst({
-        orderBy: { createdAt: "asc" },
-        select: { id: true },
-      });
+      await prisma.user.count();
+      user = await createCommerceTestUser("com1");
     } catch {
       assert.ok(true, "skipped — no DB");
-      return;
-    }
-    if (!user) {
-      assert.ok(true, "skipped — no users");
       return;
     }
 
