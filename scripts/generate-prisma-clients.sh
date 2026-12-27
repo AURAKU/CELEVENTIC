@@ -17,4 +17,8 @@ echo "[prisma-clients] Generating CeleWallet client (prisma/celewallet-pg/schema
 export CELEWALLET_DATABASE_URL="${CELEWALLET_DATABASE_URL:-postgresql://127.0.0.1:5432/celewallet_generate_placeholder}"
 npx prisma generate --schema=prisma/celewallet-pg/schema.prisma
 
+echo "[prisma-clients] Generating isolated ticket PostgreSQL client (prisma/tickets-pg/schema.prisma)"
+export CELEVENTIC_PG_TEST_URL="${CELEVENTIC_PG_TEST_URL:-postgresql://127.0.0.1:5432/celeventic_pg_generate_placeholder}"
+npx prisma generate --schema=prisma/tickets-pg/schema.prisma
+
 echo "[prisma-clients] OK"
