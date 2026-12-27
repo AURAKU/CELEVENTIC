@@ -5,8 +5,10 @@ import { Link2, Mail, MessageCircle, QrCode, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { customerShareOrigin } from "@/lib/app-url";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function GuideShareBar({ slug, title }: { slug: string; title: string }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
 
@@ -65,23 +67,23 @@ export function GuideShareBar({ slug, title }: { slug: string; title: string }) 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="outline" size="sm" onClick={share}>
-        <Share2 className="h-4 w-4 mr-1.5" /> Share
+        <Share2 className="h-4 w-4 mr-1.5" /> {t("guide.share")}
       </Button>
       <Button type="button" variant="ghost" size="sm" onClick={copyLink}>
-        <Link2 className="h-4 w-4 mr-1.5" /> {copied ? "Copied" : "Copy link"}
+        <Link2 className="h-4 w-4 mr-1.5" /> {copied ? t("guide.copied") : t("guide.copy_link")}
       </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={shareWhatsApp} aria-label="Share on WhatsApp">
-        <MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp
+      <Button type="button" variant="ghost" size="sm" onClick={shareWhatsApp} aria-label={t("guide.share_whatsapp")}>
+        <MessageCircle className="h-4 w-4 mr-1.5" /> {t("guide.whatsapp")}
       </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={shareEmail} aria-label="Share by email">
-        <Mail className="h-4 w-4 mr-1.5" /> Email
+      <Button type="button" variant="ghost" size="sm" onClick={shareEmail} aria-label={t("guide.share_email")}>
+        <Mail className="h-4 w-4 mr-1.5" /> {t("guide.email")}
       </Button>
       <Button type="button" variant="ghost" size="sm" onClick={loadQr}>
-        <QrCode className="h-4 w-4 mr-1.5" /> QR
+        <QrCode className="h-4 w-4 mr-1.5" /> {t("guide.qr")}
       </Button>
       {qrUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={qrUrl} alt={`QR code for ${title}`} className="h-28 w-28 rounded-lg border border-slate-200" />
+        <img src={qrUrl} alt={t("guide.qr_alt", { title })} className="h-28 w-28 rounded-lg border border-slate-200" />
       )}
     </div>
   );

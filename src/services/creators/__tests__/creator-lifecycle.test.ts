@@ -419,3 +419,33 @@ test("template commission credits are idempotent and stay off the ticket ledger"
   assert.equal(quote.allocation?.eventTicketProceedsMinor, 0);
   assert.equal(quote.allocation?.creatorEligibleMinor, 4000);
 });
+
+test("a free catalogue license is stored for the buyer instead of returning mock ownership", async () => {
+  const { profiles, commerce, fake } = boot();
+  await profiles.onboard("creator_1", {
+    displayName: "Ama Studio",
+    username: "ama.free",
+    acceptTerms: true,
+  });
+  fake.templates.set(
+    "tpl_free",
+    makeTemplate({
+      id: "tpl_free",
+      isPremium: false,
+      priceMinor: 0,
+      licenseType: "FREE",
+      lifecycleStatus: "PUBLISHED",
+      approvalStatus: "APPROVED",
+      isActive: true,
+      publishedVersionId: "ver_free",
+    })
+  );
+  const quote = await commerce.quotePurchase("buyer_1", "tpl_free");
+  assert.equal(quote.owned, false);
+  assert.equal(quote.requiresPayment, false);
+  const granted = await commerce.grantFreeLicense("buyer_1", "tpl_free");
+  assert.equal(granted.purchased, true);
+  assert.equal(await fake.store.hasPurchase("buyer_1", "tpl_free"), true);
+  const again = await commerce.grantFreeLicense("buyer_1", "tpl_free");
+  assert.equal(again.alreadyOwned, true);
+});

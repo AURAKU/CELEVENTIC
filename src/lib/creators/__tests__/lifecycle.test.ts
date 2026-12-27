@@ -18,6 +18,10 @@ test("legacy APPROVED templates remain catalogue visible", () => {
   assert.equal(isCatalogueVisible("PUBLISHED", true), true);
   assert.equal(isCatalogueVisible("DRAFT", true), false);
   assert.equal(isCatalogueVisible("PUBLISHED", false), false);
+  assert.equal(isCatalogueVisible("DRAFT", true, "APPROVED"), true);
+  assert.equal(isCatalogueVisible("DRAFT", false, "APPROVED"), false);
+  assert.equal(isCatalogueVisible("UNPUBLISHED", true, "APPROVED"), false);
+  assert.equal(isCatalogueVisible("DRAFT", true, "DRAFT"), false);
 });
 
 test("legacy PENDING maps to submitted without dropping existing rows", () => {

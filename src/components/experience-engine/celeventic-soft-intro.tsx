@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import Image from "next/image";
 import { useReducedMotion } from "framer-motion";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { CELEVENTIC_PALETTE } from "@/lib/experience/celeventic-palette";
 import { invitationFontVars } from "@/lib/invitation-fonts";
 import {
@@ -82,11 +83,12 @@ export function CeleventicSoftIntro({
   embedded = false,
 }: CeleventicSoftIntroProps) {
   const reduceMotion = useReducedMotion();
+  const { t } = useLocale();
   const [exiting, setExiting] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   /** Live path: gate stays until unmuted play succeeds (or reduced-motion skip). */
   const [awaitingOpen, setAwaitingOpen] = useState(!embedded);
-  const [playError, setPlayError] = useState<string | null>(null);
+  const [playError, setPlayError] = useState<"film" | "sound" | null>(null);
   const [playbackStarted, setPlaybackStarted] = useState(false);
   const [openingBusy, setOpeningBusy] = useState(false);
   const [skipOffered, setSkipOffered] = useState(false);
@@ -229,7 +231,7 @@ export function CeleventicSoftIntro({
     if (!embedded && awaitingOpenRef.current && !playbackStartedRef.current) {
       openingInFlightRef.current = false;
       setOpeningBusy(false);
-      setPlayError("The opening film didn’t load. Tap to continue to your invitation.");
+      setPlayError("film");
       errorHoldTimer.current = setTimeout(() => beginExit(), INTRO_FAILED_GATE_HOLD_MS);
       return;
     }
@@ -389,7 +391,7 @@ export function CeleventicSoftIntro({
     openingInFlightRef.current = false;
     setOpeningBusy(false);
     setAwaitingOpen(true);
-    setPlayError("Couldn’t start with sound. Tap to try again.");
+    setPlayError("sound");
     try {
       video.pause();
       prepareIntroVideoForGesturePlayback(video);
@@ -492,9 +494,11 @@ export function CeleventicSoftIntro({
       {/* Screen-reader only, never announce marketing copy during playback */}
       {showOpenGate ? (
         <p className={styles.srStatus} aria-live="polite">
-          {playError
-            ? playError
-            : "Your invitation is ready. Press Open Invitation to begin with sound."}
+          {playError === "film"
+            ? t("invite.soft_film_failed")
+            : playError === "sound"
+              ? t("invite.soft_sound_failed")
+              : t("invite.soft_open_ready")}
         </p>
       ) : null}
 
@@ -571,20 +575,20 @@ export function CeleventicSoftIntro({
           <div className={styles.openGateCard}>
             <p className={styles.openGateBrand}>Celeventic</p>
             <p className={styles.openGateLockup} aria-hidden>
-              <span className={styles.lockupCelebrate}>Celebrate</span>
+              <span className={styles.lockupCelebrate}>{t("invite.soft_lockup_celebrate")}</span>
               <span className={styles.lockupDot} />
-              <span className={styles.lockupEvent}>Event</span>
+              <span className={styles.lockupEvent}>{t("invite.soft_lockup_event")}</span>
               <span className={styles.lockupDot} />
-              <span className={styles.lockupTicket}>Ticket</span>
+              <span className={styles.lockupTicket}>{t("invite.soft_lockup_ticket")}</span>
             </p>
             <span className={styles.openGateRule} aria-hidden />
             <h2 id="cele-open-invite-title" className={styles.openGateTitle}>
-              Open Invitation
+              {t("invite.ix3_open_invitation_cta")}
             </h2>
-            <p className={styles.openGateSupport}>Tap to begin</p>
+            <p className={styles.openGateSupport}>{t("invite.soft_tap_begin")}</p>
             {playError ? (
               <p className={styles.openGateError} role="alert">
-                {playError}
+                {playError === "film" ? t("invite.soft_film_failed") : t("invite.soft_sound_failed")}
               </p>
             ) : null}
             <button
@@ -596,20 +600,20 @@ export function CeleventicSoftIntro({
               data-hydrated={hydrated ? "true" : "false"}
               aria-label={
                 videoFailed
-                  ? "Continue to your invitation"
+                  ? t("invite.soft_continue_aria")
                   : playError
-                    ? "Retry opening invitation with sound"
-                    : "Open Invitation"
+                    ? t("invite.soft_retry_aria")
+                    : t("invite.ix3_open_invitation_cta")
               }
               autoFocus
             >
               {openingBusy
-                ? "Opening…"
+                ? t("invite.soft_opening")
                 : videoFailed
-                  ? "Enter Invitation"
+                  ? t("invite.soft_enter")
                   : playError
-                    ? "Try again"
-                    : "Open Invitation"}
+                    ? t("invite.soft_try_again")
+                    : t("invite.ix3_open_invitation_cta")}
             </button>
             {playError ? (
               <button
@@ -618,7 +622,7 @@ export function CeleventicSoftIntro({
                 onClick={beginExit}
                 data-testid="invitation-intro-continue"
               >
-                Continue without sound
+                {t("invite.soft_continue_silent")}
               </button>
             ) : null}
             {skipOffered ? (
@@ -626,9 +630,9 @@ export function CeleventicSoftIntro({
                 type="button"
                 className={styles.skipButton}
                 onClick={handleSkip}
-                aria-label="Skip invitation intro video"
+                aria-label={t("invite.soft_skip_aria")}
               >
-                Skip intro
+                {t("invite.soft_skip")}
               </button>
             ) : null}
           </div>
@@ -641,9 +645,9 @@ export function CeleventicSoftIntro({
             type="button"
             className={styles.skipButton}
             onClick={handleSkip}
-            aria-label="Skip invitation intro video"
+            aria-label={t("invite.soft_skip_aria")}
           >
-            Skip intro
+            {t("invite.soft_skip")}
           </button>
         </div>
       )}

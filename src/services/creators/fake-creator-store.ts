@@ -54,7 +54,11 @@ export function createFakeCreatorStore() {
     async listTemplates(filter) {
       let items = [...templates.values()];
       if (filter.createdById) items = items.filter((row) => row.createdById === filter.createdById);
-      if (filter.catalogueOnly) items = items.filter((row) => isCatalogueVisible(row.lifecycleStatus, row.isActive));
+      if (filter.catalogueOnly) {
+        items = items.filter((row) =>
+          isCatalogueVisible(row.lifecycleStatus, row.isActive, row.approvalStatus)
+        );
+      }
       if (filter.productType) items = items.filter((row) => row.productType === filter.productType);
       if (filter.category) items = items.filter((row) => row.category === filter.category);
       if (filter.featured) items = items.filter((row) => row.isFeatured);

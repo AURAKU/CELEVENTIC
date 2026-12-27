@@ -274,7 +274,7 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
   {
     slug: "create-an-event",
     title: "Create an Event",
-    summary: "Start a new event workspace with type, details, and package.",
+    summary: "Start a new event workspace with type, details, and package. Free packages attach immediately. Paid packages attach only after payment.",
     role: "ORGANIZER",
     category: "GETTING_STARTED",
     status: "PUBLISHED",
@@ -745,7 +745,7 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
   {
     slug: "guest-gifts",
     title: "Send a Gift",
-    summary: "How guests send cash gifts or registry contributions from the invitation.",
+    summary: "How guests send cash gifts from the invitation, Event Guide, or Event Companion after the host turns the gift wallet on. Gifts stay hidden while the wallet is off.",
     role: "GUEST",
     category: "GIFTS",
     status: "PUBLISHED",
@@ -756,9 +756,9 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     posterUrl: "/guides/posters/welcome.svg",
     isNew: true,
     steps: steps(
-      ["Open Gifts", "From your invitation, choose the gifts or contribute action."],
+      ["Open Gifts", "From the invitation, Event Guide, or companion TAKE PART, choose the gift action only when the host has turned the gift wallet on."],
       ["Choose amount", "Pick an amount and add a short note if you like."],
-      ["Confirm", "You'll see a receipt when payment succeeds."]
+      ["Confirm", "You'll see a receipt when the recorded payment succeeds. Live money is not claimed on this preview."]
     ),
   },
   {
@@ -773,8 +773,8 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     relatedSlugs: ["guest-gifts", "payments-overview"],
     posterUrl: "/guides/posters/how-celeventic-works.svg",
     steps: steps(
-      ["Enable gifts", "Turn on gifts for your event."],
-      ["Share with guests", "Guests find gifts on the invitation."],
+      ["Enable gifts", "Turn on the gift wallet for your event. Guests cannot open gift checkout while it stays off."],
+      ["Share with guests", "Guests find gifts on the invitation, Event Guide, or Event Companion only after the wallet is on."],
       ["Review & thank", "Track contributions and follow up."]
     ),
   },

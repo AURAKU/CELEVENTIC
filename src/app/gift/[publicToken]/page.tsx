@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { giftCampaignService } from "@/services/gifts/gift-campaign.service";
+import { assertGuestGiftPaymentsAllowed } from "@/lib/gifts/gift-guest-access";
 import { giftThemeToCssVars } from "@/lib/gifts/gift-theme";
 import { listEnabledGiftPaymentMethods } from "@/lib/gifts/gift-providers";
 import { assertNoPrivateGiftData } from "@/lib/gifts/gift-privacy";
@@ -26,6 +27,8 @@ export async function generateMetadata({
   const { publicToken } = await params;
   const context = await giftCampaignService.getByPublicToken(publicToken);
   if (!context) return { title: "Gift" };
+  const access = await assertGuestGiftPaymentsAllowed(context.event.id);
+  if (!access.ok) return { title: "Gift" };
 
   return {
     title: `${context.campaign.title} · ${context.event.title}`,
@@ -48,6 +51,8 @@ export default async function GiftPage({
 
   const context = await giftCampaignService.getByPublicToken(publicToken);
   if (!context) notFound();
+  const access = await assertGuestGiftPaymentsAllowed(context.event.id);
+  if (!access.ok) notFound();
 
   const guest = await giftCampaignService.resolvePersonalisedGuest(
     context.campaign,

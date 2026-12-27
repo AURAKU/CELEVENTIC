@@ -9,6 +9,7 @@ import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function ClassicGoldTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
   const { t } = useLocale();
@@ -34,7 +35,7 @@ export function ClassicGoldTemplate({ invitation, event, design, guestId, guestN
         />
         <div className="relative px-8 py-10 text-center space-y-5 font-[family-name:var(--font-cormorant)] inv-text-on-light">
           <p className="text-xs tracking-[0.25em] uppercase inv-muted-on-light">
-            {design.introText ?? "together with their families"}
+            {localizeIx3Default(design.introText ?? "together with their families", t)}
           </p>
           <h1 className="font-[family-name:var(--font-playfair)] text-xl sm:text-2xl tracking-[0.15em] uppercase leading-relaxed" style={{ color: colors.primary }}>
             {name1}
@@ -49,7 +50,7 @@ export function ClassicGoldTemplate({ invitation, event, design, guestId, guestN
             <p className="text-sm italic inv-caption-on-light leading-relaxed">{invitation.message}</p>
           )}
           <p className="text-xs tracking-widest inv-muted-on-light uppercase">
-            invite you to share this magical moment
+            {localizeIx3Default("invite you to share this magical moment", t)}
           </p>
           <div className="flex items-center justify-center gap-3 font-[family-name:var(--font-playfair)]">
             <span className="text-2xl font-light">{String(date.day).padStart(2, "0")}</span>

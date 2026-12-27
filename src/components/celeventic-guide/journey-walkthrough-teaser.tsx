@@ -26,7 +26,7 @@ export function JourneyWalkthroughTeaser({ className }: { className?: string }) 
       />
       <div className="relative flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="max-w-xl space-y-2">
-          <p className="text-xs uppercase tracking-[0.22em] text-brand-100/90">Celeventic Guide</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-brand-100/90">{t("dashboard.admin_guides_title")}</p>
           <h2 className="font-display text-2xl font-semibold leading-tight sm:text-3xl">
             {t("guide.see_how")}
           </h2>

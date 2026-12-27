@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 import { triggerHapticLight } from "@/lib/haptics";
 import { playRevealSounds } from "@/lib/experience/reveal-sounds";
 import type { EnvelopeVisualTheme } from "@/lib/experience/opening-experiences";
@@ -134,6 +136,7 @@ export function EnvelopeCollectionReveal({
   portraitSrc = null,
 }: EnvelopeCollectionRevealProps) {
   const reduceMotion = useReducedMotion();
+  const { t } = useLocale();
   /**
    * Preview/demo only. Idle has no timers. Auto-open is an explicit opt-in
    * that still enters through runOpenSequence after mount, never a silent skip.
@@ -403,8 +406,8 @@ export function EnvelopeCollectionReveal({
       aria-modal={staticPreview ? undefined : true}
       aria-label={
         isOpening
-          ? `Opening invitation for ${eventTitle}`
-          : `Sealed envelope. Open invitation for ${eventTitle}`
+          ? t("invite.seal_opening_aria", { title: eventTitle })
+          : t("invite.seal_sealed_aria", { title: eventTitle })
       }
     >
       {/* Invitation peeks underneath as the envelope opens.
@@ -564,7 +567,7 @@ export function EnvelopeCollectionReveal({
             }
           >
             <EnvelopeTapGlyph />
-            {visualTheme.label || "Tap to open"}
+            {localizeIx3Default(visualTheme.label || "Tap to open", t)}
           </span>
         </div>
       )}
@@ -585,8 +588,8 @@ export function EnvelopeCollectionReveal({
           }`}
           aria-label={
             visualTheme.label
-              ? `${visualTheme.label}, open invitation`
-              : "Tap to open invitation"
+              ? t("invite.seal_open_aria", { label: localizeIx3Default(visualTheme.label, t) })
+              : t("invite.seal_open_aria", { label: t("invite.seal_tap_open_short") })
           }
         />
       )}

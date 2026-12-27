@@ -199,6 +199,16 @@ export default function CreateEventPage() {
     setLoading(true);
     setError("");
 
+    const selectedPackage = packages.find((p) => p.id === form.packageId);
+    const selectedPrice = Number(selectedPackage?.price ?? 0);
+    const role = session?.user?.role;
+    const adminBypass = role === "ADMIN" || role === "SUPER_ADMIN";
+    if (selectedPackage && selectedPrice > 0 && !adminBypass) {
+      setError(t("dashboard.create_err_paid_package"));
+      setLoading(false);
+      return;
+    }
+
     const hostName = form.hostName.trim();
     const typeSpecific: Record<string, string> = {};
     // Legacy alias: older workspace configs expected typeSpecific.coupleNames

@@ -9,6 +9,7 @@ import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function CustomMediaTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
   const { t } = useLocale();
@@ -41,7 +42,7 @@ export function CustomMediaTemplate({ invitation, event, design, guestId, guestN
               />
             )}
             <div className="px-8 py-10 text-center space-y-4 inv-text-on-light" style={{ color: colors.text }}>
-              <p className="text-xs tracking-[0.25em] uppercase inv-muted-on-light">{design.introText}</p>
+              <p className="text-xs tracking-[0.25em] uppercase inv-muted-on-light">{localizeIx3Default(design.introText, t)}</p>
               <h1 className="font-[family-name:var(--font-great-vibes)] text-4xl sm:text-5xl" style={{ color: colors.primary }}>
                 {name2 ? `${name1} & ${name2}` : name1}
               </h1>

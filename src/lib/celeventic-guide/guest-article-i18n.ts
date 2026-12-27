@@ -1,4 +1,5 @@
 import { CELEVENTIC_GUIDE_CATALOG } from "@/lib/celeventic-guide/catalog";
+import type { GuideStoryboard } from "@/lib/celeventic-guide/storyboards";
 import type { AppLocale } from "@/lib/i18n/constants";
 import { resolveTranslation } from "@/lib/i18n/translate";
 
@@ -88,8 +89,53 @@ export function allGuestArticleI18nKeys(): string[] {
   return [...LOCALIZED_ARTICLE_SEEDS.flatMap((entry) => guestArticleI18nKeys(entry.slug)), "guest_article.pending_body"];
 }
 
-function localizeIfSeeded(current: string, englishSeed: string | undefined, key: string, t: Translate): string {
-  if (!englishSeed || current !== englishSeed) return current;
+/** Previous catalog defaults still stored in some Guide databases. */
+export const STALE_GUIDE_DEFAULTS: Record<string, readonly string[]> = {
+  "guest-gifts:summary": [
+    "How guests send cash gifts or registry contributions from the invitation.",
+  ],
+  "guest-gifts:body": [
+    "How guests send cash gifts or registry contributions from the invitation.",
+  ],
+  "guest-gifts:step1": [
+    "From your invitation, choose the gifts or contribute action.",
+  ],
+  "guest-gifts:step3": [
+    "You'll see a receipt when payment succeeds.",
+  ],
+  "organizer-gifts:step1": ["Turn on gifts for your event."],
+  "organizer-gifts:step2": ["Guests find gifts on the invitation."],
+  "create-an-event:summary": ["Start a new event workspace with type, details, and package."],
+  "create-an-event:body": ["Start a new event workspace with type, details, and package."],
+  "event-guide-guest:summary": [
+    "Programme, seating, menu, and day-of essentials in one guest companion.",
+  ],
+  "event-guide-guest:body": [
+    "Programme, seating, menu, and day-of essentials in one guest companion.",
+  ],
+};
+
+export function isCatalogOwnedGuideCopy(
+  current: string,
+  englishSeed: string | undefined,
+  staleKey?: string
+): boolean {
+  if (!englishSeed) return false;
+  if (current === englishSeed) return true;
+  const stale = staleKey ? STALE_GUIDE_DEFAULTS[staleKey] ?? [] : [];
+  return stale.includes(current);
+}
+
+function localizeIfSeeded(
+  current: string,
+  englishSeed: string | undefined,
+  key: string,
+  t: Translate,
+  staleKey?: string
+): string {
+  if (!englishSeed) return current;
+  const stale = staleKey ? STALE_GUIDE_DEFAULTS[staleKey] ?? [] : [];
+  if (current !== englishSeed && !stale.includes(current)) return current;
   return t(key);
 }
 
@@ -118,7 +164,7 @@ export function localizeGuestGuideCard<T extends { slug: string; title: string; 
   return {
     ...guide,
     title: localizeIfSeeded(guide.title, seed.title, `${ns}.${id}_title`, t),
-    summary: localizeIfSeeded(guide.summary, seed.summary, `${ns}.${id}_summary`, t),
+    summary: localizeIfSeeded(guide.summary, seed.summary, `${ns}.${id}_summary`, t, `${guide.slug}:summary`),
   };
 }
 
@@ -139,21 +185,27 @@ export function localizeGuestGuideArticle<
     ? {
         ...guide,
         title: localizeIfSeeded(guide.title, seed.title, `${ns}.${id}_title`, t),
-        summary: localizeIfSeeded(guide.summary, seed.summary, `${ns}.${id}_summary`, t),
+        summary: localizeIfSeeded(guide.summary, seed.summary, `${ns}.${id}_summary`, t, `${guide.slug}:summary`),
         body:
           typeof guide.body === "string"
             ? guide.body === PENDING_BODY
               ? localizeIfSeeded(guide.body, PENDING_BODY, "guest_article.pending_body", t)
               : seed.body?.trim() && seed.body !== PENDING_BODY
-                ? localizeIfSeeded(guide.body, seed.body, `${ns}.${id}_body`, t)
-                : guide.body
+                ? localizeIfSeeded(guide.body, seed.body, `${ns}.${id}_body`, t, `${guide.slug}:body`)
+                : localizeIfSeeded(guide.body, seed.summary, `${ns}.${id}_summary`, t, `${guide.slug}:body`)
             : guide.body,
         steps: guide.steps.map((step, index) => {
           const seedStep = seed.steps[index];
           return {
             ...step,
             title: localizeIfSeeded(step.title, seedStep?.title, `${ns}.${id}_step${index + 1}_title`, t),
-            body: localizeIfSeeded(step.body, seedStep?.body, `${ns}.${id}_step${index + 1}_body`, t),
+            body: localizeIfSeeded(
+              step.body,
+              seedStep?.body,
+              `${ns}.${id}_step${index + 1}_body`,
+              t,
+              `${guide.slug}:step${index + 1}`
+            ),
           };
         }),
       }
@@ -162,5 +214,28 @@ export function localizeGuestGuideArticle<
   return {
     ...localized,
     related: localized.related.map((item) => localizeGuestGuideCard(item, t)),
+  };
+}
+
+/** Keep motion walkthrough beats aligned with localized catalog steps. */
+export function localizeGuideStoryboard(
+  storyboard: GuideStoryboard,
+  localized: { title: string; steps: Array<{ title: string; body: string }> }
+): GuideStoryboard {
+  if (storyboard.beats.length !== localized.steps.length) {
+    return { ...storyboard, title: localized.title };
+  }
+  return {
+    ...storyboard,
+    title: localized.title,
+    beats: storyboard.beats.map((beat, index) => {
+      const step = localized.steps[index];
+      return {
+        ...beat,
+        title: step.title,
+        captionEn: step.title,
+        narration: step.body,
+      };
+    }),
   };
 }

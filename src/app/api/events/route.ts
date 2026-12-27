@@ -9,6 +9,7 @@ import { parsePaginationFromUrl, PICKER_LIMIT, PUBLIC_GRID_LIMIT } from "@/lib/p
 import { prisma } from "@/lib/prisma";
 import { eventService } from "@/services/events/event.service";
 import { eventListWhere } from "@/lib/workspace/event-access";
+import { PackageAttachError } from "@/lib/packages/package-attach";
 import type { UserRole } from "@prisma/client";
 
 const createEventSchema = z.object({
@@ -150,6 +151,9 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+    }
+    if (error instanceof PackageAttachError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     }
     console.error("Create event error:", error);
     const message = error instanceof Error ? error.message : "Failed to create event";

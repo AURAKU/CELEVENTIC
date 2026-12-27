@@ -7,8 +7,11 @@ import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { StudioButton } from "../shared/studio-button";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function FloralGardenTemplate({ invitation, event, design, guestId, guestName, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
   const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors, studio } = design;
@@ -22,7 +25,7 @@ export function FloralGardenTemplate({ invitation, event, design, guestId, guest
         <HeroMedia coverImageUrl={event.coverImageUrl} media={design.media} animation={design.animation} className="h-52" overlay={false} />
         <div className="relative px-8 py-8 text-center space-y-4 inv-text-on-light" style={{ color: colors.text }}>
           <div className="flex justify-center gap-2 text-rose-600 text-lg">✿ ✿ ✿</div>
-          <p className="text-xs tracking-[0.2em] uppercase text-rose-800">{design.introText ?? "Together with their families"}</p>
+          <p className="text-xs tracking-[0.2em] uppercase text-rose-800">{localizeIx3Default(design.introText ?? "Together with their families", t)}</p>
           <h1 className="font-[family-name:var(--font-great-vibes)] text-4xl text-rose-900" style={{ fontSize: studio?.scriptSize ?? studio?.headingSize }}>
             {name1}{name2 && ` & ${name2}`}
           </h1>

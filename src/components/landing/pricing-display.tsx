@@ -7,9 +7,16 @@ import { useCurrency } from "@/components/commerce/currency-provider";
 import {
   formatInvitationPriceGhs,
   invitationPackageContactMessage,
-  INVITATION_PACKAGE_ADDITIONAL_CHARGES,
   type InvitationPackageDef,
 } from "@/lib/invitation-mvp/packages";
+import {
+  localizeInvitationCompareLabel,
+  localizeInvitationPackageCta,
+  localizeInvitationPackageDescription,
+  localizeInvitationPackageHighlights,
+  localizeInvitationPackageIncludes,
+  localizeInvitationPackageName,
+} from "@/lib/invitation-mvp/package-i18n";
 import { GUIDE_SUPPORT_CONTACT, guideSupportWhatsAppUrl } from "@/lib/celeventic-guide/support-contact";
 
 const TIER_ORDER = ["starter", "celebration", "signature", "bespoke"] as const;
@@ -47,14 +54,21 @@ function CompactPackageCard({ pkg }: { pkg: InvitationPackageDef }) {
   const popular = pkg.popular === true;
   const quote = pkg.quoteOnly === true;
   const href = packageHref(pkg);
-  const highlights = HIGHLIGHTS[pkg.slug] ?? pkg.features.slice(0, 3);
+  const highlights = localizeInvitationPackageHighlights(
+    pkg.slug,
+    HIGHLIGHTS[pkg.slug] ?? pkg.features.slice(0, 3),
+    t
+  );
   const stats = [
-    pkg.guestCapacity ? `${pkg.guestCapacity} guests` : null,
-    `${pkg.revisions} revision${pkg.revisions === 1 ? "" : "s"}`,
-    `${pkg.deliveryDays} days`,
+    pkg.guestCapacity ? t("landing.pkg_guests_n", { n: pkg.guestCapacity }) : null,
+    pkg.revisions === 1
+      ? t("landing.pkg_revision_one", { n: pkg.revisions })
+      : t("landing.pkg_revisions_n", { n: pkg.revisions }),
+    t("landing.pkg_days_n", { n: pkg.deliveryDays }),
   ]
     .filter(Boolean)
     .join(" · ");
+  const includesLabel = localizeInvitationPackageIncludes(pkg.slug, pkg.includesLabel, t);
 
   return (
     <article
@@ -66,8 +80,12 @@ function CompactPackageCard({ pkg }: { pkg: InvitationPackageDef }) {
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-lg font-bold text-[#0F172A]">{pkg.name}</h3>
-          <p className="mt-0.5 text-sm leading-snug text-slate-600">{pkg.description}</p>
+          <h3 className="font-display text-lg font-bold text-[#0F172A]">
+            {localizeInvitationPackageName(pkg.slug, pkg.name, t)}
+          </h3>
+          <p className="mt-0.5 text-sm leading-snug text-slate-600">
+            {localizeInvitationPackageDescription(pkg.slug, pkg.description, t)}
+          </p>
         </div>
         {popular ? (
           <span className="shrink-0 rounded-full bg-[#0B8A83] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
@@ -75,18 +93,20 @@ function CompactPackageCard({ pkg }: { pkg: InvitationPackageDef }) {
           </span>
         ) : quote ? (
           <span className="shrink-0 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
-            Quote
+            {t("landing.pkg_quote")}
           </span>
         ) : null}
       </div>
 
       <p className="mt-4 font-display text-[1.65rem] font-bold leading-none text-[#0F172A]">
-        {formatInvitationPriceGhs(pkg)}
+        {pkg.priceFrom
+          ? t("landing.pkg_price_from", { price: formatInvitationPriceGhs({ ...pkg, priceFrom: false }) })
+          : formatInvitationPriceGhs(pkg)}
         <span className="ml-1 font-sans text-sm font-medium text-slate-500">{t("landing.pricing_per_event")}</span>
       </p>
       <p className="mt-2 text-[12px] font-medium text-slate-600">{stats}</p>
-      {pkg.includesLabel ? (
-        <p className="mt-2 text-[11px] font-semibold text-[#0B8A83]">{pkg.includesLabel}</p>
+      {includesLabel ? (
+        <p className="mt-2 text-[11px] font-semibold text-[#0B8A83]">{includesLabel}</p>
       ) : null}
 
       <ul className="mt-4 flex-1 space-y-1.5">
@@ -111,10 +131,12 @@ function CompactPackageCard({ pkg }: { pkg: InvitationPackageDef }) {
                 : "bg-slate-900 text-white hover:bg-slate-800"
           }`}
         >
-          {pkg.ctaLabel ?? `${t("common.choose")} ${pkg.name}`}
+          {localizeInvitationPackageCta(pkg.slug, pkg.ctaLabel, t)}
         </Link>
         <p className="mt-2 text-center text-[11px] leading-snug text-slate-500">
-          {quote ? `Or email ${GUIDE_SUPPORT_CONTACT.email}` : "Pay once, then build in Studio."}
+          {quote
+            ? t("landing.pkg_or_email", { email: GUIDE_SUPPORT_CONTACT.email })
+            : t("landing.pkg_pay_once")}
         </p>
       </div>
     </article>
@@ -164,11 +186,11 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
           </summary>
           <div className="overflow-x-auto">
             <table className="min-w-[640px] w-full text-left text-sm">
-              <caption className="sr-only">Invitation package comparison</caption>
+              <caption className="sr-only">{t("landing.pkg_compare_caption")}</caption>
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80">
                   <th scope="col" className="px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 sm:px-5">
-                    Included
+                    {t("landing.pricing_included")}
                   </th>
                   {flyer.map((pkg) => (
                     <th
@@ -178,7 +200,7 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
                         pkg.popular ? "bg-[#0B8A83]/10 text-[#0B8A83]" : "text-slate-700"
                       }`}
                     >
-                      {pkg.name}
+                      {localizeInvitationPackageName(pkg.slug, pkg.name, t)}
                     </th>
                   ))}
                 </tr>
@@ -187,7 +209,7 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
                 {COMPARE_ROWS.map((row) => (
                   <tr key={row.label} className="border-b border-slate-100 last:border-0">
                     <th scope="row" className="px-4 py-2.5 font-medium text-slate-800 sm:px-5">
-                      {row.label}
+                      {localizeInvitationCompareLabel(row.label, t)}
                     </th>
                     {flyer.map((pkg) => {
                       const yes = includedFrom(row.from, pkg.slug);
@@ -197,9 +219,9 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
                           className={`px-3 py-2.5 text-center ${pkg.popular ? "bg-[#0B8A83]/5" : ""}`}
                         >
                           {yes ? (
-                            <Check className="mx-auto h-4 w-4 text-[#0B8A83]" aria-label="Included" />
+                            <Check className="mx-auto h-4 w-4 text-[#0B8A83]" aria-label={t("landing.pricing_included")} />
                           ) : (
-                            <span className="sr-only">Not included</span>
+                            <span className="sr-only">{t("landing.pkg_not_included")}</span>
                           )}
                         </td>
                       );
@@ -217,8 +239,12 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F7EFD8]">
                 {t("landing.pricing_customisation_kicker")}
               </p>
-              <p className="mt-1 font-display text-2xl font-bold">{customisation.name}</p>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-white">{customisation.description}</p>
+              <p className="mt-1 font-display text-2xl font-bold">
+                {localizeInvitationPackageName(customisation.slug, customisation.name, t)}
+              </p>
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-white">
+                {localizeInvitationPackageDescription(customisation.slug, customisation.description, t)}
+              </p>
             </div>
             <div className="shrink-0 sm:text-right">
               <p className="font-display text-2xl font-bold">
@@ -229,7 +255,7 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
                 href={`/invitations/catalogue?package=${customisation.slug}`}
                 className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#0F172A] hover:bg-[#F7EFD8]"
               >
-                {customisation.ctaLabel ?? "Work with our team"}
+                {localizeInvitationPackageCta(customisation.slug, customisation.ctaLabel, t)}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -237,7 +263,7 @@ export function PricingDisplay({ packages }: { packages: InvitationPackageDef[] 
         ) : null}
 
         <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-slate-500">
-          {INVITATION_PACKAGE_ADDITIONAL_CHARGES}
+          {t("landing.pkg_additional_charges")}
         </p>
 
         <div className="mt-5 flex flex-col items-center justify-center gap-1 text-sm sm:flex-row sm:gap-3">

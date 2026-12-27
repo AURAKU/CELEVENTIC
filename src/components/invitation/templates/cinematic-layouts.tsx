@@ -12,6 +12,7 @@ import { GoldFrame } from "../shared/invitation-ornaments";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 type ShellProps = InvitationRenderProps & { slug: CinematicLayoutSlug };
 
@@ -47,7 +48,7 @@ function InviteBody({
   return (
     <>
       <p className={cn("uppercase tracking-[0.35em] font-light inv-muted-on-dark", variant === "light" && "inv-muted-on-light", variant === "corporate" && "text-slate-600")} style={{ fontSize: bodySize - 2 }}>
-        {design.introText}
+        {localizeIx3Default(design.introText, t)}
       </p>
       <h1
         className={cn(

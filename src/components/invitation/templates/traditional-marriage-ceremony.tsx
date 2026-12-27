@@ -21,6 +21,7 @@ import { ClientErrorBoundary } from "@/components/ui/client-error-boundary";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { seatDisplayName, tableDisplayName } from "@/lib/seating/seating-types";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export type TraditionalMarriageProps = InvitationRenderProps & {
   seatLabel?: string | null;
@@ -195,7 +196,7 @@ export function TraditionalMarriageCeremonyTemplate(props: TraditionalMarriagePr
                 className="font-[family-name:var(--font-cinzel)] text-[1.65rem] sm:text-[1.85rem] tracking-[0.28em] font-semibold leading-none"
                 style={{ color: PALETTE.bronze }}
               >
-                {board.eyebrow}
+                {localizeIx3Default(board.eyebrow, t)}
               </p>
               <p
                 className="font-[family-name:var(--font-great-vibes)] text-[2.35rem] sm:text-[2.65rem] leading-none pt-1"

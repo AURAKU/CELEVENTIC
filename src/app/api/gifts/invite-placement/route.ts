@@ -3,6 +3,8 @@ import { assertNoPrivateGiftData } from "@/lib/gifts/gift-privacy";
 import { listEnabledGiftPaymentMethods } from "@/lib/gifts/gift-providers";
 import { rateLimit } from "@/lib/rate-limit";
 import { resolveInviteGiftCheckout } from "@/services/gifts/resolve-invite-gift-checkout";
+import { assertGuestGiftPaymentsAllowed } from "@/lib/gifts/gift-guest-access";
+import { invitationService } from "@/services/invitations/invitation.service";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,18 @@ export async function GET(req: Request) {
   }
 
   try {
+    let resolvedEventId = eventId?.trim() || null;
+    if (!resolvedEventId && uniqueLink?.trim()) {
+      const invitation = await invitationService.getInvitationByLink(uniqueLink.trim());
+      resolvedEventId = invitation?.event.id ?? null;
+    }
+    if (resolvedEventId) {
+      const access = await assertGuestGiftPaymentsAllowed(resolvedEventId);
+      if (!access.ok) {
+        return NextResponse.json({ error: "Gift wallet is not available." }, { status: 404 });
+      }
+    }
+
     const checkout = await resolveInviteGiftCheckout({
       uniqueLink,
       eventId,

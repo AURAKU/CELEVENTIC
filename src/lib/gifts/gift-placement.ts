@@ -7,7 +7,7 @@
  * - Companion (post-admission TAKE PART) only needs an ACTIVE, open campaign.
  */
 
-export type GiftPlacementSurface = "invitation" | "companion";
+export type GiftPlacementSurface = "invitation" | "event-guide" | "companion";
 
 export interface GiftCampaignPlacementInput {
   status: string;
@@ -32,6 +32,7 @@ export function isCampaignPlaceable(
 ): boolean {
   if (campaign.status !== "ACTIVE") return false;
   if (surface === "invitation" && !campaign.showOnInvitation) return false;
+  if (surface === "event-guide" && !campaign.showOnInvitation) return false;
   if (surface === "companion" && campaign.showOnCompanion === false) return false;
 
   const opensAt = asDate(campaign.opensAt);
@@ -54,8 +55,9 @@ export function sanitizeCompanionReturnUrl(raw: string | null | undefined): stri
   if (trimmed.length > 500) return null;
   if (trimmed.includes("..")) return null;
   const isInvite = trimmed.startsWith("/invite/");
+  const isGuide = trimmed.startsWith("/event-guide/");
   const isDevPreview = trimmed.startsWith("/dev/");
-  if (!isInvite && !isDevPreview) return null;
+  if (!isInvite && !isGuide && !isDevPreview) return null;
   if (trimmed.startsWith("//")) return null;
   if (/[\s\\]/.test(trimmed)) return null;
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return null;

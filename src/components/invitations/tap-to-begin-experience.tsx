@@ -18,6 +18,8 @@ import {
   resolveFuneralCoverCopy,
 } from "@/lib/invite-blueprints/funeral-invitation-copy";
 import type { InvitationEventData } from "@/types/invitation-design";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 import styles from "./tap-to-begin-experience.module.css";
 
 const EXIT_MS = 480;
@@ -310,6 +312,7 @@ export function TapToBeginExperience({
   hashtag,
   ariaLabelOverride,
 }: TapToBeginExperienceProps) {
+  const { t } = useLocale();
   const reduceMotion = useReducedMotion() || staticPreview;
   const [exiting, setExiting] = useState(false);
   const completed = useRef(false);
@@ -364,8 +367,15 @@ export function TapToBeginExperience({
   const scaleValue = FONT_SCALE_VALUES[fontScale] ?? 1;
 
   const beat = useMemo(
-    () => resolveEventBeat({ ceremonyLabel, eventTitle, layoutSlug, category, eventBeatOverride }),
-    [ceremonyLabel, eventTitle, layoutSlug, category, eventBeatOverride]
+    () => {
+      const beat = resolveEventBeat({ ceremonyLabel, eventTitle, layoutSlug, category, eventBeatOverride });
+      return {
+        eyebrow: beat.eyebrow ? localizeIx3Default(beat.eyebrow, t) : beat.eyebrow,
+        script: beat.script ? localizeIx3Default(beat.script, t) : beat.script,
+        plain: beat.plain ? localizeIx3Default(beat.plain, t) : beat.plain,
+      };
+    },
+    [ceremonyLabel, eventTitle, layoutSlug, category, eventBeatOverride, t]
   );
 
   const couple = useMemo(
@@ -416,8 +426,9 @@ export function TapToBeginExperience({
   const beginVerb = resolveBeginVerb(layoutSlug, category);
   const ctaText =
     layoutSlug === "luxury-fashion-flagship"
-      ? "TAP TO OPEN"
-      : ctaLabelOverride?.trim() || `Tap to ${beginVerb}`;
+      ? t("invite.tap_to_open_fashion")
+      : ctaLabelOverride?.trim() ||
+        (beginVerb === "Enter" ? t("invite.tap_to_enter") : t("invite.tap_to_begin"));
   const markUrl = brandMarkUrl?.trim() ? resolveMediaUrl(brandMarkUrl) : null;
   const markLetter = brandMarkLetter?.trim() || null;
   const scrimActive = scrim === "on" || (scrim === "auto" && shouldAutoScrim(layoutSlug, category));
@@ -469,9 +480,9 @@ export function TapToBeginExperience({
     ariaLabelOverride?.trim() ||
     `${ctaText}${
     couple
-      ? `, ${couple.name1} and ${couple.name2}`
+      ? t("invite.tap_and_couple", { name1: couple.name1, name2: couple.name2 })
       : funeralMemorial
-        ? `, in loving memory of ${funeralMemorial.name}`
+        ? t("invite.tap_in_memory", { name: funeralMemorial.name })
         : beat.plain || [beat.eyebrow, beat.script].filter(Boolean).join(" ")
           ? `, ${beat.plain ?? [beat.eyebrow, beat.script].filter(Boolean).join(" ")}`
           : ""
@@ -629,7 +640,7 @@ export function TapToBeginExperience({
             <>
               <span className={styles.seal} aria-hidden>
                 <span className={styles.sealRing}>
-                  <span className={styles.sealWord}>Open</span>
+                  <span className={styles.sealWord}>{t("invite.tap_seal_open")}</span>
                 </span>
               </span>
               <span className={styles.ctaWord}>{ctaText}</span>

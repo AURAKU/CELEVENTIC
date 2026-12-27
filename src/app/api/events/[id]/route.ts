@@ -8,6 +8,7 @@ import { toEventApiResponse } from "@/lib/events/event-dto";
 import { isAdminRole } from "@/lib/roles";
 import { createAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { assertEventPackageAttachAllowed, PackageAttachError } from "@/lib/packages/package-attach";
 import type { UserRole } from "@prisma/client";
 
 const updateEventSchema = z.object({
@@ -88,9 +89,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ success: true, data: published });
     }
 
-    const { action: _action, startDate, endDate, eventType, rsvpDeadline, ...rest } = data;
+    const { action: _action, startDate, endDate, eventType, rsvpDeadline, packageId, ...rest } = data;
+    let resolvedPackageId = packageId;
+    if (packageId) {
+      const current = await prisma.event.findUnique({
+        where: { id },
+        select: { packageId: true, organizerId: true },
+      });
+      const allowed = await assertEventPackageAttachAllowed({
+        userId: current?.organizerId ?? event.organizerId,
+        role: session.user.role,
+        packageIdOrSlug: packageId,
+        currentPackageId: current?.packageId,
+      });
+      resolvedPackageId = allowed?.id ?? packageId;
+    }
     const updated = await eventService.updateEvent(id, event.organizerId, {
       ...rest,
+      ...(resolvedPackageId ? { packageId: resolvedPackageId } : {}),
       ...(eventType ? { eventType: eventType as never } : {}),
       ...(startDate ? { startDate: new Date(startDate) } : {}),
       ...(endDate ? { endDate: new Date(endDate) } : {}),
@@ -110,6 +126,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+    }
+    if (error instanceof PackageAttachError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to update event" },

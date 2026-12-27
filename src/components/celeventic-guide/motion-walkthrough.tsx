@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 import type { GuideStoryboard } from "@/lib/celeventic-guide/storyboards";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function MotionWalkthrough({
   storyboard,
@@ -17,6 +18,7 @@ export function MotionWalkthrough({
   slug: string;
   className?: string;
 }) {
+  const { t } = useLocale();
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -64,7 +66,7 @@ export function MotionWalkthrough({
             type="button"
             size="sm"
             variant="ghost"
-            aria-label="Previous step"
+            aria-label={t("guide.prev_step")}
             onClick={() => setIndex((i) => (i - 1 + total) % total)}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -73,7 +75,7 @@ export function MotionWalkthrough({
             type="button"
             size="sm"
             variant="ghost"
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? t("guide.pause") : t("guide.play")}
             onClick={() => setPlaying((p) => !p)}
           >
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -82,7 +84,7 @@ export function MotionWalkthrough({
             type="button"
             size="sm"
             variant="ghost"
-            aria-label="Next step"
+            aria-label={t("guide.next_step")}
             onClick={() => setIndex((i) => (i + 1) % total)}
           >
             <ChevronRight className="h-4 w-4" />
@@ -91,7 +93,7 @@ export function MotionWalkthrough({
             type="button"
             size="sm"
             variant="ghost"
-            aria-label="Replay"
+            aria-label={t("guide.replay")}
             onClick={() => {
               setIndex(0);
               setPlaying(true);

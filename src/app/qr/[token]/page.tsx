@@ -3,6 +3,8 @@ import { qrRoutingService } from "@/services/qr/qr-routing.service";
 import { Logo } from "@/components/layout/logo";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
+import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
+import { resolveTranslation } from "@/lib/i18n/translate";
 
 export default async function QrScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -15,18 +17,24 @@ export default async function QrScanPage({ params }: { params: Promise<{ token: 
     redirect(result.url);
   }
 
+  const { locale, messages } = await getSafeServerI18nState();
+  const t = (key: string) => resolveTranslation(key, locale, messages[locale] ?? messages.en);
+  const expired = result.action === "expired";
+
   return (
     <div className="min-h-app-viewport flex items-center justify-center bg-[#FAF8F4] px-4">
       <Card className="w-full max-w-md shadow-lg">
         <CardContent className="p-10 text-center space-y-4">
           <Logo className="justify-center mx-auto" size="lg" />
           <h1 className="font-display text-xl font-bold text-[#0F172A]">
-            {result.action === "expired" ? "Invitation Expired" : "Invalid Link"}
+            {expired ? t("qr.expired_title") : t("qr.invalid_title")}
           </h1>
           <p className="text-sm text-slate-500">
-            {result.reason ?? "This QR code could not be validated. Please contact your host."}
+            {expired ? t("qr.expired_reason") : t("qr.invalid_reason")}
           </p>
-          <Link href="/" className="text-sm text-[#0B8A83] hover:underline">Visit Celeventic</Link>
+          <Link href="/" className="text-sm text-[#0B8A83] hover:underline">
+            {t("qr.visit_home")}
+          </Link>
         </CardContent>
       </Card>
     </div>

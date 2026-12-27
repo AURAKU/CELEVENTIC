@@ -245,6 +245,13 @@ describe("the menu a guest's page renders", () => {
   });
 });
 
+describe("course headings caterers actually write", () => {
+  it("reads a protein heading as a main course", () => {
+    assert.equal(menuCourseKind("Protein"), "main");
+    assert.equal(menuCourseKind("PROTEINS"), "main");
+  });
+});
+
 describe("a menu long enough to hit the ceilings", () => {
   it("keeps every dish on the card even past the course ceiling", () => {
     const body = Array.from({ length: 30 }, (_, i) => `*COURSE ${i + 1}*\nDish ${i + 1}`).join(

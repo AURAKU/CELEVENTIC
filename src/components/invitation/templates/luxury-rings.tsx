@@ -8,8 +8,11 @@ import { HeroMedia } from "../shared/hero-media";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function LuxuryRingsTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
   const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
@@ -29,7 +32,7 @@ export function LuxuryRingsTemplate({ invitation, event, design, guestId, guestN
             overlay
           />
           <div className="px-8 py-10 text-center space-y-5 inv-text-on-dark inv-phrase-emphasis">
-            <p className="text-[10px] tracking-[0.35em] uppercase inv-muted-on-dark">{design.introText}</p>
+            <p className="text-[10px] tracking-[0.35em] uppercase inv-muted-on-dark">{localizeIx3Default(design.introText, t)}</p>
             <h1 className="font-[family-name:var(--font-cinzel)] text-lg sm:text-xl tracking-[0.2em] uppercase leading-loose">
               {name1}
               {name2 && (

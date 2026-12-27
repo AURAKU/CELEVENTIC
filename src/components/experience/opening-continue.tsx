@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 /**
  * Visible recovery for a guest whose introduction or opening did not finish.
@@ -10,11 +11,13 @@ import { useEffect, useState } from "react";
  */
 export function OpeningContinue({
   onComplete,
-  label = "Continue to invitation",
+  label,
 }: {
   onComplete: () => void;
   label?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedLabel = label ?? t("invite.opening_continue");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export function OpeningContinue({
         data-testid="invitation-opening-continue"
         className="pointer-events-auto min-h-11 rounded-full border border-white/50 bg-black/75 px-5 py-2.5 text-sm font-semibold tracking-wide text-white shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        {label}
+        {resolvedLabel}
       </button>
     </div>
   );

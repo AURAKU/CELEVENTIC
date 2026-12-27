@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import type { HeroLayoutId } from "@/lib/experience/experience-types";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export interface HeroLayoutViewProps {
   layoutId: HeroLayoutId;
@@ -26,6 +27,7 @@ export function HeroLayoutView({
   fonts,
 }: HeroLayoutViewProps) {
   const { t } = useLocale();
+  const localizedIntro = localizeIx3Default(intro, t);
   const primary = colors?.primary ?? "#F5F0E6";
   const secondary = colors?.secondary ?? "#D4A63A";
   const rootClass = "invitation-copy-root hero-layout-root inv-text-on-dark inv-phrase-emphasis";
@@ -35,7 +37,7 @@ export function HeroLayoutView({
       return (
         <div className={`text-center px-8 max-w-md mx-auto ${rootClass}`}>
           <div className="mx-auto w-48 h-56 border-t-[3px] border-x-[3px] border-emerald-400/60 rounded-t-[999px] flex flex-col items-center justify-end pb-8 mb-6">
-            <p className="text-[10px] uppercase tracking-[0.4em] text-emerald-200/80">{intro}</p>
+            <p className="text-[10px] uppercase tracking-[0.4em] text-emerald-200/80">{localizedIntro}</p>
           </div>
           <h1 className="font-[family-name:var(--font-cinzel)] text-2xl uppercase tracking-wider" style={{ color: primary }}>{name1}{name2 && <> & {name2}</>}</h1>
           <p className="mt-4 text-emerald-200/70 text-sm">{dateLine}</p>
@@ -47,7 +49,7 @@ export function HeroLayoutView({
         <div className={`relative px-10 py-12 max-w-md mx-auto text-center ${rootClass}`}>
           <div className="absolute inset-4 border border-dashed border-amber-100/30 rounded-sm pointer-events-none" />
           <div className="absolute inset-2 border border-amber-100/15 pointer-events-none" />
-          <p className="text-xs italic inv-caption-on-dark mb-6 font-[family-name:var(--font-cormorant)]">{intro}</p>
+          <p className="text-xs italic inv-caption-on-dark mb-6 font-[family-name:var(--font-cormorant)]">{localizedIntro}</p>
           <h1 className="font-[family-name:var(--font-playfair)] text-3xl" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-xl mt-2 inv-caption-on-dark">& {name2}</p>}
           <p className="mt-8 text-sm tracking-widest uppercase inv-muted-on-dark">{dateLine}</p>
@@ -75,7 +77,7 @@ export function HeroLayoutView({
           </div>
           <h1 className="font-[family-name:var(--font-cinzel)] text-3xl uppercase tracking-[0.2em]" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-amber-300 mt-3 tracking-widest uppercase text-sm">{name2}</p>}
-          <p className="mt-8 text-xs inv-muted-on-dark uppercase tracking-[0.35em]">{intro}</p>
+          <p className="mt-8 text-xs inv-muted-on-dark uppercase tracking-[0.35em]">{localizedIntro}</p>
           <p className="mt-4 font-[family-name:var(--font-cinzel)]" style={{ color: secondary }}>{dateLine}</p>
         </div>
       );
@@ -83,7 +85,7 @@ export function HeroLayoutView({
     case "media-canvas":
       return (
         <div className={`text-left px-8 max-w-xl mx-auto w-full ${rootClass}`}>
-          <p className="text-xs uppercase tracking-[0.5em] mb-4 inv-muted-on-dark">{intro}</p>
+          <p className="text-xs uppercase tracking-[0.5em] mb-4 inv-muted-on-dark">{localizedIntro}</p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold leading-none" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-2xl mt-3 font-light inv-caption-on-dark">{name2}</p>}
           <div className="mt-10 inline-block border-l-4 pl-4" style={{ borderColor: secondary }}>
@@ -96,7 +98,7 @@ export function HeroLayoutView({
     case "glass-frost":
       return (
         <div className={`text-center px-8 max-w-md mx-auto rounded-3xl border border-white/20 bg-white/10 backdrop-blur-xl py-10 shadow-[0_8px_32px_rgba(56,189,248,0.15)] inv-text-on-glass ${rootClass}`}>
-          <p className="text-xs uppercase tracking-[0.4em] text-sky-200/80 mb-6">{intro}</p>
+          <p className="text-xs uppercase tracking-[0.4em] text-sky-200/80 mb-6">{localizedIntro}</p>
           <h1 className="font-[family-name:var(--font-inter)] text-2xl font-light tracking-wide" style={{ color: primary }}>{name1}{name2 && <> · {name2}</>}</h1>
           <div className="mt-8 h-px w-16 mx-auto bg-gradient-to-r from-transparent via-sky-300/50 to-transparent" />
           <p className="mt-6 text-sky-100/80 text-sm">{dateLine}</p>
@@ -106,7 +108,7 @@ export function HeroLayoutView({
     case "garden-card":
       return (
         <div className={`text-center px-8 max-w-md mx-auto ${rootClass}`}>
-          <p className="font-[family-name:var(--font-great-vibes)] text-3xl mb-2" style={{ color: secondary }}>{intro}</p>
+          <p className="font-[family-name:var(--font-great-vibes)] text-3xl mb-2" style={{ color: secondary }}>{localizedIntro}</p>
           <h1 className="font-[family-name:var(--font-great-vibes)] text-5xl sm:text-6xl leading-tight" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-3xl mt-2 font-[family-name:var(--font-great-vibes)] inv-caption-on-dark">{name2}</p>}
           <p className="mt-8 text-rose-300/80 text-sm tracking-wide">{dateLine} · {time}</p>
@@ -117,7 +119,7 @@ export function HeroLayoutView({
       return (
         <div className={`text-center px-8 max-w-lg mx-auto ${rootClass}`}>
           <div className="mx-auto w-16 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent mb-6" />
-          <p className="text-[10px] uppercase tracking-[0.5em] text-emerald-200/70 mb-4">{intro}</p>
+          <p className="text-[10px] uppercase tracking-[0.5em] text-emerald-200/70 mb-4">{localizedIntro}</p>
           <h1 className="font-[family-name:var(--font-cinzel)] text-3xl sm:text-4xl uppercase tracking-[0.15em] leading-snug" style={{ color: primary }}>
             {name1}{name2 && (<><span className="block my-2 text-amber-400 text-lg">♛</span>{name2}</>)}
           </h1>
@@ -134,7 +136,7 @@ export function HeroLayoutView({
             ))}
           </div>
           <h1 className="font-[family-name:var(--font-playfair)] text-3xl italic font-light" style={{ color: primary }}>{name1}{name2 && <> & {name2}</>}</h1>
-          <p className="mt-6 text-xs uppercase tracking-[0.4em] inv-muted-on-dark">{intro}</p>
+          <p className="mt-6 text-xs uppercase tracking-[0.4em] inv-muted-on-dark">{localizedIntro}</p>
           <p className="mt-6 text-champagne-200/90 text-sm tracking-widest">{dateLine}</p>
         </div>
       );
@@ -145,7 +147,7 @@ export function HeroLayoutView({
           <div className="h-2 mb-8 rounded-full bg-gradient-to-r from-red-600 via-amber-400 to-emerald-600" />
           <h1 className="font-[family-name:var(--font-cinzel)] text-2xl sm:text-3xl uppercase" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-amber-300 mt-3 text-lg">& {name2}</p>}
-          <p className="mt-6 text-xs uppercase tracking-[0.35em] inv-muted-on-dark">{intro}</p>
+          <p className="mt-6 text-xs uppercase tracking-[0.35em] inv-muted-on-dark">{localizedIntro}</p>
           <div className="h-2 mt-8 rounded-full bg-gradient-to-r from-emerald-600 via-amber-400 to-red-600" />
           <p className="mt-6 text-sm text-amber-100/80">{dateLine}</p>
         </div>
@@ -194,7 +196,7 @@ export function HeroLayoutView({
             <span className="text-amber-400 text-lg">☪</span>
           </div>
           <h1 className="font-[family-name:var(--font-cinzel)] text-2xl sm:text-3xl uppercase tracking-wider" style={{ color: primary }}>{name1}{name2 && <> & {name2}</>}</h1>
-          <p className="mt-6 text-emerald-200/70 text-sm">{intro}</p>
+          <p className="mt-6 text-emerald-200/70 text-sm">{localizedIntro}</p>
           <p className="mt-4 text-amber-300/90 text-sm tracking-widest">{dateLine}</p>
         </div>
       );
@@ -205,7 +207,7 @@ export function HeroLayoutView({
           <motion.div className="mx-auto w-3 h-16 bg-gradient-to-t from-amber-600/80 to-amber-200/90 rounded-full mb-2 shadow-[0_0_20px_rgba(251,191,36,0.4)]" animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 2.5, repeat: Infinity }} />
           <div className="w-8 h-8 mx-auto rounded-full bg-amber-400/30 blur-md mb-8" />
           <h1 className="font-[family-name:var(--font-cinzel)] text-xl uppercase tracking-[0.25em] font-light" style={{ color: primary }}>{name1}</h1>
-          <p className="mt-6 text-xs uppercase tracking-[0.4em] inv-muted-on-dark">{intro}</p>
+          <p className="mt-6 text-xs uppercase tracking-[0.4em] inv-muted-on-dark">{localizedIntro}</p>
           <p className="mt-4 text-sm inv-caption-on-dark">{dateLine}</p>
         </div>
       );
@@ -218,7 +220,7 @@ export function HeroLayoutView({
               <div key={i} className="h-1 bg-teal-400 rounded" />
             ))}
           </div>
-          <p className="text-[10px] uppercase tracking-[0.5em] text-teal-400/80 mb-3">{intro}</p>
+          <p className="text-[10px] uppercase tracking-[0.5em] text-teal-400/80 mb-3">{localizedIntro}</p>
           <h1 className="font-[family-name:var(--font-inter)] text-3xl sm:text-4xl font-bold tracking-tight uppercase" style={{ color: primary }}>{name1}</h1>
           {name2 && <p className="text-teal-300/80 mt-2 text-sm font-medium">{name2}</p>}
           <p className="mt-8 text-sm font-mono inv-muted-on-dark">{dateLine} · {time}</p>
@@ -229,7 +231,7 @@ export function HeroLayoutView({
       return (
         <div className={`flex flex-col sm:flex-row items-center gap-8 px-8 max-w-2xl mx-auto ${rootClass}`}>
           <div className="sm:w-1/2 text-center sm:text-left">
-            <p className="uppercase tracking-[0.35em] text-xs inv-muted-on-dark mb-4" style={{ color: secondary, fontFamily: fonts?.body }}>{intro}</p>
+            <p className="uppercase tracking-[0.35em] text-xs inv-muted-on-dark mb-4" style={{ color: secondary, fontFamily: fonts?.body }}>{localizedIntro}</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight" style={{ color: primary }}>{name1}{name2 && <> & {name2}</>}</h1>
           </div>
           <div className="sm:w-1/2 text-center sm:text-right border-t sm:border-t-0 sm:border-l border-white/20 pt-6 sm:pt-0 sm:pl-8">
@@ -269,7 +271,7 @@ export function HeroLayoutView({
             {name1}
             {name2 && <span className="block text-3xl sm:text-4xl mt-4 inv-caption-on-dark font-light">{name2}</span>}
           </h1>
-          <p className="mt-10 text-xs uppercase tracking-[0.5em] inv-muted-on-dark">{intro}</p>
+          <p className="mt-10 text-xs uppercase tracking-[0.5em] inv-muted-on-dark">{localizedIntro}</p>
           <p className="mt-4 font-[family-name:var(--font-cinzel)] text-lg" style={{ color: secondary }}>{dateLine}</p>
         </div>
       );
@@ -300,7 +302,7 @@ export function HeroLayoutView({
     default:
       return (
         <div className={`flex flex-col items-center justify-center text-center px-8 max-w-lg mx-auto ${rootClass}`}>
-          <p className="uppercase tracking-[0.4em] text-xs inv-muted-on-dark mb-6" style={{ color: secondary, fontFamily: fonts?.body }}>{intro}</p>
+          <p className="uppercase tracking-[0.4em] text-xs inv-muted-on-dark mb-6" style={{ color: secondary, fontFamily: fonts?.body }}>{localizedIntro}</p>
           <h1 className="font-[family-name:var(--font-cinzel)] text-3xl sm:text-4xl md:text-5xl uppercase tracking-[0.08em] leading-tight" style={{ color: primary }}>
             {name1}
             {name2 && (<><span className="block my-3 text-lg inv-muted-on-dark">&</span>{name2}</>)}

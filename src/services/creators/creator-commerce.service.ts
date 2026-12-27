@@ -68,7 +68,8 @@ export class CreatorCommerceService {
       },
     ]);
     return {
-      owned: !requiresPayment,
+      owned: false,
+      alreadyOwned: false,
       requiresPayment,
       amountMinor: priceMinor,
       currency: template.currency,
@@ -91,7 +92,12 @@ export class CreatorCommerceService {
    */
   async grantFreeLicense(buyerUserId: string, templateId: string) {
     const quote = await this.quotePurchase(buyerUserId, templateId);
-    if (quote.owned) return { purchased: true, alreadyOwned: Boolean(quote.alreadyOwned), template: quote.template };
+    if (quote.alreadyOwned) {
+      return { purchased: true, alreadyOwned: true, template: quote.template };
+    }
+    if (quote.owned && quote.free) {
+      return { purchased: true, alreadyOwned: false, template: quote.template };
+    }
     if (quote.requiresPayment) {
       throw new CreatorCommerceError("Paid templates require a verified checkout.", "requires_payment", {
         amountMinor: quote.amountMinor,
@@ -371,7 +377,7 @@ export class CreatorCommerceService {
 
   private async requireCatalogueTemplate(templateId: string) {
     const template = await this.store.getTemplate(templateId);
-    if (!template || !isCatalogueVisible(template.lifecycleStatus, template.isActive)) {
+    if (!template || !isCatalogueVisible(template.lifecycleStatus, template.isActive, template.approvalStatus)) {
       throw new CreatorCommerceError("Template is not available in the catalogue.", "not_listed");
     }
     return template;

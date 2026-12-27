@@ -26,6 +26,14 @@ test("companion placement ignores showOnInvitation", () => {
   };
   assert.equal(isCampaignPlaceable(campaign, "companion"), true);
   assert.equal(isCampaignPlaceable(campaign, "invitation"), false);
+  assert.equal(isCampaignPlaceable(campaign, "event-guide"), false);
+});
+
+test("event guide placement follows the invitation gift flag", () => {
+  assert.equal(
+    isCampaignPlaceable({ status: "ACTIVE", showOnInvitation: true }, "event-guide"),
+    true
+  );
 });
 
 test("draft and paused campaigns never place on companion", () => {
@@ -63,6 +71,10 @@ test("companion return URLs must be relative invite paths", () => {
   assert.equal(sanitizeCompanionReturnUrl("https://evil.example/phish"), null);
   assert.equal(sanitizeCompanionReturnUrl("//evil.example"), null);
   assert.equal(sanitizeCompanionReturnUrl("/dashboard/gifts"), null);
+  assert.equal(
+    sanitizeCompanionReturnUrl("/event-guide/guide-token"),
+    "/event-guide/guide-token"
+  );
   assert.equal(sanitizeCompanionReturnUrl("/invite/abc\n/evil"), null);
   assert.equal(sanitizeCompanionReturnUrl(null), null);
   assert.equal(

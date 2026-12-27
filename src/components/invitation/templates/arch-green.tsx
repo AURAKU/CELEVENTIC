@@ -7,8 +7,11 @@ import { VineBorder } from "../shared/invitation-ornaments";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function ArchGreenTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
   const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
@@ -23,7 +26,7 @@ export function ArchGreenTemplate({ invitation, event, design, guestId, guestNam
         <VineBorder color={colors.text} />
         <div className="relative px-8 pt-20 pb-10 text-center space-y-4 inv-text-on-dark inv-phrase-emphasis">
           <p className="text-[10px] tracking-[0.3em] uppercase inv-muted-on-dark font-[family-name:var(--font-cormorant)]">
-            {design.introText}
+            {localizeIx3Default(design.introText, t)}
           </p>
           <div className="space-y-1">
             <h1 className="font-[family-name:var(--font-cinzel)] text-2xl tracking-[0.35em] uppercase">

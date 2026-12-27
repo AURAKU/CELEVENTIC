@@ -90,7 +90,8 @@ describe("public invite alias", () => {
       join(process.cwd(), "src/components/invitations/tap-to-begin-experience.module.css"),
       "utf8"
     );
-    assert.match(source, /styles\.sealWord\}>Open</);
+    assert.match(source, /styles\.sealWord\}>\{t\("invite\.tap_seal_open"\)\}</);
+    assert.match(source, /invite\.tap_seal_open/);
     assert.match(css, /\.sealWord \{[^}]*white-space:\s*nowrap/);
     assert.match(css, /\.widePortrait \.sealWord \{[^}]*white-space:\s*nowrap/);
   });

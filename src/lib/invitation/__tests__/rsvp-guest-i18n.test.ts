@@ -420,6 +420,32 @@ describe("guest RSVP and help i18n", () => {
       "invite.ix3_guest_journey",
       "invite.ix3_begins_in",
       "invite.qr_code_alt",
+      "invite.opening_continue",
+      "invite.classic_share_moment",
+      "invite.tpl_request_pleasure",
+      "invite.tpl_parents_happiness",
+      "invite.tpl_join_wedding",
+      "invite.tpl_cordially_invited",
+      "invite.tpl_great_joy",
+      "invite.tpl_soft_opening",
+      "invite.tpl_celebration_marriage",
+      "invite.tpl_invited_celebrate",
+      "invite.tpl_executive_evening",
+      "invite.tpl_commencement_invitation",
+      "invite.tap_to_begin",
+      "invite.tap_to_enter",
+      "invite.tap_to_open_fashion",
+      "invite.tap_seal_open",
+      "invite.tap_and_couple",
+      "invite.tap_in_memory",
+      "invite.seal_tap_open",
+      "invite.seal_tap_open_short",
+      "invite.seal_open_aria",
+      "invite.music_mute",
+      "invite.music_unmute",
+      "invite.music_play",
+      "invite.music_pause",
+      "invite.music_volume",
       "invite.at_time",
       "invite.rsvp_phone",
       "invite.aurelia_album_kicker",
@@ -430,6 +456,18 @@ describe("guest RSVP and help i18n", () => {
       ...allGuestArticleI18nKeys(),
       "guide.article_steps",
       "guide.video_production_required",
+      "guide.prev_step",
+      "guide.next_step",
+      "guide.pause",
+      "guide.play",
+      "guide.replay",
+      "guide.share",
+      "guide.copy_link",
+      "guide.copied",
+      "guide.share_whatsapp",
+      "guide.share_email",
+      "guide.walkthrough_pending",
+      "guide.qr_alt",
     ]) {
       const row = catalog.get(key);
       assert.ok(row, `missing catalog row for ${key}`);
@@ -443,7 +481,16 @@ describe("guest RSVP and help i18n", () => {
     assert.equal(resolveTranslation("invite.tm_gallery_title", "fr", dicts.fr), "Le couple");
     assert.equal(resolveTranslation("invite.ix3_guest_journey", "zh", dicts.zh), "宾客行程");
     assert.equal(localizeIx3Default("A soft gathering", tFr), "Un rassemblement tout en douceur");
+    assert.equal(localizeIx3Default("TOGETHER WITH THEIR FAMILIES", tFr), "Ensemble avec leurs familles");
+    assert.equal(localizeIx3Default("together with their families", tFr), "Ensemble avec leurs familles");
+    assert.equal(localizeIx3Default("invite you to share this magical moment", tFr), "vous invitent à partager ce moment magique");
+    assert.equal(localizeIx3Default("request the pleasure of your company", tFr), "sollicitent le plaisir de votre compagnie");
+    assert.equal(localizeIx3Default("Host-edited intro", tFr), "Host-edited intro");
     assert.equal(localizeIx3Default("Host-edited kicker", tFr), "Host-edited kicker");
+    assert.equal(resolveTranslation("invite.opening_continue", "fr", dicts.fr), "Continuer vers l'invitation");
+    assert.equal(resolveTranslation("invite.opening_continue", "zh", dicts.zh), "继续查看请柬");
+    assert.equal(resolveTranslation("invite.tap_to_begin", "fr", dicts.fr), "Touchez pour commencer");
+    assert.equal(resolveTranslation("invite.tap_to_begin", "zh", dicts.zh), "点按开始");
     assert.equal(resolveTranslation("guest_article.open_your_invitation_title", "zh", dicts.zh), "打开您的请柬");
     const localized = localizeGuestGuideArticle(
       {

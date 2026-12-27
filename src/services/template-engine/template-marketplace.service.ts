@@ -17,8 +17,9 @@ export class TemplateMarketplaceService {
     const where = {
       isActive: true,
       OR: [
-        { approvalStatus: "APPROVED" as const },
         { lifecycleStatus: "PUBLISHED" },
+        { lifecycleStatus: "APPROVED" },
+        { approvalStatus: "APPROVED" as const, lifecycleStatus: "DRAFT" },
       ],
       ...(filters?.category ? { category: filters.category } : {}),
       ...(filters?.premium !== undefined ? { isPremium: filters.premium } : {}),

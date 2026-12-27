@@ -24,6 +24,7 @@ import {
 import type { InvitationDesignConfig } from "@/types/invitation-design";
 import { withPublicQrCenter } from "@/lib/qr/qr-constants";
 import { qrBrandingService } from "@/services/qr/qr-branding.service";
+import { isGuestGiftWalletEnabled } from "@/lib/gifts/gift-guest-access";
 
 /**
  * Gift campaigns. The organiser-owned configuration behind every gift link.
@@ -361,6 +362,8 @@ export class GiftCampaignService {
     ctaLabel: string;
     privacyNote: string;
   } | null> {
+    if (!(await isGuestGiftWalletEnabled(eventId))) return null;
+
     if (options.autoOpen) {
       await this.ensureActiveInvitationCampaign(eventId, {
         invitationId: options.invitationId,
@@ -425,6 +428,50 @@ export class GiftCampaignService {
   }
 
   /**
+   * Public Event Guide gift CTA. Uses the same live campaign flag as the
+   * invitation card (`showOnInvitation`) and still requires GIFT_WALLET at
+   * the caller. Direct `/gift/{token}` checkout is gated separately.
+   */
+  async resolveEventGuidePlacement(
+    eventId: string,
+    options: {
+      guestQrToken?: string | null;
+      guideReturnUrl?: string | null;
+    } = {}
+  ): Promise<{
+    giftUrl: string;
+    title: string;
+    subtitle: string;
+    ctaLabel: string;
+    teaser: string;
+    privacyNote: string;
+  } | null> {
+    if (!(await isGuestGiftWalletEnabled(eventId))) return null;
+
+    const campaign = await this.getByEvent(eventId);
+    if (!campaign) return null;
+    if (!isCampaignPlaceable(campaign, "event-guide")) return null;
+    if (this.resolveClosedReason(campaign)) return null;
+
+    const { giftUrl: baseGiftUrl } = await this.links(campaign);
+    const giftUrl = buildCompanionGiftUrl(baseGiftUrl, {
+      guestQrToken:
+        campaign.qrMode === "PERSONALISED_GIFT_QR" ? options.guestQrToken : null,
+      companionReturnUrl: options.guideReturnUrl,
+    });
+    const copy = resolveGiftCopy(campaign.giftType, campaign);
+
+    return {
+      giftUrl,
+      title: copy.title,
+      subtitle: copy.subtitle,
+      ctaLabel: copy.ctaLabel || "Send a Gift",
+      teaser: companionGiftTeaser(campaign.giftType),
+      privacyNote: copy.privacyNote,
+    };
+  }
+
+  /**
    * Post-admission Event Companion TAKE PART placement.
    *
    * Independent of `showOnInvitation`. Organisers can hide the ceremony card
@@ -447,6 +494,8 @@ export class GiftCampaignService {
     optionalNote: string;
     privacyNote: string;
   } | null> {
+    if (!(await isGuestGiftWalletEnabled(eventId))) return null;
+
     const campaign = await this.getByEvent(eventId);
     if (!campaign) return null;
     if (!isCampaignPlaceable(campaign, "companion")) return null;

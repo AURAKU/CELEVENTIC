@@ -8,6 +8,7 @@ import { InvitationActions } from "../shared/invitation-actions";
 import { StudioButton } from "../shared/studio-button";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function PassportLuxeTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
   const { t } = useLocale();
@@ -24,7 +25,7 @@ export function PassportLuxeTemplate({ invitation, event, design, guestId, guest
         </div>
         <HeroMedia coverImageUrl={event.coverImageUrl} media={design.media} animation={design.animation} className="h-48" />
         <div className="px-8 py-8 space-y-5 text-center inv-text-on-light" style={{ color: colors.text, background: colors.background }}>
-          <p className="text-[10px] tracking-[0.3em] uppercase text-[#9a7b2e]">{design.introText ?? t("invite.official_invitation")}</p>
+          <p className="text-[10px] tracking-[0.3em] uppercase text-[#9a7b2e]">{localizeIx3Default(design.introText ?? t("invite.official_invitation"), t)}</p>
           <h1 className="font-display text-2xl tracking-wide" style={{ color: colors.primary, fontSize: studio?.headingSize }}>
             {name1}{name2 && ` & ${name2}`}
           </h1>

@@ -57,6 +57,8 @@ import { WhatsAppIcon } from "@/components/memory/icons/social-brand-icons";
 import { celebrationPath } from "@/lib/music/invitation-audio-manager";
 import { AureliaGiftCheckout } from "./aurelia-gift-checkout";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export type ForeverAfarisWeddingProps = InvitationRenderProps & {
   contactEmail?: string | null;
@@ -837,6 +839,7 @@ export function ForeverAfarisWeddingTemplate(props: ForeverAfarisWeddingProps) {
     memoryAlbumUrl,
   } = props;
   const staticPreview = useInvitationStaticPreview();
+  const { t } = useLocale();
   const board = resolveBoard(design);
   const features = board.features;
 
@@ -1095,7 +1098,7 @@ export function ForeverAfarisWeddingTemplate(props: ForeverAfarisWeddingProps) {
         )}
 
         <p className={`${T.label} uppercase tracking-[0.3em]`} style={{ color: C.cocoa }}>
-          {board.eyebrow}
+          {localizeIx3Default(board.eyebrow, t)}
         </p>
 
         {board.scriptTitle && (

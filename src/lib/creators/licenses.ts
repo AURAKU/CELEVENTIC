@@ -42,8 +42,9 @@ export function isCreatorSelectableLicenseType(value: unknown): value is Creator
 }
 
 export function licenseRequiresPayment(licenseType: TemplateLicenseType, priceMinor: number): boolean {
+  if (priceMinor > 0) return true;
   if (licenseType === "FREE") return false;
-  return priceMinor > 0;
+  return false;
 }
 
 export function licenseAllowsReuseAcrossEvents(licenseType: TemplateLicenseType): boolean {
@@ -60,9 +61,14 @@ export function resolveLicenseType(input: {
   isPremium?: boolean;
   price?: number;
 }): TemplateLicenseType {
-  if (isTemplateLicenseType(input.licenseType)) return input.licenseType;
   const price = Number(input.price ?? 0);
-  if (input.isPremium || price > 0) return "PREMIUM";
+  if (input.isPremium || price > 0) {
+    if (isTemplateLicenseType(input.licenseType) && input.licenseType !== "FREE") {
+      return input.licenseType;
+    }
+    return "PREMIUM";
+  }
+  if (isTemplateLicenseType(input.licenseType)) return input.licenseType;
   return "FREE";
 }
 

@@ -37,8 +37,9 @@ export function templateAppearsInCatalogue(input: {
   lifecycleStatus: string;
   isActive: boolean;
   catalogue: CatalogueId;
+  approvalStatus?: string | null;
 }): boolean {
-  if (!isCatalogueVisible(input.lifecycleStatus, input.isActive)) return false;
+  if (!isCatalogueVisible(input.lifecycleStatus, input.isActive, input.approvalStatus)) return false;
   return cataloguesForProductType(input.productType).includes(input.catalogue);
 }
 

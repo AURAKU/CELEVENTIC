@@ -9,7 +9,10 @@ import { GuideShareBar } from "@/components/celeventic-guide/guide-share-bar";
 import { GuideFeedback } from "@/components/celeventic-guide/guide-feedback";
 import { trackGuideEvent } from "@/lib/celeventic-guide/analytics";
 import { useLocale } from "@/components/i18n/locale-provider";
-import { localizeGuestGuideArticle } from "@/lib/celeventic-guide/guest-article-i18n";
+import {
+  localizeGuestGuideArticle,
+  localizeGuideStoryboard,
+} from "@/lib/celeventic-guide/guest-article-i18n";
 import type { GuideCategory, GuideRole } from "@/lib/celeventic-guide/types";
 import {
   localizeGuideCategoryLabel,
@@ -38,6 +41,9 @@ export interface TutorialViewModel {
 export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
   const { t } = useLocale();
   const localized = localizeGuestGuideArticle(guide, t);
+  const localizedStoryboard = guide.storyboard
+    ? localizeGuideStoryboard(guide.storyboard, localized)
+    : null;
   useEffect(() => {
     trackGuideEvent("guide_viewed", { slug: guide.slug });
   }, [guide.slug]);
@@ -54,8 +60,8 @@ export function TutorialClient({ guide }: { guide: TutorialViewModel }) {
 
       <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-10 items-start">
         <div className="space-y-5 lg:sticky lg:top-24">
-          {guide.storyboard ? (
-            <MotionWalkthrough storyboard={guide.storyboard} slug={guide.slug} />
+          {localizedStoryboard ? (
+            <MotionWalkthrough storyboard={localizedStoryboard} slug={guide.slug} />
           ) : null}
           <GuidePlayer
             slug={guide.slug}

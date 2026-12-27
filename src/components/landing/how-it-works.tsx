@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { JourneyWalkthroughTeaser } from "@/components/celeventic-guide/journey-walkthrough-teaser";
 import { GUEST_JOURNEY_STAGES } from "@/lib/celeventic-guide/platform-journey";
+import { localizeJourneyStage } from "@/lib/celeventic-guide/guide-chrome-i18n";
 
 export function HowItWorks() {
   const { t } = useLocale();
@@ -39,27 +40,30 @@ export function HowItWorks() {
         </div>
 
         <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
-          {GUEST_JOURNEY_STAGES.map((item, i) => (
-            <motion.li
-              key={item.id}
-              className="relative text-center"
-              initial={reduce ? false : { opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ delay: reduce ? 0 : i * 0.04, duration: 0.3 }}
-            >
-              {i < GUEST_JOURNEY_STAGES.length - 1 && (
-                <div className="hidden lg:block absolute top-6 left-[58%] w-[84%] h-px bg-gradient-to-r from-brand-300 to-transparent" />
-              )}
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 text-white text-sm font-bold mb-3 shadow-[0_8px_24px_rgba(11,138,131,0.3)]">
-                {String(i + 1).padStart(2, "0")}
-              </div>
-              <h3 className="font-display font-semibold text-slate-900 text-base">{item.label}</h3>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed line-clamp-3">
-                {item.headline}
-              </p>
-            </motion.li>
-          ))}
+          {GUEST_JOURNEY_STAGES.map((stage, i) => {
+            const item = localizeJourneyStage(stage, t);
+            return (
+              <motion.li
+                key={item.id}
+                className="relative text-center"
+                initial={reduce ? false : { opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ delay: reduce ? 0 : i * 0.04, duration: 0.3 }}
+              >
+                {i < GUEST_JOURNEY_STAGES.length - 1 && (
+                  <div className="hidden lg:block absolute top-6 left-[58%] w-[84%] h-px bg-gradient-to-r from-brand-300 to-transparent" />
+                )}
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 text-white text-sm font-bold mb-3 shadow-[0_8px_24px_rgba(11,138,131,0.3)]">
+                  {String(i + 1).padStart(2, "0")}
+                </div>
+                <h3 className="font-display font-semibold text-slate-900 text-base">{item.label}</h3>
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed line-clamp-3">
+                  {item.headline}
+                </p>
+              </motion.li>
+            );
+          })}
         </ol>
 
         <JourneyWalkthroughTeaser />

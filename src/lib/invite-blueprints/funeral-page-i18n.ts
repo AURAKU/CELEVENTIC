@@ -73,7 +73,8 @@ export function localizeFuneralCoverDefaults(
 }
 
 export function localizePagedIntro(introText: string, t: Translate): string {
-  return introText === "Together with their families" ? t("invite.paged_together_families") : introText;
+  const normalized = introText.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return normalized === "together with their families" ? t("invite.paged_together_families") : introText;
 }
 
 export function funeralPageI18nKeys(): string[] {

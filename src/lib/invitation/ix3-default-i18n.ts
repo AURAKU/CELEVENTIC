@@ -1,3 +1,5 @@
+import { invitationPhrasesMatch } from "@/lib/invitation/wedding-board";
+
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 const IX3_DEFAULTS: Record<string, string> = {
@@ -66,7 +68,23 @@ const IX3_DEFAULTS: Record<string, string> = {
   "Recognition, conversation, and refined hospitality\u2014an executive evening with quiet authority.": "invite.ix3_dna_gala_note",
   "Reception venue": "invite.ix3_dna_reception_venue",
   "Dress code": "invite.ix3_dna_dress_code",
+  "together with their families": "invite.ix3_dna_together_families",
   "Together with their families": "invite.ix3_dna_together_families",
+  "TOGETHER WITH THEIR FAMILIES": "invite.ix3_dna_together_families",
+  "invite you to share this magical moment": "invite.classic_share_moment",
+  "Invite you to share this magical moment": "invite.classic_share_moment",
+  "request the pleasure of your company": "invite.tpl_request_pleasure",
+  "together with our parents, we invite you to share in our happiness": "invite.tpl_parents_happiness",
+  "join us for the wedding of": "invite.tpl_join_wedding",
+  "you are cordially invited": "invite.tpl_cordially_invited",
+  "Official invitation": "invite.official_invitation",
+  "You are invited": "invite.you_are_invited",
+  "It is with great joy that we invite you to celebrate with us": "invite.tpl_great_joy",
+  "SOFT OPENING": "invite.tpl_soft_opening",
+  "A celebration of marriage": "invite.tpl_celebration_marriage",
+  "You're invited to celebrate": "invite.tpl_invited_celebrate",
+  "Executive evening": "invite.tpl_executive_evening",
+  "Commencement invitation": "invite.tpl_commencement_invitation",
   "Reserved for": "invite.ix3_dna_reserved_for",
   "We would be honored by your presence.": "invite.ix3_dna_honored_presence",
   "Wedding note": "invite.ix3_dna_wedding_note_aria",
@@ -126,7 +144,6 @@ const IX3_DEFAULTS: Record<string, string> = {
   "The journey sealed": "invite.ix3_dna_journey_sealed",
   "Stage cues": "invite.ix3_dna_stage_cues",
   "In honour": "invite.ix3_dna_in_honour",
-  "You are invited": "invite.ix3_dna_you_are_invited",
   "An invitation awaits": "invite.ix3_dna_invitation_awaits",
   "A gathering of love": "invite.ix3_dna_gathering_love",
   "Open when ready": "invite.ix3_dna_open_when_ready",
@@ -138,12 +155,18 @@ const IX3_DEFAULTS: Record<string, string> = {
   "Invitation opening": "invite.ix3_dna_invitation_opening",
   "Portrait": "invite.ix3_dna_portrait",
   "Open Invitation": "invite.ix3_open_invitation_cta",
+  "Tap the seal to open": "invite.seal_tap_open",
+  "Tap to open": "invite.seal_tap_open_short",
 };
 
 export function localizeIx3Default(value: string | undefined | null, t: Translate, params?: Record<string, string | number>): string {
   if (!value) return value ?? "";
   const key = IX3_DEFAULTS[value];
-  return key ? t(key, params) : value;
+  if (key) return t(key, params);
+  if (invitationPhrasesMatch(value, "TOGETHER WITH THEIR FAMILIES")) {
+    return t("invite.ix3_dna_together_families", params);
+  }
+  return value;
 }
 
 export function ix3DefaultI18nKeys(): string[] {

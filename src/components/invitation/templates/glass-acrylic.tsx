@@ -7,8 +7,11 @@ import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { StudioButton } from "../shared/studio-button";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function GlassAcrylicTemplate({ invitation, event, design, guestId, guestName, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
   const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors, studio } = design;
@@ -22,7 +25,7 @@ export function GlassAcrylicTemplate({ invitation, event, design, guestId, guest
         <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
         <HeroMedia coverImageUrl={event.coverImageUrl} media={design.media} animation={design.animation} className="h-56 opacity-90" overlay />
         <div className="relative px-8 py-10 text-center space-y-5 inv-text-on-glass">
-          <p className="text-xs tracking-[0.25em] uppercase inv-muted-on-dark">{design.introText ?? "You are invited"}</p>
+          <p className="text-xs tracking-[0.25em] uppercase inv-muted-on-dark">{localizeIx3Default(design.introText ?? "You are invited", t)}</p>
           <h1 className="font-display text-3xl font-light" style={{ fontSize: studio?.headingSize }}>
             {name1}{name2 && <span className="block mt-1 text-[#7dd3fc]">& {name2}</span>}
           </h1>

@@ -41,6 +41,8 @@ describe("event date formatting is timezone-pinned", () => {
     assert.equal(french.time, "16:00");
     assert.equal(chinese.day, 14);
     assert.equal(chinese.year, 2027);
+    assert.equal(Number.isNaN(chinese.day), false);
+    assert.equal(Number.isNaN(chinese.year), false);
     assert.match(chinese.month, /六月|6月/);
     assert.match(chinese.time, /16:00|下午4:00/);
   });

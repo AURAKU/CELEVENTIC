@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Pause, Play, Music2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import type { InvitationAudioManager } from "@/lib/music/invitation-audio-manager";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ export function InvitationAudioControls({
   accentColor,
   variant = "dark",
 }: InvitationAudioControlsProps) {
+  const { t } = useLocale();
   const [muted, setMuted] = useState(manager.isMuted());
   const [playing, setPlaying] = useState(manager.isPlaying());
   const [volume, setVolume] = useState(manager.getVolume());
@@ -208,7 +210,7 @@ export function InvitationAudioControls({
           type="button"
           onClick={() => showTray("idle")}
           className="flex h-10 w-7 items-center justify-center rounded-full transition-transform active:scale-95 touch-manipulation"
-          aria-label="Show music controls"
+          aria-label={t("invite.music_show")}
         >
           <ChevronLeft className="h-4 w-4" aria-hidden />
         </button>
@@ -223,7 +225,7 @@ export function InvitationAudioControls({
             onFocus={() => showTray("open")}
             disabled={busy}
             className="flex h-10 w-10 items-center justify-center rounded-full transition-transform active:scale-95 touch-manipulation disabled:opacity-60"
-            aria-label={muted ? "Unmute music" : "Mute music"}
+            aria-label={muted ? t("invite.music_unmute") : t("invite.music_mute")}
             aria-pressed={muted}
             style={!muted ? accentStyle : undefined}
           >
@@ -240,7 +242,7 @@ export function InvitationAudioControls({
               onClick={() => void togglePlay()}
               disabled={busy}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 disabled:opacity-60"
-              aria-label={playing ? "Pause music" : "Play music"}
+              aria-label={playing ? t("invite.music_pause") : t("invite.music_play")}
               style={accentStyle}
             >
               {playing ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
@@ -253,7 +255,7 @@ export function InvitationAudioControls({
               value={volume}
               onChange={(e) => onVolume(Number(e.target.value))}
               onPointerDown={() => showTray("open")}
-              aria-label="Music volume"
+              aria-label={t("invite.music_volume")}
               className="h-1 w-16 shrink-0 cursor-pointer accent-current"
               style={accentStyle}
             />
@@ -271,7 +273,7 @@ export function InvitationAudioControls({
               "flex h-10 w-6 items-center justify-center rounded-full text-xs opacity-70 transition-opacity hover:opacity-100",
               expanded && "hidden"
             )}
-            aria-label="Show music controls"
+            aria-label={t("invite.music_show")}
             aria-expanded={expanded}
           >
             <span aria-hidden>⋯</span>
@@ -280,8 +282,8 @@ export function InvitationAudioControls({
             type="button"
             onClick={hideTray}
             className="flex h-10 w-6 shrink-0 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 touch-manipulation"
-            aria-label="Hide music controls"
-            title="Hide"
+            aria-label={t("invite.music_hide")}
+            title={t("invite.music_hide_short")}
           >
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
           </button>

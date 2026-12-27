@@ -271,7 +271,11 @@ export const prismaCreatorStore: CreatorStore = {
       ...(filter.catalogueOnly
         ? {
             isActive: true,
-            OR: [{ lifecycleStatus: "PUBLISHED" }, { approvalStatus: "APPROVED" }],
+            OR: [
+              { lifecycleStatus: "PUBLISHED" },
+              { lifecycleStatus: "APPROVED" },
+              { approvalStatus: "APPROVED", lifecycleStatus: "DRAFT" },
+            ],
           }
         : {}),
     };
@@ -285,7 +289,9 @@ export const prismaCreatorStore: CreatorStore = {
       prisma.designTemplate.count({ where }),
     ]);
     const items = rows.map(toTemplate).filter((row) =>
-      filter.catalogueOnly ? isCatalogueVisible(row.lifecycleStatus, row.isActive) : true
+      filter.catalogueOnly
+        ? isCatalogueVisible(row.lifecycleStatus, row.isActive, row.approvalStatus)
+        : true
     );
     return { items, total };
   },

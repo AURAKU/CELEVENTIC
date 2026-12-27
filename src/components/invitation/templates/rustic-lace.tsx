@@ -8,8 +8,11 @@ import { HeroMedia } from "../shared/hero-media";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function RusticLaceTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
   const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const hero = design.media?.find((m) => m.role === "hero");
@@ -46,7 +49,7 @@ export function RusticLaceTemplate({ invitation, event, design, guestId, guestNa
         <LaceBorder position="bottom" />
         <div className="relative z-10 px-8 py-24 text-center text-white space-y-5 font-[family-name:var(--font-cormorant)] inv-text-on-photo inv-readable-panel mx-4 my-8">
           <p className="text-xs leading-relaxed inv-caption-on-dark max-w-xs mx-auto">
-            {design.introText ?? invitation.message ?? "It is with great joy that we invite you to celebrate with us"}
+            {localizeIx3Default(design.introText ?? invitation.message ?? "It is with great joy that we invite you to celebrate with us", t)}
           </p>
           <h1 className="font-[family-name:var(--font-playfair)] text-2xl sm:text-3xl tracking-[0.12em] uppercase">
             {name2 ? `${name1} & ${name2}` : name1}

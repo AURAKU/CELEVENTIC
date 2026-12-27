@@ -8,8 +8,11 @@ import { HeroMedia } from "../shared/hero-media";
 import { InvitationRsvpPanel } from "../shared/invitation-rsvp-panel";
 import { InvitationActions } from "../shared/invitation-actions";
 import { useInvitationDateParts } from "@/lib/invitation/use-invitation-date-parts";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeIx3Default } from "@/lib/invitation/ix3-default-i18n";
 
 export function BohoHexagonTemplate({ invitation, event, design, guestId, guestName, qrDataUrl, entryPass, partyAllowance, initialRsvpStatus, initialAttendingCount }: InvitationRenderProps) {
+  const { t } = useLocale();
   const { name1, name2 } = parseCoupleNames(event.title, event.hostName);
   const date = useInvitationDateParts(event.startDateRaw ?? event.startDate);
   const { colors } = design;
@@ -38,7 +41,7 @@ export function BohoHexagonTemplate({ invitation, event, design, guestId, guestN
           )}
           <div className="relative px-10 py-12 text-center space-y-5 inv-text-on-light">
             <p className="text-xs tracking-[0.2em] uppercase inv-muted-on-light font-[family-name:var(--font-cormorant)]">
-              {design.introText}
+              {localizeIx3Default(design.introText, t)}
             </p>
             <h1 className="font-[family-name:var(--font-great-vibes)] text-4xl sm:text-5xl" style={{ color: colors.primary }}>
               {displayNames}

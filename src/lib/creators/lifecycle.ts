@@ -21,9 +21,16 @@ export type TemplateLifecycleStatus = (typeof TEMPLATE_LIFECYCLE_STATUSES)[numbe
 export const CATALOGUE_VISIBLE_STATUSES: readonly TemplateLifecycleStatus[] = ["PUBLISHED"];
 
 /** Existing DesignTemplate rows used APPROVED as the live catalogue state. */
-export function isCatalogueVisible(status: string, isActive: boolean): boolean {
+export function isCatalogueVisible(
+  status: string,
+  isActive: boolean,
+  approvalStatus?: string | null
+): boolean {
   if (!isActive) return false;
-  return status === "PUBLISHED" || status === "APPROVED";
+  if (status === "PUBLISHED" || status === "APPROVED") return true;
+  // Legacy seed and pre-lifecycle rows kept approvalStatus APPROVED while
+  // lifecycleStatus remained DRAFT. Those rows are still the live catalogue.
+  return approvalStatus === "APPROVED" && status === "DRAFT";
 }
 
 const CREATOR_TRANSITIONS: Record<TemplateLifecycleStatus, readonly TemplateLifecycleStatus[]> = {

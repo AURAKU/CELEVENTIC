@@ -929,17 +929,20 @@ export function formatInvitationDateParts(dateStr: string, locale = "en") {
   const tag = invitationDateLocaleTag(locale);
   const zone = { timeZone: EVENT_TIME_ZONE } as const;
   const hour12 = locale !== "fr" && locale !== "zh";
-  const numeric = (options: Intl.DateTimeFormatOptions) =>
-    Number(
-      new Intl.DateTimeFormat(tag, { ...zone, ...options })
+  // Numeric day/year must stay digits. Some locales append 日/年, and Number("30日") is NaN.
+  const numeric = (part: "day" | "year") => {
+    const rawValue =
+      new Intl.DateTimeFormat("en-GB", { ...zone, [part]: "numeric" })
         .formatToParts(d)
-        .find((part) => part.type === (options.day ? "day" : "year"))?.value
-    );
+        .find((item) => item.type === part)?.value ?? "";
+    const digits = rawValue.replace(/[^\d]/g, "");
+    return digits ? Number(digits) : Number.NaN;
+  };
   return {
-    day: numeric({ day: "numeric" }),
+    day: numeric("day"),
     month: d.toLocaleString(tag, { ...zone, month: "long" }),
     monthShort: d.toLocaleString(tag, { ...zone, month: "short" }),
-    year: numeric({ year: "numeric" }),
+    year: numeric("year"),
     time: d.toLocaleTimeString(tag, { ...zone, hour: "numeric", minute: "2-digit", hour12 }),
     weekday: d.toLocaleString(tag, { ...zone, weekday: "long" }),
     formatted: new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GH", {

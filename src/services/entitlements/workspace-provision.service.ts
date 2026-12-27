@@ -6,6 +6,7 @@ import { buildWorkspaceNavigation } from "@/services/entitlements/navigation-bui
 import { chatService } from "@/services/workspace/chat.service";
 import { slugify, generateToken } from "@/lib/utils";
 import { hasFullPackageAccess } from "@/lib/access/package-access";
+import { assertEventPackageAttachAllowed } from "@/lib/packages/package-attach";
 
 export class WorkspaceProvisionService {
   async provisionForEvent(eventId: string, userId: string, role: import("@prisma/client").UserRole) {
@@ -175,6 +176,14 @@ export class WorkspaceProvisionService {
     const pkg = packageId
       ? await prisma.eventPackage.findUnique({ where: { id: packageId } })
       : null;
+
+    if (pkg) {
+      await assertEventPackageAttachAllowed({
+        userId: input.organizerId,
+        role: userRole,
+        packageIdOrSlug: pkg.id,
+      });
+    }
 
     return prisma.$transaction(async (tx) => {
       const slug = `${slugify(input.title)}-${generateToken(6)}`;

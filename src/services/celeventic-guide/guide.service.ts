@@ -17,7 +17,10 @@ import type { GuideCatalogEntry, GuideCategory, GuideRole } from "@/lib/celevent
 import { isGuideMarkedNew } from "@/lib/celeventic-guide/guide-new";
 import { retainGuideVersion } from "@/services/celeventic-guide/versioning.service";
 import { resolveGuidePlayback } from "@/lib/celeventic-guide/media";
-import { localizeGuestGuideCardForLocale } from "@/lib/celeventic-guide/guest-article-i18n";
+import {
+  isCatalogOwnedGuideCopy,
+  localizeGuestGuideCardForLocale,
+} from "@/lib/celeventic-guide/guest-article-i18n";
 
 export type HelpGuideWithSteps = HelpGuide & { steps: GuideStep[] };
 
@@ -300,6 +303,9 @@ export async function seedCeleventicGuides(options?: { forceUpdate?: boolean; sl
       guideId = existing.id;
       updated++;
       await prisma.guideStep.deleteMany({ where: { guideId } });
+    } else if (await refreshStaleCatalogGuideCopy(existing.id, slug, data, entry.steps)) {
+      updated++;
+      continue;
     } else {
       continue;
     }
@@ -321,6 +327,74 @@ export async function seedCeleventicGuides(options?: { forceUpdate?: boolean; sl
   }
 
   return { created, updated, total: CELEVENTIC_GUIDE_CATALOG.length };
+}
+
+async function refreshStaleCatalogGuideCopy(
+  guideId: string,
+  slug: string,
+  data: {
+    title: string;
+    summary: string;
+    body: string;
+    ogTitle: string;
+    ogDescription: string;
+    a11yDescription: string;
+  },
+  steps: Array<{ title: string; body: string }>
+): Promise<boolean> {
+  const existing = await prisma.helpGuide.findUnique({
+    where: { id: guideId },
+    include: { steps: { orderBy: { sortOrder: "asc" } } },
+  });
+  if (!existing) return false;
+
+  const summaryOwned = isCatalogOwnedGuideCopy(existing.summary, data.summary, `${slug}:summary`);
+  const bodyOwned = isCatalogOwnedGuideCopy(
+    existing.body,
+    data.body,
+    `${slug}:body`
+  ) || isCatalogOwnedGuideCopy(existing.body, data.summary, `${slug}:body`);
+  const stepsOwned =
+    existing.steps.length === steps.length &&
+    existing.steps.every((step, index) => {
+      const seed = steps[index];
+      return (
+        isCatalogOwnedGuideCopy(step.title, seed?.title) &&
+        isCatalogOwnedGuideCopy(step.body, seed?.body, `${slug}:step${index + 1}`)
+      );
+    });
+
+  if (!summaryOwned && !bodyOwned && !stepsOwned) return false;
+
+  await prisma.helpGuide.update({
+    where: { id: guideId },
+    data: {
+      ...(summaryOwned
+        ? {
+            summary: data.summary,
+            ogDescription: data.ogDescription,
+            a11yDescription: data.a11yDescription,
+          }
+        : {}),
+      ...(bodyOwned ? { body: data.body } : {}),
+    },
+  });
+
+  if (stepsOwned) {
+    for (let i = 0; i < existing.steps.length; i++) {
+      const seed = steps[i];
+      if (!seed) continue;
+      await prisma.guideStep.update({
+        where: { id: existing.steps[i].id },
+        data: {
+          title: sanitizeGuideText(seed.title, 200),
+          body: sanitizeGuideText(seed.body, 2000),
+        },
+      });
+    }
+  }
+
+  return summaryOwned || bodyOwned || stepsOwned;
 }
 
 function parsePublicGuideRole(value?: string | null): GuideRole | null {

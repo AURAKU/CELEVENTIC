@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { giftCampaignService } from "@/services/gifts/gift-campaign.service";
+import { assertGuestGiftPaymentsAllowed } from "@/lib/gifts/gift-guest-access";
 import { assertNoPrivateGiftData } from "@/lib/gifts/gift-privacy";
 import { giftThemeToCssVars } from "@/lib/gifts/gift-theme";
 import { listEnabledGiftPaymentMethods } from "@/lib/gifts/gift-providers";
@@ -30,6 +31,11 @@ export async function GET(
   const context = await giftCampaignService.getByPublicToken(publicToken);
   if (!context) {
     return NextResponse.json({ error: "This gift link is not available" }, { status: 404 });
+  }
+
+  const access = await assertGuestGiftPaymentsAllowed(context.event.id);
+  if (!access.ok) {
+    return NextResponse.json({ error: access.message }, { status: access.status });
   }
 
   const guestToken = new URL(req.url).searchParams.get("g");
