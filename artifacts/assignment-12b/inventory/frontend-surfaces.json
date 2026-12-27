@@ -1,9 +1,9 @@
 {
-  "capturedAt": "2026-12-26T03:25:00Z",
-  "head": "5d33775d",
+  "capturedAt": "2026-12-27T01:06:08.596Z",
+  "head": "6c6b813a",
   "note": "Page census only. This is not a button-level connectivity matrix. Control pairing remains PARTIAL.",
   "counts": {
-    "pages": 257,
+    "pages": 258,
     "adminPages": 59
   },
   "pages": [
@@ -3033,6 +3033,19 @@
         "GET"
       ],
       "source": "src/app/seat/[token]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/share/palm/[token]",
+      "path": "/share/palm/[token]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/share/palm/[token]/page.tsx",
       "authExpectation": "public",
       "acceptance": "not_verified"
     },

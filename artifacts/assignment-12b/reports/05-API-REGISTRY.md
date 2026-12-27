@@ -5,10 +5,10 @@
 
 | Registry | Count | Machine file |
 |---|---|---|
-| Route handlers | 605 | `src/quality/route-inventory.json`; machine copy `artifacts/assignment-12b/inventory/api-registry.json` |
-| `/api/*` handlers | 601 | filesystem `src/app/api/**/route.ts` |
-| Card/profile handlers outside `/api` | 4 | `/card/[slug]/contact.vcf`, `/card/[slug]/grant`, `/u/[username]/contact.vcf`, `/u/[username]/og` |
-| Admin API handlers | 113 | `artifacts/assignment-12b/inventory/platform-inventory.json` |
+| Route handlers | 646 | `src/quality/route-inventory.json`; machine copy `artifacts/assignment-12b/inventory/api-registry.json` |
+| `/api/*` handlers | 641 | filesystem `src/app/api/**/route.ts` |
+| Card/profile handlers outside `/api` | 5 | `/card/[slug]/contact.vcf`, `/card/[slug]/grant`, `/u/[username]/contact.vcf`, `/u/[username]/og` |
+| Admin API handlers | 121 | `artifacts/assignment-12b/inventory/platform-inventory.json` |
 
 ## Observed contract traits
 

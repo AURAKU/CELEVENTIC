@@ -2,15 +2,15 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 900,
-    "pages": 257,
-    "handlers": 643,
-    "dynamic": 294,
+    "total": 904,
+    "pages": 258,
+    "handlers": 646,
+    "dynamic": 296,
     "verified": 0,
     "bySurface": {
-      "public": 109,
+      "public": 110,
       "administrative": 180,
-      "api": 501,
+      "api": 504,
       "vendor": 21,
       "authenticated-dashboard": 82,
       "development": 7
@@ -8470,6 +8470,47 @@
       "acceptance": "not_verified"
     },
     {
+      "id": "handler:/api/v2/celepalm/share/session",
+      "path": "/api/v2/celepalm/share/session",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "source": "src/app/api/v2/celepalm/share/session/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/share/session/[token]",
+      "path": "/api/v2/celepalm/share/session/[token]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/v2/celepalm/share/session/[token]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/share/verify",
+      "path": "/api/v2/celepalm/share/verify",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/share/verify/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
       "id": "handler:/api/v2/celepalm/status",
       "path": "/api/v2/celepalm/status",
       "kind": "handler",
@@ -11626,6 +11667,19 @@
         "GET"
       ],
       "source": "src/app/seat/[token]/page.tsx",
+      "authExpectation": "public",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/share/palm/[token]",
+      "path": "/share/palm/[token]",
+      "kind": "page",
+      "surface": "public",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/share/palm/[token]/page.tsx",
       "authExpectation": "public",
       "acceptance": "not_verified"
     },
