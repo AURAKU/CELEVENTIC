@@ -19,9 +19,11 @@ type Item = {
 export function ShopClient({
   initial,
   initialQuery,
+  catalogueUnavailable = false,
 }: {
   initial: { items: Item[]; total: number; page: number; pageSize: number };
   initialQuery: string;
+  catalogueUnavailable?: boolean;
 }) {
   const [q, setQ] = useState(initialQuery);
   const [items, setItems] = useState(initial.items);
@@ -86,7 +88,9 @@ export function ShopClient({
       </div>
       {items.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-          No published products yet. Merchants can add catalog items from the store workspace.
+          {catalogueUnavailable
+            ? "The published retail catalogue is unavailable on this database. No products are invented. Official CeleYou hardware remains in Shop devices."
+            : "No published products yet. Merchants can add catalog items from the store workspace."}
         </p>
       ) : null}
     </div>

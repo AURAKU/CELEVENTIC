@@ -16,6 +16,8 @@ export const CELEYOU_ORIGINAL_QR_INK = "#0B8A83";
 export const CELEYOU_ORIGINAL_LAYOUT = "id-1";
 
 export const CELEYOU_MARK_PATH = "/digital-cards/brands/celeyou-mark.png";
+/** Official PNG path is founder-locked. Do not replace the mark from commerce or icon work. */
+export const CELEYOU_MARK_FOUNDER_LOCKED = true;
 export const CELEYOU_WORDMARK_PATH = "/digital-cards/brands/celeyou-wordmark.png";
 export const CELEYOU_LOCKUP_PATH = "/digital-cards/brands/celeyou-lockup.png";
 

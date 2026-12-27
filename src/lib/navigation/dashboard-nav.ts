@@ -124,7 +124,9 @@ export const ORGANIZER_NAV: NavSection[] = [
     id: "marketplace",
     labelKey: "dashboard.nav_section_marketplace",
     items: [
+      { href: "/celemarket", labelKey: "dashboard.nav_celemarket", icon: MarketplaceIcon },
       { href: "/marketplace", labelKey: "dashboard.nav_marketplace", icon: MarketplaceIcon },
+      { href: "/dashboard/celemarket", labelKey: "dashboard.nav_business_workspace", icon: VendorsIcon },
       { href: "/dashboard/venues", labelKey: "dashboard.nav_venues", icon: VenuesIcon },
       { href: "/dashboard/my-collection", labelKey: "dashboard.nav_saved", icon: HeartIcon },
       { href: "/dashboard/quotes", labelKey: "dashboard.nav_quotes", icon: ReceiptIcon },

@@ -1012,6 +1012,7 @@ describe("guest RSVP and help i18n", () => {
     const catalogPage = readFileSync("src/app/dashboard/commerce/catalog/page.tsx", "utf8");
     const catalogClient = readFileSync("src/app/dashboard/commerce/catalog/catalog-manager-client.tsx", "utf8");
     const celebusiness = readFileSync("src/app/dashboard/celebusiness/page.tsx", "utf8");
+    const celemarketWorkspace = readFileSync("src/components/celemarket/workspace-client.tsx", "utf8");
     const adminEdit = readFileSync("src/app/admin/guides/[id]/page.tsx", "utf8");
     const coverage = readFileSync("src/app/admin/guides/coverage/page.tsx", "utf8");
     assert.match(store, /dashboard\.mkt_sandbox_title/);
@@ -1023,9 +1024,10 @@ describe("guest RSVP and help i18n", () => {
     assert.doesNotMatch(catalogPage, /Product catalog/);
     assert.match(catalogClient, /dashboard\.mkt_price_ghs/);
     assert.doesNotMatch(catalogClient, /Create draft product/);
-    assert.match(celebusiness, /dashboard\.biz_kicker/);
-    assert.match(celebusiness, /localizeBookingStatus/);
-    assert.doesNotMatch(celebusiness, /Vendor operations/);
+    assert.match(celebusiness, /redirect\("\/dashboard\/celemarket"\)/);
+    assert.doesNotMatch(celebusiness, /dashboard\.biz_kicker/);
+    assert.match(celemarketWorkspace, /celemarketCopy\("workspace"/);
+    assert.doesNotMatch(celemarketWorkspace, /Vendor operations/);
     assert.match(adminEdit, /dashboard\.admin_guide_edit_title/);
     assert.doesNotMatch(adminEdit, /Edit guide/);
     assert.match(coverage, /dashboard\.admin_cov_title/);

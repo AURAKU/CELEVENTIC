@@ -72,6 +72,7 @@ const adminSections: NavSection[] = [
       { href: "/admin/celecard", label: "CeleYou", icon: CeleYouIcon },
       { href: "/admin/celepalm", label: "CelePalm consent", icon: ShieldIcon },
       { href: "/admin/celeyou/production", label: "CeleYou Production", icon: NfcIcon },
+      { href: "/admin/celeyou/commerce", label: "CeleYou hardware commerce", icon: NfcIcon },
       { href: "/admin/celecard/concierge", label: "CeleYou Concierge", icon: InspirationIcon },
     ],
   },
@@ -84,6 +85,7 @@ const adminSections: NavSection[] = [
   {
     title: "Marketplace and Commerce",
     items: [
+      { href: "/admin/celemarket", label: "CeleMarket", icon: VendorsIcon },
       { href: "/admin/vendors", label: "Vendors", icon: VendorsIcon },
       { href: "/admin/music", label: "Music library", icon: MusicIcon },
       { href: "/admin/revisions", label: "Revisions", icon: RefreshIcon },

@@ -22,9 +22,23 @@ function normalizeRelativePath(relativePath: string): string {
   return relativePath.replace(/^\/+/, "").replace(/^uploads\//, "").replace(/\\/g, "/");
 }
 
+function realUploadRoot(root: string): string {
+  const resolved = path.resolve(root);
+  try {
+    return existsSync(resolved) ? realpathSync(resolved) : resolved;
+  } catch {
+    return resolved;
+  }
+}
+
 function assertContainedInRoot(root: string, full: string): void {
-  const resolvedRoot = path.resolve(root);
-  const resolvedFull = path.resolve(full);
+  const resolvedRoot = realUploadRoot(root);
+  let resolvedFull = path.resolve(full);
+  try {
+    if (existsSync(resolvedFull)) resolvedFull = realpathSync(resolvedFull);
+  } catch {
+    throw new Error("Invalid upload path");
+  }
   const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : `${resolvedRoot}${path.sep}`;
   if (resolvedFull !== resolvedRoot && !resolvedFull.startsWith(prefix)) {
     throw new Error("Invalid upload path");
@@ -66,7 +80,7 @@ function canonicalizeInsideRoot(root: string, full: string): string {
 }
 
 export function resolveUploadPath(relativePath: string): string {
-  const root = path.resolve(getUploadRoot());
+  const root = realUploadRoot(getUploadRoot());
   const normalized = normalizeRelativePath(relativePath);
   if (!normalized || normalized.includes("\0")) {
     throw new Error("Invalid upload path");
