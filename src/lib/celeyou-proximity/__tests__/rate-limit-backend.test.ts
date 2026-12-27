@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { rateLimit, rateLimitBackend } from "@/lib/rate-limit";
-import { redis } from "@/lib/redis";
+import { closeRedisClients } from "@/lib/redis";
+import { prisma } from "@/lib/prisma";
 
 describe("CeleYou rate-limit backend", () => {
   it("reports whether limits are process-local or Redis-shared", async () => {
@@ -24,6 +25,7 @@ describe("CeleYou rate-limit backend", () => {
   });
 
   after(async () => {
-    if (redis) await redis.quit().catch(() => undefined);
+    await closeRedisClients();
+    await prisma.$disconnect().catch(() => undefined);
   });
 });

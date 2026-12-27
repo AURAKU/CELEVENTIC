@@ -29,8 +29,13 @@ async function cleanup() {
   await prisma.celeYouUsernameRecord.deleteMany({ where: { normalized: { in: handles } } }).catch(() => undefined);
 }
 
+async function disconnect() {
+  await cleanup();
+  await prisma.$disconnect().catch(() => undefined);
+}
+
 describe("CeleYou username identity runtime", () => {
-  after(cleanup);
+  after(disconnect);
 
   it("lets two Owuraku Afaris coexist and rejects a stolen username", async () => {
     await cleanup();

@@ -7,6 +7,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=scripts/lib-exclusive-lock.sh
+source "$ROOT/scripts/lib-exclusive-lock.sh"
 
 BUILD_LOCK="${CELEVENTIC_BUILD_LOCK:-/tmp/celeventic-next-build.lock}"
 PREVIEW_LOCK="${CELEVENTIC_PREVIEW_LOCK:-/tmp/celeventic-integration-preview.lock}"
@@ -21,16 +23,16 @@ mkdir -p "$LOG_DIR" "$DIST_DIR"
 # Preview uses a separate distDir, but concurrent compile + build still risks OOM.
 if [[ -e "$BUILD_LOCK" ]]; then
   exec 8>"$BUILD_LOCK"
-  if ! flock -n 8; then
+  if ! cele_try_lock_fd 8; then
     printf '[integration-preview] REFUSE: next build holds %s — systemd will retry\n' "$BUILD_LOCK" >&2
     exit 75
   fi
-  flock -u 8
+  cele_unlock_fd 8
   exec 8>&-
 fi
 
 exec 9>"$PREVIEW_LOCK"
-if ! flock -n 9; then
+if ! cele_try_lock_fd 9; then
   printf '[integration-preview] REFUSE: preview already running (%s)\n' "$PREVIEW_LOCK" >&2
   exit 75
 fi

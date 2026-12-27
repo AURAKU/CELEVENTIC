@@ -159,3 +159,31 @@ export async function cacheDel(key: string): Promise<void> {
     // ignore
   }
 }
+
+async function quitClient(client: Redis | null | undefined) {
+  if (!client) return;
+  try {
+    await client.quit();
+  } catch {
+    disconnectClient(client);
+  }
+}
+
+/**
+ * Close Redis sockets opened by this process. Tests must call this so Node
+ * does not keep the event loop alive after assertions finish.
+ */
+export async function closeRedisClients(): Promise<void> {
+  const state = runtimeState();
+  const runtimeClient = state.client;
+  state.client = null;
+  state.url = null;
+  state.resolvedAt = 0;
+  if (runtimeClient && runtimeClient !== redis) {
+    await quitClient(runtimeClient);
+  }
+  await quitClient(redis);
+  if (globalForRedis.redis) {
+    globalForRedis.redis = null;
+  }
+}

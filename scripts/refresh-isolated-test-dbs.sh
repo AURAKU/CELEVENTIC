@@ -19,6 +19,13 @@ SOURCE="${CELEVENTIC_SCHEMA_SOURCE_DB:-$ROOT/prisma/integration-test.db}"
 DIR="${CELEVENTIC_ISOLATED_DB_DIR:-/tmp}"
 SCOPE="${1:-all}"
 
+if [[ ! -f "$SOURCE" && -z "${CELEVENTIC_SCHEMA_SOURCE_DB:-}" && -f "$ROOT/prisma/local-dev.db" ]]; then
+  SOURCE="$ROOT/prisma/local-dev.db"
+fi
+if [[ ! -f "$SOURCE" && -z "${CELEVENTIC_SCHEMA_SOURCE_DB:-}" && -f "$ROOT/prisma/ci.db" ]]; then
+  SOURCE="$ROOT/prisma/ci.db"
+fi
+
 if [[ ! -f "$SOURCE" ]]; then
   printf 'Missing schema source: %s\n' "$SOURCE" >&2
   exit 1
@@ -31,6 +38,20 @@ case "$SOURCE" in
 esac
 
 mkdir -p "$DIR"
+
+ADMISSION_MARKS=(
+  invitation-guest-qr.db
+  invitation-guest-duplicate.db
+  invitation-guest-revoked.db
+  invitation-guest-wrong-event.db
+  admission-settings-save.db
+  ticket-individual-admit.db
+  ticket-refunded-pass.db
+  ticket-revoked-pass.db
+  ticket-second-gate.db
+  ticket-unauthorized-scan.db
+  ticket-wrong-event.db
+)
 
 COMMERCIAL_MARKS=(
   ticket-individual-admit.db
@@ -94,12 +115,17 @@ refresh_one() {
 
 do_commercial=0
 do_memorybook=0
+do_admission=0
 case "$SCOPE" in
   commercial) do_commercial=1 ;;
   memorybook) do_memorybook=1 ;;
-  all|*) do_commercial=1; do_memorybook=1 ;;
+  admission) do_admission=1 ;;
+  all|*) do_commercial=1; do_memorybook=1; do_admission=1 ;;
 esac
 
+if [[ "$do_admission" -eq 1 ]]; then
+  for m in "${ADMISSION_MARKS[@]}"; do refresh_one "$m"; done
+fi
 if [[ "$do_commercial" -eq 1 ]]; then
   for m in "${COMMERCIAL_MARKS[@]}"; do refresh_one "$m"; done
 fi
