@@ -8015,7 +8015,6 @@ export const ZH_MESSAGES: Record<string, string> = {
   "dashboard.home_services": "服务",
   "dashboard.home_eventos_before": "专业 EventOS 工具仍位于",
   "dashboard.home_event_workspace": "活动工作台",
-  "dashboard.quick_actions": "快捷操作",
   "dashboard.quick_actions_aria": "财务快捷操作",
   "dashboard.action_scan": "扫码",
   "dashboard.action_pay": "支付",

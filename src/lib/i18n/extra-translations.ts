@@ -7086,7 +7086,6 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "dashboard", key: "home_services", enValue: "Services", frValue: "Services" },
   { namespace: "dashboard", key: "home_eventos_before", enValue: "Professional EventOS tools remain at", frValue: "Les outils professionnels EventOS restent dans" },
   { namespace: "dashboard", key: "home_event_workspace", enValue: "Event workspace", frValue: "Espace événement" },
-  { namespace: "dashboard", key: "quick_actions", enValue: "Quick actions", frValue: "Actions rapides" },
   { namespace: "dashboard", key: "quick_actions_aria", enValue: "Financial quick actions", frValue: "Actions financières rapides" },
   { namespace: "dashboard", key: "action_scan", enValue: "Scan", frValue: "Scanner" },
   { namespace: "dashboard", key: "action_pay", enValue: "Pay", frValue: "Payer" },
