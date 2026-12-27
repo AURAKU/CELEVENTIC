@@ -19,6 +19,7 @@ export const CELEPALM_TECHNOLOGY_DECISION = {
   imageHashIsIdentity: false,
   imageSimilarityIsIdentity: false,
   defaultCameraAppRecognizesCelePalm: false,
+  celePalmShareMatchingEnabled: false,
 } as const;
 
 export type CelePalmTechnologyOption = {
@@ -94,6 +95,13 @@ export const CELEPALM_TECHNOLOGY_OPTIONS: readonly CelePalmTechnologyOption[] = 
     role: "CelePalm matcher and adapters",
     decision: "existing-boundary",
     notes: "Assignment 09 matcher, provider adapters, and hardware adapter remain fail-closed.",
+  },
+  {
+    id: "celepalm-share-sessions",
+    role: "Owner-authorized guest profile sharing",
+    decision: "existing-boundary",
+    notes:
+      "Short-lived SESSION_BOUND_VERIFICATION sessions, consent, revocation, and QR/NFC fallback are implemented. VERIFIED_MATCH stays unreachable until a licensed, evaluated matcher is configured.",
   },
   {
     id: "canvas-quality-heuristics",

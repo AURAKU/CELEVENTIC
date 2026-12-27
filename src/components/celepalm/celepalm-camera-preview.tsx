@@ -25,10 +25,12 @@ export function CelePalmCameraPreview({
   onCancel,
   onQualityReady,
   recognizePath = "/api/v2/celepalm/recognize",
+  extraRecognizeBody,
 }: {
   onCancel?: () => void;
   onQualityReady?: () => void;
   recognizePath?: string;
+  extraRecognizeBody?: Record<string, unknown>;
 }) {
   const { locale } = useLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -140,17 +142,29 @@ export function CelePalmCameraPreview({
       const res = await fetch(recognizePath, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ captureAttempted: true }),
+        body: JSON.stringify({ captureAttempted: true, ...(extraRecognizeBody ?? {}) }),
       });
       const json = (await res.json().catch(() => ({}))) as {
-        data?: { matched?: boolean; reason?: string; redirectUrl?: string | null };
+        data?: {
+          matched?: boolean;
+          reason?: string;
+          redirectUrl?: string | null;
+          publicUrl?: string | null;
+          decision?: string;
+        };
       };
       if (json.data?.matched && json.data.redirectUrl) {
         window.location.assign(json.data.redirectUrl);
         return;
       }
+      if (json.data?.decision === "VERIFIED_MATCH" && json.data.publicUrl) {
+        window.location.assign(json.data.publicUrl);
+        return;
+      }
       setHonestMessage(
-        json.data?.reason === "MATCHER_NOT_CONFIGURED" || json.data?.reason === "IDENTIFICATION_GATED"
+        json.data?.decision === "SERVICE_UNAVAILABLE" ||
+          json.data?.reason === "MATCHER_NOT_CONFIGURED" ||
+          json.data?.reason === "IDENTIFICATION_GATED"
           ? celepalmCopy("matcherOff", locale)
           : celepalmCopy("stateNotVerified", locale)
       );

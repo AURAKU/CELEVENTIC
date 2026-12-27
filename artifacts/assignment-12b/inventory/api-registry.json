@@ -1,10 +1,10 @@
 {
-  "capturedAt": "2026-12-26T03:25:00Z",
-  "head": "5d33775d",
+  "capturedAt": "2026-12-27T01:06:08.596Z",
+  "head": "6c6b813a",
   "note": "Discovery from src/app. A row is not a passed purpose test. Acceptance stays not_verified until recorded.",
   "counts": {
-    "handlers": 643,
-    "apiHandlers": 638,
+    "handlers": 646,
+    "apiHandlers": 641,
     "adminApiHandlers": 121
   },
   "handlers": [
@@ -7664,6 +7664,47 @@
         "POST"
       ],
       "source": "src/app/api/v2/celepalm/recognize/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/share/session",
+      "path": "/api/v2/celepalm/share/session",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "source": "src/app/api/v2/celepalm/share/session/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/share/session/[token]",
+      "path": "/api/v2/celepalm/share/session/[token]",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": true,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/api/v2/celepalm/share/session/[token]/route.ts",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "handler:/api/v2/celepalm/share/verify",
+      "path": "/api/v2/celepalm/share/verify",
+      "kind": "handler",
+      "surface": "api",
+      "dynamic": false,
+      "methods": [
+        "POST"
+      ],
+      "source": "src/app/api/v2/celepalm/share/verify/route.ts",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },
