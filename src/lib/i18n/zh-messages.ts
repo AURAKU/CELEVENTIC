@@ -3559,6 +3559,8 @@ export const ZH_MESSAGES: Record<string, string> = {
   "guest_article.celemarket_step3_body": "商家进入 /dashboard/celemarket，无需先创建活动。",
   "guest_article.celemarket_step4_title": "硬件结账",
   "guest_article.celemarket_step4_body": "个性化 CeleYou 硬件须在官方商店 /celeyou/shop 完成。",
+  "guest_article.celemarket_step5_title": "批发与团购",
+  "guest_article.celemarket_step5_body": "批发申请不会向买家扣款。团购在达到门槛、截止日期且管理员核价之前保持未付款。",
   "guest_article.celeyou_shop_title": "CeleYou 硬件商店",
   "guest_article.celeyou_shop_summary": "官方 CeleYou 设备、个性化、NFC 编程与售后。",
   "guest_article.celeyou_shop_body": "官方商店只显示已登记库存。个性化卡片不能仅凭 slug 加入购物车。生产前须确认付款。在获得认证之前，不会宣传 Apple Find My 或 Google Find Hub。不宣称实时快递 GPS。",
