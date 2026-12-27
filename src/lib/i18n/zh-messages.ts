@@ -3549,6 +3549,8 @@ export const ZH_MESSAGES: Record<string, string> = {
   "guest_article.event_day_access_step2_body": "提高屏幕亮度，便于清晰扫描。",
   "guest_article.event_day_access_step3_title": "跟随引导员",
   "guest_article.event_day_access_step3_body": "放行后，使用活动指南查找座位。",
+  "guest_article.event_day_access_step4_title": "同行二维码",
+  "guest_article.event_day_access_step4_body": "公开的活动同行二维码会打开一个落地页。个人详情在入场放行前保持锁定。",
   "guest_article.thank_you_experience_guest_title": "感谢体验",
   "guest_article.thank_you_experience_guest_summary": "活动之后。感谢页、回忆和收尾时刻。",
   "guest_article.thank_you_experience_guest_step1_title": "打开感谢页",

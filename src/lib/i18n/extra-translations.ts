@@ -2625,6 +2625,8 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "guest_article", key: "event_day_access_step2_body", enValue: "Increase screen brightness for a clean scan.", frValue: "Augmentez la luminosité de l’écran pour un scan net." },
   { namespace: "guest_article", key: "event_day_access_step3_title", enValue: "Follow ushers", frValue: "Suivre les hôtes d’accueil" },
   { namespace: "guest_article", key: "event_day_access_step3_body", enValue: "After admit, use Event Guide for seating.", frValue: "Après l’admission, utilisez le Guide de l’événement pour les places." },
+  { namespace: "guest_article", key: "event_day_access_step4_title", enValue: "Companion QR", frValue: "QR du compagnon" },
+  { namespace: "guest_article", key: "event_day_access_step4_body", enValue: "The public Event Companion QR opens a landing. Personal details stay locked until admission.", frValue: "Le QR public du compagnon d’événement ouvre une page d’accueil. Les détails personnels restent verrouillés jusqu’à l’admission." },
   { namespace: "guest_article", key: "thank_you_experience_guest_title", enValue: "Thank You Experience", frValue: "Expérience de remerciement" },
   { namespace: "guest_article", key: "thank_you_experience_guest_summary", enValue: "After the event. Thank-you pages, memories, and closing moments.", frValue: "Après l’événement. Pages de remerciement, souvenirs et moments de clôture." },
   { namespace: "guest_article", key: "thank_you_experience_guest_step1_title", enValue: "Open thank-you", frValue: "Ouvrir le remerciement" },

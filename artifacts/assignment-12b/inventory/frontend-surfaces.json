@@ -3,7 +3,7 @@
   "head": "197101c3",
   "note": "Page census only. This is not a button-level connectivity matrix. Control pairing remains PARTIAL.",
   "counts": {
-    "pages": 240,
+    "pages": 241,
     "adminPages": 57
   },
   "pages": [
@@ -1489,6 +1489,15 @@
       "surface": "public",
       "authExpectation": "public",
       "source": "src/app/e/[slug]/page.tsx",
+      "dynamic": true,
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/event-companion/[publicToken]",
+      "path": "/event-companion/[publicToken]",
+      "surface": "public",
+      "authExpectation": "public",
+      "source": "src/app/event-companion/[publicToken]/page.tsx",
       "dynamic": true,
       "acceptance": "not_verified"
     },

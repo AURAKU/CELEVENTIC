@@ -249,7 +249,8 @@ const CELEVENTIC_GUIDE_CATALOG_BASE: GuideCatalogEntry[] = [
     steps: steps(
       ["Arrive with pass", "Have your QR ready before the queue."],
       ["Brightness up", "Increase screen brightness for a clean scan."],
-      ["Follow ushers", "After admit, use Event Guide for seating."]
+      ["Follow ushers", "After admit, use Event Guide for seating."],
+      ["Companion QR", "The public Event Companion QR opens a landing. Personal details stay locked until admission."]
     ),
   },
   {
