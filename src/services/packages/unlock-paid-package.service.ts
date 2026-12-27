@@ -61,7 +61,6 @@ async function upsertEventPackage(spec: EventPackageSpec) {
           featureKey,
           isIncluded: true,
         })),
-        skipDuplicates: true,
       });
     }
   });
