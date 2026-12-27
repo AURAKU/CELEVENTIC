@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeHardwareProductField } from "@/lib/celeyou-hardware/product-copy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -27,6 +28,7 @@ type TrackedOrder = {
   activationInstructions: string | null;
   items: Array<{
     id: string;
+    productId?: string;
     name: string;
     quantity: number;
     artworkApproved: boolean;
@@ -185,7 +187,7 @@ export function CeleYouHardwareOrderTrackClient({ reference }: { reference: stri
         {order.items.map((item) => (
           <li key={item.id} className="rounded-xl border p-3">
             <p>
-              {item.name} × {item.quantity}
+              {localizeHardwareProductField(item.productId || item.name, "name", item.name, t)} × {item.quantity}
             </p>
             {item.personalization ? (
               <p className="text-xs text-slate-500">

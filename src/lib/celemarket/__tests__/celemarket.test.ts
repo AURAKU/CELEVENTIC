@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   CELEMARKET_HONESTY,
   celemarketPlaceholdersMatch,
+  localizeCeleMarketAvailability,
   resolveCeleMarketPath,
   workspaceSectionsFor,
 } from "@/lib/ecosystem/celemarket-identity";
@@ -33,6 +34,9 @@ describe("CeleMarket identity and honesty", () => {
     assert.equal(CELEMARKET_HONESTY.fabricatedStock, false);
     assert.equal(CELEMARKET_HONESTY.payrollLive, false);
     assert.equal(CELEYOU_MARK_FOUNDER_LOCKED, true);
+    assert.equal(localizeCeleMarketAvailability("IN_STOCK", "fr"), "En stock");
+    assert.equal(localizeCeleMarketAvailability("preorder", "zh"), "预订");
+    assert.equal(localizeCeleMarketAvailability("out_of_stock", "en"), "Out of stock");
   });
 
   it("preserves marketplace and CeleBusiness aliases", () => {

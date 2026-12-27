@@ -8,6 +8,7 @@ import {
   CELEMARKET_CELEYOU_STORE_PATH,
   CELEMARKET_DISCOVERY_MODES,
   celemarketCopy,
+  localizeCeleMarketAvailability,
   type CeleMarketDiscoveryMode,
 } from "@/lib/ecosystem/celemarket-identity";
 import type { DiscoveryItem } from "@/lib/celemarket/types";
@@ -194,7 +195,9 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
                 <div className="h-28 bg-gradient-to-br from-teal-50 to-[#faf8f4] dark:from-teal-950 dark:to-slate-900" aria-hidden />
               )}
               <div className="p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0B8A83]">{item.mode}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0B8A83]">
+                {celemarketCopy(MODE_COPY[item.mode], locale)}
+              </p>
               <Link href={item.href} className="mt-1 block text-base font-semibold">
                 {item.title}
               </Link>
@@ -205,7 +208,7 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
                 </p>
               ) : null}
               <p className="mt-1 text-xs text-slate-500">
-                {item.availability || "listed"}
+                {localizeCeleMarketAvailability(item.availability, locale)}
                 {item.verified ? ` · ${celemarketCopy("verifiedNotQuality", locale)}` : ""}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -239,7 +242,7 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
             <ul className="mt-2 space-y-2 text-sm">
               {compared.map((item) => (
                 <li key={item.id}>
-                  {item.title} · {item.merchantName} · {item.availability || "listed"}
+                  {item.title} · {item.merchantName} · {localizeCeleMarketAvailability(item.availability, locale)}
                 </li>
               ))}
             </ul>

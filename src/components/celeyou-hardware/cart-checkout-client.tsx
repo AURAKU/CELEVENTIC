@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localizeHardwareProductField } from "@/lib/celeyou-hardware/product-copy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PaymentMethodPicker } from "@/components/payments/payment-method-picker";
@@ -112,7 +113,7 @@ export function CeleYouHardwareCartClient({ checkout = false }: { checkout?: boo
         {items.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm">
             <span>
-              {item.name || item.productId} × {item.quantity}
+              {localizeHardwareProductField(item.productId, "name", item.name || item.productId, t)} × {item.quantity}
             </span>
             <span>GH₵{(item.unitPriceMinor / 100).toFixed(2)}</span>
             {!checkout ? (
