@@ -1,6 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { resolveUploadPath } from "../file-storage";
@@ -26,7 +27,7 @@ describe("resolveUploadPath", () => {
   it("resolves a nested original under UPLOAD_DIR", () => {
     assert.equal(
       resolveUploadPath("invitations/u1/photo.jpg"),
-      path.join(tmpRoot, "invitations", "u1", "photo.jpg")
+      path.join(realpathSync(tmpRoot), "invitations", "u1", "photo.jpg")
     );
   });
 

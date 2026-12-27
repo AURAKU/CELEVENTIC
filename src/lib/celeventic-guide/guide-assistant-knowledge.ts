@@ -58,6 +58,8 @@ Key URLs:
 - /dashboard/settings. Account, branding, billing
 - /marketplace. Event vendor feed. Existing vendor public links stay in place.
 - /celemarket. CeleMarket discovery for shop, book, reserve, hire, wholesale, group buy, and rent. Live money is not claimed.
+- /celemarket/wholesale. Signed-in buyers can send a wholesale request. Payment is not taken.
+- /celemarket/group-buy. Signed-in users can open or pledge a group buy. Payment stays closed until threshold, deadline, and verified price.
 - /celeyou/shop. Official CeleYou hardware store. Cart, checkout, tracking, saved items.
 - /shop. Published retail products. An order can be saved unpaid. Payment is not taken.
 - /tickets/my. CelePass orders. A buyer can cancel an unpaid reservation.

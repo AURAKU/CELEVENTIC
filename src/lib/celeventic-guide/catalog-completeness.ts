@@ -650,7 +650,8 @@ export const CELEVENTIC_GUIDE_COMPLETENESS_ADDITIONS: GuideCatalogEntry[] = [
       ["Open CeleMarket", "Use /celemarket. /marketplace remains the event vendor feed."],
       ["Shop or book", "Discovery reuses published retail, vendor, venue, and CeleYou hardware catalogues. Empty sources stay empty."],
       ["Open Business Workspace", "Merchants switch to /dashboard/celemarket without creating an event."],
-      ["Hardware checkout", "Personalized CeleYou hardware finishes on the official store at /celeyou/shop."]
+      ["Hardware checkout", "Personalized CeleYou hardware finishes on the official store at /celeyou/shop."],
+      ["Wholesale and group buy", "A wholesale request does not charge the buyer. A group buy stays unpaid until the threshold, deadline, and an admin-verified price are all met."]
     ),
   },
   {
