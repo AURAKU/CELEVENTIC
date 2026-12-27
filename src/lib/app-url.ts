@@ -109,7 +109,7 @@ export function isApprovedPreviewOrigin(value: string): boolean {
 }
 
 export function previewOriginMatchesConfigured(candidate: string, configured = configuredPreviewOrigin()): boolean {
-  if (!configured) return false;
+  if (!configured || !isApprovedPreviewOrigin(configured)) return false;
   const left = parseOrigin(candidate);
   const right = parseOrigin(configured);
   if (!left || !right) return false;
@@ -344,12 +344,10 @@ export function getClientAppUrl(): string {
  * Origin encoded into CeleYou QR, NFC, share links, and vCards.
  * Recipients scan these in the real world, so the origin is always canonical.
  */
-export function celeYouProductionOrigin(candidate?: string | null): string {
+export function celeYouProductionOrigin(_candidate?: string | null): string {
   if (isProductionPublicClass()) return CANONICAL_PUBLIC_ORIGIN;
-  const configured = getAppUrlFromEnv();
-  if (isApprovedPreviewOrigin(configured)) return normalizeUrl(configured);
-  const c = candidate?.trim() ?? "";
-  if (c && previewOriginMatchesConfigured(c, configured)) return normalizeUrl(configured);
+  const preview = configuredPreviewOrigin();
+  if (preview) return normalizeUrl(preview);
   return CANONICAL_PUBLIC_ORIGIN;
 }
 

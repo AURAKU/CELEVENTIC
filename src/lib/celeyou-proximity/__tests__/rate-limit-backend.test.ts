@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import { rateLimit, rateLimitBackend } from "@/lib/rate-limit";
+import { redis } from "@/lib/redis";
 
 describe("CeleYou rate-limit backend", () => {
   it("reports whether limits are process-local or Redis-shared", async () => {
@@ -20,5 +21,9 @@ describe("CeleYou rate-limit backend", () => {
     assert.equal(second.success, true);
     assert.equal(third.success, false);
     assert.equal(third.remaining, 0);
+  });
+
+  after(async () => {
+    if (redis) await redis.quit().catch(() => undefined);
   });
 });

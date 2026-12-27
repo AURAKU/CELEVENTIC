@@ -82,6 +82,10 @@ describe("integration preview origins", () => {
       ),
       false
     );
+    assert.equal(
+      previewOriginMatchesConfigured("http://localhost:3000", "http://localhost:3000"),
+      false
+    );
     withNodeEnv("production", () => {
       process.env.CELEVENTIC_APP_ENV = "preview";
       process.env.NEXT_PUBLIC_APP_URL = "https://celeventic-dev-01.tailb4e137.ts.net:8443";
@@ -237,6 +241,18 @@ describe("outbound customer URLs", () => {
 });
 
 describe("CeleYou share origin", () => {
+  it("keeps guest QR and NFC on the canonical origin during local development", () => {
+    withNodeEnv("development", () => {
+      process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
+      process.env.NEXTAUTH_URL = "http://localhost:3000";
+      process.env.CELEVENTIC_APP_ENV = "development";
+      assert.equal(celeYouProductionOrigin("http://localhost:3000"), DEFAULT_PRODUCTION_URL);
+      assert.equal(celeYouGuestOrigin("http://127.0.0.1:3000"), DEFAULT_PRODUCTION_URL);
+      assert.equal(getCeleYouShareOrigin(), DEFAULT_PRODUCTION_URL);
+      assert.doesNotMatch(celeYouProductionOrigin("http://localhost:3000"), /localhost|127\.0\.0\.1/);
+    });
+  });
+
   it("never encodes localhost into guest-facing QR, NFC, or share links", () => {
     withNodeEnv("production", () => {
       assert.equal(isLocalHost(getCeleYouShareOrigin()), false);

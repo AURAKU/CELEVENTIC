@@ -89,7 +89,14 @@ describe("CeleYou unique usernames", () => {
     assert.match(owner, /getServerSession/);
     assert.match(admin, /adminReserveUsername/);
     assert.match(admin, /listAdminUsernames/);
-    assert.match(settings, /QR and NFC/);
+    assert.match(settings, /dashboard\.cyu_lede/);
+    assert.match(settings, /dashboard\.cyu_saved/);
+    const copy = source("src/lib/i18n/extra-translations.ts");
+    const zh = source("src/lib/i18n/zh-messages.ts");
+    assert.match(copy, /Username saved\. QR and NFC links stay the same\./);
+    assert.match(copy, /Permanent card links, QR codes, and NFC tags keep working\./);
+    assert.match(copy, /Les liens QR et NFC restent identiques\./);
+    assert.match(zh, /二维码和 NFC 链接保持不变/);
     assert.match(studio, /needsConfirm/);
     assert.match(studio, /Confirm new username/);
     const create = source("src/services/digital-business-card/digital-business-card.service.ts");
