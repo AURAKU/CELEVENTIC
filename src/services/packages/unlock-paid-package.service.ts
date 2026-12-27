@@ -52,23 +52,36 @@ async function upsertEventPackage(spec: EventPackageSpec) {
   });
 
   const keys = normalizePackageFeatureKeys(spec.features);
-  await prisma.eventPackageFeature.deleteMany({ where: { packageId: row.id } });
-  if (keys.length > 0) {
-    await prisma.eventPackageFeature.createMany({
-      data: keys.map((featureKey) => ({
-        packageId: row.id,
-        featureKey,
-        isIncluded: true,
-      })),
-    });
-  }
+  await prisma.$transaction(async (tx) => {
+    await tx.eventPackageFeature.deleteMany({ where: { packageId: row.id } });
+    if (keys.length > 0) {
+      await tx.eventPackageFeature.createMany({
+        data: keys.map((featureKey) => ({
+          packageId: row.id,
+          featureKey,
+          isIncluded: true,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  });
   return row;
 }
 
-export async function ensureFlyerEventPackages() {
-  for (const spec of FLYER_EVENT_PACKAGE_SPECS) {
-    await upsertEventPackage(spec);
+let flyerPackageSeed: Promise<void> | null = null;
+
+export function ensureFlyerEventPackages() {
+  if (!flyerPackageSeed) {
+    flyerPackageSeed = (async () => {
+      for (const spec of FLYER_EVENT_PACKAGE_SPECS) {
+        await upsertEventPackage(spec);
+      }
+    })().catch((error) => {
+      flyerPackageSeed = null;
+      throw error;
+    });
   }
+  return flyerPackageSeed;
 }
 
 async function resolveCeleventicTeamUserId(): Promise<string | null> {

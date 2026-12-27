@@ -41,6 +41,18 @@ LIVE_DROPIN_PREFIXES = (
 SYSTEMD_ROOT = "/etc/systemd"
 
 
+def canonical_abs(path: Path) -> str:
+    """Absolute path with macOS /private/etc mapped back to /etc.
+
+    Darwin resolves /etc to /private/etc. Comparing only the resolved form
+    would miss the live systemd prefixes and then try to create them.
+    """
+    resolved = str(path.expanduser().resolve())
+    if resolved == "/private/etc" or resolved.startswith("/private/etc/"):
+        return "/etc" + resolved[len("/private/etc") :]
+    return resolved
+
+
 def parse_dropin(text: str) -> dict:
     wd = None
     exec_start = None
@@ -80,7 +92,7 @@ def resolve_existing_path(raw: str | Path) -> Path:
 
 
 def is_live_systemd_path(path: Path) -> bool:
-    resolved = str(path.resolve())
+    resolved = canonical_abs(path)
     for prefix in LIVE_DROPIN_PREFIXES:
         if resolved == prefix or resolved.startswith(prefix + "/"):
             return True
@@ -88,7 +100,7 @@ def is_live_systemd_path(path: Path) -> bool:
 
 
 def is_under_systemd(path: Path) -> bool:
-    resolved = str(path.expanduser().resolve())
+    resolved = canonical_abs(path)
     return resolved == SYSTEMD_ROOT or resolved.startswith(SYSTEMD_ROOT + "/")
 
 
