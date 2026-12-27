@@ -58,7 +58,13 @@ export async function GET() {
 }
 
 const actionSchema = z.object({
-  action: z.enum(["investigate_report", "resolve_report", "dismiss_report", "cancel_group_buy"]),
+  action: z.enum([
+    "investigate_report",
+    "resolve_report",
+    "dismiss_report",
+    "cancel_group_buy",
+    "verify_group_buy_price",
+  ]),
   id: z.string().min(1),
 });
 
@@ -75,6 +81,16 @@ export async function POST(req: Request) {
         campaign.status = "CANCELLED";
         campaign.paymentTaken = false;
         audit(data, session.user.id, "admin.group_buy.cancel", campaign.id);
+        store.write(data);
+        return campaign;
+      }
+      if (body.action === "verify_group_buy_price") {
+        const campaign = data.campaigns.find((row) => row.id === body.id);
+        if (!campaign) throw new Error("Campaign not found");
+        if (campaign.status === "CANCELLED") throw new Error("Cancelled campaigns cannot be verified");
+        campaign.verifiedPrice = true;
+        campaign.paymentTaken = false;
+        audit(data, session.user.id, "admin.group_buy.verify_price", campaign.id);
         store.write(data);
         return campaign;
       }

@@ -1,6 +1,10 @@
 import type { TranslationSeed } from "@/lib/i18n/default-translations";
+import {
+  hardwareProductCopySeeds,
+  hardwareProductCopyZh,
+} from "@/lib/celeyou-hardware/product-copy";
 
-export const CELEYOU_HARDWARE_TRANSLATIONS: TranslationSeed[] = [
+const CELEYOU_HARDWARE_UI_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "celeyou", key: "shop_nav", enValue: "Shop devices", frValue: "Boutique appareils" },
   { namespace: "celeyou", key: "devices_nav", enValue: "My devices", frValue: "Mes appareils" },
   { namespace: "celeyou", key: "shop_kicker", enValue: "CeleYou hardware", frValue: "Matériel CeleYou" },
@@ -8,6 +12,17 @@ export const CELEYOU_HARDWARE_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "celeyou", key: "shop_lede", enValue: "Personalized NFC identity cards, accessories, and verified finding features. Stock is shown only from recorded inventory.", frValue: "Cartes d'identité NFC personnalisées, accessoires et fonctions de recherche vérifiées. Le stock n'apparaît que d'après l'inventaire enregistré." },
   { namespace: "celeyou", key: "shop_search", enValue: "Search devices", frValue: "Rechercher des appareils" },
   { namespace: "celeyou", key: "shop_all", enValue: "All", frValue: "Tous" },
+  { namespace: "celeyou", key: "cat_basic_nfc_card", enValue: "NFC identity cards", frValue: "Cartes d'identité NFC" },
+  { namespace: "celeyou", key: "cat_tracking_nfc_card", enValue: "Tracking NFC cards", frValue: "Cartes NFC de suivi" },
+  { namespace: "celeyou", key: "cat_nfc_ring", enValue: "NFC rings", frValue: "Bagues NFC" },
+  { namespace: "celeyou", key: "cat_nfc_wristband", enValue: "NFC wristbands", frValue: "Bracelets NFC" },
+  { namespace: "celeyou", key: "cat_nfc_keychain", enValue: "NFC keychains", frValue: "Porte-clés NFC" },
+  { namespace: "celeyou", key: "cat_nfc_sticker", enValue: "NFC stickers", frValue: "Autocollants NFC" },
+  { namespace: "celeyou", key: "cat_tracking_accessory", enValue: "Tracking accessories", frValue: "Accessoires de suivi" },
+  { namespace: "celeyou", key: "cat_nfc_counter_stand", enValue: "Counter stands", frValue: "Présentoirs de comptoir" },
+  { namespace: "celeyou", key: "cat_smart_accessory", enValue: "Smart accessories", frValue: "Accessoires intelligents" },
+  { namespace: "celeyou", key: "cat_corporate_custom", enValue: "Corporate and custom NFC", frValue: "NFC entreprise et sur mesure" },
+  { namespace: "celeyou", key: "cat_future_hardware", enValue: "Future hardware", frValue: "Matériel à venir" },
   { namespace: "celeyou", key: "shop_featured", enValue: "Featured", frValue: "En vedette" },
   { namespace: "celeyou", key: "shop_compare", enValue: "Compare", frValue: "Comparer" },
   { namespace: "celeyou", key: "shop_cart", enValue: "Cart", frValue: "Panier" },
@@ -110,7 +125,21 @@ export const CELEYOU_HARDWARE_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "celeyou", key: "admin_artwork_pending", enValue: "Artwork pending", frValue: "Visuel en attente" },
 ];
 
-export const CELEYOU_HARDWARE_ZH: Record<string, string> = {
+export const CELEYOU_HARDWARE_TRANSLATIONS: TranslationSeed[] = [
+  ...CELEYOU_HARDWARE_UI_TRANSLATIONS,
+  ...hardwareProductCopySeeds(),
+];
+
+export function hardwareCategoryLabel(
+  category: string,
+  t: (key: string) => string
+): string {
+  const key = `celeyou.cat_${category}`;
+  const value = t(key);
+  return !value || value === key ? category : value;
+}
+
+const CELEYOU_HARDWARE_UI_ZH: Record<string, string> = {
   "celeyou.shop_nav": "选购设备",
   "celeyou.devices_nav": "我的设备",
   "celeyou.shop_kicker": "CeleYou 硬件",
@@ -118,6 +147,17 @@ export const CELEYOU_HARDWARE_ZH: Record<string, string> = {
   "celeyou.shop_lede": "个性化 NFC 身份卡、配件与已验证的查找功能。库存仅显示已登记数量。",
   "celeyou.shop_search": "搜索设备",
   "celeyou.shop_all": "全部",
+  "celeyou.cat_basic_nfc_card": "NFC 身份卡",
+  "celeyou.cat_tracking_nfc_card": "追踪 NFC 卡",
+  "celeyou.cat_nfc_ring": "NFC 戒指",
+  "celeyou.cat_nfc_wristband": "NFC 腕带",
+  "celeyou.cat_nfc_keychain": "NFC 钥匙扣",
+  "celeyou.cat_nfc_sticker": "NFC 贴纸",
+  "celeyou.cat_tracking_accessory": "追踪配件",
+  "celeyou.cat_nfc_counter_stand": "柜台展示架",
+  "celeyou.cat_smart_accessory": "智能配件",
+  "celeyou.cat_corporate_custom": "企业与定制 NFC",
+  "celeyou.cat_future_hardware": "后续硬件",
   "celeyou.shop_featured": "精选",
   "celeyou.shop_compare": "比较",
   "celeyou.shop_cart": "购物车",
@@ -218,4 +258,9 @@ export const CELEYOU_HARDWARE_ZH: Record<string, string> = {
   "celeyou.admin_nfc_token": "公开 NFC 令牌",
   "celeyou.admin_nfc_code": "一次性激活码（仅显示一次，用于交付包装）",
   "celeyou.admin_artwork_pending": "图稿待批准",
+};
+
+export const CELEYOU_HARDWARE_ZH: Record<string, string> = {
+  ...CELEYOU_HARDWARE_UI_ZH,
+  ...hardwareProductCopyZh(),
 };

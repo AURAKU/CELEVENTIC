@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   CELEMARKET_HONESTY,
   celemarketPlaceholdersMatch,
+  localizeCeleMarketAvailability,
   resolveCeleMarketPath,
   workspaceSectionsFor,
 } from "@/lib/ecosystem/celemarket-identity";
@@ -13,6 +14,7 @@ import {
   addCartLine,
   allocateCartByMerchant,
   canChargeGroupBuy,
+  createGroupBuy,
   createRfq,
   evaluateGroupBuy,
   pledgeGroupBuy,
@@ -33,6 +35,9 @@ describe("CeleMarket identity and honesty", () => {
     assert.equal(CELEMARKET_HONESTY.fabricatedStock, false);
     assert.equal(CELEMARKET_HONESTY.payrollLive, false);
     assert.equal(CELEYOU_MARK_FOUNDER_LOCKED, true);
+    assert.equal(localizeCeleMarketAvailability("IN_STOCK", "fr"), "En stock");
+    assert.equal(localizeCeleMarketAvailability("preorder", "zh"), "预订");
+    assert.equal(localizeCeleMarketAvailability("out_of_stock", "en"), "Out of stock");
   });
 
   it("preserves marketplace and CeleBusiness aliases", () => {
@@ -103,6 +108,28 @@ describe("CeleMarket cart, wholesale, and group buy", () => {
         targetPriceMinor: 1000,
         currency: "GHS",
         notes: "",
+      })
+    );
+  });
+
+  it("opens a group buy without taking payment or verifying the price", () => {
+    const data = createEmptyCeleMarketStore();
+    const created = createGroupBuy(data, {
+      title: "Bulk fabric",
+      unitPriceMinor: 2000,
+      thresholdQty: 10,
+      deadlineAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    assert.equal(created.paymentTaken, false);
+    assert.equal(created.verifiedPrice, false);
+    assert.equal(created.status, "OPEN");
+    assert.equal(canChargeGroupBuy(created), false);
+    assert.throws(() =>
+      createGroupBuy(data, {
+        title: "Too soon",
+        unitPriceMinor: 2000,
+        thresholdQty: 10,
+        deadlineAt: new Date(Date.now() - 1000).toISOString(),
       })
     );
   });

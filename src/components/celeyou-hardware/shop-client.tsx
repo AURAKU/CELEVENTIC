@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { hardwareCategoryLabel } from "@/lib/celeyou-hardware/translations";
+import { localizeHardwareProductField } from "@/lib/celeyou-hardware/product-copy";
 import { HardwareProductMark } from "./product-mark";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -108,7 +110,7 @@ export function CeleYouHardwareShopClient() {
           <option value="all">{t("celeyou.shop_all")}</option>
           {categories.map((row) => (
             <option key={row} value={row}>
-              {row}
+              {hardwareCategoryLabel(row, t)}
             </option>
           ))}
         </select>
@@ -195,7 +197,7 @@ export function CeleYouHardwareShopClient() {
               .filter((row) => compare.includes(row.id))
               .map((row) => (
                 <div key={row.id} className="rounded-xl bg-slate-50 p-3 text-sm">
-                  <p className="font-semibold">{row.name}</p>
+                  <p className="font-semibold">{localizeHardwareProductField(row.id, "name", row.name, t)}</p>
                   <p>{t(`celeyou.avail_${row.availability}`)}</p>
                   <ul className="mt-2 list-disc pl-4">
                     {row.advertisedCapabilities.map((cap) => (
@@ -230,9 +232,16 @@ function ProductGrid({
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {products.map((product) => (
         <article key={product.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <HardwareProductMark photoUrl={product.photoUrls[0]} name={product.name} />
-          <h3 className="mt-3 font-semibold text-slate-900">{product.name}</h3>
-          <p className="mt-1 text-sm text-slate-600">{product.summary}</p>
+          <HardwareProductMark
+            photoUrl={product.photoUrls[0]}
+            name={localizeHardwareProductField(product.id, "name", product.name, t)}
+          />
+          <h3 className="mt-3 font-semibold text-slate-900">
+            {localizeHardwareProductField(product.id, "name", product.name, t)}
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            {localizeHardwareProductField(product.id, "summary", product.summary, t)}
+          </p>
           <p className="mt-2 text-sm font-semibold text-[#0B8A83]">
             {t("celeyou.shop_from", { amount: (product.retailPriceMinor / 100).toFixed(2) })}
           </p>

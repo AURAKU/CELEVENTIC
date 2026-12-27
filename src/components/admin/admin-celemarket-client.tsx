@@ -15,7 +15,15 @@ type AdminPayload = {
   campaigns: number;
   reports: Array<{ id: string; targetKind: string; targetId: string; reason: string; status: string }>;
   rfqRows?: Array<{ id: string; title: string; quantity: number; status: string }>;
-  campaignRows?: Array<{ id: string; title: string; committedQty: number; thresholdQty: number; status: string; paymentTaken: boolean }>;
+  campaignRows?: Array<{
+    id: string;
+    title: string;
+    committedQty: number;
+    thresholdQty: number;
+    status: string;
+    paymentTaken: boolean;
+    verifiedPrice?: boolean;
+  }>;
   businessRows?: Array<{ id: string; displayName: string; businessType: string; verificationStatus: string }>;
   honesty: { liveMoney: boolean; escrow: boolean };
 };
@@ -92,7 +100,16 @@ export function AdminCeleMarketClient() {
             <ul className="mt-2 space-y-2 text-sm">
               {(data.campaignRows ?? []).map((row) => (
                 <li key={row.id} className="rounded-xl border border-slate-200 p-3">
-                  {row.title} · {row.committedQty}/{row.thresholdQty} · {row.status} · paymentTaken {String(row.paymentTaken)}
+                  {row.title} · {row.committedQty}/{row.thresholdQty} · {row.status} · verifiedPrice {String(row.verifiedPrice === true)} · paymentTaken {String(row.paymentTaken)}
+                  {row.status !== "CANCELLED" && row.verifiedPrice !== true ? (
+                    <button
+                      type="button"
+                      className="ml-2 min-h-11 rounded-lg border px-3"
+                      onClick={() => void act("verify_group_buy_price", row.id)}
+                    >
+                      Verify price
+                    </button>
+                  ) : null}
                   {row.status !== "CANCELLED" ? (
                     <button
                       type="button"

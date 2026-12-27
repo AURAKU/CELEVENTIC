@@ -28,6 +28,8 @@ export const CELEMARKET_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "celemarket", key: "enquire", enValue: "Message seller on CeleMe", frValue: "Écrire au vendeur sur CeleMe" },
   { namespace: "celemarket", key: "onboarding_title", enValue: "Set up your business", frValue: "Configurer votre activité" },
   { namespace: "celemarket", key: "admin_title", enValue: "CeleMarket command", frValue: "Commande CeleMarket" },
+  { namespace: "celemarket", key: "rfq_submit", enValue: "Send wholesale request", frValue: "Envoyer la demande de gros" },
+  { namespace: "celemarket", key: "group_buy_create", enValue: "Open a group buy", frValue: "Ouvrir un achat groupé" },
 ];
 
 export const CELEMARKET_ZH: Record<string, string> = {
@@ -58,4 +60,6 @@ export const CELEMARKET_ZH: Record<string, string> = {
   "celemarket.enquire": "通过 CeleMe 联系卖家",
   "celemarket.onboarding_title": "设置你的业务",
   "celemarket.admin_title": "CeleMarket 指挥台",
+  "celemarket.rfq_submit": "提交批发需求",
+  "celemarket.group_buy_create": "发起团购",
 };

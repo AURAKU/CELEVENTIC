@@ -141,6 +141,25 @@ const COPY = {
     celepayReporting: "CelePay reporting",
     celemeSupport: "CeleMe support",
     vendorOnboarding: "Vendor onboarding",
+    rfqTitle: "Request title",
+    rfqQuantity: "Quantity",
+    rfqSubmit: "Send wholesale request",
+    rfqOpen: "Open requests",
+    rfqEmpty: "No wholesale requests yet.",
+    groupBuyCreate: "Open a group buy",
+    groupBuyTitle: "Campaign title",
+    groupBuyThreshold: "Threshold quantity",
+    groupBuyPrice: "Unit price (GHS)",
+    groupBuyDeadline: "Deadline",
+    groupBuyPledge: "Pledge",
+    groupBuyEmpty: "No group buys are open yet.",
+    groupBuyCreated: "Group buy opened. Payment stays closed until the threshold, deadline, and verified price are met.",
+    availInStock: "In stock",
+    availOutOfStock: "Out of stock",
+    availPreorder: "Preorder",
+    availDiscontinued: "Discontinued",
+    availListed: "Listed",
+    availPublished: "Published",
   },
   fr: {
     product: "CeleMarket",
@@ -200,6 +219,25 @@ const COPY = {
     celepayReporting: "Rapports CelePay",
     celemeSupport: "Assistance CeleMe",
     vendorOnboarding: "Inscription prestataire",
+    rfqTitle: "Titre de la demande",
+    rfqQuantity: "Quantité",
+    rfqSubmit: "Envoyer la demande de gros",
+    rfqOpen: "Demandes ouvertes",
+    rfqEmpty: "Aucune demande de gros pour le moment.",
+    groupBuyCreate: "Ouvrir un achat groupé",
+    groupBuyTitle: "Titre de la campagne",
+    groupBuyThreshold: "Quantité seuil",
+    groupBuyPrice: "Prix unitaire (GHS)",
+    groupBuyDeadline: "Échéance",
+    groupBuyPledge: "S'engager",
+    groupBuyEmpty: "Aucun achat groupé n'est encore ouvert.",
+    groupBuyCreated: "Achat groupé ouvert. Le paiement reste fermé tant que le seuil, l'échéance et le prix vérifié ne sont pas réunis.",
+    availInStock: "En stock",
+    availOutOfStock: "Rupture de stock",
+    availPreorder: "Précommande",
+    availDiscontinued: "Arrêté",
+    availListed: "Publié",
+    availPublished: "Publié",
   },
   zh: {
     product: "CeleMarket",
@@ -256,6 +294,25 @@ const COPY = {
     celepayReporting: "CelePay 报表",
     celemeSupport: "CeleMe 支持",
     vendorOnboarding: "服务商注册",
+    rfqTitle: "需求标题",
+    rfqQuantity: "数量",
+    rfqSubmit: "提交批发需求",
+    rfqOpen: "进行中的需求",
+    rfqEmpty: "目前还没有批发需求。",
+    groupBuyCreate: "发起团购",
+    groupBuyTitle: "活动标题",
+    groupBuyThreshold: "成团数量",
+    groupBuyPrice: "单价（GHS）",
+    groupBuyDeadline: "截止时间",
+    groupBuyPledge: "参团",
+    groupBuyEmpty: "目前还没有开放的团购。",
+    groupBuyCreated: "团购已发起。须同时满足门槛、截止时间和已核实价格后才会开放付款。",
+    availInStock: "有货",
+    availOutOfStock: "缺货",
+    availPreorder: "预订",
+    availDiscontinued: "已停售",
+    availListed: "已上架",
+    availPublished: "已发布",
   },
 } as const;
 
@@ -264,6 +321,25 @@ export type CeleMarketCopyKey = keyof (typeof COPY)["en"];
 export function celemarketCopy(key: CeleMarketCopyKey, locale: AppLocale | string): string {
   const code = isAppLocale(locale) ? locale : "en";
   return COPY[code][key];
+}
+
+export function localizeCeleMarketAvailability(
+  value: string | null | undefined,
+  locale: AppLocale | string
+): string {
+  const raw = (value || "listed").trim();
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  const mapped: Record<string, CeleMarketCopyKey> = {
+    in_stock: "availInStock",
+    available: "availInStock",
+    out_of_stock: "availOutOfStock",
+    preorder: "availPreorder",
+    discontinued: "availDiscontinued",
+    listed: "availListed",
+    published: "availPublished",
+  };
+  const copyKey = mapped[key];
+  return copyKey ? celemarketCopy(copyKey, locale) : raw;
 }
 
 export function celemarketPlaceholdersMatch(): boolean {

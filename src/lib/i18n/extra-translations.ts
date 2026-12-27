@@ -2667,6 +2667,15 @@ export const EXTRA_TRANSLATIONS: TranslationSeed[] = [
     enValue: "Personalized CeleYou hardware finishes on the official store at /celeyou/shop.",
     frValue: "Le matériel CeleYou personnalisé se finalise sur la boutique officielle /celeyou/shop.",
   },
+  { namespace: "guest_article", key: "celemarket_step5_title", enValue: "Wholesale and group buy", frValue: "Vente en gros et achat groupé" },
+  {
+    namespace: "guest_article",
+    key: "celemarket_step5_body",
+    enValue:
+      "A wholesale request does not charge the buyer. A group buy stays unpaid until the threshold, deadline, and an admin-verified price are all met.",
+    frValue:
+      "Une demande de gros ne débite pas l’acheteur. Un achat groupé reste impayé tant que le seuil, la date limite et un prix vérifié par un administrateur ne sont pas tous réunis.",
+  },
   { namespace: "guest_article", key: "celeyou_shop_title", enValue: "CeleYou hardware store", frValue: "Boutique matériel CeleYou" },
   {
     namespace: "guest_article",
