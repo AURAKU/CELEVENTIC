@@ -56,7 +56,9 @@ export function celeWalletErrorResponse(
   }
   const message = error instanceof Error ? error.message : "Financial operation failed";
   const isConnError =
-    /ECONNREFUSED|Can't reach database server|CELEWALLET_DATABASE_URL/i.test(message);
+    /ECONNREFUSED|Can't reach database server|CELEWALLET_DATABASE_URL|denied access on the database|database `.+`|P1000|P1001|P1017/i.test(
+      message
+    );
   const code = isConnError ? "DATABASE_UNAVAILABLE" : "INTERNAL_ERROR";
   return NextResponse.json(
     {

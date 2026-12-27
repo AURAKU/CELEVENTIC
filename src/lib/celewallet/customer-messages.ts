@@ -5,7 +5,7 @@
  */
 
 const TECHNICAL =
-  /postgres|database_url|prisma|redis|hostinger|idempotenc|journal|ledger|payload|bigint|sqlite|celewallet_|econn|environment mismatch|bucket|delta |account_type|stack|sandbox funding|zod|expected |received /i;
+  /postgres|database_url|database|prisma|redis|hostinger|idempotenc|journal|ledger|payload|bigint|sqlite|celewallet_|econn|environment mismatch|bucket|delta |account_type|stack|sandbox funding|zod|expected |received |denied access/i;
 
 const SAFE_EXACT: Record<string, string> = {
   "Payment PIN must be 4 to 6 numeric digits.": "Your PIN needs to be 4 to 6 numbers.",

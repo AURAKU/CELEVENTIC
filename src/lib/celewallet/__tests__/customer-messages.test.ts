@@ -42,6 +42,10 @@ test("customer wallet messages stay accurate and hide infrastructure", () => {
     "You can’t send money to yourself."
   );
   assert.equal(customerRequestProblem("Expected number, received string"), "Please check the information you’ve entered.");
+  assert.equal(
+    customerWalletMessage("INTERNAL_ERROR", "User was denied access on the database `(not available)`"),
+    "We couldn’t complete that. Please try again."
+  );
 });
 
 test("customer wallet HTTP errors omit readiness and operator guidance", async () => {
@@ -60,6 +64,16 @@ test("customer wallet HTTP errors omit readiness and operator guidance", async (
   assert.equal(body.details, undefined);
   assert.equal(JSON.stringify(body).includes("PostgreSQL"), false);
   assert.equal(JSON.stringify(body).includes("Hostinger"), false);
+});
+
+test("customer wallet HTTP errors hide database denial details", async () => {
+  const res = celeWalletErrorResponse(new Error("User was denied access on the database `(not available)`"));
+  const body = await res.json();
+  assert.equal(res.status, 503);
+  assert.equal(body.code, "DATABASE_UNAVAILABLE");
+  assert.equal(body.error, "Your wallet is temporarily unavailable. Please try again later.");
+  assert.equal(JSON.stringify(body).includes("denied access"), false);
+  assert.equal(JSON.stringify(body).includes("not available"), false);
 });
 
 test("operator wallet HTTP errors keep readiness for the admin desk", async () => {
