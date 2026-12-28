@@ -13,11 +13,15 @@ import {
 } from "@/lib/ticketing-studio/presentation-styles";
 import { createTicketSnapshot, syntheticTicketContext, type TicketFormat } from "@/lib/ticketing-studio/model";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 const SAMPLE = syntheticTicketContext();
 const FLAGSHIP_IDS = listCreativeDna().map((item) => item.templateId);
 
 export function TicketCreativeReviewClient() {
+  const { t, locale } = useLocale();
+  const styleLabel = (id: TicketPresentationStyleId) =>
+    TICKET_PRESENTATION_STYLES[id].label[locale === "fr" || locale === "zh" ? locale : "en"];
   const available = useMemo(
     () => FLAGSHIP_IDS.map((id) => findPremiumTemplate(id)).filter((t): t is NonNullable<typeof t> => Boolean(t)),
     [],
@@ -37,7 +41,7 @@ export function TicketCreativeReviewClient() {
   const defaultStyle = COLLECTION_PRESENTATION_DEFAULTS[template?.collectionId ?? "atelier"] ?? "cinematic";
 
   if (!template) {
-    return <p className="p-6 text-sm text-slate-600">No Atelier flagships registered.</p>;
+    return <p className="p-6 text-sm text-slate-600">{t("review.no_flagships")}</p>;
   }
 
   const experience = (
@@ -65,42 +69,40 @@ export function TicketCreativeReviewClient() {
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">
-            Admin · Creative review · Pending founder approval
+            {t("review.kicker")}
           </p>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Atelier Flagship Review</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight">{t("review.title")}</h1>
           <p className="max-w-3xl text-sm text-slate-600">
-            Twelve original digital ticket designs for creative evaluation. Catalogue thumbnails and
-            previews render the same editable TemplateCanvas compositions. Demonstration credentials
-            are never valid for admission. Do not claim founder approval from this board.
+            {t("review.lede")}
           </p>
           <div className="flex flex-wrap gap-2 text-sm">
             <Link href="/tickets/catalogue?collectionId=atelier" className="font-semibold text-[#0B8A83]">
-              Atelier catalogue
+              {t("review.catalogue")}
             </Link>
             <span className="text-slate-400">·</span>
             <Link
               href={`/tickets/catalogue/preview/${encodeURIComponent(template.id)}`}
               className="font-semibold text-[#0B8A83]"
             >
-              Public preview
+              {t("review.public_preview")}
             </Link>
             <span className="text-slate-400">·</span>
             <Link
               href={`/dashboard/ticketing/studio?template=${encodeURIComponent(template.id)}`}
               className="font-semibold text-[#0B8A83]"
             >
-              Open Studio
+              {t("review.open_studio")}
             </Link>
             <span className="text-slate-400">·</span>
             <Link href="/admin/ticket-templates" className="font-semibold text-slate-600">
-              Template inventory
+              {t("review.inventory")}
             </Link>
           </div>
         </header>
 
         <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 lg:grid-cols-[240px_1fr]">
           <aside className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Flagships</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("review.flagships")}</p>
             <div className="max-h-[70vh] space-y-1 overflow-y-auto pr-1">
               {available.map((item) => (
                 <button
@@ -133,7 +135,13 @@ export function TicketCreativeReviewClient() {
                     view === mode ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700",
                   )}
                 >
-                  {mode === "dna" ? "Creative DNA" : mode === "classes" ? "Class family" : mode}
+                  {mode === "dna"
+                    ? t("review.dna")
+                    : mode === "classes"
+                      ? t("review.classes")
+                      : mode === "guest"
+                        ? t("review.guest")
+                        : t("review.preview")}
                 </button>
               ))}
               <select
@@ -152,10 +160,10 @@ export function TicketCreativeReviewClient() {
                 onChange={(e) => setStyleOverride(e.target.value as TicketPresentationStyleId | "")}
                 className="min-h-10 rounded-full border border-slate-200 bg-white px-3 text-sm"
               >
-                <option value="">Style · {TICKET_PRESENTATION_STYLES[defaultStyle].label.en}</option>
+                <option value="">{t("review.style")} · {styleLabel(defaultStyle)}</option>
                 {Object.values(TICKET_PRESENTATION_STYLES).map((style) => (
                   <option key={style.id} value={style.id}>
-                    {style.label.en}
+                    {styleLabel(style.id)}
                   </option>
                 ))}
               </select>
@@ -164,28 +172,28 @@ export function TicketCreativeReviewClient() {
             {view === "dna" && dna ? (
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAF8F4] p-4 text-sm">
                 <p>
-                  <span className="font-semibold">Concept:</span> {dna.artisticConcept}
+                  <span className="font-semibold">{t("review.concept")}:</span> {dna.artisticConcept}
                 </p>
                 <p>
-                  <span className="font-semibold">Composition:</span> {dna.composition}
+                  <span className="font-semibold">{t("review.composition")}:</span> {dna.composition}
                 </p>
                 <p>
-                  <span className="font-semibold">Typography:</span> {dna.typographySystem}
+                  <span className="font-semibold">{t("review.typography")}:</span> {dna.typographySystem}
                 </p>
                 <p>
-                  <span className="font-semibold">Palette:</span> {dna.colorPalette.join(" · ")}
+                  <span className="font-semibold">{t("review.palette")}:</span> {dna.colorPalette.join(" · ")}
                 </p>
                 <p>
-                  <span className="font-semibold">Hierarchy:</span> {dna.informationHierarchy.join(" → ")}
+                  <span className="font-semibold">{t("review.hierarchy")}:</span> {dna.informationHierarchy.join(" → ")}
                 </p>
                 <p>
-                  <span className="font-semibold">Licensing:</span> {dna.assetLicensing}
+                  <span className="font-semibold">{t("review.licensing")}:</span> {dna.assetLicensing}
                 </p>
                 <p>
-                  <span className="font-semibold">Review:</span> {dna.reviewStatus} · target {dna.qualityTarget}/100
+                  <span className="font-semibold">{t("review.review")}:</span> {dna.reviewStatus} · {t("review.target")} {dna.qualityTarget}/100
                 </p>
                 <p>
-                  <span className="font-semibold">Inspiration:</span> {dna.inspirationSources.join("; ")}
+                  <span className="font-semibold">{t("review.inspiration")}:</span> {dna.inspirationSources.join("; ")}
                 </p>
               </div>
             ) : null}
@@ -208,7 +216,7 @@ export function TicketCreativeReviewClient() {
                   ))}
                 </div>
                 <p className="text-xs text-slate-500">
-                  Class labels and prices always come from campaign configuration — these are visual treatments only.
+                  {t("review.class_honesty")}
                 </p>
               </div>
             ) : null}
@@ -216,19 +224,17 @@ export function TicketCreativeReviewClient() {
             {(view === "preview" || view === "guest") && (
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 sm:p-4">
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-800">
-                  Creative review — ticket artwork must dominate · founder approval required
+                  {t("review.artwork_rule")}
                 </p>
                 {experience}
               </div>
             )}
 
             <div className="rounded-2xl border border-dashed border-slate-300 bg-[#FAF8F4] p-4 text-sm text-slate-700">
-              <p className="font-semibold">Side-by-side evidence requirement</p>
+              <p className="font-semibold">{t("review.evidence_title")}</p>
               <p className="mt-1">
-                For each flagship, capture: visual inspiration · proposed ticket · catalogue thumbnail · working
-                preview · Studio path · guest ticket · PDF/PNG exports. Packaged under{" "}
-                <code className="text-xs">artifacts/ticketing-creative/pack/comparisons/</code>. Passing tests or QR
-                checks do not constitute creative acceptance.
+                {t("review.evidence_body")}{" "}
+                <code className="text-xs">artifacts/ticketing-creative/pack/comparisons/</code>. {t("review.evidence_honesty")}
               </p>
             </div>
           </div>
