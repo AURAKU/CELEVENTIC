@@ -1,4 +1,5 @@
 import { CeleYouHardwareShopClient } from "@/components/celeyou-hardware/shop-client";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 export const metadata = {
   title: "CeleYou Shop Devices",
@@ -6,5 +7,10 @@ export const metadata = {
 };
 
 export default function CeleYouShopPage() {
-  return <CeleYouHardwareShopClient />;
+  return (
+    <div className="space-y-4 px-4 py-4">
+      <AppFamilyNav family="identity" />
+      <CeleYouHardwareShopClient />
+    </div>
+  );
 }

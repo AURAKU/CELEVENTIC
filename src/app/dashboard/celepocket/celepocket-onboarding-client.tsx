@@ -11,6 +11,7 @@ import { CelePocketCommandPanel } from "@/components/celepocket/celepocket-comma
 import { CelePocketMemoryPanel } from "@/components/celepocket/celepocket-memory-panel";
 import { CelePocketProductMark } from "@/components/celepocket/celepocket-product-mark";
 import { CelePocketTasksPanel } from "@/components/celepocket/celepocket-tasks-panel";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 type Tab = "home" | "configure" | "trust" | "workspace" | "memory" | "tasks";
 
@@ -22,6 +23,7 @@ const AVATARS = [
 ] as const;
 
 export function CelePocketOnboardingClient() {
+  const { t } = useLocale();
   const [tab, setTab] = useState<Tab>("home");
   const [assistantName, setAssistantName] = useState("CelePocket");
   const [avatarId, setAvatarId] = useState<(typeof AVATARS)[number]["id"]>("spark");
@@ -67,7 +69,7 @@ export function CelePocketOnboardingClient() {
         if (d.data.onboardingCompletedAt) {
           setOnboarded(true);
           setTab("home");
-          setStatus("Assistant profile loaded.");
+          setStatus(t("pocket.profile_loaded"));
         } else {
           setTab("configure");
         }
@@ -111,13 +113,13 @@ export function CelePocketOnboardingClient() {
     const d = await res.json();
     setSaving(false);
     if (res.ok) {
-      setStatus("Saved. Tools and spend actions stay approval-gated.");
+      setStatus(t("pocket.saved"));
       if (complete) {
         setOnboarded(true);
         setTab("home");
       }
     } else {
-      setStatus(d.error || "Save failed");
+      setStatus(d.error || t("pocket.save_failed"));
     }
   }
 
@@ -125,12 +127,12 @@ export function CelePocketOnboardingClient() {
     <div className="flex gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900">
       {(
         [
-          ["home", "Command"],
-          ["workspace", "Workspace"],
-          ["memory", "Memory"],
-          ["tasks", "Tasks"],
-          ["configure", "Identity"],
-          ["trust", "Trust"],
+          ["home", t("pocket.tab_command")],
+          ["workspace", t("pocket.tab_workspace")],
+          ["memory", t("pocket.tab_memory")],
+          ["tasks", t("pocket.tab_tasks")],
+          ["configure", t("pocket.tab_identity")],
+          ["trust", t("pocket.tab_trust")],
         ] as const
       ).map(([id, label]) => (
         <button
@@ -157,12 +159,12 @@ export function CelePocketOnboardingClient() {
             <EcosystemProductIcon iconId="ai-spark" size={24} />
           </span>
           <div className="min-w-0 flex-1">
-            <CelePocketProductMark detail="Personal intelligence · identity, memory, and tasks · preview" />
+            <CelePocketProductMark detail={t("pocket.mark_detail")} />
             <h1 className="truncate text-xl font-bold text-slate-900 dark:text-white">
-              {onboarded ? assistantName : "Meet your assistant"}
+              {onboarded ? assistantName : t("pocket.meet")}
             </h1>
           </div>
-          {onboarded ? <Badge variant="secondary">Configured</Badge> : <Badge variant="outline">Setup</Badge>}
+          {onboarded ? <Badge variant="secondary">{t("pocket.configured")}</Badge> : <Badge variant="outline">{t("pocket.setup")}</Badge>}
         </div>
       </header>
 
@@ -173,67 +175,66 @@ export function CelePocketOnboardingClient() {
           {!onboarded ? (
             <>
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Finish identity and Trust Centre setup to activate your personal command centre. No fabricated
-                briefings or connected accounts are shown.
+                {t("pocket.setup_lede")}
               </p>
               <Button type="button" className="min-h-[44px] w-full" onClick={() => setTab("configure")}>
-                Start personalization
+                {t("pocket.start")}
               </Button>
             </>
           ) : (
             <>
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Hi — I’m {assistantName}
+                {t("pocket.hi", { name: assistantName })}
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-slate-500">Voice</p>
+                  <p className="text-slate-500">{t("pocket.voice")}</p>
                   <p className="mt-1 font-semibold text-slate-900 dark:text-white">
                     {voiceGender} · {voicePreference}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-slate-500">Language</p>
+                  <p className="text-slate-500">{t("pocket.language")}</p>
                   <p className="mt-1 font-semibold text-slate-900 dark:text-white">{language.toUpperCase()}</p>
                 </div>
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-slate-500">Working hours</p>
+                  <p className="text-slate-500">{t("pocket.working_hours")}</p>
                   <p className="mt-1 font-semibold text-slate-900 dark:text-white">
                     {workingHoursStart}–{workingHoursEnd}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-slate-500">Quiet hours</p>
+                  <p className="text-slate-500">{t("pocket.quiet_hours")}</p>
                   <p className="mt-1 font-semibold text-slate-900 dark:text-white">
                     {quietHoursStart}–{quietHoursEnd}
                   </p>
                 </div>
               </div>
               <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
-                <li>Personality: {personality}</li>
-                <li>Memory: {allowMemory ? "consented — review under Memory" : "off"}</li>
-                <li>Proactive: {allowProactive ? "allowed with approval" : "off"}</li>
-                <li>Timezone: {timezone}</li>
+                <li>{t("pocket.personality_value", { value: personality })}</li>
+                <li>{t("pocket.memory_value", { value: allowMemory ? t("pocket.memory_on") : t("pocket.off") })}</li>
+                <li>{t("pocket.proactive_value", { value: allowProactive ? t("pocket.proactive_on") : t("pocket.off") })}</li>
+                <li>{t("pocket.timezone_value", { value: timezone })}</li>
               </ul>
               <CelePocketCommandPanel />
               <p className="text-[11px] text-slate-500">
-                Local commands run only after you confirm. Email, voice chat, and external calendars stay off.
+                {t("pocket.local_only")}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="button" className="min-h-[44px]" onClick={() => setTab("configure")}>
-                  Edit identity
+                  {t("pocket.edit_identity")}
                 </Button>
                 <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("memory")}>
-                  Memory
+                  {t("pocket.tab_memory")}
                 </Button>
                 <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("tasks")}>
-                  Tasks
+                  {t("pocket.tab_tasks")}
                 </Button>
                 <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setTab("trust")}>
-                  Open Trust Centre
+                  {t("pocket.open_trust")}
                 </Button>
                 <Button type="button" variant="outline" className="min-h-[44px]" asChild>
-                  <Link href="/dashboard">Home</Link>
+                  <Link href="/dashboard">{t("pocket.home")}</Link>
                 </Button>
               </div>
             </>
@@ -243,23 +244,23 @@ export function CelePocketOnboardingClient() {
 
       {tab === "workspace" ? (
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">Personal assistant workspace</p>
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("pocket.workspace_title")}</p>
           <p className="text-xs text-slate-500">
-            CP-1–3 operational on this preview. Calendar/email/voice remain honest placeholders.
+            {t("pocket.workspace_lede")}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ["Conversation", "CP-6+", false, null],
-                ["Daily briefing", "CP-7", false, null],
-                ["Calendar", "CP-4", false, null],
-                ["Tasks", "CP-3", true, "tasks"],
-                ["Reminders", "CP-3", true, "tasks"],
-                ["Connected accounts", "CP-5", false, null],
-                ["Assistant activity", "CP-8", false, null],
-                ["Memory", "CP-2", true, "memory"],
-                ["Permissions", "CP-1", true, "configure"],
-                ["Trust Centre", "CP-1", true, "trust"],
+                [t("pocket.ws_conversation"), "CP-6+", false, null],
+                [t("pocket.ws_briefing"), "CP-7", false, null],
+                [t("pocket.ws_calendar"), "CP-4", false, null],
+                [t("pocket.tab_tasks"), "CP-3", true, "tasks"],
+                [t("pocket.ws_reminders"), "CP-3", true, "tasks"],
+                [t("pocket.ws_accounts"), "CP-5", false, null],
+                [t("pocket.ws_activity"), "CP-8", false, null],
+                [t("pocket.tab_memory"), "CP-2", true, "memory"],
+                [t("pocket.ws_permissions"), "CP-1", true, "configure"],
+                [t("pocket.ws_trust"), "CP-1", true, "trust"],
               ] as const
             ).map(([label, gate, open, target]) => (
               <button
@@ -277,7 +278,7 @@ export function CelePocketOnboardingClient() {
               >
                 <span className="block text-sm font-semibold text-slate-900 dark:text-white">{label}</span>
                 <span className="mt-1 block text-[10px] text-slate-500">
-                  {open ? "Open now" : `Prepared · ${gate} — not simulated`}
+                  {open ? t("pocket.open_now") : t("pocket.prepared", { gate })}
                 </span>
               </button>
             ))}
@@ -292,7 +293,7 @@ export function CelePocketOnboardingClient() {
       {tab === "configure" ? (
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
           <div className="space-y-1.5">
-            <Label htmlFor="assistant-name">Assistant name</Label>
+            <Label htmlFor="assistant-name">{t("pocket.assistant_name")}</Label>
             <Input
               id="assistant-name"
               value={assistantName}
@@ -301,7 +302,7 @@ export function CelePocketOnboardingClient() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Visual identity</Label>
+            <Label>{t("pocket.visual_identity")}</Label>
             <div className="grid grid-cols-4 gap-2">
               {AVATARS.map((a) => (
                 <button
@@ -314,111 +315,111 @@ export function CelePocketOnboardingClient() {
                       : "border-slate-200 text-slate-600"
                   }`}
                 >
-                  {a.label}
+                  {t(`pocket.avatar_${a.id}`)}
                 </button>
               ))}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="voice-gender">Voice preference</Label>
+              <Label htmlFor="voice-gender">{t("pocket.voice_preference")}</Label>
               <select
                 id="voice-gender"
                 value={voiceGender}
                 onChange={(e) => setVoiceGender(e.target.value as "female" | "male" | "neutral")}
                 className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               >
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="neutral">Neutral</option>
+                <option value="female">{t("pocket.voice_female")}</option>
+                <option value="male">{t("pocket.voice_male")}</option>
+                <option value="neutral">{t("pocket.voice_neutral")}</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="voice">Tone</Label>
+              <Label htmlFor="voice">{t("pocket.tone")}</Label>
               <select
                 id="voice"
                 value={voicePreference}
                 onChange={(e) => setVoicePreference(e.target.value)}
                 className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               >
-                <option value="warm">Warm</option>
-                <option value="calm">Calm</option>
-                <option value="bright">Bright</option>
-                <option value="neutral">Neutral</option>
+                <option value="warm">{t("pocket.tone_warm")}</option>
+                <option value="calm">{t("pocket.tone_calm")}</option>
+                <option value="bright">{t("pocket.tone_bright")}</option>
+                <option value="neutral">{t("pocket.voice_neutral")}</option>
               </select>
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="language">Language</Label>
+            <Label htmlFor="language">{t("pocket.language")}</Label>
             <Input id="language" value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-[44px]" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="personality">Personality</Label>
+            <Label htmlFor="personality">{t("pocket.personality")}</Label>
             <select
               id="personality"
               value={personality}
               onChange={(e) => setPersonality(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
             >
-              <option value="helpful">Helpful</option>
-              <option value="concise">Concise</option>
-              <option value="friendly">Friendly</option>
-              <option value="professional">Professional</option>
+              <option value="helpful">{t("pocket.personality_helpful")}</option>
+              <option value="concise">{t("pocket.personality_concise")}</option>
+              <option value="friendly">{t("pocket.personality_friendly")}</option>
+              <option value="professional">{t("pocket.personality_professional")}</option>
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="comm-style">Communication style</Label>
+            <Label htmlFor="comm-style">{t("pocket.comm_style")}</Label>
             <select
               id="comm-style"
               value={communicationStyle}
               onChange={(e) => setCommunicationStyle(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
             >
-              <option value="balanced">Balanced</option>
-              <option value="direct">Direct</option>
-              <option value="warm">Warm</option>
-              <option value="formal">Formal</option>
+              <option value="balanced">{t("pocket.style_balanced")}</option>
+              <option value="direct">{t("pocket.style_direct")}</option>
+              <option value="warm">{t("pocket.tone_warm")}</option>
+              <option value="formal">{t("pocket.style_formal")}</option>
             </select>
           </div>
           <p className="text-[11px] text-slate-500">
-            Voice preference selects intended tone/gender for a future voice runtime — it does not enable live speech synthesis yet.
+            {t("pocket.voice_honesty")}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="work-start">Working hours start</Label>
+              <Label htmlFor="work-start">{t("pocket.work_start")}</Label>
               <Input id="work-start" type="time" value={workingHoursStart} onChange={(e) => setWorkingHoursStart(e.target.value)} className="min-h-[44px]" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="work-end">Working hours end</Label>
+              <Label htmlFor="work-end">{t("pocket.work_end")}</Label>
               <Input id="work-end" type="time" value={workingHoursEnd} onChange={(e) => setWorkingHoursEnd(e.target.value)} className="min-h-[44px]" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="quiet-start">Quiet hours start</Label>
+              <Label htmlFor="quiet-start">{t("pocket.quiet_start")}</Label>
               <Input id="quiet-start" type="time" value={quietHoursStart} onChange={(e) => setQuietHoursStart(e.target.value)} className="min-h-[44px]" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="quiet-end">Quiet hours end</Label>
+              <Label htmlFor="quiet-end">{t("pocket.quiet_end")}</Label>
               <Input id="quiet-end" type="time" value={quietHoursEnd} onChange={(e) => setQuietHoursEnd(e.target.value)} className="min-h-[44px]" />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="timezone">Timezone</Label>
+            <Label htmlFor="timezone">{t("pocket.timezone")}</Label>
             <Input id="timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} className="min-h-[44px]" />
           </div>
           <label className="flex min-h-[44px] items-center gap-2 text-sm">
             <input type="checkbox" checked={allowMemory} onChange={(e) => setAllowMemory(e.target.checked)} />
-            Allow personal memory (inspect / edit / export / delete under Memory)
+            {t("pocket.allow_memory")}
           </label>
           <label className="flex min-h-[44px] items-center gap-2 text-sm">
             <input type="checkbox" checked={allowProactive} onChange={(e) => setAllowProactive(e.target.checked)} />
-            Allow proactive suggestions (still requires approval)
+            {t("pocket.allow_proactive")}
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button type="button" variant="outline" disabled={saving} onClick={() => void save(false)} className="min-h-[44px]">
-              Save draft
+              {t("pocket.save_draft")}
             </Button>
             <Button type="button" disabled={saving} onClick={() => void save(true)} className="min-h-[44px]">
-              {onboarded ? "Save & return" : "Complete onboarding"}
+              {onboarded ? t("pocket.save_return") : t("pocket.complete")}
             </Button>
           </div>
         </section>
@@ -426,26 +427,25 @@ export function CelePocketOnboardingClient() {
 
       {tab === "trust" ? (
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">Trust Centre foundations</p>
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("pocket.trust_title")}</p>
           <p className="text-xs text-slate-500">
-            Account-level isolation is enforced by your Celeventic user id. Cross-product context sharing is off by
-            default. No silent spend or tool runs.
+            {t("pocket.trust_lede")}
           </p>
           <label className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 text-sm dark:border-slate-700">
-            <span>Share scheduling context with CeleMe</span>
+            <span>{t("pocket.share_celeme")}</span>
             <input type="checkbox" checked={shareWithCeleMe} onChange={(e) => setShareWithCeleMe(e.target.checked)} />
           </label>
           <label className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 text-sm dark:border-slate-700">
-            <span>Share non-balance context with CeleWallet UX</span>
+            <span>{t("pocket.share_wallet")}</span>
             <input type="checkbox" checked={shareWithWallet} onChange={(e) => setShareWithWallet(e.target.checked)} />
           </label>
           <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600 dark:text-slate-300">
-            <li>Tools require approval — always</li>
-            <li>No autonomous spend — always</li>
-            <li>No fabricated connected email/calendar until CP-4/5</li>
+            <li>{t("pocket.trust_tools")}</li>
+            <li>{t("pocket.trust_spend")}</li>
+            <li>{t("pocket.trust_accounts")}</li>
           </ul>
           <Button type="button" className="min-h-[44px] w-full" disabled={saving} onClick={() => void save(true)}>
-            Save Trust Centre
+            {t("pocket.save_trust")}
           </Button>
         </section>
       ) : null}

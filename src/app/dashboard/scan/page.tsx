@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { UniversalScannerClient } from "@/components/ecosystem/universal-scanner-client";
 import { dashboardPageMetadata } from "@/lib/i18n/dashboard-metadata";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -14,5 +15,10 @@ export default async function UniversalScanPage() {
   if (!session?.user?.id) {
     redirect("/auth/login?callbackUrl=/dashboard/scan");
   }
-  return <UniversalScannerClient />;
+  return (
+    <div className="space-y-4">
+      <AppFamilyNav family="identity" />
+      <UniversalScannerClient />
+    </div>
+  );
 }

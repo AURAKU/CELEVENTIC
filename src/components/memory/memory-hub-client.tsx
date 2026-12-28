@@ -21,6 +21,7 @@ import { VideoUploader, type UploadedVideoResult } from "@/components/media/vide
 import { CROP_PRESETS } from "@/lib/image/crop-utils";
 import { Archive, Lock, ExternalLink } from "lucide-react";
 import { getClientAppUrl } from "@/lib/app-url";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 const VALID_TABS: MemoryTab[] = ["vault", "guestbook", "gallery", "uploads", "legacy"];
 
@@ -44,12 +45,13 @@ function MemoryHubContent() {
   const rawTab = searchParams.get("tab") ?? "vault";
   const tab: MemoryTab = VALID_TABS.includes(rawTab as MemoryTab) ? (rawTab as MemoryTab) : "vault";
   const { events, eventId, setEventId, loading: eventsLoading } = useEventContext();
+  const { t } = useLocale();
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Event Memory Vault</h1>
-        <p className="page-subtitle">Preserve photos, videos, guestbooks, tributes, and legacy archives.</p>
+        <h1 className="text-2xl font-bold">{t("memory.hub_title")}</h1>
+        <p className="page-subtitle">{t("memory.hub_lede")}</p>
       </div>
 
       <MemoryTabs active={tab} />
@@ -61,7 +63,7 @@ function MemoryHubContent() {
       </Card>
 
       {!eventId ? (
-        <Card><CardContent className="p-8 text-center text-slate-500">Select an event to manage memories.</CardContent></Card>
+        <Card><CardContent className="p-8 text-center text-slate-500">{t("memory.select_event")}</CardContent></Card>
       ) : (
         <>
           {tab === "vault" && <VaultPanel eventId={eventId} />}

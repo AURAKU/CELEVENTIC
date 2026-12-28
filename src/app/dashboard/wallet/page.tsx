@@ -12,6 +12,7 @@ import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import { PaginationBar } from "@/components/ui/pagination";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 interface WalletData {
   wallet: {
@@ -48,9 +49,12 @@ interface WalletData {
 export default function WalletPage() {
   const { t } = useLocale();
   return (
-    <Suspense fallback={<p className="text-slate-500 py-12 text-center">{t("dashboard.wallet_loading")}</p>}>
-      <WalletPageInner />
-    </Suspense>
+    <div className="space-y-4">
+      <AppFamilyNav family="finance" />
+      <Suspense fallback={<p className="text-slate-500 py-12 text-center">{t("dashboard.wallet_loading")}</p>}>
+        <WalletPageInner />
+      </Suspense>
+    </div>
   );
 }
 
