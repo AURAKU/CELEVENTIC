@@ -4,13 +4,13 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Compass, House, QrCode, UserRound } from "lucide-react";
+import { House, QrCode, UserRound, Wallet } from "lucide-react";
 import { CeleMeMarkIcon } from "@/components/landing/celeme-mark-icon";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { shouldShowPublicGuestDock } from "@/lib/landing/public-guest-dock-paths";
 import { cn } from "@/lib/utils";
 
-type DockIconId = "home" | "discover" | "scan" | "messages" | "account";
+type DockIconId = "home" | "celepay" | "scan" | "messages" | "account";
 
 type DockItem = {
   href: string;
@@ -20,7 +20,9 @@ type DockItem = {
 
 function isDockItemActive(icon: DockIconId, pathname: string, href: string): boolean {
   if (icon === "home") return pathname === "/";
-  if (icon === "discover") return pathname === "/discover" || pathname.startsWith("/discover/");
+  if (icon === "celepay") {
+    return pathname.startsWith("/dashboard/celepay") || pathname.startsWith("/dashboard/wallet");
+  }
   if (icon === "scan") return pathname === "/qr/scan" || pathname === "/dashboard/scan";
   if (icon === "messages") return pathname.startsWith("/dashboard/messages");
   if (icon === "account") {
@@ -33,10 +35,10 @@ function isDockItemActive(icon: DockIconId, pathname: string, href: string): boo
   return pathname === href;
 }
 
-function buildDockItems(messagesHref: string, accountHref: string): DockItem[] {
+function buildDockItems(celepayHref: string, messagesHref: string, accountHref: string): DockItem[] {
   return [
     { href: "/", key: "landing.home_dock_home", icon: "home" },
-    { href: "/discover", key: "landing.home_dock_discover", icon: "discover" },
+    { href: celepayHref, key: "landing.home_dock_celepay", icon: "celepay" },
     { href: "/qr/scan", key: "landing.home_dock_scan", icon: "scan" },
     { href: messagesHref, key: "landing.home_dock_messages", icon: "messages" },
     { href: accountHref, key: "landing.home_dock_account", icon: "account" },
@@ -51,6 +53,9 @@ export function HomeDock() {
   const signedIn = status === "authenticated" && Boolean(session?.user);
   const show = shouldShowPublicGuestDock(pathname);
 
+  const celepayHref = signedIn
+    ? "/dashboard/celepay"
+    : "/auth/login?callbackUrl=%2Fdashboard%2Fcelepay";
   const messagesHref = signedIn
     ? "/dashboard/messages"
     : "/auth/login?callbackUrl=%2Fdashboard%2Fmessages";
@@ -58,7 +63,7 @@ export function HomeDock() {
     ? "/dashboard/ecosystem"
     : "/auth/login?callbackUrl=%2Fdashboard%2Fecosystem";
 
-  const items = buildDockItems(messagesHref, accountHref);
+  const items = buildDockItems(celepayHref, messagesHref, accountHref);
   const navLabel = t("ecosystem.nav_main");
 
   useEffect(() => {
@@ -146,7 +151,7 @@ export function HomeDock() {
 
 function DockIcon({ icon }: { icon: DockIconId }) {
   if (icon === "messages") return <CeleMeMarkIcon className="h-5 w-5" />;
-  if (icon === "discover") return <Compass className="h-5 w-5" aria-hidden />;
+  if (icon === "celepay") return <Wallet className="h-5 w-5" aria-hidden />;
   if (icon === "scan") return <QrCode className="h-5 w-5" aria-hidden />;
   if (icon === "account") return <UserRound className="h-5 w-5" aria-hidden />;
   return <House className="h-5 w-5" aria-hidden />;

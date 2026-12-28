@@ -25,10 +25,12 @@ export function CelePalmCameraPreview({
   onCancel,
   onQualityReady,
   recognizePath = "/api/v2/celepalm/recognize",
+  extraRecognizeBody,
 }: {
   onCancel?: () => void;
   onQualityReady?: () => void;
   recognizePath?: string;
+  extraRecognizeBody?: Record<string, unknown>;
 }) {
   const { locale } = useLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -140,17 +142,29 @@ export function CelePalmCameraPreview({
       const res = await fetch(recognizePath, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ captureAttempted: true }),
+        body: JSON.stringify({ captureAttempted: true, ...(extraRecognizeBody ?? {}) }),
       });
       const json = (await res.json().catch(() => ({}))) as {
-        data?: { matched?: boolean; reason?: string; redirectUrl?: string | null };
+        data?: {
+          matched?: boolean;
+          reason?: string;
+          redirectUrl?: string | null;
+          publicUrl?: string | null;
+          decision?: string;
+        };
       };
       if (json.data?.matched && json.data.redirectUrl) {
         window.location.assign(json.data.redirectUrl);
         return;
       }
+      if (json.data?.decision === "VERIFIED_MATCH" && json.data.publicUrl) {
+        window.location.assign(json.data.publicUrl);
+        return;
+      }
       setHonestMessage(
-        json.data?.reason === "MATCHER_NOT_CONFIGURED" || json.data?.reason === "IDENTIFICATION_GATED"
+        json.data?.decision === "SERVICE_UNAVAILABLE" ||
+          json.data?.reason === "MATCHER_NOT_CONFIGURED" ||
+          json.data?.reason === "IDENTIFICATION_GATED"
           ? celepalmCopy("matcherOff", locale)
           : celepalmCopy("stateNotVerified", locale)
       );
@@ -177,7 +191,7 @@ export function CelePalmCameraPreview({
         }`}
         aria-hidden
       >
-        <div className="h-56 w-40 rounded-[40%] border-2 border-teal-300/80 shadow-[0_0_40px_rgba(45,212,191,0.35)]" />
+        <div className="h-64 w-44 rounded-[46%] border-[1.5px] border-[#7EE0D6] shadow-[0_0_48px_rgba(126,224,214,0.35)]" />
       </div>
       <div className="relative z-10 mt-auto space-y-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pb-6">
         <p className="text-center text-sm font-medium" role="status">

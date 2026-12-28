@@ -73,6 +73,15 @@ const EVENTOS_LAUNCHER_EXTRAS: readonly Omit<AppLauncherItem, "availability" | "
     category: "events",
   },
   {
+    id: "discover",
+    label: "Discover",
+    purpose: "Public celebrations organizers chose to announce",
+    href: "/discover",
+    iconId: "nav-discover",
+    accentHex: "#0B6E68",
+    category: "events",
+  },
+  {
     id: "invitations",
     label: "Invitations",
     purpose: "Design, send and track digital invitations",

@@ -177,6 +177,18 @@ if (existsSync(join(root, "prisma", "celewallet-pg"))) {
     filter: (src) => !src.endsWith(".db") && !src.includes(".db-"),
   });
 }
+// Product SQLite history, isolated tickets-pg SQL, and additive compatibility
+// scripts are required for restore/migrate procedures. The 713e005a artifact
+// omitted them; packaging must fail if they are absent after copy.
+for (const rel of ["migrations", "tickets-pg", "additive"]) {
+  const from = join(root, "prisma", rel);
+  if (existsSync(from)) {
+    cpSync(from, join(stageDir, "prisma", rel), {
+      recursive: true,
+      filter: (src) => !src.endsWith(".db") && !src.includes(".db-"),
+    });
+  }
+}
 
 const distSkip = new Set(["cache", "trace", "types", "diagnostics"]);
 mkdirSync(join(stageDir, distDirName), { recursive: true });
@@ -215,7 +227,7 @@ if (existsSync(fixturesDir)) {
   cpSync(fixturesDir, join(stageDir, "scripts", "fixtures"), { recursive: true });
 }
 
-assertRuntimeArtifactCompleteness(stageDir);
+assertRuntimeArtifactCompleteness(stageDir, root);
 
 if (existsSync(join(root, ".env.runtime.template"))) {
   copyPath(join(root, ".env.runtime.template"), join(stageDir, ".env.runtime.template"));
@@ -352,6 +364,10 @@ const manifest = {
     lockfile: prismaLock,
     clientLockfile: prismaClientLock,
     schema: "prisma/schema.prisma",
+    productMigrations: "prisma/migrations",
+    ticketsPg: "prisma/tickets-pg",
+    celewalletPg: "prisma/celewallet-pg",
+    additiveSql: "prisma/additive",
     generatedEnginesIncluded: existsSync(join(stageDir, "prisma-generated", ".prisma")),
   },
   lockfileSha256: await sha256File(join(root, "package-lock.json")),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { ticketSerial } from "@/lib/tickets/commercial-campaign";
 
 interface TicketClassOption {
@@ -26,6 +27,7 @@ async function readBody(response: Response): Promise<{ success?: boolean; data?:
 }
 
 export function PublishingPanel({ draftId }: { draftId: string | null }) {
+  const { t } = useLocale();
   const [events, setEvents] = useState<EventOption[]>([]);
   const [eventId, setEventId] = useState("");
   const [ticketId, setTicketId] = useState("");
@@ -34,7 +36,7 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
   const [assignmentId, setAssignmentId] = useState<string | null>(null);
   const [issuedId, setIssuedId] = useState<string | null>(null);
   const [issuedSerial, setIssuedSerial] = useState<string | null>(null);
-  const [status, setStatus] = useState("Save a design, then publish a revision.");
+  const [status, setStatus] = useState(t("ticketing.studio_publish_ready"));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,17 +45,17 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
     void fetch("/api/ticketing/studio/publishing/catalog", { cache: "no-store" })
       .then(async (response) => {
         const body = await readBody(response);
-        if (!response.ok) throw new Error(body.error ?? "Could not load events");
+        if (!response.ok) throw new Error(body.error ?? t("ticketing.studio_load_events_failed"));
         const loaded = (body.data?.events ?? []) as EventOption[];
         if (!cancelled) setEvents(loaded);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : "Could not load events");
+        if (!cancelled) setError(cause instanceof Error ? cause.message : t("ticketing.studio_load_events_failed"));
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const selectedEvent = events.find((event) => event.id === eventId) ?? null;
 
@@ -68,13 +70,13 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
         body: JSON.stringify({ draftId }),
       });
       const body = await readBody(response);
-      if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? "Could not publish");
+      if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? t("ticketing.studio_publish_failed"));
       setRevisionId(body.data.id);
       setSequence(typeof body.data.sequence === "number" ? body.data.sequence : null);
       setAssignmentId(null);
-      setStatus(`Revision ${typeof body.data.sequence === "number" ? body.data.sequence : ""} published`.trim());
+      setStatus(t("ticketing.studio_revision_published", { sequence: typeof body.data.sequence === "number" ? body.data.sequence : "" }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not publish");
+      setError(cause instanceof Error ? cause.message : t("ticketing.studio_publish_failed"));
     } finally {
       setBusy(false);
     }
@@ -91,11 +93,11 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
         body: JSON.stringify({ eventId, ticketId }),
       });
       const body = await readBody(response);
-      if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? "Could not assign");
+      if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? t("ticketing.studio_assign_failed"));
       setAssignmentId(body.data.id);
-      setStatus("Revision assigned");
+      setStatus(t("ticketing.studio_revision_assigned"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not assign");
+      setError(cause instanceof Error ? cause.message : t("ticketing.studio_assign_failed"));
     } finally {
       setBusy(false);
     }
@@ -112,7 +114,7 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
         body: "{}",
       });
       const body = await readBody(response);
-      if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? "Could not issue");
+      if (!response.ok || typeof body.data?.id !== "string") throw new Error(body.error ?? t("ticketing.studio_issue_failed"));
       setIssuedId(body.data.id);
       const credentialId = typeof body.data.qrCodeId === "string" ? body.data.qrCodeId : "";
       try {
@@ -120,9 +122,9 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
       } catch {
         setIssuedSerial(null);
       }
-      setStatus("Holder ticket issued");
+      setStatus(t("ticketing.studio_holder_issued"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not issue");
+      setError(cause instanceof Error ? cause.message : t("ticketing.studio_issue_failed"));
     } finally {
       setBusy(false);
     }
@@ -130,16 +132,16 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/5 p-3" data-publishing-panel="true">
-      <h2 className="text-sm font-semibold">Publish revision</h2>
-      <p className="mt-1 text-xs text-slate-400">Publishing freezes this saved design. It does not put the ticket on the sales page.</p>
+      <h2 className="text-sm font-semibold">{t("ticketing.studio_publish")}</h2>
+      <p className="mt-1 text-xs text-slate-400">{t("ticketing.studio_publish_help")}</p>
       <p className="mt-2 text-sm text-emerald-200" data-publishing-status="true" aria-live="polite">{status}</p>
       {error ? <p className="mt-2 text-sm text-rose-300" role="alert">{error}</p> : null}
       <div className="mt-3 flex flex-col gap-2">
-        <button type="button" className={buttonClass} disabled={!draftId || busy} onClick={() => void publish()}>Publish revision</button>
+        <button type="button" className={buttonClass} disabled={!draftId || busy} onClick={() => void publish()}>{t("ticketing.studio_publish")}</button>
         <label className="text-sm text-slate-300">
-          Event
+          {t("ticketing.studio_event")}
           <select
-            aria-label="Assign event"
+            aria-label={t("ticketing.studio_assign_event")}
             className="mt-1 w-full min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1"
             value={eventId}
             onChange={(event) => {
@@ -147,44 +149,44 @@ export function PublishingPanel({ draftId }: { draftId: string | null }) {
               setTicketId("");
             }}
           >
-            <option value="">Select an event</option>
+            <option value="">{t("ticketing.studio_select_event")}</option>
             {events.map((event) => (
               <option key={event.id} value={event.id}>{event.title}</option>
             ))}
           </select>
         </label>
         <label className="text-sm text-slate-300">
-          Ticket class
+          {t("ticketing.studio_ticket_class")}
           <select
-            aria-label="Assign ticket class"
+            aria-label={t("ticketing.studio_assign_class")}
             className="mt-1 w-full min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1"
             value={ticketId}
             onChange={(event) => setTicketId(event.target.value)}
           >
-            <option value="">Select a ticket class</option>
+            <option value="">{t("ticketing.studio_select_class")}</option>
             {(selectedEvent?.classes ?? []).map((ticketClass) => (
               <option key={ticketClass.id} value={ticketClass.id}>{ticketClass.name}</option>
             ))}
           </select>
         </label>
-        <button type="button" className={buttonClass} disabled={!revisionId || !eventId || !ticketId || busy} onClick={() => void assign()}>Assign revision</button>
-        <button type="button" className={buttonClass} disabled={!assignmentId || busy} onClick={() => void issue()}>Issue holder ticket</button>
+        <button type="button" className={buttonClass} disabled={!revisionId || !eventId || !ticketId || busy} onClick={() => void assign()}>{t("ticketing.studio_assign_revision")}</button>
+        <button type="button" className={buttonClass} disabled={!assignmentId || busy} onClick={() => void issue()}>{t("ticketing.studio_issue_holder")}</button>
       </div>
-      {revisionId ? <p className="mt-2 text-xs text-slate-400" data-revision-id={revisionId}>Revision {sequence ?? ""}</p> : null}
+      {revisionId ? <p className="mt-2 text-xs text-slate-400" data-revision-id={revisionId}>{t("ticketing.studio_revision_n", { sequence: sequence ?? "" })}</p> : null}
       {issuedId ? (
         <div className="mt-3">
           <img
             className="h-36 w-36 bg-white"
             data-ticket-qr="issued"
-            alt={issuedSerial ? `Issued holder ticket ${issuedSerial}` : "Issued holder ticket QR"}
+            alt={issuedSerial ? t("ticketing.studio_issued_qr_serial", { serial: issuedSerial }) : t("ticketing.studio_issued_qr")}
             src={`/api/ticketing/studio/issued/${issuedId}/qr`}
           />
           {issuedSerial ? (
             <p className="mt-2 font-mono text-sm text-slate-200" data-ticket-serial="issued">
-              Ticket {issuedSerial}
+              {t("ticketing.studio_ticket_serial", { serial: issuedSerial })}
             </p>
           ) : null}
-          <p className="mt-1 text-xs text-slate-400">One holder. The class code was not changed.</p>
+          <p className="mt-1 text-xs text-slate-400">{t("ticketing.studio_one_holder")}</p>
         </div>
       ) : null}
     </section>

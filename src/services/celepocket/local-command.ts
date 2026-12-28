@@ -38,7 +38,9 @@ export type LocalAction =
     }
   | { kind: "complete_task"; taskRef: string }
   | { kind: "save_memory"; content: string }
-  | { kind: "list_due" };
+  | { kind: "list_due" }
+  | { kind: "hardware_query"; query: "order" | "arrive" | "activate" | "accessories" | "find_tracking" }
+  | { kind: "market_query"; query: "listings" | "workspace" };
 
 export type InterpretedCommand =
   | { ok: true; action: LocalAction; mutates: boolean }
@@ -241,9 +243,32 @@ function classifyUnallowed(text: string): InterpretedCommand {
   return refuse("unsupported");
 }
 
+const HARDWARE_QUERIES: Array<{
+  pattern: RegExp;
+  query: "order" | "arrive" | "activate" | "accessories" | "find_tracking";
+}> = [
+  { pattern: /^(?:please\s+)?where is my celeyou order\??$/i, query: "order" },
+  { pattern: /^(?:please\s+)?when will my card arrive\??$/i, query: "arrive" },
+  { pattern: /^(?:please\s+)?help me activate\??$/i, query: "activate" },
+  { pattern: /^(?:please\s+)?show my accessories\??$/i, query: "accessories" },
+  { pattern: /^(?:please\s+)?find my tracking card\??$/i, query: "find_tracking" },
+];
+
 export function interpretLocalCommand(instruction: string): InterpretedCommand {
   const text = instruction.trim();
   if (!text || text.length > LOCAL_COMMAND_MAX_INSTRUCTION) return refuse("unsupported");
+
+  const hardware = HARDWARE_QUERIES.find((row) => row.pattern.test(text));
+  if (hardware) {
+    return { ok: true, mutates: false, action: { kind: "hardware_query", query: hardware.query } };
+  }
+
+  if (/^(?:please\s+)?(?:show celemarket listings|what can i shop on celemarket)\??$/i.test(text)) {
+    return { ok: true, mutates: false, action: { kind: "market_query", query: "listings" } };
+  }
+  if (/^(?:please\s+)?(?:show my business workspace|open my celemarket workspace)\??$/i.test(text)) {
+    return { ok: true, mutates: false, action: { kind: "market_query", query: "workspace" } };
+  }
 
   if (LIST_PATTERNS.some((pattern) => pattern.test(text))) {
     return { ok: true, mutates: false, action: { kind: "list_due" } };
@@ -305,6 +330,10 @@ export function previewSummary(action: LocalAction): string {
       return `Preview: save this exact memory: "${action.content}". Nothing was written. Confirm to store it.`;
     case "list_due":
       return "List open tasks that are due. This read does not write.";
+    case "hardware_query":
+      return "Read CeleYou hardware order or device status from this account. Nothing is uploaded to a remote model.";
+    case "market_query":
+      return "Read CeleMarket catalogue or Business Workspace facts from authorized records. Nothing is uploaded to a remote model.";
   }
 }
 
@@ -473,6 +502,41 @@ export async function executeLocalCommand(input: {
         action,
         summary: "Saved the memory you typed. It was not inferred and was not sent to a model.",
         memory: { id: row.id, kind: "EXPLICIT", source: "USER_ENTRY" },
+      });
+    }
+
+    if (action.kind === "market_query") {
+      const { pocketMarketAnswer } = await import("@/services/celemarket/workspace.service");
+      const prompt =
+        action.query === "listings" ? "Show CeleMarket listings" : "Show my Business Workspace";
+      const summary =
+        (await pocketMarketAnswer(input.userId, prompt)) ??
+        "No CeleMarket record is available for that question.";
+      return withRuntime({
+        outcome: "completed",
+        wrote: false,
+        action,
+        summary,
+      });
+    }
+
+    if (action.kind === "hardware_query") {
+      const { pocketHardwareAnswer } = await import("@/services/celeyou-hardware/commerce.service");
+      const prompts = {
+        order: "Where is my CeleYou order?",
+        arrive: "When will my card arrive?",
+        activate: "Help me activate",
+        accessories: "Show my accessories",
+        find_tracking: "Find my tracking card",
+      } as const;
+      const summary =
+        (await pocketHardwareAnswer(input.userId, prompts[action.query])) ??
+        "No CeleYou hardware record is available for that question.";
+      return withRuntime({
+        outcome: "completed",
+        wrote: false,
+        action,
+        summary,
       });
     }
 

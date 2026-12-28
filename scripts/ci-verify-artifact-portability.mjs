@@ -82,7 +82,7 @@ if (!existsSync(join(runtimeDir, "start-runtime.sh"))) {
   fail("extracted runtime is missing start-runtime.sh", { runtimeDir });
 }
 try {
-  assertRuntimeArtifactCompleteness(runtimeDir);
+  assertRuntimeArtifactCompleteness(runtimeDir, root);
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error), { runtimeDir });
 }

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, it } from "node:test";
 import {
+  REQUIRED_MIGRATION_PATHS,
   REQUIRED_RUNTIME_FILES,
   assertRuntimeArtifactCompleteness,
   checkRuntimeArtifactCompleteness,
@@ -34,10 +35,37 @@ describe("ci runtime artifact completeness", () => {
     assert.match(source, /omitted scripts\/fixtures/);
   });
 
+  it("requires product, tickets-pg, CeleWallet, and additive migration assets", () => {
+    assert.ok(REQUIRED_MIGRATION_PATHS.includes("prisma/migrations/migration_lock.toml"));
+    assert.ok(REQUIRED_MIGRATION_PATHS.includes("prisma/tickets-pg/migrations/0001_ticket_concurrency.sql"));
+    assert.ok(REQUIRED_MIGRATION_PATHS.includes("prisma/celewallet-pg/migrations/0001_celewallet_double_entry_ledger.sql"));
+    const packager = readFileSync(join(import.meta.dirname, "..", "ci-package-build-artifact.mjs"), "utf8");
+    assert.match(packager, /prisma\/migrations/);
+    assert.match(packager, /tickets-pg/);
+    assert.match(packager, /omitted them/);
+  });
+
   it("passes when required fixtures are present in the repo workspace", () => {
     const root = join(import.meta.dirname, "..", "..");
-    const result = checkRuntimeArtifactCompleteness(root);
+    const result = checkRuntimeArtifactCompleteness(root, root);
     assert.equal(result.ok, true);
+  });
+
+  it("fails when fixtures exist but migration assets are omitted", () => {
+    const root = join(import.meta.dirname, "..", "..");
+    const dir = mkdtempSync(join(tmpdir(), "cele-no-migrations-"));
+    try {
+      mkdirSync(join(dir, "scripts", "fixtures"), { recursive: true });
+      for (const { rel } of REQUIRED_RUNTIME_FILES) {
+        writeFileSync(join(dir, rel), readFileSync(join(root, rel)));
+      }
+      const result = checkRuntimeArtifactCompleteness(dir);
+      assert.equal(result.ok, false);
+      assert.ok(result.missing?.includes("prisma/schema.prisma"));
+      assert.ok(result.missing?.includes("prisma/tickets-pg/migrations/0001_ticket_concurrency.sql"));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("fails when Edwin fixture is missing from a staged runtime", () => {

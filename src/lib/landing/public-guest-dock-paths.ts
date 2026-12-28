@@ -1,5 +1,5 @@
 /**
- * Routes where the public guest dock (Home / Discover / Scan / Messages / Account) is shown.
+ * Routes where the public guest dock (Home / CelePay / Scan / Messages / Account) is shown.
  * Excludes dashboard, admin, auth, and immersive guest flows (invite portal, cards, etc.).
  */
 const DENY_PREFIXES = [

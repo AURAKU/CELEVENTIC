@@ -18,6 +18,11 @@ describe("atelier flagship creative pass", () => {
       const artwork = snapshot.schema.blocks.find((block) => block.key === "artwork");
       assert.ok(artwork?.content?.includes("images.unsplash.com"), `${template.id} missing seed artwork`);
       assert.ok(snapshot.schema.blocks.some((block) => block.type === "qr" && block.locked));
+      for (const format of ["portrait", "landscape", "compact"] as const) {
+        const formatted = createTicketSnapshot(template.id, format);
+        const ids = formatted.schema.blocks.map((block) => block.id);
+        assert.equal(new Set(ids).size, ids.length, `${template.id} ${format} duplicate ids`);
+      }
     }
     assert.equal(queryPremiumTemplates({ collectionId: "atelier", limit: 12 }).total, 12);
     assert.equal(listPremiumTemplates().filter((item) => item.collectionId === "atelier").length, 12);

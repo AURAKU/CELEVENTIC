@@ -30,6 +30,15 @@ type Payload = {
     activeCredentialRefs: number;
   };
   retention?: { rawImagesRetained: boolean; templatesStored: boolean; consentMetadataOnly: boolean };
+  shareSessions?: {
+    total: number;
+    pending: number;
+    revoked: number;
+    expired: number;
+    completed: number;
+    failed: number;
+    biometricImages: number;
+  };
 };
 
 export function AdminCelePalmClient() {
@@ -118,6 +127,16 @@ export function AdminCelePalmClient() {
           <p className="mt-1 text-xs text-slate-600">
             {data.stats.enrollmentRows} enrollments · {data.stats.blockedMatcherRows} blocked ·{" "}
             {data.stats.activeCredentialRefs} active credential refs
+          </p>
+        </section>
+      ) : null}
+      {data?.shareSessions ? (
+        <section className="rounded-xl border border-slate-200 p-3 text-sm">
+          <h2 className="font-semibold">{celepalmCopy("adminShareSessions", locale)}</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            {data.shareSessions.pending} pending · {data.shareSessions.revoked} revoked ·{" "}
+            {data.shareSessions.expired} expired · {data.shareSessions.failed} failed · images{" "}
+            {data.shareSessions.biometricImages}
           </p>
         </section>
       ) : null}

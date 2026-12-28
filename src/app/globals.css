@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./design-system.css";
+@import "./responsive-system.css";
 
 /* Fixed cookie sheet must not cover the homepage launcher icons. */
 html.cookie-consent-open body {

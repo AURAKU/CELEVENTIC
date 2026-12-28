@@ -585,7 +585,7 @@ export const GUEST_ZERO_CATALOG_ADDITIONS: GuideCatalogEntry[] = [
     slug: "find-public-events",
     title: "Find Public Events",
     summary: "Browse celebrations announced on the public board, then filter by date or event type.",
-    body: "Open /discover to see events organizers chose to announce. Search by title, place, or detail, pick Upcoming, Any date, or On a date, then choose All events or a type such as Wedding, Funeral, or Birthday. On a small screen, More lists the remaining types. Each card shows the invitation’s scheduled time. If the host set only a date, the card shows that date without a clock. When the host lists tickets for public sale, the hero and cards show the starting price and Get tickets, which opens the live ticket page. Guest page stays available. Private events stay off this board.",
+    body: "Open Discover from the homepage apps, or go to /discover, to see events organizers chose to announce. Search by title, place, or detail, pick Upcoming, Any date, or On a date, then choose All events or a type such as Wedding, Funeral, or Birthday. On a small screen, More lists the remaining types. Each card shows the invitation’s scheduled time. If the host set only a date, the card shows that date without a clock. When the host lists tickets for public sale, the hero and cards show the starting price and Get tickets, which opens the live ticket page. Guest page stays available. Private events stay off this board. The public dock opens CelePay, which stays in sandbox until live money is approved.",
     role: "GUEST",
     category: "GETTING_STARTED",
     status: "PUBLISHED",
@@ -596,7 +596,7 @@ export const GUEST_ZERO_CATALOG_ADDITIONS: GuideCatalogEntry[] = [
     relatedSlugs: ["how-celeventic-works", "open-your-invitation"],
     posterUrl: "/guides/posters/welcome.svg",
     steps: steps(
-      ["Open Discover", "Go to /discover. Only announced public events appear."],
+      ["Open Discover", "Open Discover from the homepage apps, or go to /discover. Only announced public events appear."],
       ["Search the board", "Use the search field above the board for title, place, or detail."],
       ["Choose a date", "Upcoming, Any date, or On a date."],
       ["Choose an event type", "Tap All events, Wedding, Funeral, or Birthday. On a phone, tap More for Conference, Concert, and the other types."],

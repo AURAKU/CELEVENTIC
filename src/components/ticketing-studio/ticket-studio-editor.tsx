@@ -107,7 +107,7 @@ export function TicketStudioEditor({
   const [preview, setPreview] = useState(false);
   const [guestPreview, setGuestPreview] = useState(false);
   const [status, setStatus] = useState(
-    initialTemplateId ? `Started from catalogue template` : "Draft is local until you save"
+    initialTemplateId ? t("ticketing.studio_status_catalogue") : t("ticketing.studio_status_local")
   );
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<DraftSummary[]>([]);
@@ -202,19 +202,19 @@ export function TicketStudioEditor({
     try {
       const response = await fetch(`/api/ticketing/studio/drafts?page=${nextPage}&limit=8`, { cache: "no-store" });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Could not load drafts");
+      if (!response.ok) throw new Error(body.error ?? t("ticketing.studio_load_drafts_failed"));
       const items = (body.data?.items ?? []) as DraftSummary[];
       setDrafts((current) => (append ? [...current, ...items] : items));
       setPage(body.data?.page ?? nextPage);
       setHasMore(Boolean(body.data?.hasMore));
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load drafts");
+      setError(cause instanceof Error ? cause.message : t("ticketing.studio_load_drafts_failed"));
     } finally {
       loadingMore.current = false;
       setLoadingDrafts(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadDrafts(1, false);
@@ -259,9 +259,9 @@ export function TicketStudioEditor({
     const idAtStart = draftIdRef.current;
     return saveQueue.current(async () => {
       if (mode === "autosave" && saveRevision <= settledRevision.current) return;
-      const nextVersions = mode === "explicit" ? recordVersion(versionsRef.current, savedSnapshot, "Saved design") : versionsRef.current;
+      const nextVersions = mode === "explicit" ? recordVersion(versionsRef.current, savedSnapshot, t("ticketing.studio_saved_design")) : versionsRef.current;
       const document = documentFrom(savedName, savedSnapshot, nextVersions);
-      setStatus(mode === "explicit" ? "Saving design" : "Autosaving");
+      setStatus(mode === "explicit" ? t("ticketing.studio_saving") : t("ticketing.studio_autosaving"));
       const response = await fetch(idAtStart ? `/api/ticketing/studio/drafts/${idAtStart}` : "/api/ticketing/studio/drafts", {
         method: idAtStart ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -269,7 +269,7 @@ export function TicketStudioEditor({
       });
       const parsed = readSaveResponse(response.status, await response.text());
       if (!parsed.ok) {
-        if (revision.current === saveRevision) setStatus("Save failed");
+        if (revision.current === saveRevision) setStatus(t("ticketing.studio_save_failed"));
         throw new Error(parsed.error);
       }
       const settlement = settleSaveResult({
@@ -293,12 +293,12 @@ export function TicketStudioEditor({
         saveRetries.current = 0;
         settledRevision.current = saveRevision;
         window.localStorage.removeItem(RECOVERY_KEY);
-        setStatus(settlement.status);
+        setStatus(settlement.status === "Design saved" ? t("ticketing.studio_saved") : t("ticketing.studio_autosaved"));
         setError(null);
         if (mode === "explicit") void loadDrafts(1, false);
       }
     });
-  }, [loadDrafts]);
+  }, [loadDrafts, t]);
 
   useEffect(() => {
     if (!dirty.current) return;
@@ -306,7 +306,7 @@ export function TicketStudioEditor({
     const timer = window.setTimeout(() => {
       if (epoch !== autosaveEpoch.current) return;
       void persist("autosave").catch((cause) => {
-        setError(cause instanceof Error ? cause.message : "Autosave failed");
+        setError(cause instanceof Error ? cause.message : t("ticketing.studio_autosave_failed"));
         if (saveRetries.current < 2) {
           saveRetries.current += 1;
           window.setTimeout(() => {
@@ -355,7 +355,7 @@ export function TicketStudioEditor({
     const response = await fetch(`/api/ticketing/studio/drafts/${id}`, { cache: "no-store" });
     const body = await response.json();
     if (!response.ok) {
-      setError(body.error ?? "Could not open draft");
+      setError(body.error ?? t("ticketing.studio_open_draft_failed"));
       return;
     }
     const document = readTicketDesignDocument(body.data.document);
@@ -371,7 +371,7 @@ export function TicketStudioEditor({
     setDraftId(body.data.id);
     setSelectedId(null);
     setPreview(false);
-    setStatus("Draft opened");
+    setStatus(t("ticketing.studio_draft_opened"));
   }
 
   function applyRecovery() {
@@ -379,13 +379,13 @@ export function TicketStudioEditor({
     window.localStorage.removeItem(RECOVERY_KEY);
     setHistory(historyInit(recovery.snapshot));
     setVersions(recovery.versions ?? []);
-    const recoveredName = recovery.name || "Recovered ticket";
+    const recoveredName = recovery.name || t("ticketing.studio_recovered_name");
     nameRef.current = recoveredName;
     setName(recoveredName);
     setDraftId(recovery.draftId);
     setRecovery(null);
     markDirty();
-    setStatus("Recovered unsaved draft");
+    setStatus(t("ticketing.studio_recovered"));
   }
 
   function chooseTemplate(kind: TicketTemplateKind, format?: TicketFormat) {
@@ -407,14 +407,20 @@ export function TicketStudioEditor({
     draftIdRef.current = null;
     setDraftId(null);
     const base = nameRef.current.replace(/^Copy of /, "");
-    const nextName = `Copy of ${base}`.slice(0, 120);
+    const nextName = t("ticketing.studio_copy_of", { name: base }).slice(0, 120);
     nameRef.current = nextName;
     setName(nextName);
     markDirty();
-    setStatus("Duplicated as a new design");
+    setStatus(t("ticketing.studio_duplicated"));
   }
 
-  const fieldLabels = useMemo(() => new Map<string, string>(LOCKED_TICKET_FIELDS.map((field) => [field.variable, field.label])), []);
+  const fieldLabels = useMemo(
+    () =>
+      new Map<string, string>(
+        LOCKED_TICKET_FIELDS.map((field) => [field.variable, t(`ticketing.studio_field_${field.key}`)])
+      ),
+    [t]
+  );
 
   const premiumMeta = findPremiumTemplate(String(snapshot.templateKind));
 
@@ -427,24 +433,24 @@ export function TicketStudioEditor({
           data-ticket-studio="guest-preview"
           role="dialog"
           aria-modal="true"
-          aria-label={t("ticketing.studio_preview_guest") || "Preview as Guest"}
+          aria-label={t("ticketing.studio_preview_guest")}
         >
           <div className="mx-auto max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B8A83]">
-                Studio · {t("ticketing.studio_preview_guest") || "Preview as Guest"}
+                {t("ticketing.studio_title")} · {t("ticketing.studio_preview_guest")}
               </p>
               <button
                 type="button"
                 className="min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold"
                 onClick={() => setGuestPreview(false)}
               >
-                {t("ticketing.studio_back_editor") || "Back to editor"}
+                {t("ticketing.studio_back_editor")}
               </button>
             </div>
             <TicketGuestExperience
               mode="studio-guest"
-              title={name || premiumMeta?.title || "Ticket design"}
+              title={name || premiumMeta?.title || t("ticketing.studio_default_title")}
               description={premiumMeta?.description}
               collectionId={premiumMeta?.collectionId}
               templateId={String(snapshot.templateKind)}
@@ -464,14 +470,14 @@ export function TicketStudioEditor({
       <header className="border-b border-white/10 px-4 py-4 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]/90">Celeventic · Ticket design</p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white">Ticket Design Studio</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/65">Design the ticket. Admission, price, inventory, and ownership stay outside this canvas.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]/90">{t("ticketing.studio_kicker")}</p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white">{t("ticketing.studio_title")}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/65">{t("ticketing.studio_lede")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={controlButton} onClick={() => stepHistory("undo")} disabled={history.past.length === 0}>Undo</button>
-            <button type="button" className={controlButton} onClick={() => stepHistory("redo")} disabled={history.future.length === 0}>Redo</button>
-            <button type="button" className={controlButton} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? "Back to editor" : "Preview"}</button>
+            <button type="button" className={controlButton} onClick={() => stepHistory("undo")} disabled={history.past.length === 0}>{t("ticketing.studio_undo")}</button>
+            <button type="button" className={controlButton} onClick={() => stepHistory("redo")} disabled={history.future.length === 0}>{t("ticketing.studio_redo")}</button>
+            <button type="button" className={controlButton} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? t("ticketing.studio_back_editor") : t("ticketing.studio_preview")}</button>
             <button
               type="button"
               className={controlButton}
@@ -479,21 +485,19 @@ export function TicketStudioEditor({
               onClick={() => setGuestPreview((value) => !value)}
               data-ticket-studio-action="preview-as-guest"
             >
-              {guestPreview
-                ? t("ticketing.studio_close_guest") || "Close guest preview"
-                : t("ticketing.studio_preview_guest") || "Preview as Guest"}
+              {guestPreview ? t("ticketing.studio_close_guest") : t("ticketing.studio_preview_guest")}
             </button>
-            <button type="button" className={controlButton} onClick={duplicateDesign}>Duplicate design</button>
-            <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-amber-300 px-4 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : "Save failed"))}>Save design</button>
+            <button type="button" className={controlButton} onClick={duplicateDesign}>{t("ticketing.studio_duplicate")}</button>
+            <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-amber-300 px-4 text-sm font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" onClick={() => void persist("explicit").catch((cause) => setError(cause instanceof Error ? cause.message : t("ticketing.studio_save_failed")))}>{t("ticketing.studio_save")}</button>
           </div>
         </div>
         <p className="mt-3 text-sm text-emerald-200" aria-live="polite">{status}</p>
         {error ? <p className="mt-2 text-sm text-rose-300" role="alert">{error}</p> : null}
         {recovery ? (
           <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm">
-            <span>An unsaved draft is stored on this browser.</span>
-            <button type="button" className="rounded-full bg-white px-3 py-1 text-slate-950" onClick={applyRecovery}>Recover draft</button>
-            <button type="button" className="rounded-full border border-white/20 px-3 py-1" onClick={() => { window.localStorage.removeItem(RECOVERY_KEY); setRecovery(null); }}>Dismiss</button>
+            <span>{t("ticketing.studio_recovery")}</span>
+            <button type="button" className="rounded-full bg-white px-3 py-1 text-slate-950" onClick={applyRecovery}>{t("ticketing.studio_recover")}</button>
+            <button type="button" className="rounded-full border border-white/20 px-3 py-1" onClick={() => { window.localStorage.removeItem(RECOVERY_KEY); setRecovery(null); }}>{t("ticketing.studio_dismiss")}</button>
           </div>
         ) : null}
       </header>
@@ -502,25 +506,25 @@ export function TicketStudioEditor({
       <div className="grid gap-4 px-4 py-4 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:px-6">
         <aside className="order-2 space-y-4 lg:order-1">
           <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-            <h2 className="text-sm font-semibold">Starting templates</h2>
+            <h2 className="text-sm font-semibold">{t("ticketing.studio_starting")}</h2>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {TICKET_TEMPLATES.map((template) => (
-                <button key={template.id} type="button" aria-pressed={snapshot.templateKind === template.id} className="rounded-xl border border-white/10 px-2 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 aria-pressed:border-amber-300 aria-pressed:text-amber-100" onClick={() => chooseTemplate(template.id)}>{template.label}</button>
+                <button key={template.id} type="button" aria-pressed={snapshot.templateKind === template.id} className="rounded-xl border border-white/10 px-2 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 aria-pressed:border-amber-300 aria-pressed:text-amber-100" onClick={() => chooseTemplate(template.id)}>{t(`ticketing.studio_kind_${template.id}`)}</button>
               ))}
             </div>
           </section>
           <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-            <h2 className="text-sm font-semibold">Format</h2>
+            <h2 className="text-sm font-semibold">{t("ticketing.studio_format")}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {(Object.keys(TICKET_FORMATS) as TicketFormat[]).map((format) => (
-                <button key={format} type="button" aria-pressed={snapshot.format === format} className="min-h-11 rounded-full border border-white/10 px-3 py-1 text-sm capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 aria-pressed:bg-white aria-pressed:text-slate-950" onClick={() => commit(changeFormat(snapshot, format))}>{TICKET_FORMATS[format].label}</button>
+                <button key={format} type="button" aria-pressed={snapshot.format === format} className="min-h-11 rounded-full border border-white/10 px-3 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 aria-pressed:bg-white aria-pressed:text-slate-950" onClick={() => commit(changeFormat(snapshot, format))}>{t(`ticketing.studio_format_${format}`)}</button>
               ))}
             </div>
           </section>
           <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-            <h2 className="text-sm font-semibold">Saved drafts</h2>
-            {loadingDrafts && drafts.length === 0 ? <p className="mt-2 text-sm text-slate-400">Loading drafts</p> : null}
-            {!loadingDrafts && drafts.length === 0 ? <p className="mt-2 text-sm text-slate-400">No saved drafts yet.</p> : null}
+            <h2 className="text-sm font-semibold">{t("ticketing.studio_drafts")}</h2>
+            {loadingDrafts && drafts.length === 0 ? <p className="mt-2 text-sm text-slate-400">{t("ticketing.studio_loading_drafts")}</p> : null}
+            {!loadingDrafts && drafts.length === 0 ? <p className="mt-2 text-sm text-slate-400">{t("ticketing.studio_no_drafts")}</p> : null}
             <ul className="mt-2 max-h-72 space-y-2 overflow-auto">
               {drafts.map((draft) => (
                 <li key={draft.id}>
@@ -532,7 +536,7 @@ export function TicketStudioEditor({
               ))}
             </ul>
             <div ref={sentinelRef} className="h-6" />
-            {hasMore ? <button type="button" className="text-sm text-amber-200" onClick={() => void loadDrafts(page + 1, true)}>Load more</button> : null}
+            {hasMore ? <button type="button" className="text-sm text-amber-200" onClick={() => void loadDrafts(page + 1, true)}>{t("ticketing.studio_load_more")}</button> : null}
           </section>
           <PublishingPanel draftId={draftId} />
         </aside>
@@ -540,10 +544,10 @@ export function TicketStudioEditor({
         <section ref={stageRef} className="order-1 overflow-auto rounded-3xl border border-white/10 bg-slate-900 p-3 lg:order-2" data-ticket-canvas={preview ? "preview" : "editor"} data-ticket-format={snapshot.format} data-ticket-template={snapshot.templateKind}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label className="text-sm text-slate-300">
-              Design name
-              <input aria-label="Design name" className="ml-2 min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" value={name} onChange={(event) => { nameRef.current = event.target.value; markDirty(); setName(event.target.value); }} />
+              {t("ticketing.studio_design_name")}
+              <input aria-label={t("ticketing.studio_design_name")} className="ml-2 min-h-11 rounded-lg border border-white/10 bg-slate-950 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" value={name} onChange={(event) => { nameRef.current = event.target.value; markDirty(); setName(event.target.value); }} />
             </label>
-            <p className="text-xs text-slate-400">{preview ? "Sample render with synthetic holder data" : "Drag, resize, and select on the canvas"}</p>
+            <p className="text-xs text-slate-400">{preview ? t("ticketing.studio_sample_render") : t("ticketing.studio_canvas_hint")}</p>
           </div>
           <TemplateCanvas
             canvas={snapshot.schema.canvas}
@@ -559,8 +563,8 @@ export function TicketStudioEditor({
               gesture.current = false;
             }}
             qrSrc="/api/ticketing/studio/qr"
-            emptyImageLabel="Artwork"
-            emptyLogoLabel="Sponsor"
+            emptyImageLabel={t("ticketing.studio_empty_artwork")}
+            emptyLogoLabel={t("ticketing.studio_empty_sponsor")}
           />
         </section>
 
@@ -593,7 +597,7 @@ export function TicketStudioEditor({
             onRestore={(version) => {
               commit(version.snapshot);
               setName(name);
-              setStatus(`Restored ${version.label}`);
+              setStatus(t("ticketing.studio_restored", { label: version.label }));
             }}
           />
         </aside>
@@ -623,6 +627,7 @@ function Inspector(props: {
   onAdd: (kind: "text" | "frame" | "divider") => void;
   onRestore: (version: TicketDesignVersion) => void;
 }) {
+  const { t } = useLocale();
   const locked = props.selected?.locked || props.selected?.type === "qr";
   const [versionPage, setVersionPage] = useState(1);
   const versionPages = Math.max(1, Math.ceil(props.versions.length / VERSION_PAGE_SIZE));
@@ -631,17 +636,17 @@ function Inspector(props: {
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-        <h2 className="text-sm font-semibold">Canvas</h2>
+        <h2 className="text-sm font-semibold">{t("ticketing.studio_canvas")}</h2>
         <label className="mt-2 flex items-center justify-between text-sm">
-          Background
-          <input aria-label="Background color" type="color" value={props.background} onChange={(event) => props.onBackground(event.target.value)} />
+          {t("ticketing.studio_background")}
+          <input aria-label={t("ticketing.studio_background_color")} type="color" value={props.background} onChange={(event) => props.onBackground(event.target.value)} />
         </label>
         <div className="mt-3">
           <ImageUploadCropper
-            label="Background image"
+            label={t("ticketing.studio_background_image")}
             tone="dark"
             previewUrl={props.backgroundImage}
-            readyLabel="Background ready"
+            readyLabel={t("ticketing.studio_background_ready")}
             onUploaded={(result) => props.onBackgroundImage(result.url)}
             onClear={() => props.onBackgroundImage(undefined)}
             onError={props.onImageError}
@@ -650,12 +655,12 @@ function Inspector(props: {
         </div>
       </section>
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-        <h2 className="text-sm font-semibold">Artwork</h2>
+        <h2 className="text-sm font-semibold">{t("ticketing.studio_artwork")}</h2>
         <ImageUploadCropper
-          label="Ticket image"
+          label={t("ticketing.studio_ticket_image")}
           tone="dark"
           previewUrl={props.artworkUrl}
-          readyLabel="Artwork ready"
+          readyLabel={t("ticketing.studio_artwork_ready")}
           onUploaded={(result) => props.onArtwork(result.url)}
           onClear={() => props.onArtwork("")}
           onError={props.onImageError}
@@ -664,10 +669,10 @@ function Inspector(props: {
         {props.hasSponsor ? (
           <div className="mt-3">
             <ImageUploadCropper
-              label="Sponsor artwork"
+              label={t("ticketing.studio_sponsor_artwork")}
               tone="dark"
               previewUrl={props.sponsorUrl}
-              readyLabel="Sponsor ready"
+              readyLabel={t("ticketing.studio_sponsor_ready")}
               onUploaded={(result) => props.onSponsor(result.url)}
               onClear={() => props.onSponsor("")}
               onError={props.onImageError}
@@ -676,50 +681,50 @@ function Inspector(props: {
           </div>
         ) : null}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("text")}>Add note</button>
-          <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("frame")}>Add frame</button>
-          <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("divider")}>Add divider</button>
+          <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("text")}>{t("ticketing.studio_add_note")}</button>
+          <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("frame")}>{t("ticketing.studio_add_frame")}</button>
+          <button type="button" className="rounded-full border border-white/10 px-3 py-1 text-sm" onClick={() => props.onAdd("divider")}>{t("ticketing.studio_add_divider")}</button>
         </div>
       </section>
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-        <h2 className="text-sm font-semibold">{props.selected ? props.fieldLabel ?? props.selected.key : "Nothing selected"}</h2>
-        {!props.selected ? <p className="mt-2 text-sm text-slate-400">Select a block to edit type, color, alignment, or layer.</p> : null}
+        <h2 className="text-sm font-semibold">{props.selected ? props.fieldLabel ?? props.selected.key : t("ticketing.studio_nothing_selected")}</h2>
+        {!props.selected ? <p className="mt-2 text-sm text-slate-400">{t("ticketing.studio_select_block")}</p> : null}
         {props.selected?.type === "qr" ? (
           <div className="mt-2 space-y-2 text-sm">
-            <p>The preview QR is generated by the server. You can move it or resize the protected region. The code cannot be replaced, and it cannot admit anyone to an event.</p>
+            <p>{t("ticketing.studio_qr_help")}</p>
             <label className="flex items-center justify-between gap-3">
-              Size
-              <input aria-label="QR size" type="range" min={96} max={320} value={props.selected.size ?? 96} onChange={(event) => props.onResize(Number(event.target.value))} />
+              {t("ticketing.studio_size")}
+              <input aria-label={t("ticketing.studio_qr_size")} type="range" min={96} max={320} value={props.selected.size ?? 96} onChange={(event) => props.onResize(Number(event.target.value))} />
             </label>
           </div>
         ) : null}
         {props.selected?.type === "text" ? (
           <div className="mt-2 space-y-2 text-sm">
             <label className="block">
-              Copy
-              <textarea aria-label="Text content" className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1" disabled={locked} value={props.selected.content ?? ""} onChange={(event) => props.onPatch({ content: event.target.value })} />
+              {t("ticketing.studio_copy")}
+              <textarea aria-label={t("ticketing.studio_text_content")} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1" disabled={locked} value={props.selected.content ?? ""} onChange={(event) => props.onPatch({ content: event.target.value })} />
             </label>
-            {locked ? <p className="text-xs text-amber-200">This field stays bound to {props.selected.variable}.</p> : null}
-            <label className="flex items-center justify-between">Font
-              <select aria-label="Font" className="rounded-lg bg-slate-950 px-2 py-1" value={props.selected.font ?? "Inter"} onChange={(event) => props.onPatch({ font: event.target.value })}>
+            {locked ? <p className="text-xs text-amber-200">{t("ticketing.studio_bound_to", { variable: props.selected.variable ?? "" })}</p> : null}
+            <label className="flex items-center justify-between">{t("ticketing.studio_font")}
+              <select aria-label={t("ticketing.studio_font")} className="rounded-lg bg-slate-950 px-2 py-1" value={props.selected.font ?? "Inter"} onChange={(event) => props.onPatch({ font: event.target.value })}>
                 {FONTS.map((font) => <option key={font}>{font}</option>)}
               </select>
             </label>
-            <label className="flex items-center justify-between">Size
-              <input aria-label="Font size" type="number" min={10} max={96} className="w-20 rounded-lg bg-slate-950 px-2 py-1" value={props.selected.fontSize ?? 18} onChange={(event) => props.onPatch({ fontSize: Number(event.target.value) })} />
+            <label className="flex items-center justify-between">{t("ticketing.studio_size")}
+              <input aria-label={t("ticketing.studio_font_size")} type="number" min={10} max={96} className="w-20 rounded-lg bg-slate-950 px-2 py-1" value={props.selected.fontSize ?? 18} onChange={(event) => props.onPatch({ fontSize: Number(event.target.value) })} />
             </label>
-            <label className="flex items-center justify-between">Color
-              <input aria-label="Text color" type="color" value={props.selected.color ?? "#ffffff"} onChange={(event) => props.onPatch({ color: event.target.value })} />
+            <label className="flex items-center justify-between">{t("ticketing.studio_color")}
+              <input aria-label={t("ticketing.studio_text_color")} type="color" value={props.selected.color ?? "#ffffff"} onChange={(event) => props.onPatch({ color: event.target.value })} />
             </label>
           </div>
         ) : null}
         {props.selected && (props.selected.type === "image" || props.selected.type === "logo") && !props.selected.locked ? (
           <div className="mt-2">
             <ImageUploadCropper
-              label={props.selected.type === "logo" ? "Logo image" : "Image"}
+              label={props.selected.type === "logo" ? t("ticketing.studio_logo_image") : t("ticketing.studio_image")}
               tone="dark"
               previewUrl={props.selected.content}
-              readyLabel="Image ready"
+              readyLabel={t("ticketing.studio_image_ready")}
               onUploaded={(result) => props.onPatch({ content: result.url })}
               onClear={() => props.onPatch({ content: "" })}
               onError={props.onImageError}
@@ -728,23 +733,23 @@ function Inspector(props: {
           </div>
         ) : null}
         {props.selected && (props.selected.type === "image" || props.selected.type === "logo" || props.selected.type === "frame" || props.selected.type === "divider" || props.selected.type === "pattern_overlay") ? (
-          <label className="mt-2 flex items-center justify-between text-sm">Color
-            <input aria-label="Decoration color" type="color" value={props.selected.color ?? "#f5c16c"} onChange={(event) => props.onPatch({ color: event.target.value })} />
+          <label className="mt-2 flex items-center justify-between text-sm">{t("ticketing.studio_color")}
+            <input aria-label={t("ticketing.studio_decoration_color")} type="color" value={props.selected.color ?? "#f5c16c"} onChange={(event) => props.onPatch({ color: event.target.value })} />
           </label>
         ) : null}
         {props.selected ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {(["left", "center", "right", "top", "middle", "bottom"] as AlignEdge[]).map((edge) => (
-              <button key={edge} type="button" className="rounded-full border border-white/10 px-2 py-1 text-xs capitalize" onClick={() => props.onAlign(edge)}>{edge}</button>
+              <button key={edge} type="button" className="rounded-full border border-white/10 px-2 py-1 text-xs" onClick={() => props.onAlign(edge)}>{t(`ticketing.studio_align_${edge}`)}</button>
             ))}
-            <button type="button" className="rounded-full border border-white/10 px-2 py-1 text-xs" onClick={() => props.onLayer("up")}>Forward</button>
-            <button type="button" className="rounded-full border border-white/10 px-2 py-1 text-xs" onClick={() => props.onLayer("down")}>Backward</button>
+            <button type="button" className="rounded-full border border-white/10 px-2 py-1 text-xs" onClick={() => props.onLayer("up")}>{t("ticketing.studio_forward")}</button>
+            <button type="button" className="rounded-full border border-white/10 px-2 py-1 text-xs" onClick={() => props.onLayer("down")}>{t("ticketing.studio_backward")}</button>
           </div>
         ) : null}
       </section>
       <section className="rounded-2xl border border-white/10 bg-white/5 p-3">
-        <h2 className="text-sm font-semibold">Version history</h2>
-        {props.versions.length === 0 ? <p className="mt-2 text-sm text-slate-400">Explicit saves appear here.</p> : null}
+        <h2 className="text-sm font-semibold">{t("ticketing.studio_versions")}</h2>
+        {props.versions.length === 0 ? <p className="mt-2 text-sm text-slate-400">{t("ticketing.studio_versions_empty")}</p> : null}
         <ul className="mt-2 space-y-2">
           {visibleVersions.map((version) => (
             <li key={version.id}>
@@ -757,9 +762,9 @@ function Inspector(props: {
         </ul>
         {props.versions.length > VERSION_PAGE_SIZE ? (
           <div className="mt-2 flex items-center justify-between text-xs text-slate-300">
-            <button type="button" className={controlButton} disabled={safeVersionPage <= 1} onClick={() => setVersionPage(safeVersionPage - 1)}>Previous</button>
-            <span>Page {safeVersionPage} of {versionPages}</span>
-            <button type="button" className={controlButton} disabled={safeVersionPage >= versionPages} onClick={() => setVersionPage(safeVersionPage + 1)}>Next</button>
+            <button type="button" className={controlButton} disabled={safeVersionPage <= 1} onClick={() => setVersionPage(safeVersionPage - 1)}>{t("ticketing.studio_prev")}</button>
+            <span>{t("ticketing.studio_page_of", { page: safeVersionPage, pages: versionPages })}</span>
+            <button type="button" className={controlButton} disabled={safeVersionPage >= versionPages} onClick={() => setVersionPage(safeVersionPage + 1)}>{t("ticketing.studio_next")}</button>
           </div>
         ) : null}
       </section>

@@ -127,7 +127,9 @@ const nextConfig: NextConfig = {
       { source: "/privacy", destination: "/legal/privacy", permanent: false },
       { source: "/terms", destination: "/legal/terms", permanent: false },
       // Settings Billing used a non-existent dashboard path; keep bookmarks working
-      { source: "/dashboard/marketplace", destination: "/marketplace", permanent: false },
+      { source: "/dashboard/marketplace", destination: "/celemarket", permanent: false },
+      { source: "/market", destination: "/celemarket", permanent: false },
+      { source: "/dashboard/celebusiness", destination: "/dashboard/celemarket", permanent: false },
       // Exact /templates only. /templates/* are static invitation covers in public/templates.
       { source: "/templates", destination: "/invitations/catalogue", permanent: false },
       { source: "/favicon.ico", destination: "/brand/favicon.png", permanent: false },
