@@ -78,6 +78,7 @@ function MemoryHubContent() {
 }
 
 function VaultPanel({ eventId }: { eventId: string }) {
+  const { t } = useLocale();
   const [vault, setVault] = useState<VaultInfo | null>(null);
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [vaultForm, setVaultForm] = useState({ title: "", description: "", privacyStatus: "PRIVATE" });
@@ -126,22 +127,22 @@ function VaultPanel({ eventId }: { eventId: string }) {
       {error && <p className="text-sm text-red-600">{error}</p>}
       {vault && (
         <Card>
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" /> Vault Settings</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" /> {t("memory.vault_settings")}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={saveVault} className="grid sm:grid-cols-2 gap-3">
-              <Input placeholder="Vault title" value={vaultForm.title} onChange={(e) => setVaultForm({ ...vaultForm, title: e.target.value })} />
+              <Input placeholder={t("memory.vault_title")} value={vaultForm.title} onChange={(e) => setVaultForm({ ...vaultForm, title: e.target.value })} />
               <Select value={vaultForm.privacyStatus} onValueChange={(v) => setVaultForm({ ...vaultForm, privacyStatus: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PUBLIC">Public</SelectItem>
-                  <SelectItem value="PRIVATE">Private</SelectItem>
-                  <SelectItem value="UNLISTED">Unlisted</SelectItem>
+                  <SelectItem value="PUBLIC">{t("memory.privacy_public")}</SelectItem>
+                  <SelectItem value="PRIVATE">{t("memory.privacy_private")}</SelectItem>
+                  <SelectItem value="UNLISTED">{t("memory.privacy_unlisted")}</SelectItem>
                 </SelectContent>
               </Select>
-              <Textarea className="sm:col-span-2" placeholder="Description" value={vaultForm.description} onChange={(e) => setVaultForm({ ...vaultForm, description: e.target.value })} rows={2} />
-              <Button type="submit" size="sm">Save Privacy</Button>
+              <Textarea className="sm:col-span-2" placeholder={t("memory.description")} value={vaultForm.description} onChange={(e) => setVaultForm({ ...vaultForm, description: e.target.value })} rows={2} />
+              <Button type="submit" size="sm">{t("memory.save_privacy")}</Button>
             </form>
-            <p className="text-xs text-slate-500 mt-2">Storage limit: {vault.storageLimitMb} MB</p>
+            <p className="text-xs text-slate-500 mt-2">{t("memory.storage_limit", { mb: String(vault.storageLimitMb) })}</p>
           </CardContent>
         </Card>
       )}
@@ -155,10 +156,10 @@ function VaultPanel({ eventId }: { eventId: string }) {
         </div>
       )}
       <Card>
-        <CardHeader><CardTitle className="text-base">Share Gallery</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">{t("memory.share_gallery")}</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-sm text-slate-600">Generate a public gallery link for approved guest uploads.</p>
-          <Button size="sm" variant="outline" onClick={createGalleryLink}>Generate gallery link</Button>
+          <p className="text-sm text-slate-600">{t("memory.share_gallery_lede")}</p>
+          <Button size="sm" variant="outline" onClick={createGalleryLink}>{t("memory.generate_gallery")}</Button>
           {viewTokenUrl && (
             <p className="text-xs break-all text-brand-700">
               {viewTokenUrl.startsWith("http") ? viewTokenUrl : `${getClientAppUrl()}${viewTokenUrl}`}
@@ -171,6 +172,7 @@ function VaultPanel({ eventId }: { eventId: string }) {
 }
 
 function GuestbookPanel({ eventId }: { eventId: string }) {
+  const { t } = useLocale();
   const { page, setPage, appendToParams, resetPage } = usePagination(20);
   const [guestbook, setGuestbook] = useState<MemoryItem[]>([]);
   const [gbTotal, setGbTotal] = useState(0);
@@ -208,21 +210,21 @@ function GuestbookPanel({ eventId }: { eventId: string }) {
   return (
     <div className="grid lg:grid-cols-2 gap-6">
       <Card>
-        <CardHeader><CardTitle className="text-base">Add Guestbook Entry</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">{t("memory.add_guestbook")}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={addEntry} className="space-y-3">
-            <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={4} placeholder="Write a message..." required />
-            <Input value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} placeholder="Author (optional)" />
-            <Button type="submit" className="w-full">Save Entry</Button>
+            <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={4} placeholder={t("memory.write_message")} required />
+            <Input value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} placeholder={t("memory.author_optional")} />
+            <Button type="submit" className="w-full">{t("memory.save_entry")}</Button>
           </form>
           {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-base">Guestbook</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">{t("dashboard.nav_guestbook")}</CardTitle></CardHeader>
         <CardContent className="space-y-2 max-h-[28rem] overflow-y-auto">
           {guestbook.length === 0 ? (
-            <p className="text-center text-slate-500 py-4">No guestbook entries yet.</p>
+            <p className="text-center text-slate-500 py-4">{t("memory.no_guestbook")}</p>
           ) : guestbook.map((m) => (
             <div key={m.id} className="p-3 rounded-lg border text-sm bg-[#FAF8F4]">
               <p className="italic">&ldquo;{m.content}&rdquo;</p>
@@ -243,6 +245,7 @@ function GuestbookPanel({ eventId }: { eventId: string }) {
 }
 
 function GalleryPanel({ eventId }: { eventId: string }) {
+  const { t } = useLocale();
   const { page, setPage, appendToParams } = usePagination(24);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [memTotal, setMemTotal] = useState(0);
@@ -282,14 +285,14 @@ function GalleryPanel({ eventId }: { eventId: string }) {
     <div className="space-y-6">
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Archive className="h-4 w-4" /> Add Media</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Archive className="h-4 w-4" /> {t("memory.add_media")}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={addMemory} className="space-y-3">
               <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {["photo", "video", "tribute", "highlight"].map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  {(["photo", "video", "tribute", "highlight"] as const).map((kind) => (
+                    <SelectItem key={kind} value={kind}>{t(`memory.type_${kind}`)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -299,7 +302,7 @@ function GalleryPanel({ eventId }: { eventId: string }) {
                   allowedAspects={CROP_PRESETS.gallery}
                   previewUrl={form.url || null}
                   onClear={() => setForm({ ...form, url: "" })}
-                  buttonLabel="Upload & crop photo"
+                  buttonLabel={t("memory.upload_crop")}
                   onUploaded={(r) => setForm({ ...form, url: r.url })}
                 />
               )}
@@ -310,18 +313,18 @@ function GalleryPanel({ eventId }: { eventId: string }) {
                   previewUrl={form.url || null}
                   onClear={() => setForm({ ...form, url: "" })}
                   onUploaded={(r: UploadedVideoResult) => setForm({ ...form, url: r.processedMp4Url ?? "" })}
-                  buttonLabel="Upload video"
-                  hint="Event highlight video, up to 250MB, phone/DSLR/screen-recording friendly (incl. iPhone HEVC)."
+                  buttonLabel={t("memory.upload_video")}
+                  hint={t("memory.video_hint")}
                 />
               )}
-              <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={2} placeholder="Caption" />
-              <Button type="submit" className="w-full">Save to Gallery</Button>
+              <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={2} placeholder={t("memory.caption")} />
+              <Button type="submit" className="w-full">{t("memory.save_gallery")}</Button>
             </form>
             {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base">All Memories</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t("memory.all_memories")}</CardTitle></CardHeader>
           <CardContent className="space-y-2 max-h-80 overflow-y-auto">
             {memories.map((m) => (
               <div key={m.id} className="p-3 rounded-lg border text-sm">
@@ -334,14 +337,14 @@ function GalleryPanel({ eventId }: { eventId: string }) {
       </div>
       {photos.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Media Album</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t("memory.media_album")}</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {photos.map((m) => (
               <div key={m.id} className="rounded-lg border overflow-hidden aspect-square bg-slate-100">
                 {m.url && (
                   <UploadedMedia
                     src={m.url}
-                    alt={m.content ?? "Memory"}
+                    alt={m.content ?? t("memory.media_alt")}
                     className="w-full h-full object-cover"
                     video={m.type === "video"}
                     controls={m.type === "video"}
@@ -365,6 +368,7 @@ function LegacyPanel({
   eventId: string;
   events: Array<{ id: string; slug: string; title: string; eventType?: string }>;
 }) {
+  const { t } = useLocale();
   const event = events.find((e) => e.id === eventId);
   const [message, setMessage] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -377,32 +381,32 @@ function LegacyPanel({
       body: JSON.stringify({ eventId, visibility: "FAMILY_ONLY" }),
     });
     const d = await res.json();
-    setMessage(res.ok ? "Legacy archive published." : d.error ?? "Failed to publish");
+    setMessage(res.ok ? t("memory.legacy_published") : d.error ?? t("memory.legacy_failed"));
     setPublishing(false);
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Legacy Archive</CardTitle>
+        <CardTitle className="text-base">{t("dashboard.nav_legacy_archive")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-slate-600">
-          Publish a permanent legacy archive for {event?.title ?? "this event"}, obituary, tributes, timeline, and approved memories.
+          {t("memory.legacy_lede", { title: event?.title ?? t("memory.this_event") })}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={publishLegacy} disabled={publishing}>
-            {publishing ? "Publishing..." : "Publish Legacy Archive"}
+            {publishing ? t("memory.publishing") : t("memory.publish_legacy")}
           </Button>
           {event?.slug && (
             <Button asChild variant="outline" size="sm">
               <Link href={`/memorial/${event.slug}`} target="_blank">
-                <ExternalLink className="h-4 w-4 mr-1" /> View Memorial Page
+                <ExternalLink className="h-4 w-4 mr-1" /> {t("memory.view_memorial")}
               </Link>
             </Button>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href="/dashboard/funeral">FuneralOS Dashboard</Link>
+            <Link href="/dashboard/funeral">{t("memory.funeral_dashboard")}</Link>
           </Button>
         </div>
         {message && <p className="text-sm text-slate-600">{message}</p>}
