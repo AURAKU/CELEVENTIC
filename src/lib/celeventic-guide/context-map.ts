@@ -156,6 +156,14 @@ export const CONTEXT_HELP_MAP: ContextHelpMapping[] = [
     label: "Design Studio help",
   },
   {
+    routePrefix: "/dashboard/celeid",
+    guideSlugs: ["celeyou", "open-a-celeyou"],
+    tourId: "celeyou-studio",
+    label: "CeleYou and CeleID help",
+    intro: CELEYOU_STUDIO_HELP_INTRO,
+    topics: CELEYOU_STUDIO_HELP_TOPICS,
+  },
+  {
     routePrefix: "/dashboard/business-card",
     guideSlugs: ["celeyou", "open-a-celeyou"],
     tourId: "celeyou-studio",

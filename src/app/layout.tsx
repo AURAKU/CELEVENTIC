@@ -6,6 +6,7 @@ import { DEFAULT_PRODUCTION_URL } from "@/lib/app-url";
 import { INSPECTOR_ATTR_GUARD_SCRIPT } from "@/lib/dev/inspector-attr-guard";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { htmlLang } from "@/lib/i18n/constants";
+import { APPEARANCE_BOOT_SCRIPT } from "@/lib/theme/appearance";
 import "./globals.css";
 import "./celeyou-adaptive.css";
 
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={htmlLang(locale)} suppressHydrationWarning>
       <head>
+        <script id="celeventic-appearance-boot" dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
         {process.env.NODE_ENV === "development" ? (
           <script
             id="inspector-attr-guard"

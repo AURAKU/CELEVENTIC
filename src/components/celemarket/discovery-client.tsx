@@ -13,6 +13,7 @@ import {
 } from "@/lib/ecosystem/celemarket-identity";
 import type { DiscoveryItem } from "@/lib/celemarket/types";
 import { CeleMarketChrome } from "./celemarket-chrome";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 const MODE_COPY: Record<CeleMarketDiscoveryMode, "shop" | "book" | "reserve" | "hire" | "wholesale" | "groupBuy" | "rent"> = {
   SHOP: "shop",
@@ -101,7 +102,8 @@ export function CeleMarketDiscoveryClient({ initialMode }: { initialMode?: strin
     <div className="min-h-screen bg-[#f7f1e8] text-slate-900 dark:bg-slate-950 dark:text-slate-50">
       <CeleMarketChrome mode="shopping" />
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 pb-24">
-        <section className="rounded-3xl border border-amber-200 bg-white p-5 shadow-sm dark:border-amber-900/40 dark:bg-slate-900">
+        <AppFamilyNav family="commerce" />
+        <section className="cele-card p-5">
           <h1 className="text-2xl font-bold tracking-tight">{celemarketCopy("product", locale)}</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {celemarketCopy("honesty", locale)}

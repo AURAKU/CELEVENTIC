@@ -2,6 +2,8 @@
 @import "./design-system.css";
 @import "./responsive-system.css";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* Fixed cookie sheet must not cover the homepage launcher icons. */
 html.cookie-consent-open body {
   padding-bottom: var(--cookie-consent-pad, 7.5rem);
@@ -107,7 +109,7 @@ body:has([data-celeventic-prefs]) .celeventic-locale-dock {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme]) {
     --shell-canvas: #0b1220;
     --shell-canvas-image:
       radial-gradient(ellipse 90% 58% at 8% -8%, rgba(11, 138, 131, 0.18), transparent 58%),
@@ -124,6 +126,24 @@ body:has([data-celeventic-prefs]) .celeventic-locale-dock {
     --shell-grid: rgba(255, 255, 255, 0.045);
     color-scheme: dark;
   }
+}
+
+html[data-theme="dark"] {
+  --shell-canvas: #0b1220;
+  --shell-canvas-image:
+    radial-gradient(ellipse 90% 58% at 8% -8%, rgba(11, 138, 131, 0.18), transparent 58%),
+    radial-gradient(ellipse 70% 48% at 100% 0%, rgba(15, 168, 160, 0.08), transparent 52%),
+    radial-gradient(ellipse 62% 42% at 100% 108%, rgba(212, 166, 58, 0.07), transparent 55%);
+  --shell-surface: rgba(15, 23, 42, 0.92);
+  --shell-surface-solid: #111827;
+  --shell-muted: #1e293b;
+  --shell-border: rgba(51, 65, 85, 0.95);
+  --shell-text: #f8fafc;
+  --shell-text-muted: #cbd5e1;
+  --shell-hover: #1e293b;
+  --shell-ring: #5eead4;
+  --shell-grid: rgba(255, 255, 255, 0.045);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -1491,7 +1511,7 @@ button.onboarding-intent-tile .onboarding-intent-tile__body {
  * Dashboard headings / captions hardcoded as text-slate-900/600 (and deep
  * brand-800 ghosts) are remapped under prefers-color-scheme: dark below.
  */
-@media (prefers-color-scheme: light) {
+html[data-theme="light"], html:not([data-theme]) {
   .bg-mesh p.text-slate-400,
   .bg-dashboard p.text-slate-400,
   .page-scaffold .text-slate-400:not(svg):not(button) {
@@ -1566,6 +1586,145 @@ body:not(:has(.app-shell)) :is(.page-scaffold, .bg-mesh) :is(
  * light cards that stay white in dark mode.
  */
 @media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
+    .text-slate-900,
+    .text-slate-800,
+    .text-slate-700,
+    .text-black
+  ):not(svg) {
+    color: var(--shell-text);
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
+    .text-slate-600,
+    .text-slate-500,
+    .text-slate-400,
+    .text-muted-foreground
+  ):not(svg) {
+    color: var(--shell-text-muted);
+  }
+
+  /* Ghost / back links: brand-800 (#064842) vanishes on navy — lift to brand teal. */
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
+    .text-brand-900,
+    .text-brand-800,
+    .text-brand-700
+  ):not(svg) {
+    color: #0fa8a0;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ):where(.text-slate-900, .text-slate-800, .text-slate-700, .text-black):not(svg),
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-black):not(svg) {
+    color: #0f172a;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :where(
+    .text-slate-600,
+    .text-slate-500,
+    .text-slate-400,
+    .text-muted-foreground
+  ):not(svg) {
+    color: #334155;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ):where(.text-brand-900, .text-brand-800, .text-brand-700):not(svg),
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .bg-white,
+    .bg-white\/95,
+    .bg-white\/90,
+    .bg-white\/80,
+    .bg-white\/70,
+    .bg-white\/60,
+    .bg-slate-50,
+    .bg-ivory,
+    .card-premium
+  ) :where(.text-brand-900, .text-brand-800, .text-brand-700):not(svg) {
+    color: #075a54;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .dark\:bg-slate-950,
+    .dark\:bg-slate-900,
+    .dark\:bg-slate-800,
+    .dark\:to-slate-950,
+    .dark\:via-slate-950,
+    .dark\:from-slate-950,
+    .from-slate-900,
+    .from-slate-950,
+    .sidebar-gradient,
+    .bg-gradient-hero,
+    .bg-gradient-brand,
+    .bg-gradient-cta,
+    .glass-dark
+  ) :where(
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    .text-muted-foreground
+  ):not(svg) {
+    color: #e2e8f0;
+  }
+
+  .app-shell:not([data-canvas="preserve"]) .bg-dashboard :is(
+    .dark\:bg-slate-950,
+    .dark\:bg-slate-900,
+    .dark\:bg-slate-800,
+    .from-slate-900,
+    .from-slate-950,
+    .sidebar-gradient,
+    .bg-gradient-hero,
+    .bg-gradient-brand,
+    .bg-gradient-cta,
+    .glass-dark
+  ) :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-black):not(svg) {
+    color: #f8fafc;
+  }
+  }
+}
+
+html[data-theme="dark"] {
   .app-shell:not([data-canvas="preserve"]) .bg-dashboard :where(
     .text-slate-900,
     .text-slate-800,

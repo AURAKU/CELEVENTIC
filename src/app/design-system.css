@@ -12,10 +12,14 @@
   --cele-space-5: 1.25rem;
   --cele-space-6: 1.5rem;
   --cele-space-8: 2rem;
+  --cele-space-10: 2.5rem;
+  --cele-space-12: 3rem;
   --cele-radius-sm: 0.5rem;
   --cele-radius: 0.75rem;
   --cele-radius-lg: 1rem;
+  --cele-radius-xl: 1.75rem;
   --cele-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --cele-shadow-raised: 0 12px 32px rgba(15, 61, 58, 0.12);
   --cele-ink: #0f172a;
   --cele-ink-secondary: #334155;
   --cele-ink-muted: #475569;
@@ -26,14 +30,28 @@
   --cele-focus: #0b8a83;
   --cele-danger: #b91c1c;
   --cele-success: #047857;
+  --cele-teal: #0b8a83;
+  --cele-teal-deep: #0f3d3a;
+  --cele-gold: #d4a63a;
+  --cele-coral: #ff6b57;
+  --cele-ivory: #faf8f4;
+  --cele-type-kicker: 0.6875rem;
+  --cele-type-body: 0.9375rem;
+  --cele-type-title: 1.75rem;
+  --cele-bp-sm: 320px;
+  --cele-bp-md: 768px;
+  --cele-bp-lg: 1024px;
+  --cele-bp-xl: 1280px;
+  --cele-bp-2xl: 1920px;
   --nav-expanded: 18rem;
   --nav-compact: 4.75rem;
   --motion: 180ms;
   --motion-enter: 220ms;
+  --motion-theme: 240ms;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme]) {
     --cele-ink: #f8fafc;
     --cele-ink-secondary: #e2e8f0;
     --cele-ink-muted: #cbd5e1;
@@ -44,6 +62,155 @@
     --cele-focus: #5eead4;
     --cele-danger: #fca5a5;
     --cele-success: #6ee7b7;
+  }
+}
+
+html[data-theme="dark"] {
+  --cele-ink: #f8fafc;
+  --cele-ink-secondary: #e2e8f0;
+  --cele-ink-muted: #cbd5e1;
+  --cele-placeholder: #cbd5e1;
+  --cele-surface: #111827;
+  --cele-canvas: #0b1220;
+  --cele-border: #334155;
+  --cele-focus: #5eead4;
+  --cele-danger: #fca5a5;
+  --cele-success: #6ee7b7;
+}
+
+.cele-card {
+  border: 1px solid var(--cele-border);
+  border-radius: var(--cele-radius-lg);
+  background: var(--cele-surface);
+  box-shadow: var(--cele-shadow);
+}
+
+.cele-family-hero {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--cele-teal-deep) 28%, transparent);
+  border-radius: var(--cele-radius-xl);
+  background: var(--cele-teal-deep);
+  color: #e7f6f4;
+  box-shadow: var(--cele-shadow-raised);
+  padding: 1.25rem 1.25rem 1.35rem;
+}
+
+.cele-family-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cele-family-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid var(--cele-border);
+  border-radius: 999px;
+  background: var(--cele-surface);
+  padding: 0 0.9rem;
+  color: var(--cele-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.cele-family-link:hover {
+  border-color: var(--cele-teal);
+}
+
+.cele-btn {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--motion) ease, color var(--motion) ease;
+}
+
+.cele-btn-primary {
+  background: var(--cele-teal);
+  color: #fff;
+}
+
+.cele-input {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--cele-border);
+  border-radius: var(--cele-radius);
+  background: var(--cele-surface);
+  padding: 0.5rem 0.75rem;
+  color: var(--cele-ink);
+}
+
+.cele-empty,
+.cele-success,
+.cele-error {
+  border-radius: var(--cele-radius-lg);
+  padding: 1rem;
+  font-size: var(--cele-type-body);
+}
+
+.cele-empty {
+  border: 1px dashed var(--cele-border);
+  color: var(--cele-ink-muted);
+}
+
+.cele-success {
+  border: 1px solid color-mix(in srgb, var(--cele-success) 35%, var(--cele-border));
+  color: var(--cele-success);
+}
+
+.cele-error {
+  border: 1px solid color-mix(in srgb, var(--cele-danger) 35%, var(--cele-border));
+  color: var(--cele-danger);
+}
+
+.cele-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--cele-type-body);
+}
+
+.cele-table th,
+.cele-table td {
+  border-bottom: 1px solid var(--cele-border);
+  padding: 0.75rem 0.5rem;
+  text-align: left;
+}
+
+.cele-honesty {
+  color: var(--cele-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+html {
+  transition: background-color var(--motion-theme) ease, color var(--motion-theme) ease;
+}
+
+.cele-skeleton {
+  border-radius: var(--cele-radius);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cele-border) 70%, transparent), color-mix(in srgb, var(--cele-surface) 80%, var(--cele-border)), color-mix(in srgb, var(--cele-border) 70%, transparent));
+  background-size: 200% 100%;
+  animation: cele-skeleton 1.2s ease-in-out infinite;
+}
+
+@keyframes cele-skeleton {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cele-skeleton {
+    animation: none;
+  }
+
+  html {
+    transition: none;
   }
 }
 

@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { CelePayDraftsPanel } from "@/components/celepay/celepay-drafts-panel";
 import { CelePayPayablePanel } from "@/components/celepay/celepay-payable-panel";
 import { CeleWalletClient } from "@/components/celewallet/celewallet-client";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 import {
   CELEPAY_PRODUCT_NAME,
   celepayCopy,
@@ -68,6 +69,7 @@ export default async function CelePayPage({
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <AppFamilyNav family="finance" />
       <header className="celepay-rise relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-slate-950 via-[#0a3d3a] to-[#0B8A83] px-5 py-6 text-white shadow-[0_20px_50px_rgba(15,23,42,0.22)] sm:px-7 sm:py-7">
         <div
           className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#E8C27A]/15 blur-3xl"

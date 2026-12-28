@@ -103,6 +103,7 @@ export const ORGANIZER_NAV: NavSection[] = [
     labelKey: "dashboard.nav_section_design",
     items: [
       { href: "/dashboard/design-studio", labelKey: "dashboard.nav_design_studio", icon: StudioIcon },
+      { href: "/dashboard/celeid", labelKey: "dashboard.nav_celeid", icon: CeleYouIcon },
       { href: "/dashboard/business-card", labelKey: "dashboard.nav_business_card", icon: CeleYouIcon },
       { href: "/dashboard/business-card/tap", labelKey: "dashboard.nav_tap_to_connect", icon: NfcIcon },
       { href: "/dashboard/business-card/billing", labelKey: "dashboard.nav_smartcard_billing", icon: ReceiptIcon },

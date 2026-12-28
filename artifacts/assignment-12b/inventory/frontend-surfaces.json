@@ -3,7 +3,7 @@
   "head": "merge-pending",
   "note": "Page census only. This is not a button-level connectivity matrix. Control pairing remains PARTIAL.",
   "counts": {
-    "pages": 259,
+    "pages": 260,
     "adminPages": 59
   },
   "pages": [
@@ -1304,6 +1304,19 @@
         "GET"
       ],
       "source": "src/app/dashboard/celefind/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celeid",
+      "path": "/dashboard/celeid",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/celeid/page.tsx",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },

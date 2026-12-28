@@ -1,8 +1,16 @@
 # Celeventic design reference registry
 
-Recorded 2026-12-27. Original approved references are preserved. Missing assets are named. Conceptual or third-party images are not treated as implemented screenshots.
+Recorded 2026-12-28. Original approved references are preserved. The founder’s 12 boards are now the visual direction. Concept boards are not implemented screenshots.
 
 Production remains **NO-GO**.
+
+## Founder boards attached 2026-12-28
+
+Primary collection: `/Users/auratheking/Documents/Aura Group Innovative/Celeventic/visual-acceptance/references/founder-20261228/primary/`
+
+Supplementary collection: `/Users/auratheking/Documents/Aura Group Innovative/Celeventic/visual-acceptance/references/founder-20261228/supplementary/`
+
+Approved logos, the CeleYou mark, and the original icon registry override generated variations in the boards. Live balances, verified badges, device maps, video calls, and remote AI shown in the boards stay gated unless the product already supports them honestly.
 
 ## Primary founder link
 

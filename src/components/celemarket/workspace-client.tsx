@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { celemarketCopy } from "@/lib/ecosystem/celemarket-identity";
 import { CeleMarketChrome } from "./celemarket-chrome";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 type WorkspacePayload = {
   account: { roles: string[]; activeMode: string };
@@ -37,7 +38,8 @@ export function CeleMarketWorkspaceClient() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <CeleMarketChrome mode="workspace" />
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-5 pb-24">
-        <header className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <AppFamilyNav family="commerce" />
+        <header className="cele-card p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
             {celemarketCopy("product", locale)}
           </p>

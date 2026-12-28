@@ -70,6 +70,7 @@ Key URLs:
 - /dashboard/celemarket. CeleMarket Business Workspace. Merchants, vendors, catalogue, and inventory. Does not require an event.
 - /dashboard/celerewards. Non-cash points. No earning rule is approved.
 - /dashboard/messages. CeleMe inbox. Voice messages can be recorded, previewed, and sent. Messages can be replied to, forwarded, reacted to, starred, pinned, and downloaded when authorized.
+- /dashboard/celeid. CeleYou and CeleID identity hub. Opens existing studio, public card, devices, and hardware shop. Does not invent verification.
 - /dashboard/celeid/celepalm. CelePalm. Camera preview may guide capture. Not debit authority. Live matching stays off.
 - /digital-cards. CeleYou marketing and themes
 - /dashboard/business-card. CeleYou studio

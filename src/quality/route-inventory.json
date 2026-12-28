@@ -2,8 +2,8 @@
   "acceptance": "inventory_only",
   "note": "Discovery from src/app. A row is not a passed test. Acceptance stays not_verified until a purpose check is recorded.",
   "summary": {
-    "total": 905,
-    "pages": 259,
+    "total": 906,
+    "pages": 260,
     "handlers": 646,
     "dynamic": 297,
     "verified": 0,
@@ -12,7 +12,7 @@
       "administrative": 180,
       "api": 504,
       "vendor": 21,
-      "authenticated-dashboard": 82,
+      "authenticated-dashboard": 83,
       "development": 7
     }
   },
@@ -9938,6 +9938,19 @@
         "GET"
       ],
       "source": "src/app/dashboard/celefind/page.tsx",
+      "authExpectation": "authenticated",
+      "acceptance": "not_verified"
+    },
+    {
+      "id": "page:/dashboard/celeid",
+      "path": "/dashboard/celeid",
+      "kind": "page",
+      "surface": "authenticated-dashboard",
+      "dynamic": false,
+      "methods": [
+        "GET"
+      ],
+      "source": "src/app/dashboard/celeid/page.tsx",
       "authExpectation": "authenticated",
       "acceptance": "not_verified"
     },

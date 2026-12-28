@@ -15,6 +15,8 @@ import { createPrismaCeleFindDeviceRepository } from "@/services/celefind/device
 import { listCeleFindDevices } from "@/services/celefind/devices.service";
 import { createPrismaCeleFindRecoveryRepository } from "@/services/celefind/recovery.repository";
 import { listCeleFindRecovery } from "@/services/celefind/recovery.service";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
+import { dashboardPageCopy } from "@/lib/i18n/dashboard-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,12 @@ export default async function CeleFindPage({
   const { page: requestedPage, cardPage } = await searchParams;
 
   const { locale } = await getSafeServerI18nState();
+  const [eventsLabel, vendorsLabel, venuesLabel, businessesLabel] = await Promise.all([
+    dashboardPageCopy("find.events"),
+    dashboardPageCopy("find.vendors"),
+    dashboardPageCopy("find.venues"),
+    dashboardPageCopy("find.businesses"),
+  ]);
   const preview = isEcosystemFeatureEnabled("celefindPreview");
   const facts = standardCardRecoveryFacts();
   const recovery = await listCeleFindRecovery(session.user.id, createPrismaCeleFindRecoveryRepository(), {
@@ -56,7 +64,8 @@ export default async function CeleFindPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <header className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+      <AppFamilyNav family="intelligence" />
+      <header className="cele-card p-5">
         <p className="text-xs font-semibold uppercase tracking-wider text-[#0369A1]">CeleYou devices</p>
         <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{CELEFIND_PRODUCT_NAME}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -75,10 +84,10 @@ export default async function CeleFindPage({
           {celefindCopy("discovery", locale)}
         </p>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
-          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/discover">Events</a></li>
-          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/marketplace?listing=vendors">Vendors</a></li>
-          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/marketplace?category=Venues">Venues</a></li>
-          <li><a className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-3 dark:border-slate-700" href="/marketplace">Businesses</a></li>
+          <li><a className="cele-family-link" href="/discover">{eventsLabel}</a></li>
+          <li><a className="cele-family-link" href="/marketplace?listing=vendors">{vendorsLabel}</a></li>
+          <li><a className="cele-family-link" href="/marketplace?category=Venues">{venuesLabel}</a></li>
+          <li><a className="cele-family-link" href="/marketplace">{businessesLabel}</a></li>
         </ul>
         <ul className="mt-4 grid grid-cols-2 gap-2 text-sm text-slate-800 dark:text-slate-100">
           {CELEFIND_DEVICE_CLASSES.map((item) => (

@@ -6,6 +6,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { Card, CardContent } from "@/components/ui/card";
 import { SeatingStudioClient } from "@/components/seating/seating-studio-client";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 export default function SeatingDashboardPage() {
   const { t } = useLocale();
@@ -15,6 +16,7 @@ export default function SeatingDashboardPage() {
 
   return (
     <div className="space-y-6" data-tour="seating-plan">
+      <AppFamilyNav family="events" />
       <EventPicker events={events} value={eventId} onChange={setEventId} />
 
       {!eventId ? (

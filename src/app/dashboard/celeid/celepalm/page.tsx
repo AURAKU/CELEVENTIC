@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { celepalmCopy } from "@/lib/celepalm/copy";
 import { CelePalmEnrollmentClient } from "./celepalm-enrollment-client";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function CelePalmIdentitySettingsPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-4 px-4 py-6 sm:max-w-xl">
+      <AppFamilyNav family="identity" />
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
           {celepalmCopy("kicker", locale)}

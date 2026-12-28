@@ -45,7 +45,7 @@ export const DEFAULT_TRANSLATIONS: TranslationSeed[] = [
   { namespace: "header", key: "discover", enValue: "Discover", frValue: "Découvrir" },
   { namespace: "header", key: "language", enValue: "Language", frValue: "Langue" },
   { namespace: "header", key: "currency", enValue: "Currency", frValue: "Devise" },
-  { namespace: "header", key: "preferences", enValue: "Language and currency", frValue: "Langue et devise" },
+  { namespace: "header", key: "preferences", enValue: "Language, currency, and appearance", frValue: "Langue, devise et apparence" },
 
   // ── Footer ──
   { namespace: "footer", key: "tagline", enValue: "The Intelligent Event Operating System. Plan, invite, sell tickets, and manage guests. all in one premium platform.", frValue: "Le système d'exploitation événementiel intelligent. Planifiez, invitez, vendez des billets et gérez vos invités. sur une plateforme premium." },

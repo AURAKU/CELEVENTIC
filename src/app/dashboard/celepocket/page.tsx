@@ -6,6 +6,7 @@ import { celepocketCopy } from "@/lib/ecosystem/celepocket-identity";
 import { getSafeServerI18nState } from "@/lib/i18n/server-locale";
 import { CelePocketAutonomyCentre } from "@/components/celepocket/celepocket-autonomy-centre";
 import { CelePocketOnboardingClient } from "./celepocket-onboarding-client";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,9 @@ export default async function CelePocketPage() {
 
   return (
     <div className="space-y-4">
+      <AppFamilyNav family="intelligence" />
       {preview ? null : (
-        <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+        <div className="cele-card mx-auto max-w-3xl p-5">
           <CelePocketProductMark detail={celepocketCopy("localReady", locale)} />
         </div>
       )}

@@ -18,6 +18,7 @@ import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import { TemplatePicker } from "@/components/invitation/template-picker";
 import { MediaUploader } from "@/components/invitation/media-uploader";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 import { InvitationStudioPreview } from "@/components/invitation/invitation-studio-preview";
 import { getUniqueTemplatePresets, getTemplatePreset } from "@/lib/invitation-templates";
 import type { InvitationDesignConfig, InvitationMediaAsset } from "@/types/invitation-design";
@@ -104,9 +105,12 @@ function InvitationsLoading() {
 
 export default function InvitationsPage() {
   return (
-    <Suspense fallback={<InvitationsLoading />}>
-      <InvitationsHubContent />
-    </Suspense>
+    <div className="space-y-4">
+      <AppFamilyNav family="events" />
+      <Suspense fallback={<InvitationsLoading />}>
+        <InvitationsHubContent />
+      </Suspense>
+    </div>
   );
 }
 

@@ -9,10 +9,16 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { CeleYouMarkIcon } from "@/components/digital-business-card/celeyou-brand-mark";
+import { dashboardPageCopy } from "@/lib/i18n/dashboard-metadata";
 
 export default async function AdminDashboardPage() {
   const session = await getSession();
   const analytics = await invitationAdminService.getInvitationAnalytics();
+  const commandTitle = await dashboardPageCopy("admin.command_title");
+  const commandLede = (await dashboardPageCopy("admin.command_lede")).replace(
+    "{name}",
+    session?.user?.name ?? ""
+  );
 
   const quickLinks = [
     { href: "/admin/invitation-orders", label: "Invitation Orders", icon: Mail, desc: "Assign designers, update production" },
@@ -44,8 +50,8 @@ export default async function AdminDashboardPage() {
       <div className="relative overflow-hidden rounded-2xl sidebar-gradient p-6 sm:p-8 text-white shadow-[0_12px_40px_rgba(15,23,42,0.4)] border border-white/10">
         <div className="relative">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C27A]">Celeventic</p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">Admin Command Center</h1>
-          <p className="mt-1 text-white">Welcome, {session?.user?.name}. Control orders, templates, commerce, and content, no code required.</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">{commandTitle}</h1>
+          <p className="mt-1 text-white">{commandLede}</p>
         </div>
       </div>
 

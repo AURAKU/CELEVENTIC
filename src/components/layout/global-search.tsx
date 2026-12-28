@@ -94,6 +94,7 @@ export function GlobalSearch({ className }: { className?: string }) {
       <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none text-[color:var(--shell-text-muted)]" />
       <input
         type="search"
+        data-global-search=""
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);

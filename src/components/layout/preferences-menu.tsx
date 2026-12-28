@@ -8,6 +8,8 @@ import { DISPLAY_CURRENCIES } from "@/lib/commerce/constants";
 import type { AppLocale } from "@/lib/i18n/constants";
 import { LOCALE_FLAGS } from "@/lib/i18n/locale-flags";
 import { cn } from "@/lib/utils";
+import { useAppearance } from "@/components/theme/appearance-provider";
+import type { AppearancePreference } from "@/lib/theme/appearance";
 
 interface PreferencesMenuProps {
   className?: string;
@@ -115,6 +117,12 @@ export function PreferencesMenu({
 }: PreferencesMenuProps) {
   const { locale, setLocale, labels, availableLocales, t } = useLocale();
   const { currency, setCurrency, loading: ratesLoading } = useCurrency();
+  const { preference, setPreference } = useAppearance();
+  const appearanceOptions: Array<{ id: AppearancePreference; label: string }> = [
+    { id: "system", label: t("header.appearance_system") },
+    { id: "light", label: t("header.appearance_light") },
+    { id: "dark", label: t("header.appearance_dark") },
+  ];
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [portalStyle, setPortalStyle] = useState<CSSProperties | null>(null);
@@ -279,6 +287,28 @@ export function PreferencesMenu({
                   aria-pressed={currency === c}
                 >
                   <span className="text-sm tracking-wide">{c}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              {t("header.appearance")}
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {appearanceOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setPreference(option.id)}
+                  className={cn(
+                    "rounded-xl px-2 py-2.5 text-xs font-semibold transition-colors touch-manipulation",
+                    preference === option.id ? "bg-[#0B8A83] text-white shadow-sm" : "shell-chip"
+                  )}
+                  aria-pressed={preference === option.id}
+                >
+                  {option.label}
                 </button>
               ))}
             </div>

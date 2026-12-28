@@ -319,7 +319,7 @@ export const CELEVENTIC_HELP_COVERAGE: CoverageRow[] = [
   {
     feature: "CeleYou identity card",
     featureKey: "celeyou",
-    route: "/digital-cards, /dashboard/business-card, /card/[slug]",
+    route: "/digital-cards, /dashboard/celeid, /dashboard/business-card, /card/[slug]",
     audience: "PUBLIC",
     existingTutorial: "celeyou, open-a-celeyou",
     tutorialType: "full",

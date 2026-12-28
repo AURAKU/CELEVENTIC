@@ -7,6 +7,7 @@ import { Sparkles, Layout, Upload, Wand2, Store, ArrowRight, Palette } from "luc
 import { EventPicker } from "@/components/dashboard/event-picker";
 import { useEventContext } from "@/hooks/use-event-context";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { AppFamilyNav } from "@/components/design-system/app-family-nav";
 
 export default function DesignStudioPage() {
   const { t } = useLocale();
@@ -20,6 +21,7 @@ export default function DesignStudioPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
+      <AppFamilyNav family="creative" />
       <div>
         <h1 className="page-heading flex items-center gap-2">
           <Sparkles className="h-7 w-7 text-brand-600" /> {t("dashboard.dst_title")}
